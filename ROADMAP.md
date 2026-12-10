@@ -4,12 +4,19 @@ Living plan for **Shiftella**. Direction, not commitments — dates and scope
 change. Concrete work is tracked as **GitHub Issues** grouped into **Milestones**;
 this file is the high-level story, plus a large **idea backlog** to draw from.
 
-_Last updated: December 10, 2026 · current version 1.14.11 “Frýdlant”._
+_Last updated: December 10, 2026 · current version 1.15.0 “Gruna”._
 
 ---
 
 ## ✅ Shipped (recent highlights)
 
+- **v1.15 “Gruna”** (1.15.0) — **ready to take payments**: the whole Stripe flow
+  checked end to end; the plan-switch dialog shows **exactly what is charged
+  today** (Stripe's own numbers); Stripe pages and invoices in the app language,
+  card-only Checkout; deleting the last account **cancels the subscription**;
+  **trial and failed-payment emails** (Resend, CZ/EN/SK/UA); **paid-service
+  terms** and a public **data processing agreement** (/dpa); author credit in
+  the landing footer. Payments stay off during the free beta.
 - **v1.14 “Frýdlant”** (1.14.0 – 1.14.11) — **leave**: 12 absence kinds, part-day
   requests, vacation balance in hours and a **náhradní volno** bank for holiday
   work; **shift notes & handover** for the next person; **rota cost** in the
@@ -303,6 +310,6 @@ Opinionated guidance for where to invest next (updated after v1.14).
 - **Issues** — one per concrete task, labelled by `area:*` and `priority:*`.
 - **Milestones** — group issues into shippable chunks.
 - **Releases** — semver tags (`vX.Y.Z`) + GitHub Releases with changelogs; notable
-  releases carry a Czech-town codename A→Z (v1.9.0 = _Adamov_, v1.10.0 = _Beroun_, v1.11.0 = _Cheb_, v1.12.0 = _Děčín_, v1.13.0 = _Ejpovice_, v1.14.0 = _Frýdlant_; next = _G_).
+  releases carry a Czech-town codename A→Z (v1.9.0 = _Adamov_, v1.10.0 = _Beroun_, v1.11.0 = _Cheb_, v1.12.0 = _Děčín_, v1.13.0 = _Ejpovice_, v1.14.0 = _Frýdlant_, v1.15.0 = _Gruna_; next = _H_).
 
 Have an idea or found a bug? Open an issue.

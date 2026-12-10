@@ -29,6 +29,7 @@ import { PricingSection } from './PricingSection';
 import { SectionHead } from './SectionHead';
 import { useReveal } from './useReveal';
 import { DEMO_PATH } from '@shared/demoBuild';
+import { businessLine } from '@shared/business';
 
 /**
  * --- LANDING PAGE ---
@@ -327,7 +328,7 @@ function FinalCta({ c }: { c: LandingCopy }) {
 /** The author's portfolio, credited in the footer. */
 const AUTHOR_URL = 'https://anwar-os.com';
 
-function Footer({ c }: { c: LandingCopy }) {
+function Footer({ c, operator }: { c: LandingCopy; operator: string | null }) {
     const f = c.footer;
     const link = `${FOCUS} text-meta text-ink-soft transition-colors hover:text-ink dark:text-slate-400 dark:hover:text-white`;
     return (
@@ -359,6 +360,7 @@ function Footer({ c }: { c: LandingCopy }) {
                     Anwar
                 </a>
             </p>
+            {operator && <p className={`${CONTAINER} mt-1 text-caption text-ink-soft dark:text-slate-500`}>{operator}</p>}
         </footer>
     );
 }
@@ -398,7 +400,7 @@ export function LandingPage() {
                 <Faq c={c} />
                 <FinalCta c={c} />
             </main>
-            <Footer c={c} />
+            <Footer c={c} operator={businessLine(language)} />
         </div>
     );
 }

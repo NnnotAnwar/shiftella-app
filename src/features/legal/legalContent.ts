@@ -23,6 +23,7 @@
 import { APP_URL as SERVICE_URL, SUPPORT_EMAIL } from '@shared/brand';
 import { BASE_LANGUAGE, type Language } from '@shared/i18n/translations';
 import { BUSINESS_MIN_SEATS, LIMITS, TRIAL_DAYS } from '@features/billing/plans';
+import { businessLine } from '@shared/business';
 
 export type LegalDoc = 'privacy' | 'terms' | 'dpa' | 'deleteAccount';
 export type LegalLang = Language;
@@ -48,16 +49,41 @@ export interface LegalContent {
 const PRIVACY_EMAIL = SUPPORT_EMAIL;
 
 /**
- * The operator's identity (GDPR art. 13(1)(a)): a private individual during the
- * free beta. Add the IČO here once the owner registers a business.
- * The Terms and the DPA name only "the operator" and point to /privacy for its
- * details — see the TODO(IČO) notes there for what to fill in on registration.
+ * The operator's identity (GDPR art. 13(1)(a)). While there is no business
+ * registration it is the private individual below. The Terms and the DPA then
+ * point to /privacy for these details. Once BUSINESS in @shared/business is
+ * filled in, every page names the registered business (name, address, IČO and
+ * the register) instead.
  */
-const OPERATOR: Record<LegalLang, string> = {
+const PRIVATE_OPERATOR: Record<LegalLang, string> = {
     cs: 'Anuar Kairulla, Argentinská 1023/24, Praha 7, Česká republika',
     en: 'Anuar Kairulla, Argentinská 1023/24, Prague 7, Czech Republic',
     sk: 'Anuar Kairulla, Argentinská 1023/24, Praha 7, Česká republika',
     uk: 'Anuar Kairulla, Argentinská 1023/24, Прага 7, Чеська Республіка',
+};
+
+const operator = (lang: LegalLang): string => businessLine(lang) ?? PRIVATE_OPERATOR[lang];
+const OPERATOR: Record<LegalLang, string> = {
+    cs: operator('cs'),
+    en: operator('en'),
+    sk: operator('sk'),
+    uk: operator('uk'),
+};
+
+/** How the Terms intro names the operator: the business once registered, else a pointer to /privacy. */
+const TERMS_OPERATOR: Record<LegalLang, string> = {
+    cs: businessLine('cs') ? `Provozovatelem je ${businessLine('cs')}.` : 'Kontakt na provozovatele najdete v Zásadách ochrany osobních údajů na /privacy.',
+    en: businessLine('en') ? `The operator is ${businessLine('en')}.` : 'The operator’s contact details are in the Privacy Policy at /privacy.',
+    sk: businessLine('sk') ? `Poskytovateľom je ${businessLine('sk')}.` : 'Kontakt na poskytovateľa nájdete v Zásadách ochrany osobných údajov na /privacy.',
+    uk: businessLine('uk') ? `Постачальник: ${businessLine('uk')}.` : 'Контакти постачальника наведено в Політиці конфіденційності на /privacy.',
+};
+
+/** The processor line in the DPA "Parties" section. */
+const DPA_PROCESSOR: Record<LegalLang, string> = {
+    cs: businessLine('cs') ? `Zpracovatel: ${businessLine('cs')}, kontakt ${SUPPORT_EMAIL}.` : `Zpracovatel: provozovatel Shiftelly. Jeho údaje jsou v Zásadách ochrany osobních údajů na /privacy, kontakt ${SUPPORT_EMAIL}.`,
+    en: businessLine('en') ? `Processor: ${businessLine('en')}; contact ${SUPPORT_EMAIL}.` : `Processor: the operator of Shiftella. Its details are in the Privacy Policy at /privacy; contact ${SUPPORT_EMAIL}.`,
+    sk: businessLine('sk') ? `Sprostredkovateľ: ${businessLine('sk')}, kontakt ${SUPPORT_EMAIL}.` : `Sprostredkovateľ: poskytovateľ Shiftelly. Jeho údaje sú v Zásadách ochrany osobných údajov na /privacy, kontakt ${SUPPORT_EMAIL}.`,
+    uk: businessLine('uk') ? `Обробник: ${businessLine('uk')}, контакт ${SUPPORT_EMAIL}.` : `Обробник: постачальник Shiftella. Його дані наведено в Політиці конфіденційності на /privacy, контакт ${SUPPORT_EMAIL}.`,
 };
 
 const PRIVACY_UPDATED: Record<LegalLang, string> = {
@@ -855,11 +881,9 @@ const DELETE_UK: LegalContent = {
 // and billing/plans.ts. The service is B2B: the customer is the business behind
 // an organization.
 //
-// TODO(IČO): once the owner registers a business, name the operator in the
-// intro of all four versions (name or business name, registered address, IČO)
-// instead of pointing to /privacy, and check that Stripe receipts carry the
-// same details. While the operator is not a VAT payer, the "Prices and VAT"
-// section must keep saying so; if that changes, rewrite it (prices excl. VAT).
+// The intro names the operator through TERMS_OPERATOR (see @shared/business).
+// While the operator is not a VAT payer, the "Prices and VAT" section must keep
+// saying so; if that changes, rewrite it (prices excl. VAT).
 
 const TERMS_UPDATED: Record<LegalLang, string> = {
     cs: 'Naposledy aktualizováno: 10. prosince 2026',
@@ -874,7 +898,7 @@ const TEAM = LIMITS.team;
 const TERMS_CS: LegalContent = {
     title: 'Podmínky použití',
     updated: TERMS_UPDATED.cs,
-    intro: `Tyto podmínky upravují používání Shiftelly (${SERVICE_URL}) a placené předplatné. Jde o smlouvu mezi provozovatelem Shiftelly („my“) a organizací, která si Shiftellu založí („zákazník“), a platí pro každého, kdo aplikaci používá. Kontakt na provozovatele najdete v Zásadách ochrany osobních údajů na /privacy. Používáním aplikace s podmínkami souhlasíte. Závazná je česká verze, ostatní jazyky jsou překlady.`,
+    intro: `Tyto podmínky upravují používání Shiftelly (${SERVICE_URL}) a placené předplatné. Jde o smlouvu mezi provozovatelem Shiftelly („my“) a organizací, která si Shiftellu založí („zákazník“), a platí pro každého, kdo aplikaci používá. ${TERMS_OPERATOR.cs} Používáním aplikace s podmínkami souhlasíte. Závazná je česká verze, ostatní jazyky jsou překlady.`,
     sections: [
         { h: 'Služba', p: 'Shiftella je webová a mobilní aplikace pro plánování směn a evidenci docházky, volna a výkazů malých týmů. Poskytujeme ji „tak, jak je“, s funkcemi tarifu, který organizace má.' },
         { h: 'Pro koho je služba', p: 'Shiftella je služba pro firmy a podnikatele, ne pro spotřebitele. Založením organizace potvrzujete, že jednáte za podnik nebo v rámci svého podnikání a smíte za něj tyto podmínky přijmout. Zaměstnanci a další lidé, které organizace pozve, používají Shiftellu v rámci její organizace a nic neplatí.' },
@@ -928,7 +952,7 @@ const TERMS_CS: LegalContent = {
 const TERMS_EN: LegalContent = {
     title: 'Terms of Service',
     updated: TERMS_UPDATED.en,
-    intro: `These Terms govern the use of Shiftella (${SERVICE_URL}) and its paid subscriptions. They are an agreement between the operator of Shiftella (“we”) and the organization that sets up Shiftella (“the customer”), and they apply to everyone who uses the app. The operator’s contact details are in the Privacy Policy at /privacy. By using the app you agree to these Terms. The Czech version is the binding one; the others are translations.`,
+    intro: `These Terms govern the use of Shiftella (${SERVICE_URL}) and its paid subscriptions. They are an agreement between the operator of Shiftella (“we”) and the organization that sets up Shiftella (“the customer”), and they apply to everyone who uses the app. ${TERMS_OPERATOR.en} By using the app you agree to these Terms. The Czech version is the binding one; the others are translations.`,
     sections: [
         { h: 'The service', p: 'Shiftella is a web and mobile app for shift planning, attendance, time off and timesheets for small teams. It is provided “as is”, with the features of the organization’s plan.' },
         { h: 'Who it is for', p: 'Shiftella is a service for businesses and the self-employed, not for consumers. By creating an organization you confirm that you act for a business or within your own business and may accept these Terms on its behalf. Employees and others the organization invites use Shiftella as part of that organization and pay nothing.' },
@@ -983,7 +1007,7 @@ const TERMS_EN: LegalContent = {
 const TERMS_SK: LegalContent = {
     title: 'Podmienky používania',
     updated: TERMS_UPDATED.sk,
-    intro: `Tieto podmienky upravujú používanie Shiftelly (${SERVICE_URL}) a platené predplatné. Ide o zmluvu medzi poskytovateľom Shiftelly („my“) a organizáciou, ktorá si Shiftellu založí („zákazník“), a platia pre každého, kto aplikáciu používa. Kontakt na poskytovateľa nájdete v Zásadách ochrany osobných údajov na /privacy. Používaním aplikácie s podmienkami súhlasíte. Záväzná je česká verzia, ostatné jazyky sú preklady.`,
+    intro: `Tieto podmienky upravujú používanie Shiftelly (${SERVICE_URL}) a platené predplatné. Ide o zmluvu medzi poskytovateľom Shiftelly („my“) a organizáciou, ktorá si Shiftellu založí („zákazník“), a platia pre každého, kto aplikáciu používa. ${TERMS_OPERATOR.sk} Používaním aplikácie s podmienkami súhlasíte. Záväzná je česká verzia, ostatné jazyky sú preklady.`,
     sections: [
         { h: 'Služba', p: 'Shiftella je webová a mobilná aplikácia na plánovanie zmien a evidenciu dochádzky, voľna a výkazov malých tímov. Poskytujeme ju „tak, ako je“, s funkciami tarifu, ktorý organizácia má.' },
         { h: 'Pre koho je služba', p: 'Shiftella je služba pre firmy a podnikateľov, nie pre spotrebiteľov. Založením organizácie potvrdzujete, že konáte za podnik alebo v rámci svojho podnikania a smiete zaň tieto podmienky prijať. Zamestnanci a ďalší ľudia, ktorých organizácia pozve, používajú Shiftellu v rámci jej organizácie a nič neplatia.' },
@@ -1037,7 +1061,7 @@ const TERMS_SK: LegalContent = {
 const TERMS_UK: LegalContent = {
     title: 'Умови використання',
     updated: TERMS_UPDATED.uk,
-    intro: `Ці умови регулюють використання Shiftella (${SERVICE_URL}) і платну підписку. Це договір між постачальником Shiftella («ми») та організацією, яка створює Shiftella для себе («клієнт»), і він стосується кожного, хто користується застосунком. Контакти постачальника наведено в Політиці конфіденційності на /privacy. Користуючись застосунком, ви погоджуєтеся з цими умовами. Обов’язковою є чеська версія, інші мови — переклади.`,
+    intro: `Ці умови регулюють використання Shiftella (${SERVICE_URL}) і платну підписку. Це договір між постачальником Shiftella («ми») та організацією, яка створює Shiftella для себе («клієнт»), і він стосується кожного, хто користується застосунком. ${TERMS_OPERATOR.uk} Користуючись застосунком, ви погоджуєтеся з цими умовами. Обов’язковою є чеська версія, інші мови — переклади.`,
     sections: [
         { h: 'Сервіс', p: 'Shiftella — вебзастосунок і мобільний застосунок для планування змін, обліку робочого часу, відгулів і табелів малих команд. Ми надаємо його «як є», з функціями тарифу, який має організація.' },
         { h: 'Для кого сервіс', p: 'Shiftella — сервіс для компаній і підприємців, а не для споживачів. Створюючи організацію, ви підтверджуєте, що дієте від імені підприємства або в межах власної підприємницької діяльності і маєте право прийняти ці умови від його імені. Працівники та інші люди, яких запрошує організація, користуються Shiftella в межах цієї організації і нічого не платять.' },
@@ -1094,9 +1118,7 @@ const TERMS_UK: LegalContent = {
 // Data types, sub-processors and transfers come from ORG_DATA, PROCESSORS and
 // TRANSFERS, so they always match the Privacy Policy.
 //
-// TODO(IČO): once the owner registers a business, identify the processor in the
-// "Parties" section of all four versions (name or business name, registered
-// address, IČO) instead of pointing to /privacy.
+// The processor is named through DPA_PROCESSOR (see @shared/business).
 
 const DPA_UPDATED: Record<LegalLang, string> = {
     cs: 'Účinná od 10. prosince 2026',
@@ -1113,7 +1135,7 @@ const DPA_CS: LegalContent = {
         {
             h: 'Smluvní strany',
             p: 'Správce: organizace (firma nebo podnikatel), která si v Shiftelle založila organizaci a přijala Podmínky použití. Jedná za ni ten, kdo organizaci založil, a její hlavní admin.',
-            note: `Zpracovatel: provozovatel Shiftelly. Jeho údaje jsou v Zásadách ochrany osobních údajů na /privacy, kontakt ${SUPPORT_EMAIL}.`,
+            note: DPA_PROCESSOR.cs,
         },
         { h: 'Předmět a doba trvání', p: 'Zpracovatel zpracovává osobní údaje pro správce jen proto, aby mu poskytoval Shiftellu podle Podmínek použití. Smlouva platí, dokud organizace Shiftellu používá, a končí smazáním organizace. Povinnosti týkající se mlčenlivosti a výmazu údajů trvají i potom.' },
         {
@@ -1181,7 +1203,7 @@ const DPA_EN: LegalContent = {
         {
             h: 'Parties',
             p: 'Controller: the organization (a business or a self-employed person) that has created an organization in Shiftella and accepted the Terms of Service. The person who created it and its Head Admin act on its behalf.',
-            note: `Processor: the operator of Shiftella. Its details are in the Privacy Policy at /privacy; contact ${SUPPORT_EMAIL}.`,
+            note: DPA_PROCESSOR.en,
         },
         { h: 'Subject and duration', p: 'The processor processes personal data for the controller only to provide Shiftella under the Terms of Service. The agreement lasts as long as the organization uses Shiftella and ends when the organization is deleted. The obligations on confidentiality and on deleting data continue after that.' },
         {
@@ -1251,7 +1273,7 @@ const DPA_SK: LegalContent = {
         {
             h: 'Zmluvné strany',
             p: 'Prevádzkovateľ: organizácia (firma alebo podnikateľ), ktorá si v Shiftelle založila organizáciu a prijala Podmienky používania. Koná za ňu ten, kto organizáciu založil, a jej hlavný admin.',
-            note: `Sprostredkovateľ: poskytovateľ Shiftelly. Jeho údaje sú v Zásadách ochrany osobných údajov na /privacy, kontakt ${SUPPORT_EMAIL}.`,
+            note: DPA_PROCESSOR.sk,
         },
         { h: 'Predmet a doba trvania', p: 'Sprostredkovateľ spracúva osobné údaje pre prevádzkovateľa len preto, aby mu poskytoval Shiftellu podľa Podmienok používania. Zmluva platí, kým organizácia Shiftellu používa, a končí zmazaním organizácie. Povinnosti týkajúce sa mlčanlivosti a vymazania údajov trvajú aj potom.' },
         {
@@ -1319,7 +1341,7 @@ const DPA_UK: LegalContent = {
         {
             h: 'Сторони',
             p: 'Контролер: організація (компанія чи підприємець), яка створила організацію в Shiftella і прийняла Умови використання. Від її імені діють той, хто створив організацію, і її головний адміністратор.',
-            note: `Обробник: постачальник Shiftella. Його дані наведено в Політиці конфіденційності на /privacy, контакт ${SUPPORT_EMAIL}.`,
+            note: DPA_PROCESSOR.uk,
         },
         { h: 'Предмет і строк дії', p: 'Обробник обробляє персональні дані для контролера лише для того, щоб надавати йому Shiftella відповідно до Умов використання. Договір діє, доки організація користується Shiftella, і припиняється з видаленням організації. Обов’язки щодо конфіденційності та видалення даних діють і після цього.' },
         {

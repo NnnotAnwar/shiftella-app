@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Navigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 
 import { AnimatePresence } from 'framer-motion';
@@ -582,7 +582,8 @@ function BillingInner() {
                     </div>
                     <p className="px-1 text-caption text-ink-soft dark:text-slate-400">
                         {t('billing.footnote')}
-                        {ent.isTrial && !liveStripe && ` ${t('billing.trialCarries')}`}
+                        {ent.isTrial && !liveStripe && ` ${t('billing.trialCarries')}`}{' '}
+                        <LegalNote text={t('billing.legalNote')} terms={t('billing.legalTerms')} dpa={t('billing.legalDpa')} />
                     </p>
                 </section>
             )}
@@ -628,5 +629,19 @@ function Bullet({ text }: { text: string }) {
             <CheckIcon weight="bold" className="mt-px size-3.5 shrink-0 text-emerald-600 dark:text-emerald-300" />
             <span>{text}</span>
         </li>
+    );
+}
+
+/** "… {terms} … {dpa} …" with the two placeholders as links to the legal pages. */
+function LegalNote({ text, terms, dpa }: { text: string; terms: string; dpa: string }) {
+    const link = 'font-medium underline decoration-ink/20 underline-offset-2 hover:text-ink dark:decoration-white/20 dark:hover:text-white';
+    return (
+        <>
+            {text.split(/(\{terms\}|\{dpa\})/).map((part, i) =>
+                part === '{terms}' ? <Link key={i} to="/terms" className={link}>{terms}</Link>
+                    : part === '{dpa}' ? <Link key={i} to="/dpa" className={link}>{dpa}</Link>
+                        : part,
+            )}
+        </>
     );
 }

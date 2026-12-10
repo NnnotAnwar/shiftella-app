@@ -11,6 +11,9 @@
 //                                          cancel_at_period_end / seats)
 //   customer.subscription.deleted       → status canceled → org falls to Free
 //   invoice.payment_failed              → status past_due (grace while Stripe retries)
+//                                          + a "payment failed" email to the org's
+//                                          billing managers, once per invoice
+//                                          (_shared/billingEmailSend.ts)
 //   invoice.upcoming                    → safety net: re-sync the Business seat
 //                                          count before the renewal invoice
 //
@@ -24,6 +27,7 @@
 
 import type Stripe from 'npm:stripe@17.7.0';
 import { json, serviceClient, stripeClient, subtleCryptoProvider, syncFromStripe, syncSeats } from '../_shared/billing.ts';
+import { sendPaymentFailedEmail } from '../_shared/billingEmailSend.ts';
 
 const idOf = (v: string | { id: string } | null | undefined) => (typeof v === 'string' ? v : v?.id ?? null);
 
@@ -69,7 +73,11 @@ Deno.serve(async (req) => {
             case 'invoice.payment_failed': {
                 const invoice = event.data.object as Stripe.Invoice;
                 const subId = idOf(invoice.subscription as string | Stripe.Subscription | null);
-                if (subId) await syncFromStripe(admin, subId);
+                if (subId) {
+                    const orgId = await syncFromStripe(admin, subId);
+                    // Best effort (never throws); at most once per invoice even when Stripe retries.
+                    await sendPaymentFailedEmail(admin, orgId, invoice);
+                }
                 break;
             }
             case 'invoice.upcoming': {

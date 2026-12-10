@@ -10,7 +10,7 @@
 
 [![CI](https://github.com/NnnotAnwar/shiftella-app/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/NnnotAnwar/shiftella-app/actions/workflows/ci.yml)
 [![Deploy](https://github.com/NnnotAnwar/shiftella-app/actions/workflows/deploy-hetzner.yml/badge.svg)](https://github.com/NnnotAnwar/shiftella-app/actions/workflows/deploy-hetzner.yml)
-![Version](https://img.shields.io/badge/version-1.14%20Fr%C3%BDdlant-4f46e5)
+![Version](https://img.shields.io/badge/version-1.15%20Gruna-4f46e5)
 ![React](https://img.shields.io/badge/React-19-149eca?logo=react&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178c6?logo=typescript&logoColor=white)
 ![Supabase](https://img.shields.io/badge/Supabase-Postgres%20%2B%20RLS-3ecf8e?logo=supabase&logoColor=white)
@@ -114,7 +114,8 @@ owner — and approving leave clears the rota for those days.
 **Free during the beta** — every organization gets Business, no limits, no card.
 After the beta: Free, Team and Business with a 30-day trial. Checkout and invoices
 run on Stripe; switching plan, interval or back to Free happens right in the app,
-with the exact price and seat count shown before anything is charged.
+with the exact amount due today (Stripe's own numbers) shown before anything is
+charged.
 
 </td>
 <td width="50%"><img src="docs/screenshots/billing.png" alt="Billing page" /></td>
@@ -392,7 +393,17 @@ and the right people get a reminder 30, 7 and 0 days ahead.
 - **Stripe** Checkout for new subscriptions; plan and interval changes happen in
   the app with the right seat count (Team 1, Business = people, min 10); the
   Customer Portal handles cards, invoices and cancelling. Switch to Free cancels
-  at the period end, with a one-tap resume.
+  at the period end, with a one-tap resume. Before an upgrade the dialog shows
+  **what the card is charged today** — Stripe's invoice preview, with the credit
+  for the unused period — and a declined card leaves the plan as it was until the
+  invoice is paid. Card only; Stripe pages and invoices follow the app language.
+- **Billing emails** (Resend, CZ/EN/SK/UA) — trial day 1 / 20 / 27, "trial
+  ended" and "payment failed", each sent once to the organization's owners. See
+  [docs/billing-emails.md](docs/billing-emails.md).
+- **Deleting the last account cancels the subscription**, so an empty
+  organization is never billed.
+- **Paid-service terms** (`/terms`) and a public **data processing agreement**
+  (`/dpa`, GDPR art. 28) in all four languages.
 - **Limits enforced in the database**; the platform owner can grant any
   organization a plan for free. See [docs/billing.md](docs/billing.md).
 
@@ -506,7 +517,7 @@ src/
 │  ├─ help/        # help centre articles
 │  ├─ feedback/    # send feedback + the owner's inbox
 │  ├─ landing/     # public landing page
-│  ├─ legal/       # terms, privacy (4 languages)
+│  ├─ legal/       # terms, privacy, DPA, account deletion (4 languages)
 │  └─ demo/        # browser-demo bar + legacy demo rows
 tools/screenshots/ # fake Supabase: screenshots, E2E and the public demo
 e2e/               # Playwright: local (fake backend) + remote (preprod) suites
@@ -548,12 +559,16 @@ same way.
   logged.
 - **`username-login`** — resolves a username to an email for sign-in.
 - **`delete-account`** — GDPR self-service account deletion; the organization
-  keeps a log entry.
+  keeps a log entry. The last person out cancels the paid subscription first.
 - **`billing-checkout`**, **`billing-change-plan`**, **`billing-portal`** —
-  Stripe Checkout, in-app plan / interval changes (incl. switch to Free and
-  resume) and the Customer Portal; only the organization's owner.
+  Stripe Checkout, in-app plan / interval changes (incl. switch to Free,
+  resume and a price preview) and the Customer Portal; only the organization's
+  owner.
 - **`stripe-webhook`** — verifies Stripe's signature and mirrors subscriptions
-  into `public.subscriptions`; keeps the Business seat count in step.
+  into `public.subscriptions`; keeps the Business seat count in step; sends the
+  "payment failed" email.
+- **`billing-emails`** — trial reminder and "trial ended" emails via Resend,
+  called hourly by pg_cron; each email at most once per organization.
 - **`send-push`** — sends FCM (HTTP v1) pushes and Telegram messages from
   Database Webhooks (`shift_audit_log`, `name_change_requests`,
   `announcements`), localized per recipient (EN/CS) and honouring per-user
@@ -606,7 +621,7 @@ yarn build
 npx cap sync
 npx cap open android   # or: npx cap open ios
 ```
-- App version: `package.json` "version" drives both stores — versionName/MARKETING_VERSION = `1.14.10`, build number = `major·1 000 000 + minor·1 000 + patch` (`1014010`). Android reads it at build time; **after bumping `package.json`, run `corepack yarn native:version`** to write it into the iOS project (CI's `native:version --check` fails until you do).
+- App version: `package.json` "version" drives both stores — versionName/MARKETING_VERSION = `1.15.0`, build number = `major·1 000 000 + minor·1 000 + patch` (`1015000`). Android reads it at build time; **after bumping `package.json`, run `corepack yarn native:version`** to write it into the iOS project (CI's `native:version --check` fails until you do).
 - Android builds without Android Studio: the **Android build** workflow. `package=apk-debug` gives a debug-signed APK to sideload (`gh workflow run android-debug-apk.yml --ref dev -f target=preprod`); `package=aab-release` gives the signed Play Store bundle (`--ref master -f target=production -f package=aab-release`). Download from the run's artifacts. Secrets and the Play Console steps: [docs/play-store.md](docs/play-store.md).
 
 ### Push notifications (native)

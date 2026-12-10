@@ -8,6 +8,11 @@ mirrors it into the database. Nothing here is live until you do the steps below.
 > organization gets Business for free and nothing can be bought. The switch, and
 > how to end it, are in [free-beta.md](free-beta.md).
 
+> **Billing emails** (trial day 1, 10 and 3 days left, trial ended, payment
+> failed) go to each org's billing managers through Resend. What is sent when,
+> and the setup (Resend key, sender domain, Vault secrets, cron), are in
+> [billing-emails.md](billing-emails.md).
+
 ## Plans
 
 | Plan | Price (excl. VAT) | Limits | Adds |
@@ -134,6 +139,8 @@ supabase functions deploy stripe-webhook   --project-ref <project-ref> --no-veri
 # these changed too (limit check, seat sync, push gated to Team+):
 supabase functions deploy invite-employee delete-employee delete-account --project-ref <project-ref>
 supabase functions deploy send-push --project-ref <project-ref> --no-verify-jwt
+# billing emails (trial reminders, payment failed) — setup in billing-emails.md:
+supabase functions deploy billing-emails --project-ref <project-ref> --no-verify-jwt
 ```
 
 Check it: `psql "$PREPROD_DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/billing_smoke.sql`
@@ -165,6 +172,42 @@ Check it: `psql "$PREPROD_DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/billing_s
   subscription immediately in the Stripe Dashboard (or with a test clock
   advance past the period end): the webhook writes `status = canceled`, the
   next app open shows *Your subscription has ended* once.
+
+## 8. Stripe Dashboard settings before going live
+
+Things only the Dashboard can set (do them in test mode, then again in live mode):
+
+1. **Product descriptions in Czech.** Checkout shows the product description under
+   the price. Products → *Shiftella Team* / *Shiftella Business* → edit the
+   description, e.g. "Až 15 lidí a 3 pobočky, jedna cena za celý tým" and
+   "Neomezeně lidí a poboček, platíte za každého člověka (min. 10)".
+2. **Failed payments end the subscription.** Settings → Billing → *Subscriptions
+   and emails* → *Manage failed payments*: after the last retry choose **Cancel the
+   subscription**. The terms promise that the organization then moves to Free;
+   "mark as unpaid" would leave it on the paid plan.
+3. **Card only.** Checkout asks for `payment_method_types: ['card']` (Apple Pay /
+   Google Pay come with it), so Klarna & co. stay off whatever the Dashboard's
+   payment-method settings say. Nothing to do, just don't be surprised.
+4. **Language.** Checkout, the Portal and invoices follow the app language
+   (cs / sk; uk and en → English — Stripe has no Ukrainian): every billing call
+   updates the customer's `preferred_locales`, which the invoice e-mails, PDFs and
+   the hosted invoice page use.
+
+## What the Billing page shows before a switch
+
+An upgrade charged now (Team → Business, monthly → yearly) first calls
+`billing-change-plan` with `preview: true`. Stripe's invoice preview gives the
+exact amount for today, the credit for the unused part of the current period and
+any account balance (e.g. a 1 Kč proration below Stripe's 15 Kč minimum is
+carried over). The dialog shows it ("Dnes zaplatíte 3 871,02 Kč …"), and the
+switch sends the preview's `prorationDate` back so the charge matches.
+
+## Deleting the last account
+
+When the last person of an organization deletes their account
+(`delete-account`), its paid Stripe subscription is cancelled first — right
+away, no refund, no final invoice. If Stripe can't be reached, the account is
+not deleted, so an empty organization is never billed.
 
 ## How it works (for maintainers)
 

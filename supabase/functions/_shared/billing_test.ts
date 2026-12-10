@@ -2,7 +2,17 @@
 // the repo (the root package.json confuses Deno's npm resolution):
 //   cp -R supabase/functions /tmp/fn && cd /tmp/fn && deno test _shared/billing_test.ts
 import { deepStrictEqual, strictEqual } from 'node:assert';
-import { cancelFlagTarget, changeRefusal, endsAtOf, parseChangeRequest, paymentBehaviorFor, prorationForChange } from './billing.ts';
+import {
+    cancelFlagTarget,
+    changeRefusal,
+    endsAtOf,
+    noChargePreview,
+    parseChangeRequest,
+    paymentBehaviorFor,
+    prorationForChange,
+    stripeLocale,
+    summarizePreview,
+} from './billing.ts';
 
 const NOW = Date.parse('2026-12-10T10:00:00Z');
 const live = {
@@ -57,4 +67,48 @@ Deno.test('paymentBehaviorFor: an upgrade charged now applies only once paid', (
     strictEqual(paymentBehaviorFor(prorationForChange(team, teamYear, 'past_due')), 'pending_if_incomplete');
     strictEqual(paymentBehaviorFor(prorationForChange(business, team, 'active')), 'allow_incomplete');
     strictEqual(paymentBehaviorFor(prorationForChange(team, business, 'trialing')), 'allow_incomplete');
+});
+
+Deno.test('parseChangeRequest: preview flag and a fresh prorationDate only', () => {
+    const now = Math.floor(NOW / 1000);
+    deepStrictEqual(parseChangeRequest({ plan: 'business', interval: 'year', preview: true }, NOW), {
+        kind: 'switch',
+        plan: 'business',
+        interval: 'year',
+        preview: true,
+    });
+    deepStrictEqual(parseChangeRequest({ plan: 'business', interval: 'year', prorationDate: now - 120 }, NOW), {
+        kind: 'switch',
+        plan: 'business',
+        interval: 'year',
+        prorationDate: now - 120,
+    });
+    // stale (> 1 h), in the future, not an integer, or a truthy non-boolean preview → ignored
+    for (const bad of [now - 3601, now + 60, now - 1.5, '123']) {
+        deepStrictEqual(parseChangeRequest({ plan: 'team', interval: 'month', prorationDate: bad }, NOW), { kind: 'switch', plan: 'team', interval: 'month' });
+    }
+    deepStrictEqual(parseChangeRequest({ plan: 'team', interval: 'month', preview: 'yes' }, NOW), { kind: 'switch', plan: 'team', interval: 'month' });
+});
+
+Deno.test('summarizePreview: monthly Business → yearly with a carried-over 1 Kč balance', () => {
+    // 10 × 432 Kč for the year, minus the unused part of the month, plus 1 Kč below Stripe's minimum from before.
+    const p = summarizePreview({ amount_due: 387_102, currency: 'czk', lines: { data: [{ amount: -44_998 }, { amount: 432_000 }] } }, 1_700_000_000);
+    deepStrictEqual(p, {
+        chargedNow: true,
+        dueNow: 387_102,
+        newCharges: 432_000,
+        credit: 44_998,
+        balance: 100,
+        currency: 'czk',
+        prorationDate: 1_700_000_000,
+    });
+    strictEqual(noChargePreview().chargedNow, false);
+});
+
+Deno.test('stripeLocale: cs and sk as is, everything else English (Stripe has no Ukrainian)', () => {
+    strictEqual(stripeLocale('cs'), 'cs');
+    strictEqual(stripeLocale('sk'), 'sk');
+    strictEqual(stripeLocale('uk'), 'en');
+    strictEqual(stripeLocale('en'), 'en');
+    strictEqual(stripeLocale(undefined), 'en');
 });

@@ -26,6 +26,11 @@
 //   • An upgrade charged now is applied only once paid (payment_behavior
 //     pending_if_incomplete): declined / 3-D Secure → 402 PAYMENT_REQUIRED
 //     { url: the invoice to pay }; the plan stays as it was until then.
+//   • { ..., preview: true } → 200 { ok: true, preview: ChangePreview }: what the
+//     switch would charge today, from Stripe's invoice preview (nothing changes).
+//     The client shows it in the confirm dialog and sends its prorationDate
+//     back with the real switch, so the charge matches what was shown.
+//   • { ..., language } sets the customer's invoice language (cs / sk / en).
 //   • Same plan + interval → 200 { ok: true, unchanged: true }.
 //   • To Free: cancel_at_period_end = true → 200 { ok: true, plan: 'free',
 //     endsAt }. The plan keeps running until endsAt; then Stripe cancels the
@@ -47,7 +52,9 @@ import {
     endsAtOf,
     freeBetaOn,
     json,
+    ensureCustomerLocale,
     loadSubscription,
+    noChargePreview,
     parseChangeRequest,
     paymentBehaviorFor,
     planForPrice,
@@ -56,6 +63,8 @@ import {
     quantityFor,
     requireBillingCaller,
     stripeClient,
+    stripeLocale,
+    summarizePreview,
     syncFromStripe,
     type Interval,
     type PaidPlan,
@@ -70,7 +79,8 @@ Deno.serve(async (req) => {
         if (caller instanceof Response) return caller;
         const { admin, organizationId } = caller;
 
-        const request = parseChangeRequest(await req.json().catch(() => ({})));
+        const body = await req.json().catch(() => ({}));
+        const request = parseChangeRequest(body);
         if (!request) {
             return json({ error: 'Pick a plan (free / team / business) and a billing interval (month / year), or { action: "resume" }.' }, 400);
         }
@@ -147,14 +157,33 @@ Deno.serve(async (req) => {
         }
 
         const proration_behavior = prorationForChange(from, { plan, interval }, sub.status);
+        const items = [{ id: item.id, price: priceFor(plan, interval), quantity }];
+        const customerId = typeof sub.customer === 'string' ? sub.customer : sub.customer.id;
+
+        // Preview: what this switch charges today. Nothing changes on Stripe.
+        if (request.preview) {
+            if (proration_behavior !== 'always_invoice') return json({ ok: true, preview: noChargePreview(sub.currency) }, 200);
+            const prorationDate = Math.floor(Date.now() / 1000);
+            const invoice = await stripe.invoices.createPreview({
+                customer: customerId,
+                subscription: sub.id,
+                subscription_details: { items, proration_behavior, proration_date: prorationDate },
+            });
+            return json({ ok: true, preview: summarizePreview(invoice, prorationDate) }, 200);
+        }
+
+        // Invoices and the hosted invoice page follow the customer's language.
+        if (typeof body?.language === 'string') await ensureCustomerLocale(stripe, customerId, stripeLocale(body.language));
+
         const payment_behavior = paymentBehaviorFor(proration_behavior);
         const strict = payment_behavior === 'pending_if_incomplete';
         const flags = { cancel_at_period_end: false, metadata: { organization_id: organizationId, plan } };
         // A pending_if_incomplete update accepts only items / proration fields, so the
         // flags follow in a second call — and only once the upgrade has gone through.
         const updated = await stripe.subscriptions.update(sub.id, {
-            items: [{ id: item.id, price: priceFor(plan, interval), quantity }],
+            items,
             proration_behavior,
+            ...(request.prorationDate && proration_behavior !== 'none' ? { proration_date: request.prorationDate } : {}),
             payment_behavior,
             expand: ['latest_invoice'],
             ...(strict ? {} : flags),

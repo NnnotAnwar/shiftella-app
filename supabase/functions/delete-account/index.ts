@@ -11,11 +11,17 @@
 //   * The last remaining admin (rank >= 30) of an org that still has other
 //     members cannot self-delete — they must promote another admin first.
 //
+// Billing: when the caller is the LAST person in their organization, its paid
+// Stripe subscription is cancelled first (immediately, no refund) — otherwise
+// nobody would be left to stop it and the card would keep being charged. If
+// Stripe can't be reached the account is NOT deleted (500), so we never leave
+// a subscription billing an empty organization.
+//
 // Authorization is derived from the CALLER's JWT — the body carries nothing.
 // =============================================================================
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { syncSeats } from '../_shared/billing.ts';
+import { cancelOrgSubscription, syncSeats } from '../_shared/billing.ts';
 import { memberDocumentPaths, removeDocumentFiles } from '../_shared/documents.ts';
 
 const corsHeaders = {
@@ -96,6 +102,22 @@ Deno.serve(async (req) => {
                         409,
                     );
                 }
+            }
+        }
+
+        // 4b. Last person out: stop the organization's paid subscription first.
+        const { count: remaining, error: cntErr } = await admin
+            .from('profiles')
+            .select('id', { count: 'exact', head: true })
+            .eq('organization_id', profile.organization_id)
+            .neq('id', caller.id);
+        if (cntErr) return json({ error: 'Could not check your organization. Try again.' }, 500);
+        if ((remaining ?? 0) === 0) {
+            try {
+                await cancelOrgSubscription(admin, profile.organization_id);
+            } catch (err) {
+                console.error('[delete-account] could not cancel the subscription', profile.organization_id, err instanceof Error ? err.message : err);
+                return json({ error: 'Your subscription could not be cancelled, so the account was not deleted. Try again or contact support@shiftella.app.' }, 500);
             }
         }
 

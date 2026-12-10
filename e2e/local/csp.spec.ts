@@ -34,7 +34,7 @@ test('every main screen renders under the enforced CSP without errors', async ({
 });
 
 test('public pages render under the enforced CSP without errors', async ({ page }) => {
-    for (const path of ['/', '/login', '/signup', '/forgot-password', '/privacy', '/terms']) {
+    for (const path of ['/', '/login', '/signup', '/forgot-password', '/privacy', '/terms', '/dpa']) {
         await page.goto(path);
         await page.waitForLoadState('networkidle');
         await expect(page.locator('body')).not.toBeEmpty();

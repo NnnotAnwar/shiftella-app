@@ -8,6 +8,7 @@ import {
   LifebuoyIcon,
   ShieldCheckIcon,
   FileTextIcon,
+  FileLockIcon,
   ArrowSquareOutIcon,
   CaretRightIcon,
   DownloadSimpleIcon,
@@ -390,6 +391,7 @@ export default function SettingsPage() {
           />
           <NavRow icon={<ShieldCheckIcon weight="bold" className="w-4 h-4" />} label={t('settings.privacy')} to="/privacy" />
           <NavRow icon={<FileTextIcon weight="bold" className="w-4 h-4" />} label={t('settings.terms')} to="/terms" />
+          <NavRow icon={<FileLockIcon weight="bold" className="w-4 h-4" />} label={t('settings.dpa')} to="/dpa" />
         </div>
       </div>
 

@@ -340,6 +340,7 @@ function Footer({ c }: { c: LandingCopy }) {
                         <li><Link to="/signup" className={link}>{f.signUp}</Link></li>
                         <li><Link to="/privacy" className={link}>{f.privacy}</Link></li>
                         <li><Link to="/terms" className={link}>{f.terms}</Link></li>
+                        <li><Link to="/dpa" className={link}>{f.dpa}</Link></li>
                         <li><a href={`mailto:${SUPPORT_EMAIL}`} className={link}>{f.contact}</a></li>
                     </ul>
                 </nav>

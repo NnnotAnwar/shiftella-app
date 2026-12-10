@@ -1,20 +1,44 @@
-import { useNavigate } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeftIcon } from '@phosphor-icons/react';
 import { usePreferences } from '@shared/preferences/PreferencesContext';
 import { legalContent, type LegalDoc } from './legalContent';
+import { splitLegalLinks } from './legalLinks';
 
 const text = 'text-body text-gray-600 dark:text-gray-300 leading-relaxed';
+const linkClass = 'font-semibold text-emerald-700 hover:underline dark:text-emerald-300';
+
+/** Plain legal text with its legal-page paths and email addresses as links. */
+function Linked({ children }: { children: string }) {
+    return (
+        <>
+            {splitLegalLinks(children).map((s, i) =>
+                s.kind === 'page' ? (
+                    <Link key={i} to={s.to} className={linkClass}>{s.text}</Link>
+                ) : s.kind === 'email' ? (
+                    <a key={i} href={s.href} className={linkClass}>{s.text}</a>
+                ) : (
+                    s.text
+                ),
+            )}
+        </>
+    );
+}
 
 /**
  * --- LEGAL PAGE ---
- * Standalone, public page rendering the Privacy Policy or Terms of Service in
- * the user's language (or its base language when there is no translation).
- * Reached from Settings and the landing footer (and linkable for app stores).
+ * Standalone, public page rendering a legal document (privacy, terms, DPA,
+ * account deletion) in the user's language (or its base language when there is
+ * no translation). Reached from Settings, the landing footer and sign-up (and
+ * linkable for app stores).
  */
 export function LegalPage({ doc }: { doc: LegalDoc }) {
     const navigate = useNavigate();
     const { language, t } = usePreferences();
     const content = legalContent(doc, language);
+
+    // Moving between legal pages via their links keeps this component mounted: start at the top.
+    useEffect(() => window.scrollTo(0, 0), [doc]);
 
     const goBack = () => {
         // Back if we have history, otherwise fall back to Settings.
@@ -38,7 +62,7 @@ export function LegalPage({ doc }: { doc: LegalDoc }) {
 
             <div className="mx-auto max-w-2xl px-5 py-6 pb-[calc(2rem+env(safe-area-inset-bottom))]">
                 <p className="text-micro text-gray-400">{content.updated}</p>
-                <p className="mt-3 text-body text-gray-600 dark:text-gray-300 leading-relaxed">{content.intro}</p>
+                <p className={`mt-3 ${text}`}><Linked>{content.intro}</Linked></p>
 
                 <div className="mt-6 space-y-6">
                     {content.sections.map((s, i) => (
@@ -46,15 +70,15 @@ export function LegalPage({ doc }: { doc: LegalDoc }) {
                             <h2 className="text-body-strong text-gray-900 dark:text-white">
                                 <span className="tabular-nums text-gray-400">{i + 1}.</span> {s.h}
                             </h2>
-                            <p className={text}>{s.p}</p>
+                            <p className={text}><Linked>{s.p}</Linked></p>
                             {s.items && (
                                 <ul className="list-disc space-y-1 pl-5 marker:text-gray-300 dark:marker:text-gray-600">
                                     {s.items.map((item, j) => (
-                                        <li key={j} className={text}>{item}</li>
+                                        <li key={j} className={text}><Linked>{item}</Linked></li>
                                     ))}
                                 </ul>
                             )}
-                            {s.note && <p className={text}>{s.note}</p>}
+                            {s.note && <p className={text}><Linked>{s.note}</Linked></p>}
                         </section>
                     ))}
                 </div>

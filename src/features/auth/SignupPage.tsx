@@ -189,7 +189,8 @@ export function SignupPage() {
                     <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 size-4 accent-emerald-600" />
                     <span>
                         {t('signup.agreeBefore')}{' '}
-                        <a href="/terms" target="_blank" rel="noreferrer" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">{t('signup.terms')}</a>{' '}
+                        <a href="/terms" target="_blank" rel="noreferrer" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">{t('signup.terms')}</a>,{' '}
+                        <a href="/dpa" target="_blank" rel="noreferrer" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">{t('signup.dpa')}</a>{' '}
                         {t('signup.and')}{' '}
                         <a href="/privacy" target="_blank" rel="noreferrer" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">{t('signup.privacy')}</a>.
                     </span>

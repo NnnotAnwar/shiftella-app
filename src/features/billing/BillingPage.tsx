@@ -260,7 +260,8 @@ function BillingInner() {
         if (!p || !p.chargedNow) return t('billing.switchChargeNow');
         const parts = [t('billing.switchDueToday', { amount: money(p.dueNow, p.currency) })];
         if (p.credit > 0) parts.push(t('billing.switchDueBreakdown', { charges: money(p.newCharges, p.currency), credit: money(p.credit, p.currency) }));
-        if (Math.abs(p.balance) >= 1) parts.push(t('billing.switchDueBalance', { amount: `${p.balance > 0 ? '+' : '−'}${money(Math.abs(p.balance), p.currency)}` }));
+        // Account balance Stripe applies: a credit (e.g. from a downgrade) lowers today's charge, a leftover raises it.
+        if (Math.abs(p.balance) >= 1) parts.push(t(p.balance < 0 ? 'billing.switchDueCredit' : 'billing.switchDueOwed', { amount: money(Math.abs(p.balance), p.currency) }));
         return parts.join(' ');
     };
 

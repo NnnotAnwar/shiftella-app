@@ -235,7 +235,7 @@ describe('BillingPage — switching a live subscription in place', () => {
         expect(billingService.previewChange).toHaveBeenCalledWith('business', 'year');
         expect(
             await screen.findByText(
-                'billing.switchDueToday:3,871.02 Kč billing.switchDueBreakdown:4,320 Kč,449.98 Kč billing.switchDueBalance:+1 Kč billing.switchMinNote:10',
+                'billing.switchDueToday:3,871.02 Kč billing.switchDueBreakdown:4,320 Kč,449.98 Kč billing.switchDueOwed:1 Kč billing.switchMinNote:10',
             ),
         ).toBeInTheDocument();
         await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'billing.switchConfirm' })));

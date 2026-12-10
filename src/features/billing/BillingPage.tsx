@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Navigate, useSearchParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 
 import { AnimatePresence } from 'framer-motion';
 import { ArrowCounterClockwiseIcon, CheckIcon, CircleNotchIcon, CreditCardIcon, GiftIcon, SparkleIcon, WarningIcon } from '@phosphor-icons/react';
@@ -145,6 +146,17 @@ function BillingInner() {
     // In-place plan / interval switch (never in the Stripe portal): confirm once, then billing-change-plan.
     // `id` keys each opening, so a dialog reopened during the exit animation starts fresh.
     const [pending, setPending] = useState<{ plan: PaidPlan; interval: BillingInterval; id: number } | null>(null);
+    // An upgrade is charged today: ask Stripe for the exact amount (credit for the
+    // unused period, account balance) so the dialog shows what the card will pay.
+    const pendingKind = pending && livePlan ? changeKind({ plan: livePlan, interval: liveInterval }, pending, sub?.status === 'trialing') : null;
+    const previewQ = useQuery({
+        queryKey: ['billing', 'preview', pending?.id ?? 0],
+        queryFn: () => billingService.previewChange(pending!.plan, pending!.interval),
+        enabled: !!pending && pendingKind === 'upgrade' && !native,
+        staleTime: Infinity,
+        gcTime: 0,
+        retry: false,
+    });
     const switchKey = (plan: PaidPlan | 'free') => `switch:${plan}`;
     // "Switch to Free" confirm (keyed per opening, like `pending`).
     const [freeConfirm, setFreeConfirm] = useState<number | null>(null);
@@ -154,6 +166,15 @@ function BillingInner() {
 
     const num = (n: number) => n.toLocaleString(INTL_LOCALE[language]);
     const czk = (n: number) => `${num(n)} Kč`;
+    // Stripe amounts are in minor units; whole crowns without decimals, otherwise two.
+    const money = (minor: number, currency: string) => {
+        const major = minor / 100;
+        const digits = Number.isInteger(major) ? 0 : 2;
+        if (currency.toLowerCase() === 'czk') {
+            return `${major.toLocaleString(INTL_LOCALE[language], { minimumFractionDigits: digits, maximumFractionDigits: digits })} Kč`;
+        }
+        return major.toLocaleString(INTL_LOCALE[language], { style: 'currency', currency: currency.toUpperCase(), minimumFractionDigits: digits, maximumFractionDigits: digits });
+    };
     const eur = (n: number) => n.toLocaleString(INTL_LOCALE[language], { style: 'currency', currency: 'EUR' });
     const planName = (p: Plan) => t(`billing.plan.${p}` as TranslationKey);
     const intervalWord = (iv: BillingInterval) => t(iv === 'year' ? 'billing.yearly' : 'billing.monthly').toLocaleLowerCase(language);
@@ -163,7 +184,10 @@ function BillingInner() {
         let payUrl: string | null = null;
         await perform(switchKey(target.plan), async () => {
             try {
-                const { unchanged } = await billingService.changePlan(target.plan, target.interval);
+                const { unchanged } = await billingService.changePlan(target.plan, target.interval, {
+                    language,
+                    prorationDate: previewQ.data?.chargedNow ? previewQ.data.prorationDate : null,
+                });
                 toast(
                     unchanged ? t('billing.planUnchanged') : t('billing.planChanged', { plan: planName(target.plan), interval: intervalWord(target.interval) }),
                     unchanged ? 'info' : 'success',
@@ -229,6 +253,17 @@ function BillingInner() {
         };
     };
 
+    // "You pay 3 871,02 Kč today. 4 320 Kč for the new period − 449,98 Kč for the unused part…"
+    const dueTodayText = () => {
+        const p = previewQ.data;
+        if (previewQ.isFetching && !p) return t('billing.switchDueLoading');
+        if (!p || !p.chargedNow) return t('billing.switchChargeNow');
+        const parts = [t('billing.switchDueToday', { amount: money(p.dueNow, p.currency) })];
+        if (p.credit > 0) parts.push(t('billing.switchDueBreakdown', { charges: money(p.newCharges, p.currency), credit: money(p.credit, p.currency) }));
+        if (Math.abs(p.balance) >= 1) parts.push(t('billing.switchDueBalance', { amount: `${p.balance > 0 ? '+' : '−'}${money(Math.abs(p.balance), p.currency)}` }));
+        return parts.join(' ');
+    };
+
     const confirmCopy = (target: { plan: PaidPlan; interval: BillingInterval }) => {
         const price = billedPrice(target.plan, target.interval, members);
         const per = t(target.interval === 'year' ? 'billing.perYearShort' : 'billing.perMonthShort');
@@ -237,7 +272,7 @@ function BillingInner() {
                 ? t('billing.switchPriceFlat', { amount: czk(price.totalCzk), per })
                 : t('billing.switchPricePerMember', { n: price.quantity, unit: czk(price.unitCzk), amount: czk(price.totalCzk), per });
         const kind = livePlan ? changeKind({ plan: livePlan, interval: liveInterval }, target, sub?.status === 'trialing') : 'upgrade';
-        const settle = t(kind === 'trial' ? 'billing.switchTrial' : kind === 'upgrade' ? 'billing.switchChargeNow' : 'billing.switchCredit');
+        const settle = kind === 'upgrade' ? dueTodayText() : t(kind === 'trial' ? 'billing.switchTrial' : 'billing.switchCredit');
         const minNote = target.plan === 'business' && price.quantity > members ? ` ${t('billing.switchMinNote', { min: BUSINESS_MIN_SEATS })}` : '';
         // billing-change-plan clears a scheduled cancel on any switch.
         const resumes = cancelScheduled ? ` ${t('billing.switchResumes')}` : '';
@@ -471,10 +506,9 @@ function BillingInner() {
 
                                     {p === 'business' && (
                                         <p className="rounded-lg bg-ink/4 px-2.5 py-1.5 text-caption text-ink dark:bg-white/5 dark:text-slate-200">
-                                            {t('billing.estimate', {
-                                                n: members,
-                                                amount: czk(monthlyEstimateCzk('business', interval, members)),
-                                            })}
+                                            {interval === 'year'
+                                                ? t('billing.estimateYear', { n: members, amount: czk(billedPrice('business', 'year', members).totalCzk) })
+                                                : t('billing.estimate', { n: members, amount: czk(monthlyEstimateCzk('business', interval, members)) })}
                                             {billedQuantity('business', members) > members && (
                                                 <span className="text-ink-soft dark:text-slate-400"> · {t('billing.minBilled', { min: BUSINESS_MIN_SEATS })}</span>
                                             )}

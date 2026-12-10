@@ -101,6 +101,25 @@ export function quantityFor(plan: PaidPlan, members: number): number {
     return plan === 'business' ? Math.max(BUSINESS_MIN_SEATS, members) : 1;
 }
 
+/**
+ * Cancel an organization's paid Stripe subscription right now (no proration, no
+ * refund, no final invoice) — used when its last person deletes their account.
+ * No-op without a live Stripe subscription. Throws when Stripe fails, so the
+ * caller can refuse to go on. The webhook then marks the row canceled.
+ */
+export async function cancelOrgSubscription(admin: SupabaseClient, orgId: string | null | undefined): Promise<boolean> {
+    if (!orgId) return false;
+    const row = await loadSubscription(admin, orgId);
+    if (!row?.stripe_subscription_id || !LIVE_STATUSES.includes(row.status)) return false;
+    const subId = row.stripe_subscription_id;
+    const stripe = await stripeClient();
+    const sub = await stripe.subscriptions.retrieve(subId);
+    if (!LIVE_STATUSES.includes(sub.status)) return false;
+    await stripe.subscriptions.cancel(subId, { invoice_now: false, prorate: false });
+    await syncFromStripe(admin, subId, orgId).catch(() => null);
+    return true;
+}
+
 // --- Plan changes ------------------------------------------------------------------
 
 export type ProrationBehavior = 'always_invoice' | 'create_prorations' | 'none';
@@ -153,18 +172,95 @@ export function paymentBehaviorFor(proration: ProrationBehavior): 'pending_if_in
  * null = a body we don't understand (400).
  */
 export type ChangeRequest =
-    | { kind: 'switch'; plan: PaidPlan; interval: Interval }
+    | { kind: 'switch'; plan: PaidPlan; interval: Interval; preview?: true; prorationDate?: number }
     | { kind: 'cancel' }
     | { kind: 'resume' };
 
-export function parseChangeRequest(body: unknown): ChangeRequest | null {
+/** How long a previewed price stays valid for the switch that follows it. */
+export const PRORATION_DATE_MAX_AGE_S = 60 * 60;
+
+export function parseChangeRequest(body: unknown, nowMs = Date.now()): ChangeRequest | null {
     const b = (body && typeof body === 'object' ? body : {}) as Record<string, unknown>;
     if (b.action === 'resume') return { kind: 'resume' };
     if (b.action !== undefined) return null;
     if (b.plan === 'free') return { kind: 'cancel' };
     const plan = b.plan === 'team' || b.plan === 'business' ? b.plan : null;
     const interval = b.interval === 'month' || b.interval === 'year' ? b.interval : null;
-    return plan && interval ? { kind: 'switch', plan, interval } : null;
+    if (!plan || !interval) return null;
+    const req: ChangeRequest = { kind: 'switch', plan, interval };
+    if (b.preview === true) req.preview = true;
+    // The proration moment of a preview the user just confirmed, so the charge
+    // matches the amount they saw. Ignored when stale or in the future.
+    const now = Math.floor(nowMs / 1000);
+    const pd = typeof b.prorationDate === 'number' && Number.isInteger(b.prorationDate) ? b.prorationDate : null;
+    if (pd !== null && pd <= now && now - pd <= PRORATION_DATE_MAX_AGE_S) req.prorationDate = pd;
+    return req;
+}
+
+/**
+ * What a plan switch costs today, from Stripe's invoice preview (minor units:
+ * haléře / cents). newCharges = the new plan's lines, credit = the unused part
+ * of the current period (positive number), balance = whatever else Stripe adds
+ * or subtracts (the customer's credit balance, e.g. a carried-over 1 Kč that
+ * was below Stripe's minimum charge). dueNow = what the card is charged.
+ */
+export type ChangePreview = {
+    chargedNow: boolean;
+    dueNow: number;
+    newCharges: number;
+    credit: number;
+    balance: number;
+    currency: string;
+    prorationDate: number | null;
+};
+
+export function summarizePreview(
+    invoice: { amount_due: number; currency: string; lines: { data: { amount: number }[] } },
+    prorationDate: number,
+): ChangePreview {
+    let newCharges = 0;
+    let credit = 0;
+    for (const line of invoice.lines.data) {
+        if (line.amount >= 0) newCharges += line.amount;
+        else credit -= line.amount;
+    }
+    const dueNow = invoice.amount_due;
+    return {
+        chargedNow: true,
+        dueNow,
+        newCharges,
+        credit,
+        balance: dueNow - (newCharges - credit),
+        currency: invoice.currency,
+        prorationDate,
+    };
+}
+
+/** A switch charged nothing today (trial, downgrade): the client keeps its own wording. */
+export function noChargePreview(currency = 'czk'): ChangePreview {
+    return { chargedNow: false, dueNow: 0, newCharges: 0, credit: 0, balance: 0, currency, prorationDate: null };
+}
+
+/** Stripe page / invoice language for the app language. Stripe has cs, sk and en — not Ukrainian. */
+export function stripeLocale(language: unknown): 'cs' | 'sk' | 'en' {
+    return language === 'cs' || language === 'sk' ? language : 'en';
+}
+
+/**
+ * Keep the customer's invoice / receipt / hosted-invoice-page language in step
+ * with the app language (Checkout and the Portal take a locale per session;
+ * invoices and their pages follow the customer's preferred_locales). Best effort.
+ */
+export async function ensureCustomerLocale(stripe: Stripe, customerId: string | null | undefined, locale: 'cs' | 'sk' | 'en'): Promise<void> {
+    if (!customerId) return;
+    try {
+        const customer = await stripe.customers.retrieve(customerId);
+        if ('deleted' in customer && customer.deleted) return;
+        if (customer.preferred_locales?.[0] === locale) return;
+        await stripe.customers.update(customerId, { preferred_locales: [locale] });
+    } catch (err) {
+        console.warn('[billing] could not set the customer locale', customerId, err instanceof Error ? err.message : err);
+    }
 }
 
 export type ChangeRefusalCode = 'GRANTED' | 'GRANDFATHERED' | 'NO_SUBSCRIPTION';

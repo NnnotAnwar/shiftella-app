@@ -26,11 +26,13 @@ import {
     hasActiveGrant,
     json,
     corsHeaders,
+    ensureCustomerLocale,
     loadSubscription,
     priceFor,
     quantityFor,
     requireBillingCaller,
     stripeClient,
+    stripeLocale,
     type Interval,
     type PaidPlan,
 } from '../_shared/billing.ts';
@@ -50,7 +52,7 @@ Deno.serve(async (req) => {
         const plan = body.plan === 'team' || body.plan === 'business' ? (body.plan as PaidPlan) : null;
         const interval = body.interval === 'year' ? 'year' : body.interval === 'month' ? 'month' : null;
         if (!plan || !interval) return json({ error: 'Pick a plan (team / business) and a billing interval (month / year).' }, 400);
-        const language = body.language === 'cs' ? 'cs' : 'en';
+        const language = stripeLocale(body.language);
 
         if (await freeBetaOn(admin)) return json(FREE_BETA_REFUSAL, 409);
 
@@ -79,6 +81,9 @@ Deno.serve(async (req) => {
                 .from('subscriptions')
                 .upsert({ organization_id: organizationId, stripe_customer_id: customerId }, { onConflict: 'organization_id' });
             if (error) return json({ error: 'Could not prepare billing.' }, 500);
+        } else {
+            // Receipts / invoices follow the language of whoever buys now.
+            await ensureCustomerLocale(stripe, customerId, language);
         }
 
         const { data: members } = await admin.rpc('org_member_count', { p_org: organizationId });
@@ -92,6 +97,9 @@ Deno.serve(async (req) => {
 
         const session = await stripe.checkout.sessions.create({
             mode: 'subscription',
+            // Card only (Apple Pay / Google Pay come with it). No Klarna & co.: a
+            // business subscription that renews every month needs a reusable card.
+            payment_method_types: ['card'],
             customer: customerId,
             client_reference_id: organizationId,
             line_items: [{ price: priceFor(plan, interval as Interval), quantity }],

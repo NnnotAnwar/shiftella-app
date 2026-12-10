@@ -1,10 +1,24 @@
 import { supabase } from '@shared/api/supabaseClient';
 import type { BillingInterval, PaidPlan } from './plans';
 import type { OrgUsage, Subscription } from './entitlements';
-import { BASE_LANGUAGE, isLanguage } from '@shared/i18n/translations';
+import { isLanguage } from '@shared/i18n/translations';
 
-/** Stripe pages / e-mails exist in cs + en only (sk → cs, uk → en). */
-const serverLanguage = (language: string) => (isLanguage(language) ? BASE_LANGUAGE[language] : 'en');
+/** The app language for Stripe pages and invoices; the server maps it (cs, sk; uk → en — Stripe has no Ukrainian). */
+const serverLanguage = (language: string) => (isLanguage(language) ? language : 'en');
+
+/**
+ * What a plan switch charges today (billing-change-plan preview), in minor
+ * units (haléře). chargedNow = false: nothing is charged now (trial, downgrade).
+ */
+export type ChangePreview = {
+    chargedNow: boolean;
+    dueNow: number;
+    newCharges: number;
+    credit: number;
+    balance: number;
+    currency: string;
+    prorationDate: number | null;
+};
 
 /**
  * --- BILLING SERVICE ---
@@ -116,9 +130,25 @@ export const billingService = {
      * PAYMENT_REQUIRED (an upgrade's charge failed / needs 3-D Secure; `url` = the
      * invoice to pay — the plan changes once it is paid).
      */
-    async changePlan(plan: PaidPlan, interval: BillingInterval): Promise<{ unchanged: boolean }> {
-        const d = await invokeChange({ plan, interval }, 'The plan could not be changed.');
+    async changePlan(
+        plan: PaidPlan,
+        interval: BillingInterval,
+        opts: { language?: string; prorationDate?: number | null } = {},
+    ): Promise<{ unchanged: boolean }> {
+        const body: Record<string, unknown> = { plan, interval };
+        if (opts.language) body.language = serverLanguage(opts.language);
+        if (opts.prorationDate) body.prorationDate = opts.prorationDate;
+        const d = await invokeChange(body, 'The plan could not be changed.');
         return { unchanged: !!d.unchanged };
+    },
+
+    /** What switching to plan / interval would charge today — Stripe's own numbers; nothing changes. */
+    async previewChange(plan: PaidPlan, interval: BillingInterval): Promise<ChangePreview> {
+        const { data, error } = await supabase.functions.invoke('billing-change-plan', { body: { plan, interval, preview: true } });
+        if (error) throw await invokeError(error);
+        const preview = (data as { preview?: ChangePreview } | null)?.preview;
+        if (!preview) throw new BillingError('The price could not be worked out.');
+        return preview;
     },
 
     /**

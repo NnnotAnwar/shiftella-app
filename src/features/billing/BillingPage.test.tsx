@@ -23,6 +23,7 @@ vi.mock('@shared/preferences/PreferencesContext', () => {
 });
 vi.mock('@shared/toast/toastStore', () => ({ toast: vi.fn() }));
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => native.value, getPlatform: () => 'web' } }));
+const noCharge = { chargedNow: false, dueNow: 0, newCharges: 0, credit: 0, balance: 0, currency: 'czk', prorationDate: null };
 vi.mock('./billingService', () => {
     class BillingError extends Error {
         code?: string;
@@ -44,6 +45,7 @@ vi.mock('./billingService', () => {
             checkoutUrl: vi.fn(() => new Promise<string>(() => {})),
             portalUrl: vi.fn(),
             changePlan: vi.fn(async () => ({ unchanged: false })),
+            previewChange: vi.fn(async () => noCharge),
             switchToFree: vi.fn(async () => ({ unchanged: false, endsAt: null })),
             resume: vi.fn(async () => ({ unchanged: false })),
         },
@@ -202,7 +204,7 @@ describe('BillingPage — switching a live subscription in place', () => {
         renderPage();
         fireEvent.click(await screen.findByRole('button', { name: 'billing.switchTo:billing.plan.business' }));
         expect(screen.getByText('billing.switchPricePerMember:10,45 Kč,450 Kč,billing.perMonthShort')).toBeInTheDocument();
-        expect(screen.getByText('billing.switchChargeNow billing.switchMinNote:10')).toBeInTheDocument();
+        expect(await screen.findByText('billing.switchChargeNow billing.switchMinNote:10')).toBeInTheDocument();
     });
 
     it('Business yearly confirm with more than 10 people: N × 432 Kč', async () => {
@@ -211,7 +213,33 @@ describe('BillingPage — switching a live subscription in place', () => {
         renderPage();
         fireEvent.click(await screen.findByRole('button', { name: 'billing.switchTo:billing.plan.business' }));
         expect(screen.getByText('billing.switchPricePerMember:12,432 Kč,5,184 Kč,billing.perYearShort')).toBeInTheDocument();
-        expect(screen.getByText('billing.switchChargeNow')).toBeInTheDocument();
+        expect(await screen.findByText('billing.switchChargeNow')).toBeInTheDocument();
+    });
+
+    it("an upgrade shows Stripe's amount for today and charges at the previewed moment", async () => {
+        row = live('business', 'month');
+        usage = { members: 1, locations: 0 };
+        vi.mocked(billingService.previewChange).mockResolvedValueOnce({
+            chargedNow: true,
+            dueNow: 387_102,
+            newCharges: 432_000,
+            credit: 44_998,
+            balance: 100,
+            currency: 'czk',
+            prorationDate: 1_700_000_000,
+        });
+        renderPage();
+        await screen.findByRole('button', { name: 'billing.switchTo:billing.plan.team' });
+        fireEvent.click(screen.getByRole('button', { name: /billing\.yearly/ }));
+        fireEvent.click(screen.getByRole('button', { name: 'billing.switchToYearly' }));
+        expect(billingService.previewChange).toHaveBeenCalledWith('business', 'year');
+        expect(
+            await screen.findByText(
+                'billing.switchDueToday:3,871.02 Kč billing.switchDueBreakdown:4,320 Kč,449.98 Kč billing.switchDueBalance:+1 Kč billing.switchMinNote:10',
+            ),
+        ).toBeInTheDocument();
+        await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'billing.switchConfirm' })));
+        expect(billingService.changePlan).toHaveBeenCalledWith('business', 'year', { language: 'en', prorationDate: 1_700_000_000 });
     });
 
     it('during a Stripe trial nothing is charged', async () => {
@@ -228,11 +256,11 @@ describe('BillingPage — switching a live subscription in place', () => {
         fireEvent.click(screen.getByRole('button', { name: /billing\.yearly/ }));
         fireEvent.click(screen.getByRole('button', { name: 'billing.switchToYearly' }));
         expect(screen.getByText('billing.switchPriceFlat:4,308 Kč,billing.perYearShort')).toBeInTheDocument();
-        expect(screen.getByText('billing.switchChargeNow')).toBeInTheDocument();
+        expect(await screen.findByText('billing.switchChargeNow')).toBeInTheDocument();
 
         const fetches = vi.mocked(billingService.getSubscription).mock.calls.length;
         await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'billing.switchConfirm' })));
-        expect(billingService.changePlan).toHaveBeenCalledWith('team', 'year');
+        expect(billingService.changePlan).toHaveBeenCalledWith('team', 'year', { language: 'en', prorationDate: null });
         expect(toast).toHaveBeenCalledWith('billing.planChanged:billing.plan.team,billing.yearly', 'success');
         expect(vi.mocked(billingService.getSubscription).mock.calls.length).toBeGreaterThan(fetches);
         expect(screen.queryByText('billing.switchConfirm')).toBeNull();
@@ -450,7 +478,7 @@ describe('BillingPage — switch to Free, resume, ended', () => {
         row = live({ cancel_at_period_end: true });
         renderPage();
         fireEvent.click(await screen.findByRole('button', { name: 'billing.switchTo:billing.plan.business' }));
-        expect(screen.getByText('billing.switchChargeNow billing.switchMinNote:10 billing.switchResumes')).toBeInTheDocument();
+        expect(await screen.findByText('billing.switchChargeNow billing.switchMinNote:10 billing.switchResumes')).toBeInTheDocument();
     });
 
     it('native: no Resume, no Free button, even when cancel-scheduled', async () => {

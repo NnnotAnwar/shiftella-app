@@ -12,7 +12,17 @@
 // Deploy: supabase functions deploy billing-portal
 // =============================================================================
 
-import { appUrl, corsHeaders, ensurePortalConfiguration, json, loadSubscription, requireBillingCaller, stripeClient } from '../_shared/billing.ts';
+import {
+    appUrl,
+    corsHeaders,
+    ensureCustomerLocale,
+    ensurePortalConfiguration,
+    json,
+    loadSubscription,
+    requireBillingCaller,
+    stripeClient,
+    stripeLocale,
+} from '../_shared/billing.ts';
 
 Deno.serve(async (req) => {
     if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
@@ -27,11 +37,14 @@ Deno.serve(async (req) => {
         if (!row?.stripe_customer_id) return json({ error: 'There is no billing account yet — pick a plan first.', code: 'NO_CUSTOMER' }, 400);
 
         const stripe = await stripeClient();
+        const locale = stripeLocale(body.language);
+        // Invoices (and their pages) follow the customer's language, the portal this session's.
+        await ensureCustomerLocale(stripe, row.stripe_customer_id, locale);
         const session = await stripe.billingPortal.sessions.create({
             customer: row.stripe_customer_id,
             configuration: await ensurePortalConfiguration(stripe),
             return_url: `${appUrl()}/billing`,
-            locale: body.language === 'cs' ? 'cs' : 'en',
+            locale,
         });
         return json({ url: session.url }, 200);
     } catch (err) {

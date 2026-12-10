@@ -130,6 +130,7 @@ export default function App() {
                       <Route path="/demo/*" element={<ToDemo />} />
                       <Route path="/privacy" element={<LegalPage doc="privacy" />} />
                       <Route path="/terms" element={<LegalPage doc="terms" />} />
+                      <Route path="/dpa" element={<LegalPage doc="dpa" />} />
                       <Route path="/delete-account" element={<LegalPage doc="deleteAccount" />} />
 
                       {/* LOGGED-OUT ONLY: redirects to "/" if already authenticated. */}

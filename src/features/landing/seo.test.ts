@@ -31,6 +31,6 @@ describe('SEO files', () => {
         for (const p of ['/overview', '/schedule', '/admin', '/settings', '/billing']) expect(robots).toContain(`Disallow: ${p}`);
         expect(robots).toContain('Sitemap: https://shiftella.app/sitemap.xml');
         const sitemap = read('public/sitemap.xml');
-        for (const p of ['/', '/login', '/signup', '/privacy', '/terms']) expect(sitemap).toContain(`<loc>https://shiftella.app${p}</loc>`);
+        for (const p of ['/', '/login', '/signup', '/privacy', '/terms', '/dpa']) expect(sitemap).toContain(`<loc>https://shiftella.app${p}</loc>`);
     });
 });

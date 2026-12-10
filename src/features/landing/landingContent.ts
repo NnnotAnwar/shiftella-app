@@ -52,7 +52,7 @@ export interface LandingCopy {
     final: { title: string; sub: string; cta: string };
     /** Free beta: replaces the trial wording on the sign-up buttons and the final call. */
     beta: { cta: string; finalSub: string; trust: string; metaDescription: string };
-    footer: { tagline: string; privacy: string; terms: string; contact: string; signIn: string; signUp: string };
+    footer: { tagline: string; privacy: string; terms: string; dpa: string; contact: string; signIn: string; signUp: string };
 }
 
 const cs: LandingCopy = {
@@ -169,6 +169,7 @@ const cs: LandingCopy = {
         tagline: 'Rozpis směn, docházka a výkazy pro malé týmy.',
         privacy: 'Ochrana soukromí',
         terms: 'Podmínky',
+        dpa: 'Zpracování údajů',
         contact: 'Kontakt',
         signIn: 'Přihlásit se',
         signUp: 'Založit organizaci',
@@ -289,6 +290,7 @@ const en: LandingCopy = {
         tagline: 'Rota, time tracking and timesheets for small teams.',
         privacy: 'Privacy',
         terms: 'Terms',
+        dpa: 'Data processing',
         contact: 'Contact',
         signIn: 'Sign in',
         signUp: 'Create an organization',
@@ -410,6 +412,7 @@ const sk: LandingCopy = {
         tagline: 'Rozpis zmien, dochádzka a výkazy pre malé tímy.',
         privacy: 'Ochrana súkromia',
         terms: 'Podmienky',
+        dpa: 'Spracúvanie údajov',
         contact: 'Kontakt',
         signIn: 'Prihlásiť sa',
         signUp: 'Založiť organizáciu',
@@ -530,6 +533,7 @@ const uk: LandingCopy = {
         tagline: 'Графік змін, облік часу й табелі для малих команд.',
         privacy: 'Конфіденційність',
         terms: 'Умови',
+        dpa: 'Обробка даних',
         contact: 'Контакт',
         signIn: 'Увійти',
         signUp: 'Створити організацію',

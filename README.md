@@ -607,7 +607,7 @@ npx cap sync
 npx cap open android   # or: npx cap open ios
 ```
 - App version: `package.json` "version" drives both stores — versionName/MARKETING_VERSION = `1.14.10`, build number = `major·1 000 000 + minor·1 000 + patch` (`1014010`). Android reads it at build time; **after bumping `package.json`, run `corepack yarn native:version`** to write it into the iOS project (CI's `native:version --check` fails until you do).
-- Test APK without Android Studio: run the **Android debug APK** workflow (`gh workflow run android-debug-apk.yml --ref dev -f target=preprod`) and download the APK from the run's artifacts. It needs the repository secret `GOOGLE_SERVICES_JSON` (`gh secret set GOOGLE_SERVICES_JSON < android/app/google-services.json`). Debug-signed, for sideloading only — not the Play Store build.
+- Android builds without Android Studio: the **Android build** workflow. `package=apk-debug` gives a debug-signed APK to sideload (`gh workflow run android-debug-apk.yml --ref dev -f target=preprod`); `package=aab-release` gives the signed Play Store bundle (`--ref master -f target=production -f package=aab-release`). Download from the run's artifacts. Secrets and the Play Console steps: [docs/play-store.md](docs/play-store.md).
 
 ### Push notifications (native)
 Push requires Firebase (FCM). In short: create a Firebase project, add the

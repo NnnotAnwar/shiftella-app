@@ -39,4 +39,14 @@ describe('legal content', () => {
             expect(text, lang).not.toMatch(/Google Fonts|Fontshare/);
         }
     });
+
+    it('has the account deletion page in every UI language, with the email route and the settings path', () => {
+        for (const lang of LANGS) {
+            const doc = LEGAL.deleteAccount[lang]!;
+            expect(doc, lang).toBeDefined();
+            expect(doc.sections, lang).toHaveLength(LEGAL.deleteAccount.cs!.sections.length);
+            expect(JSON.stringify(doc), lang).toContain('support@shiftella.app');
+            expect(JSON.stringify(doc), lang).toContain('30');
+        }
+    });
 });

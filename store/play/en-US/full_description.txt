@@ -1,0 +1,39 @@
+Shiftella is a shift-planning and attendance app for small and mid-sized teams: cafés, restaurants, shops, clinics and warehouses. It replaces the rota spreadsheet and the group chat.
+
+CLOCK IN WITH ONE TAP
+• Start and end a shift with one tap; the server sets the time, not the phone.
+• The home screen shows who is on shift right now, at which location.
+• Handover notes between shifts and a note on your own shift.
+• No location tracking: you pick the location yourself.
+
+ROTA
+• A paper-like people × days grid with location letters and total hours per person.
+• Publish the rota with one tap and the team is notified.
+• Czech labour-law warnings: under 11 hours of rest between shifts or more than 6 days in a row.
+• Public holidays, location opening hours and the rota's cost before you publish.
+• Shift swaps, open shifts and staff availability.
+
+REQUESTS AND TIME OFF
+• Vacation, sick days, doctor visits, child-care leave, time off in lieu and parental leave in one inbox.
+• Vacation and time-in-lieu balances.
+• Shift swap, name and role requests, and anonymous complaints.
+
+TIMESHEETS AND PAYROLL
+• Worked vs. planned hours, with breaks per Czech labour law (−30 min for every started 6 h).
+• PDF, Excel and CSV exports per employee or for the whole team.
+• A monthly payroll export for the accountant, including a Money S3 import.
+
+FOR OWNERS AND MANAGERS
+• Hours, labour cost, absences and late arrivals per location.
+• Employee documents with expiry dates (contracts, health certificates, safety training) and reminders before they expire.
+• Team announcements, with who has read them.
+• Custom roles and permissions, and a log of every change.
+
+NOTIFICATIONS AND CALENDAR
+• Push notifications for new shifts, changes and approved requests; optionally on Telegram too.
+• A calendar link (Google, Apple, Outlook) with your shifts.
+• Lock the app with your fingerprint or face.
+
+In Czech, Slovak, Ukrainian and English. Works on the web at shiftella.app with the same account.
+
+The owner creates an organization in a minute; staff join by invite. Data is stored in the EU, with no ads and no tracking.

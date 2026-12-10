@@ -4,8 +4,8 @@ listing language, next to the phone screenshots in store/play/<locale>/.
 
     python3 tools/screenshots/play_graphics.py
 
-Run it after `run.py --play` (the feature graphic shows that language's home
-screenshot). Renders local HTML with Playwright; no network.
+Run it after `run.py --feature --lang <l> --out store/play/<locale>` (the
+feature graphic shows that language's 9:19.5 home screen, feature-home.png). Renders local HTML with Playwright; no network.
 """
 
 from __future__ import annotations
@@ -53,7 +53,7 @@ def font_css() -> str:
 
 def feature_html(locale: str) -> str:
     line1, line2 = TAGLINE[locale]
-    shot = data_url(PLAY / locale / "phone/1-home.png", "image/png")
+    shot = data_url(PLAY / locale / "feature-home.png", "image/png")
     # Cyrillic has no Satoshi glyphs: use Inter for the whole headline there.
     display = "'Inter'" if locale == "uk" else "'Satoshi','Inter'"
     return f"""<!doctype html><html><head><meta charset="utf-8"><style>
@@ -68,13 +68,37 @@ body{{width:1024px;height:500px;overflow:hidden;font-family:'Inter',sans-serif;
 .brand span{{font-family:'Satoshi','Inter';font-weight:900;font-size:40px;letter-spacing:-.02em}}
 h1{{font-family:{display};font-weight:900;font-size:40px;line-height:1.12;letter-spacing:-.02em}}
 h1 em{{font-style:normal;color:#e0e7ff;font-weight:700}}
-.phone{{position:absolute;right:70px;top:46px;width:300px;height:533px;border-radius:38px;padding:9px;
-  background:#0f172a;box-shadow:0 30px 60px -12px rgba(30,27,75,.6),0 0 0 2px rgba(255,255,255,.15);transform:rotate(4deg)}}
-.phone img{{width:100%;height:100%;border-radius:30px;object-fit:cover;object-position:top;display:block}}
+/* A whole phone, tilted a little: bezel, side buttons, status bar with a
+   punch-hole camera, the full home screen and the gesture bar under the app's
+   own bottom menu. The screen is sized to the 9:19.5 shot (186 px wide = 403 px
+   of app + 20 px status bar + 12 px gesture bar) and is its own clipping box,
+   so the app never crosses the bezel. Rendered at 2x so the tilted edges stay
+   smooth; the whole device stays inside the banner. */
+.phone{{position:absolute;right:118px;top:21px;width:204px;height:453px;border-radius:34px;padding:9px;transform:rotate(5deg);
+  background:linear-gradient(150deg,#475569 0%,#0f172a 22%,#020617 60%,#1e293b 100%);
+  box-shadow:0 28px 50px -18px rgba(30,27,75,.75),0 8px 18px -6px rgba(30,27,75,.4),
+    inset 0 0 0 1.5px rgba(255,255,255,.28),inset 0 0 0 3px #020617}}
+.btn{{position:absolute;right:-3px;width:4px;border-radius:0 3px 3px 0;background:linear-gradient(90deg,#0f172a,#475569)}}
+.btn.power{{top:100px;height:40px}}
+.btn.vol{{top:156px;height:66px}}
+.screen{{position:relative;width:100%;height:100%;border-radius:26px;overflow:hidden;background:#f8fafc;isolation:isolate;display:flex;flex-direction:column}}
+.status{{flex:none;height:20px;display:flex;align-items:center;justify-content:space-between;padding:0 15px 0 17px;
+  font:600 9px/1 'Inter';color:#0f172a;background:#f8fafc}}
+.status svg{{height:7.5px;display:block}}
+.icons{{display:flex;gap:4px;align-items:center}}
+.cam{{position:absolute;top:5px;left:50%;width:9.5px;height:9.5px;margin-left:-4.75px;border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,#334155 0 18%,#020617 45%);box-shadow:0 0 0 1.5px #0b1120}}
+.screen img{{width:100%;display:block;flex:none}}
+.navbar{{flex:none;height:12px;display:flex;align-items:center;justify-content:center;background:#f8fafc}}
+.navbar i{{width:66px;height:3px;border-radius:2px;background:rgba(15,23,42,.5)}}
 </style></head><body><div class="grain"></div>
 <div class="copy"><div class="brand">{MARK}<span>Shiftella</span></div>
 <h1>{line1}<br><em>{line2}</em></h1></div>
-<div class="phone"><img src="{shot}"></div>
+<div class="phone"><span class="btn power"></span><span class="btn vol"></span><div class="screen"><div class="cam"></div><div class="status"><span>10:30</span><span class="icons">
+<svg viewBox="0 0 16 11"><path d="M1 10h2V7H1zM5 10h2V5H5zM9 10h2V3H9zM13 10h2V1h-2z" fill="#0f172a"/></svg>
+<svg viewBox="0 0 14 11"><path d="M7 10.5 0.6 4a9 9 0 0 1 12.8 0z" fill="#0f172a"/></svg>
+<svg viewBox="0 0 22 11"><rect x=".75" y=".75" width="18" height="9.5" rx="2.5" fill="none" stroke="#0f172a" stroke-width="1.5"/><rect x="2.5" y="2.5" width="12" height="6" rx="1.2" fill="#0f172a"/><rect x="20" y="3.5" width="1.6" height="4" rx=".8" fill="#0f172a"/></svg>
+</span></div><img src="{shot}"><div class="navbar"><i></i></div></div></div>
 </body></html>"""
 
 
@@ -83,7 +107,7 @@ def main() -> int:
     print("-> store/play/icon-512.png")
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
-        page = browser.new_page(viewport={"width": 1024, "height": 500}, device_scale_factor=1)
+        page = browser.new_page(viewport={"width": 1024, "height": 500}, device_scale_factor=2)
         page.route("**/*", lambda r: r.continue_() if r.request.url.startswith(("data:", "about:")) else r.abort())
         for locale in TAGLINE:
             page.set_content(feature_html(locale))
@@ -91,8 +115,8 @@ def main() -> int:
             page.wait_for_timeout(300)
             out = PLAY / locale / "feature-graphic.png"
             page.screenshot(path=out)
-            # Play wants a 24-bit PNG or JPEG without alpha.
-            Image.open(out).convert("RGB").save(out, optimize=True)
+            # Rendered at 2x for smooth edges; Play wants 1024x500, 24-bit, no alpha.
+            Image.open(out).convert("RGB").resize((1024, 500), Image.LANCZOS).save(out, optimize=True)
             print(f"-> {out.relative_to(ROOT)}")
         browser.close()
     return 0

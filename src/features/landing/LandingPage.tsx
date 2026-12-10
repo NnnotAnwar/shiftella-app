@@ -324,6 +324,9 @@ function FinalCta({ c }: { c: LandingCopy }) {
     );
 }
 
+/** The author's portfolio, credited in the footer. */
+const AUTHOR_URL = 'https://anwar-os.com';
+
 function Footer({ c }: { c: LandingCopy }) {
     const f = c.footer;
     const link = `${FOCUS} text-meta text-ink-soft transition-colors hover:text-ink dark:text-slate-400 dark:hover:text-white`;
@@ -346,7 +349,15 @@ function Footer({ c }: { c: LandingCopy }) {
                 </nav>
             </div>
             <p className={`${CONTAINER} mt-6 text-caption text-ink-soft dark:text-slate-500`}>
-                © {new Date().getFullYear()} {APP_NAME}
+                © {new Date().getFullYear()} {APP_NAME} · {f.madeBy}{' '}
+                <a
+                    href={AUTHOR_URL}
+                    target="_blank"
+                    rel="author noopener"
+                    className={`${FOCUS} font-medium underline decoration-ink/20 underline-offset-2 transition-colors hover:text-ink hover:decoration-ink/50 dark:decoration-white/20 dark:hover:text-white`}
+                >
+                    Anwar
+                </a>
             </p>
         </footer>
     );

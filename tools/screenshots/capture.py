@@ -43,6 +43,9 @@ PLAY = {
         "(KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
     ),
 }
+# The home screen inside the feature graphic's phone: a modern phone's 9:19.5,
+# so the drawn device has real proportions (9:16 makes it look stubby).
+FEATURE = {**PLAY, "viewport": {"width": 360, "height": 780}}
 
 # Czech UI (or --lang), default theme (light) + default colour scheme, via the app's own
 # localStorage preferences (PreferencesContext / ThemeContext).
@@ -208,6 +211,11 @@ def play_home(page: Page, base: str, out: Path) -> None:
     page.screenshot(path=out / "1-home.png")
 
 
+def feature_home(page: Page, base: str, out: Path) -> None:
+    go(page, base, "/")
+    page.screenshot(path=out / "feature-home.png")
+
+
 def play_my_shifts(page: Page, base: str, out: Path) -> None:
     go(page, base, "/schedule")
     page.get_by_role("button", name=TEXT["mine"]).click()
@@ -302,6 +310,7 @@ def main() -> int:
     )
     ap.add_argument("--lang", default="cs", choices=["cs", "en", "sk", "uk"], help="UI language (default: cs)")
     ap.add_argument("--play", action="store_true", help="only the Google Play phone set (1080x1920), see store/play/README.md")
+    ap.add_argument("--feature", action="store_true", help="only feature-home.png (360x780) for play_graphics.py")
     args = ap.parse_args()
     global TEXT
     TEXT = UI_TEXT[args.lang]
@@ -348,7 +357,9 @@ def main() -> int:
                 fn(page, args.base, out)
             ctx.close()
 
-        if args.play:
+        if args.feature:
+            run({"feature-home": feature_home}, FEATURE)
+        elif args.play:
             run(PLAY_SHOTS, PLAY)
         else:
             run(DESKTOP_SHOTS, DESKTOP)

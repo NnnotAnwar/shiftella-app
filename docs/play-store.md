@@ -75,6 +75,7 @@ Regenerate the images (fake backend, invented Prague café, no real people):
 for l in cs en sk uk; do
   loc=$(case $l in cs) echo cs-CZ;; en) echo en-US;; *) echo $l;; esac)
   python3 tools/screenshots/run.py --play --lang $l --out store/play/$loc/phone
+  python3 tools/screenshots/run.py --feature --lang $l --out store/play/$loc
 done
 python3 tools/screenshots/play_graphics.py
 ```

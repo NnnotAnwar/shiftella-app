@@ -8,6 +8,11 @@ mirrors it into the database. Nothing here is live until you do the steps below.
 > organization gets Business for free and nothing can be bought. The switch, and
 > how to end it, are in [free-beta.md](free-beta.md).
 
+> **Billing emails** (trial day 1, 10 and 3 days left, trial ended, payment
+> failed) go to each org's billing managers through Resend. What is sent when,
+> and the setup (Resend key, sender domain, Vault secrets, cron), are in
+> [billing-emails.md](billing-emails.md).
+
 ## Plans
 
 | Plan | Price (excl. VAT) | Limits | Adds |
@@ -134,6 +139,8 @@ supabase functions deploy stripe-webhook   --project-ref <project-ref> --no-veri
 # these changed too (limit check, seat sync, push gated to Team+):
 supabase functions deploy invite-employee delete-employee delete-account --project-ref <project-ref>
 supabase functions deploy send-push --project-ref <project-ref> --no-verify-jwt
+# billing emails (trial reminders, payment failed) — setup in billing-emails.md:
+supabase functions deploy billing-emails --project-ref <project-ref> --no-verify-jwt
 ```
 
 Check it: `psql "$PREPROD_DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/billing_smoke.sql`

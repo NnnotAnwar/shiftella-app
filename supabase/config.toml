@@ -394,6 +394,12 @@ verify_jwt = true
 enabled = true
 verify_jwt = false
 
+# Trial emails (docs/billing-emails.md). pg_cron calls it through pg_net with
+# the service-role key; the function checks that bearer itself.
+[functions.billing-emails]
+enabled = true
+verify_jwt = false
+
 # ICS feed for Google / Apple Calendar / Outlook — calendar apps can't send a
 # JWT; the secret ?token= (calendar_feeds) is the auth.
 [functions.calendar-feed]

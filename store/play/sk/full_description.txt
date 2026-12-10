@@ -1,0 +1,39 @@
+Shiftella je aplikácia na plánovanie zmien a evidenciu dochádzky pre malé a stredné tímy: kaviarne, reštaurácie, obchody, ambulancie, sklady. Nahradí Excel s rozpisom a skupinový chat.
+
+DOCHÁDZKA JEDNÝM ŤUKNUTÍM
+• Začiatok a koniec zmeny jedným ťuknutím, čas určuje server, nie telefón.
+• Na úvodnej obrazovke vidíte, kto je práve na zmene a na ktorom mieste.
+• Odovzdávacie poznámky medzi zmenami a poznámka k vlastnej zmene.
+• Bez sledovania polohy: miesto si vyberiete sami.
+
+ROZPIS ZMIEN
+• Mriežka ľudia × dni ako na papieri, písmená miest v bunkách, súčet hodín pri každom.
+• Zverejnenie rozpisu jedným ťuknutím, tím dostane upozornenie.
+• Upozornenia podľa českého zákonníka práce: menej ako 11 hodín odpočinku medzi zmenami alebo viac ako 6 dní v rade.
+• Štátne sviatky, otváracie hodiny miest a cena rozpisu ešte pred zverejnením.
+• Výmeny zmien, voľné zmeny a dostupnosť zamestnancov.
+
+ŽIADOSTI A NEPRÍTOMNOSTI
+• Dovolenka, choroba, lekár, OČR, náhradné voľno aj rodičovská v jednej schránke.
+• Zostatky dovolenky a náhradného voľna.
+• Žiadosti o výmenu zmeny, zmenu mena alebo roly a anonymné sťažnosti.
+
+VÝKAZY A MZDY
+• Odpracované hodiny oproti plánu, prestávky podľa zákonníka práce (−30 min za každých začatých 6 h).
+• Export do PDF, Excelu a CSV za zamestnanca aj celý tím.
+• Podklady pre mzdy pre účtovníka vrátane importu do Money S3.
+
+PRE MAJITEĽOV A MANAŽÉROV
+• Prehľad hodín, nákladov na mzdy, absencií a neskorých príchodov podľa miest.
+• Dokumenty zamestnancov s dátumom platnosti (zmluvy, zdravotné preukazy, BOZP) a upozornenie pred vypršaním.
+• Oznámenia pre tím s prehľadom, kto ich prečítal.
+• Vlastné roly a oprávnenia, protokol všetkých zmien.
+
+UPOZORNENIA A KALENDÁR
+• Push notifikácie o nových zmenách, úpravách a schválených žiadostiach; voliteľne aj cez Telegram.
+• Odkaz na kalendár (Google, Apple, Outlook) s vašimi zmenami.
+• Zámok aplikácie odtlačkom prsta alebo tvárou.
+
+Po slovensky, česky, ukrajinsky a anglicky. Funguje aj na webe shiftella.app s rovnakým účtom.
+
+Vlastník vytvorí organizáciu za minútu, zamestnanci sa pripoja cez pozvánku. Dáta sú uložené v EÚ, bez reklám a bez sledovania.

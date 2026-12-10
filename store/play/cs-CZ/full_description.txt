@@ -1,0 +1,39 @@
+Shiftella je aplikace na plánování směn a evidenci docházky pro malé a střední týmy: kavárny, restaurace, obchody, ordinace, sklady. Nahradí Excel s rozpisem a skupinový chat.
+
+DOCHÁZKA JEDNÍM KLEPNUTÍM
+• Začátek a konec směny jedním klepnutím, čas určuje server, ne telefon.
+• Na úvodní obrazovce vidíte, kdo je právě na směně a na kterém místě.
+• Předávací poznámky mezi směnami a poznámka k vlastní směně.
+• Bez sledování polohy: místo si vyberete sami.
+
+ROZPIS SMĚN
+• Mřížka lidé × dny jako na papíře, písmena míst v buňkách, součet hodin u každého.
+• Zveřejnění rozpisu jedním klepnutím, tým dostane upozornění.
+• Upozornění podle zákoníku práce: méně než 11 hodin odpočinku mezi směnami nebo víc než 6 dní v řadě.
+• Státní svátky, otevírací doba míst a cena rozpisu ještě před zveřejněním.
+• Výměny směn, volné směny a dostupnost zaměstnanců.
+
+ŽÁDOSTI A NEPŘÍTOMNOSTI
+• Dovolená, nemoc, lékař, OČR, náhradní volno i rodičovská v jedné schránce.
+• Zůstatky dovolené a náhradního volna.
+• Žádosti o výměnu směny, změnu jména nebo role a anonymní stížnosti.
+
+VÝKAZY A MZDY
+• Odpracované hodiny proti plánu, přestávky podle zákoníku práce (−30 min za každých započatých 6 h).
+• Export do PDF, Excelu a CSV za zaměstnance i celý tým.
+• Podklady pro mzdy pro účetní, včetně importu do Money S3.
+
+PRO MAJITELE A MANAŽERY
+• Přehled hodin, nákladů na mzdy, absencí a pozdních příchodů podle míst.
+• Dokumenty zaměstnanců s datem platnosti (smlouvy, zdravotní průkazy, BOZP) a upozornění před vypršením.
+• Oznámení pro tým s přehledem, kdo je přečetl.
+• Vlastní role a oprávnění, protokol všech změn.
+
+UPOZORNĚNÍ A KALENDÁŘ
+• Push notifikace o nových směnách, změnách a schválených žádostech; volitelně i přes Telegram.
+• Odkaz na kalendář (Google, Apple, Outlook) s vašimi směnami.
+• Zámek aplikace otiskem prstu nebo obličejem.
+
+Česky, slovensky, ukrajinsky a anglicky. Funguje i na webu shiftella.app se stejným účtem.
+
+Vlastník vytvoří organizaci za minutu, zaměstnanci se připojí přes pozvánku. Data jsou uložena v EU, bez reklam a bez sledování.

@@ -31,6 +31,18 @@ MOBILE = {
         "(KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"
     ),
 }
+# Google Play phone screenshots: 9:16 at 1080x1920 (Play wants the long side at
+# most twice the short one, so the 390x844 README phone is too tall).
+PLAY = {
+    "viewport": {"width": 360, "height": 640},
+    "device_scale_factor": 3,
+    "is_mobile": True,
+    "has_touch": True,
+    "user_agent": (
+        "Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 "
+        "(KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
+    ),
+}
 
 # Czech UI (or --lang), default theme (light) + default colour scheme, via the app's own
 # localStorage preferences (PreferencesContext / ThemeContext).
@@ -70,10 +82,10 @@ def go(page: Page, base: str, path: str) -> None:
 # --- Shots ---------------------------------------------------------------------
 # UI text the shots look for, per --lang (keep in sync with src/shared/i18n).
 UI_TEXT = {
-    "cs": {"brush": "Klepnutím na prázdné políčko", "balances": "Zůstatky", "mine": "Moje směny", "more": "Více"},
-    "en": {"brush": "Tap an empty cell", "balances": "Balances", "mine": "My shifts", "more": "More"},
-    "sk": {"brush": "Ťuknutím na prázdne políčko", "balances": "Zostatky", "mine": "Moje zmeny", "more": "Viac"},
-    "uk": {"brush": "Натисніть на порожню клітинку", "balances": "Залишки", "mine": "Мої зміни", "more": "Більше"},
+    "cs": {"brush": "Klepnutím na prázdné políčko", "balances": "Zůstatky", "mine": "Moje směny", "more": "Více", "documents": "Dokumenty"},
+    "en": {"brush": "Tap an empty cell", "balances": "Balances", "mine": "My shifts", "more": "More", "documents": "Documents"},
+    "sk": {"brush": "Ťuknutím na prázdne políčko", "balances": "Zostatky", "mine": "Moje zmeny", "more": "Viac", "documents": "Dokumenty"},
+    "uk": {"brush": "Натисніть на порожню клітинку", "balances": "Залишки", "mine": "Мої зміни", "more": "Більше", "documents": "Документи"},
 }
 TEXT = UI_TEXT["cs"]
 
@@ -188,6 +200,65 @@ def shot_mobile_analytics(page: Page, base: str, out: Path) -> None:
     page.screenshot(path=out / "mobile-analytics.png", full_page=True)
 
 
+# --- Google Play phone set (--play): numbered in listing order -------------------
+
+
+def play_home(page: Page, base: str, out: Path) -> None:
+    go(page, base, "/")
+    page.screenshot(path=out / "1-home.png")
+
+
+def play_my_shifts(page: Page, base: str, out: Path) -> None:
+    go(page, base, "/schedule")
+    page.get_by_role("button", name=TEXT["mine"]).click()
+    page.wait_for_timeout(800)
+    page.screenshot(path=out / "2-my-shifts.png")
+
+
+def play_rota(page: Page, base: str, out: Path) -> None:
+    go(page, base, "/schedule")
+    scroll_to_text(page, TEXT["brush"], 8)
+    page.screenshot(path=out / "3-rota.png")
+
+
+def play_requests(page: Page, base: str, out: Path) -> None:
+    go(page, base, "/requests")
+    page.screenshot(path=out / "4-requests.png")
+
+
+def play_my_hours(page: Page, base: str, out: Path) -> None:
+    go(page, base, "/overview")
+    page.screenshot(path=out / "5-my-hours.png")
+
+
+def play_documents(page: Page, base: str, out: Path) -> None:
+    go(page, base, f"/profile/{DEMO_EVA}")
+    scroll_to_text(page, TEXT["documents"], 80)
+    page.screenshot(path=out / "6-documents.png")
+
+
+def play_announcements(page: Page, base: str, out: Path) -> None:
+    go(page, base, "/announcements")
+    page.screenshot(path=out / "7-announcements.png")
+
+
+def play_analytics(page: Page, base: str, out: Path) -> None:
+    go(page, base, "/analytics")
+    page.screenshot(path=out / "8-analytics.png")
+
+
+PLAY_SHOTS = {
+    "play-home": play_home,
+    "play-my-shifts": play_my_shifts,
+    "play-rota": play_rota,
+    "play-requests": play_requests,
+    "play-my-hours": play_my_hours,
+    "play-documents": play_documents,
+    "play-announcements": play_announcements,
+    "play-analytics": play_analytics,
+}
+
+
 DESKTOP_SHOTS = {
     "dashboard": shot_dashboard,
     "schedule": shot_schedule,
@@ -230,6 +301,7 @@ def main() -> int:
         help="demo-data scenario: a new owner (setup checklist + 'try demo data') or demo data on (banner)",
     )
     ap.add_argument("--lang", default="cs", choices=["cs", "en", "sk", "uk"], help="UI language (default: cs)")
+    ap.add_argument("--play", action="store_true", help="only the Google Play phone set (1080x1920), see store/play/README.md")
     args = ap.parse_args()
     global TEXT
     TEXT = UI_TEXT[args.lang]
@@ -276,8 +348,11 @@ def main() -> int:
                 fn(page, args.base, out)
             ctx.close()
 
-        run(DESKTOP_SHOTS, DESKTOP)
-        run(MOBILE_SHOTS, MOBILE)
+        if args.play:
+            run(PLAY_SHOTS, PLAY)
+        else:
+            run(DESKTOP_SHOTS, DESKTOP)
+            run(MOBILE_SHOTS, MOBILE)
         browser.close()
 
     for p in problems:

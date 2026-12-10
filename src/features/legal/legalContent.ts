@@ -1,6 +1,7 @@
 /**
  * --- LEGAL CONTENT ---
- * Privacy Policy (cs, en, sk, uk) and Terms of Service (cs, en) for Shiftella.
+ * Privacy Policy (cs, en, sk, uk), Terms of Service (cs, en) and the account
+ * deletion page (cs, en, sk, uk; the Play Store's "delete account URL") for Shiftella.
  * Czech is the main version; the others are translations of it. A language a
  * document lacks falls back to its base language (BASE_LANGUAGE: sk → cs,
  * uk → en) in `legalContent()`.
@@ -16,7 +17,7 @@
 import { APP_URL as SERVICE_URL, SUPPORT_EMAIL } from '@shared/brand';
 import { BASE_LANGUAGE, type Language } from '@shared/i18n/translations';
 
-export type LegalDoc = 'privacy' | 'terms';
+export type LegalDoc = 'privacy' | 'terms' | 'deleteAccount';
 export type LegalLang = Language;
 type BaseLang = 'en' | 'cs';
 
@@ -654,10 +655,171 @@ const PRIVACY_UK: LegalContent = {
     ],
 };
 
+// --- Account deletion (public page /delete-account) ----------------------------
+// Google Play asks for a web page where people can request deletion of their
+// account and data without the app installed. Keep it in step with the
+// "How long we keep data" section of the Privacy Policy.
+
+const DELETE_UPDATED: Record<LegalLang, string> = {
+    cs: 'Aktualizováno 10. prosince 2026',
+    en: 'Updated 10 December 2026',
+    sk: 'Aktualizované 10. decembra 2026',
+    uk: 'Оновлено 10 грудня 2026 року',
+};
+
+const DELETE_CS: LegalContent = {
+    title: 'Smazání účtu a údajů',
+    updated: DELETE_UPDATED.cs,
+    intro: `Jak smazat svůj účet v aplikaci Shiftella (${SERVICE_URL}, provozovatel ${OPERATOR.cs}) a co se s vašimi údaji stane.`,
+    sections: [
+        {
+            h: 'Smazání v aplikaci',
+            p: 'Účet smažete sami, v mobilní aplikaci i na webu:',
+            items: [
+                `Přihlaste se v aplikaci nebo na ${SERVICE_URL}.`,
+                'Otevřete Nastavení.',
+                'Dole klepněte na Smazat účet a potvrďte.',
+            ],
+            note: 'Účet se smaže hned a nejde obnovit. Poslední admin organizace, ve které jsou další členové, musí nejdřív předat administrátorská práva.',
+        },
+        {
+            h: 'Žádost e-mailem',
+            p: `Nemůžete se přihlásit nebo nemáte aplikaci? Napište z e-mailu, se kterým jste registrováni, na ${PRIVACY_EMAIL} s předmětem „Smazání účtu“. Ověříme, že účet patří vám, a smažeme ho do 30 dnů.`,
+        },
+        {
+            h: 'Co se smaže',
+            p: 'Se smazáním účtu odstraníme:',
+            items: [
+                'profil (jméno, e-mail, uživatelské jméno, role),',
+                'docházku, rozpis směn, dovolené a absence, žádosti a mzdové údaje,',
+                'dokumenty včetně souborů, poznámky a zpětnou vazbu,',
+                'tokeny pro notifikace, propojení s Telegramem a odkaz na kalendář.',
+            ],
+        },
+        {
+            h: 'Co zůstane',
+            p: 'Záznamy v protokolu změn organizace (např. „X opustil tým“) zůstávají s vaším jménem, dokud organizaci nesmaže její vlastník. Oznámení, která jste napsali, zůstanou bez autora. Zálohy databáze se přepisují a smazané údaje z nich zmizí nejpozději do 30 dnů.',
+            note: 'Pokud v Shiftelle evidujete práci pro zaměstnavatele, výkazy, které musí ze zákona uchovávat, si zaměstnavatel stáhne před vaším odchodem. Více v Zásadách ochrany osobních údajů na /privacy.',
+        },
+    ],
+};
+
+const DELETE_EN: LegalContent = {
+    title: 'Delete your account and data',
+    updated: DELETE_UPDATED.en,
+    intro: `How to delete your Shiftella account (${SERVICE_URL}, operated by ${OPERATOR.en}) and what happens to your data.`,
+    sections: [
+        {
+            h: 'Delete it in the app',
+            p: 'You can delete your account yourself, in the mobile app or on the web:',
+            items: [
+                `Sign in to the app or at ${SERVICE_URL}.`,
+                'Open Settings.',
+                'At the bottom, tap Delete account and confirm.',
+            ],
+            note: 'The account is deleted right away and cannot be restored. The last admin of an organization that still has other members must hand over admin rights first.',
+        },
+        {
+            h: 'Ask by email',
+            p: `Can't sign in or don't have the app? Email ${PRIVACY_EMAIL} from the address you registered with, subject "Delete my account". We check that the account is yours and delete it within 30 days.`,
+        },
+        {
+            h: 'What is deleted',
+            p: 'Deleting the account removes:',
+            items: [
+                'your profile (name, email, username, role),',
+                'attendance, rota, time off and absences, requests and pay data,',
+                'documents including the files, notes and feedback,',
+                'push notification tokens, the Telegram link and the calendar link.',
+            ],
+        },
+        {
+            h: 'What is kept',
+            p: 'Entries in the organization’s activity log (e.g. “X left the team”) keep your name until the organization’s owner deletes the organization. Announcements you wrote stay without an author. Database backups rotate, and deleted data is gone from them within 30 days at the latest.',
+            note: 'If you record work for an employer in Shiftella, the employer downloads any timesheets it must keep by law before you leave. More in the Privacy Policy at /privacy.',
+        },
+    ],
+};
+
+const DELETE_SK: LegalContent = {
+    title: 'Zmazanie účtu a údajov',
+    updated: DELETE_UPDATED.sk,
+    intro: `Ako zmazať svoj účet v aplikácii Shiftella (${SERVICE_URL}, poskytovateľ ${OPERATOR.sk}) a čo sa stane s vašimi údajmi.`,
+    sections: [
+        {
+            h: 'Zmazanie v aplikácii',
+            p: 'Účet zmažete sami, v mobilnej aplikácii aj na webe:',
+            items: [
+                `Prihláste sa v aplikácii alebo na ${SERVICE_URL}.`,
+                'Otvorte Nastavenia.',
+                'Dole ťuknite na Zmazať účet a potvrďte.',
+            ],
+            note: 'Účet sa zmaže hneď a nedá sa obnoviť. Posledný admin organizácie, v ktorej sú ďalší členovia, musí najprv odovzdať administrátorské práva.',
+        },
+        {
+            h: 'Žiadosť e-mailom',
+            p: `Nemôžete sa prihlásiť alebo nemáte aplikáciu? Napíšte z e-mailu, s ktorým ste registrovaní, na ${PRIVACY_EMAIL} s predmetom „Zmazanie účtu“. Overíme, že účet patrí vám, a zmažeme ho do 30 dní.`,
+        },
+        {
+            h: 'Čo sa zmaže',
+            p: 'So zmazaním účtu odstránime:',
+            items: [
+                'profil (meno, e-mail, používateľské meno, rola),',
+                'dochádzku, rozpis zmien, dovolenky a absencie, žiadosti a mzdové údaje,',
+                'dokumenty vrátane súborov, poznámky a spätnú väzbu,',
+                'tokeny pre notifikácie, prepojenie s Telegramom a odkaz na kalendár.',
+            ],
+        },
+        {
+            h: 'Čo zostane',
+            p: 'Záznamy v protokole zmien organizácie (napr. „X opustil tím“) zostávajú s vaším menom, kým organizáciu nezmaže jej vlastník. Oznámenia, ktoré ste napísali, zostanú bez autora. Zálohy databázy sa prepisujú a zmazané údaje z nich zmiznú najneskôr do 30 dní.',
+            note: 'Ak v Shiftelle evidujete prácu pre zamestnávateľa, výkazy, ktoré musí zo zákona uchovávať, si zamestnávateľ stiahne pred vaším odchodom. Viac v Zásadách ochrany osobných údajov na /privacy.',
+        },
+    ],
+};
+
+const DELETE_UK: LegalContent = {
+    title: 'Видалення облікового запису і даних',
+    updated: DELETE_UPDATED.uk,
+    intro: `Як видалити свій обліковий запис у Shiftella (${SERVICE_URL}, оператор ${OPERATOR.uk}) і що станеться з вашими даними.`,
+    sections: [
+        {
+            h: 'Видалення в застосунку',
+            p: 'Обліковий запис можна видалити самостійно, у мобільному застосунку або на сайті:',
+            items: [
+                `Увійдіть у застосунок або на ${SERVICE_URL}.`,
+                'Відкрийте Налаштування.',
+                'Унизу натисніть «Видалити обліковий запис» і підтвердьте.',
+            ],
+            note: 'Обліковий запис видаляється одразу, відновити його не можна. Останній адміністратор організації, у якій є інші учасники, спершу має передати права адміністратора.',
+        },
+        {
+            h: 'Запит електронною поштою',
+            p: `Не можете увійти або не маєте застосунку? Напишіть з адреси, з якою реєструвалися, на ${PRIVACY_EMAIL} з темою «Видалення облікового запису». Ми перевіримо, що запис належить вам, і видалимо його протягом 30 днів.`,
+        },
+        {
+            h: 'Що видаляється',
+            p: 'Разом з обліковим записом ми видаляємо:',
+            items: [
+                'профіль (ім’я, e-mail, ім’я користувача, роль),',
+                'облік робочого часу, графік змін, відпустки й відсутності, запити та дані про оплату,',
+                'документи разом із файлами, нотатки та відгуки,',
+                'токени сповіщень, прив’язку Telegram і посилання на календар.',
+            ],
+        },
+        {
+            h: 'Що залишається',
+            p: 'Записи в журналі змін організації (наприклад, «X залишив команду») зберігають ваше ім’я, доки власник не видалить організацію. Оголошення, які ви написали, залишаються без автора. Резервні копії бази даних перезаписуються, і видалені дані зникають з них не пізніше ніж за 30 днів.',
+            note: 'Якщо ви ведете в Shiftella облік роботи для роботодавця, табелі, які він має зберігати за законом, роботодавець завантажує до вашого відходу. Докладніше в Політиці конфіденційності на /privacy.',
+        },
+    ],
+};
+
 type LegalDocs = Record<BaseLang, LegalContent> & Partial<Record<LegalLang, LegalContent>>;
 
 export const LEGAL: Record<LegalDoc, LegalDocs> = {
     privacy: { cs: PRIVACY_CS, en: PRIVACY_EN, sk: PRIVACY_SK, uk: PRIVACY_UK },
+    deleteAccount: { cs: DELETE_CS, en: DELETE_EN, sk: DELETE_SK, uk: DELETE_UK },
     terms: {
         en: {
             title: 'Terms of Service',

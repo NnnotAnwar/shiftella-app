@@ -4,13 +4,13 @@ Living plan for **Shiftella**. Direction, not commitments — dates and scope
 change. Concrete work is tracked as **GitHub Issues** grouped into **Milestones**;
 this file is the high-level story, plus a large **idea backlog** to draw from.
 
-_Last updated: November 25, 2026 · current version 1.14.10 “Frýdlant”._
+_Last updated: December 10, 2026 · current version 1.14.11 “Frýdlant”._
 
 ---
 
 ## ✅ Shipped (recent highlights)
 
-- **v1.14 “Frýdlant”** (1.14.0 – 1.14.10) — **leave**: 12 absence kinds, part-day
+- **v1.14 “Frýdlant”** (1.14.0 – 1.14.11) — **leave**: 12 absence kinds, part-day
   requests, vacation balance in hours and a **náhradní volno** bank for holiday
   work; **shift notes & handover** for the next person; **rota cost** in the
   grid before publishing; **payroll export** (Excel / CSV / Money S3 XML) with

@@ -278,10 +278,11 @@ function SwipeToEnd({
             {/* centred label (stays visible while ending) */}
             <motion.span
                 style={{ opacity: busy ? 1 : labelOpacity }}
-                className="pointer-events-none absolute inset-0 flex items-center justify-center gap-2 text-body-strong text-rose-600 dark:text-rose-400"
+                // Starts right of the knob so a long label (uk, sk) isn't hidden under it on 360 px phones.
+                className="pointer-events-none absolute inset-y-0 left-12 right-2 flex items-center justify-center gap-2 text-body-strong text-rose-600 dark:text-rose-400"
             >
-                {busy ? busyLabel : label}
-                {!busy && <CaretDoubleRightIcon weight="bold" className="size-4" />}
+                <span className="truncate">{busy ? busyLabel : label}</span>
+                {!busy && <CaretDoubleRightIcon weight="bold" className="size-4 shrink-0" />}
             </motion.span>
             {/* draggable thumb (hidden while the end request is in flight) */}
             {!busy && (

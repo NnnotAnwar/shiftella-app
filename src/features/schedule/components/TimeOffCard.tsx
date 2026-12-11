@@ -253,8 +253,10 @@ export function TimeOffCard({
 
     return (
         <section className="glass rounded-2xl p-4 space-y-3">
-            {/* Wraps instead of squeezing: when the title and both buttons don't fit
-                (long uk/sk labels), the buttons drop to their own row, right-aligned. */}
+            {/* Phones: the title row keeps the icon-only "Balances" button at its end, and
+                "Request time off" takes its own full-width row below — so no button is
+                ever left floating in the middle of a half-empty row (long en/uk/sk labels).
+                From sm up everything fits on one row. */}
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2">
                 <span className="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-900/20 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
                     <SunHorizonIcon weight="fill" className="w-4 h-4" />
@@ -266,17 +268,14 @@ export function TimeOffCard({
                     </span>
                     <HelpLink article={seesBalances ? 'leave-balances' : 'request-time-off'} />
                 </div>
-                <div className="ml-auto flex items-center gap-2">
-                    {seesBalances && (
-                        <Button size="sm" variant="ghost" icon={ScalesIcon} onClick={() => setBalancesOpen(true)} aria-label={t('leave.balances')} title={t('leave.balances')} className="max-sm:w-9 max-sm:px-0">
-                            {/* Icon-only on phones, so the header never pushes "Add time off" out of the card. */}
-                            <span className="hidden sm:inline">{t('leave.balances')}</span>
-                        </Button>
-                    )}
-                    <Button size="sm" variant="tonal" icon={PlusIcon} onClick={() => setOpen(true)}>
-                        {managerMode ? t('timeoff.add') : t('timeoff.request')}
+                {seesBalances && (
+                    <Button size="sm" variant="ghost" icon={ScalesIcon} onClick={() => setBalancesOpen(true)} aria-label={t('leave.balances')} title={t('leave.balances')} className="max-sm:w-9 max-sm:px-0">
+                        <span className="hidden sm:inline">{t('leave.balances')}</span>
                     </Button>
-                </div>
+                )}
+                <Button size="sm" variant="tonal" icon={PlusIcon} onClick={() => setOpen(true)} className="max-sm:w-full">
+                    {managerMode ? t('timeoff.add') : t('timeoff.request')}
+                </Button>
             </div>
 
             {own && (

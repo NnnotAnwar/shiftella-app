@@ -290,7 +290,9 @@ export function BottomNav() {
                         <span className={`relative flex h-7 w-12 items-center justify-center rounded-full transition-colors ${moreActive ? 'bg-emerald-500/15' : ''}`}>
                             <DotsThreeOutlineIcon weight={moreActive ? 'fill' : 'regular'} className="size-5" />
                             {!menuOpen && moreBadge > 0 && (
-                                <span className="absolute top-0 right-2 min-w-4 h-4 px-1 rounded-full bg-emerald-600 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white dark:ring-slate-950">
+                                // Starts just right of the icon's centre and sits above it, so it
+                                // never hides the last of the three dots.
+                                <span className="absolute -top-1.5 left-[calc(50%+4px)] min-w-4 h-4 px-1 rounded-full bg-emerald-600 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white dark:ring-slate-950">
                                     {moreBadge}
                                 </span>
                             )}

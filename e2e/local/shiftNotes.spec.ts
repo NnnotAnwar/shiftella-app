@@ -1,6 +1,6 @@
 import { test, expect, t, signIn, fakeCalls } from './fixtures';
 
-const TODAYS_NOTE = 'Pokladna sedí, tržba z rána odvezená do banky.';
+const TODAYS_NOTE = 'Till balances, morning takings are at the bank.';
 
 test.describe('shift notes (manager list)', () => {
     test('the owner reads today’s notes, filters by location and removes one with Undo', async ({ page }) => {

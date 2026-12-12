@@ -549,6 +549,38 @@ export function buildDemoData(): Tables {
         }
     }
 
+    // Anonymous app-open counts (Superadmin "App usage"): one row per device a day.
+    const app_open_daily: Record<string, unknown>[] = [];
+    {
+        const COUNTRIES = ['CZ', 'CZ', 'CZ', 'SK', 'PL', 'DE', 'BR', 'UA'];
+        const SYSTEMS = ['Android 16', 'Android 15', 'Android 13', 'Android 17', 'iPhone OS 18'];
+        for (let back = 0; back < 30; back++) {
+            const d = new Date();
+            d.setDate(d.getDate() - back);
+            const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            const android = 3 + ((back * 7) % 5);
+            const web = 1 + ((back * 3) % 3);
+            const ios = back % 4 === 0 ? 1 : 0;
+            const add = (platform: string, n: number) => {
+                for (let i = 0; i < n; i++) {
+                    const k = back + i * 3;
+                    app_open_daily.push({
+                        day,
+                        platform,
+                        app_version: platform === 'web' ? '1.15.0' : back < 3 && i % 2 === 0 ? '1.16.0' : '1.15.0',
+                        os: platform === 'web' ? 'Windows NT 10.0' : platform === 'ios' ? 'iPhone OS 18' : SYSTEMS[k % 4],
+                        country: COUNTRIES[k % COUNTRIES.length],
+                        signed_in: (k % 3) !== 2,
+                        opens: 1 + (k % 4),
+                    });
+                }
+            };
+            add('android', android);
+            add('ios', ios);
+            add('web', web);
+        }
+    }
+
     return {
         organizations,
         locations,
@@ -582,5 +614,6 @@ export function buildDemoData(): Tables {
         subscriptions,
         notification_preferences,
         device_tokens: [],
+        app_open_daily,
     };
 }

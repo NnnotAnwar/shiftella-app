@@ -9,7 +9,7 @@ creates a function must set its grants explicitly**.
 | --- | --- | --- |
 | Trigger function | nobody but `service_role` (`REVOKE ALL … FROM PUBLIC, anon, authenticated`). Postgres checks `EXECUTE` only at `CREATE TRIGGER`, never when the trigger fires. | `audit_clock()` |
 | Client RPC (called with `supabase.rpc()` from `src/`) | `authenticated, service_role`. Never `anon` unless the landing page needs it. | `publish_schedule()` |
-| Public on purpose | `anon, authenticated, service_role` | `billing_free_beta()` |
+| Public on purpose | `anon, authenticated, service_role` | `billing_free_beta()`, `log_app_open()` |
 | Helper used inside an RLS policy, or by a `SECURITY INVOKER` function / trigger | `authenticated, service_role`. A policy runs as the querying role, so revoking it breaks every query on that table. | `get_my_org_id()`, `has_permission()` |
 | Internal helper (only called from `SECURITY DEFINER` functions, cron, or Edge Functions through the service-role client) | `service_role` only | `role_rank()`, `profile_has_permission()`, `org_plan()` |
 
@@ -25,7 +25,7 @@ GRANT EXECUTE ON FUNCTION public.my_fn(uuid) TO authenticated, service_role;
 Check before merging: run the Supabase security advisor on preprod. The
 "Signed-In Users Can Execute SECURITY DEFINER Function" warnings that remain are
 the client RPCs and RLS helpers above. They are expected. Every
-"Public Can Execute" warning except `billing_free_beta` is a bug.
+"Public Can Execute" warning except `billing_free_beta` and `log_app_open` is a bug.
 
 ## Indexes
 

@@ -29,4 +29,22 @@ describe('orgOptions', () => {
         expect(opts.filter((o) => o.duplicate).map((o) => o.id)).toEqual(['h2', 'h1']);
         expect(opts.find((o) => o.id === 'x')?.duplicate).toBe(false);
     });
+
+    it("names the org's highest-ranked real member as its contact", () => {
+        const [o] = orgOptions(
+            [
+                {
+                    id: 'c',
+                    name: 'Cafe',
+                    profiles: [
+                        { email: 'staff@x.io', role: { rank: 0 } },
+                        { email: 'boss@x.io', role: { rank: 40 } },
+                        { email: 'demo@demo.invalid', role: { rank: 90 }, demo_batch: 'b1' },
+                    ],
+                },
+            ],
+            null,
+        );
+        expect(o.contact).toBe('boss@x.io');
+    });
 });

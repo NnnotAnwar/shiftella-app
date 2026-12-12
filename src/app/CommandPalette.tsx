@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { MagnifyingGlassIcon, MapPinIcon, SunIcon, MoonIcon, SignOutIcon, ChatCircleTextIcon, type Icon } from '@phosphor-icons/react';
+import { BuildingsIcon, MagnifyingGlassIcon, MapPinIcon, SunIcon, MoonIcon, SignOutIcon, ChatCircleTextIcon, type Icon } from '@phosphor-icons/react';
 
 import { useNavItems } from './navigation';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
@@ -11,11 +11,14 @@ import { useBackHandler } from '@shared/hooks/useBackHandler';
 import { useTheme } from '@app/providers/ThemeContext';
 import { useAuthContext } from '@features/auth/AuthContext';
 import { openFeedback } from '@features/feedback/feedbackSignal';
+import { useOrgLabel, useOrgList } from '@features/orgView/useOrgList';
+import { useSwitchOrg } from '@features/orgView/useSwitchOrg';
 
 /**
  * --- COMMAND PALETTE (⌘K / Ctrl+K) ---
  * A single search surface to jump anywhere: pages (the shared nav config) and
- * locations (select / switch your post). Keyboard-driven — ↑ ↓ to move, Enter to
+ * locations (select / switch your post), and — for the Superadmin only —
+ * organizations to work in. Keyboard-driven — ↑ ↓ to move, Enter to
  * run, Esc to close — and scales no matter how many destinations exist.
  */
 
@@ -46,7 +49,11 @@ export function CommandPalette({ open, onClose, locations, selectedLocationId, o
     const { pathname } = useLocation();
     const navItems = useNavItems();
     const { resolvedTheme, setTheme } = useTheme();
-    const { logout } = useAuthContext();
+    const { logout, user } = useAuthContext();
+    // Empty for everyone but the Superadmin (and the server refuses the list too).
+    const { orgs } = useOrgList();
+    const orgLabel = useOrgLabel();
+    const { switchTo } = useSwitchOrg();
 
     // Picking a location is only allowed on the dashboard.
     const locationsEnabled = pathname === '/';
@@ -98,6 +105,21 @@ export function CommandPalette({ open, onClose, locations, selectedLocationId, o
         }));
     }, [locationsEnabled, locations, selectedLocationId, recentIds, q, recordPick, onSelectLocation, onClose]);
 
+    // Superadmin: jump into another organization from anywhere.
+    const orgItems: CmdItem[] = useMemo(() => {
+        const others = orgs.filter((o) => o.id !== user?.organization_id);
+        const hits = q ? others.filter((o) => `${o.name} ${o.contact ?? ''}`.toLowerCase().includes(q)) : others;
+        return hits.slice(0, q ? 10 : 5).map((o) => ({
+            key: `o:${o.id}`,
+            label: orgLabel(o),
+            icon: BuildingsIcon,
+            run: () => {
+                onClose();
+                void switchTo(o.id);
+            },
+        }));
+    }, [orgs, user?.organization_id, q, orgLabel, onClose, switchTo]);
+
     // Global quick actions — available anywhere, filtered by the query.
     const actions: CmdItem[] = useMemo(() => {
         const all: CmdItem[] = [
@@ -137,9 +159,10 @@ export function CommandPalette({ open, onClose, locations, selectedLocationId, o
             [
                 { label: t('cmd.pages'), items: pages },
                 { label: t('cmd.locations'), items: locationItems },
+                { label: t('cmd.organizations'), items: orgItems },
                 { label: t('cmd.actions'), items: actions },
             ].filter((g) => g.items.length > 0),
-        [pages, locationItems, actions, t],
+        [pages, locationItems, orgItems, actions, t],
     );
 
     const flat = useMemo(() => groups.flatMap((g) => g.items), [groups]);

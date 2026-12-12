@@ -19,9 +19,7 @@ function LocationIdentity({ loc }: { loc: LocationRow }) {
                 <MapPinIcon className="w-4 h-4 sm:w-5 sm:h-5" weight="bold" />
             </div>
             <div className="min-w-0">
-                <h3 className="text-body-strong dark:text-white truncate">{loc.name}</h3>
-                {/* Org has its own column on sm+; show it here only on mobile (where that column is hidden). */}
-                <p className="sm:hidden text-micro text-gray-400 truncate">{loc.organizationName}</p>
+                <h3 className="text-body-strong dark:text-white break-words lg:truncate">{loc.name}</h3>
             </div>
         </div>
     );
@@ -31,19 +29,24 @@ export function LocationsList({
     items,
     isLoading,
     canManage,
+    showOrganization = false,
     onEdit,
     onDelete,
 }: {
     items: LocationRow[];
     isLoading: boolean;
     canManage: boolean;
+    /** Superadmin browsing several orgs; otherwise it's always your own org. */
+    showOrganization?: boolean;
     onEdit: (loc: LocationRow) => void;
     onDelete: (loc: LocationRow) => void;
 }) {
     const t = useTranslation();
     const columns: Column<LocationRow>[] = [
         { key: 'loc', header: t('admin.colLocation'), render: (loc) => <LocationIdentity loc={loc} /> },
-        { key: 'org', header: t('profile.field.organization'), hideOnMobile: 'lg', className: 'truncate', render: (loc) => <span className="text-body text-gray-500 dark:text-gray-400">{loc.organizationName}</span> },
+        ...(showOrganization
+            ? [{ key: 'org', header: t('profile.field.organization'), hideOnMobile: 'lg' as const, className: 'lg:truncate', render: (loc: LocationRow) => <span className="text-body text-gray-500 dark:text-gray-400">{loc.organizationName}</span> }]
+            : []),
         { key: 'id', header: t('admin.colId'), align: 'right', width: 'w-28', hideOnMobile: true, render: (loc) => <span className="text-micro tracking-normal text-gray-400 normal-case whitespace-nowrap">{loc.id.slice(0, 8)}</span> },
         ...(canManage
             ? [{ key: 'actions', header: '', align: 'right' as const, width: 'w-20 sm:w-28', render: (loc: LocationRow) => <div className="flex justify-end"><ActionButtons onEdit={() => onEdit(loc)} onDelete={() => onDelete(loc)} /></div> }]
@@ -57,6 +60,7 @@ export function LocationsList({
             columns={columns}
             isLoading={isLoading}
             emptyState={<EmptyState label={t('admin.nounLocations')} />}
+            mobileCards="lg"
         />
     );
 }

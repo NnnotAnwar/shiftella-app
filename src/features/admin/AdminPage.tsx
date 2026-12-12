@@ -22,7 +22,8 @@ import { can, canManageEmployees, canManageLocations } from '@shared/auth/permis
 import { RolesPanel } from '@features/roles/RolesPanel';
 import { useEntitlements, useUpgradeNudge } from '@features/billing/useBilling';
 import { UpgradeGate } from '@features/billing/UpgradeGate';
-import { useTranslation } from '@shared/preferences/PreferencesContext';
+import { usePreferences, useTranslation } from '@shared/preferences/PreferencesContext';
+import { peopleKey } from '@features/roles/types';
 import { ConfirmDialog } from './components/Modal';
 import { OrganizationForm } from './components/OrganizationForm';
 import { LocationForm, type LocationEditTarget } from './components/LocationForm';
@@ -73,6 +74,7 @@ function AdminPanel() {
     } = useAdminContext();
     const { user } = useAuthContext();
     const t = useTranslation();
+    const { language } = usePreferences();
 
     // Admin (rank >= 30) capability.
     const canManageEmp = user ? canManageEmployees(user) : false;
@@ -269,30 +271,33 @@ function AdminPanel() {
                 </div>
 
                 {safeTab !== 'roles' && (
-                    <div className="flex w-full xl:w-auto items-center gap-2">
+                    // Phones: picker and search each get a full row, so a long
+                    // organization name is shown whole instead of cut off.
+                    <div className="flex w-full xl:w-auto flex-col sm:flex-row sm:items-center gap-2">
                         {showOrgPicker && (
-                            <Select
-                                size="sm"
-                                fullWidth={false}
-                                value={scope}
-                                onChange={(e) => setOrgScope(e.target.value)}
-                                aria-label={t('admin.orgScopeLabel')}
-                                className="max-w-[11rem] sm:max-w-[14rem]"
-                            >
-                                <option value="mine">{t('admin.orgScopeMine')}</option>
-                                <option value="all">{t('admin.orgScopeAll', { count: adminData?.length ?? 0 })}</option>
-                                {otherOrgs.map((o) => (
-                                    <option key={o.id} value={o.id}>
-                                        {o.name} · {o.profiles.length}
-                                    </option>
-                                ))}
-                            </Select>
+                            <div className="w-full sm:w-auto sm:max-w-[18rem]">
+                                <Select
+                                    size="sm"
+                                    wrap
+                                    value={scope}
+                                    onChange={(e) => setOrgScope(e.target.value)}
+                                    aria-label={t('admin.orgScopeLabel')}
+                                >
+                                    <option value="mine">{t('admin.orgScopeMine')}</option>
+                                    <option value="all">{t('admin.orgScopeAll', { count: adminData?.length ?? 0 })}</option>
+                                    {otherOrgs.map((o) => (
+                                        <option key={o.id} value={o.id}>
+                                            {o.name} · {t(peopleKey(o.profiles.length, language), { n: o.profiles.length })}
+                                        </option>
+                                    ))}
+                                </Select>
+                            </div>
                         )}
                         <SearchInput
                             value={searchQuery}
                             onChange={setSearchQuery}
                             placeholder={t('admin.search', { what: safeTab === 'employees' ? t('admin.nounEmployees') : safeTab === 'locations' ? t('admin.nounLocations') : t('admin.nounOrganizations') })}
-                            className="flex-1 xl:flex-none xl:w-64 min-w-0"
+                            className="w-full sm:flex-1 xl:flex-none xl:w-64 min-w-0"
                         />
                     </div>
                 )}
@@ -328,6 +333,7 @@ function AdminPanel() {
                                     items={locations}
                                     isLoading={isLoading}
                                     canManage={canManageLoc}
+                                    showOrganization={isSuperAdmin && scope === 'all'}
                                     onEdit={(loc) => setModal({ kind: 'loc-form', loc })}
                                     onDelete={(loc) =>
                                         setModal({ kind: 'delete', entity: 'locations', id: loc.id, label: loc.name })

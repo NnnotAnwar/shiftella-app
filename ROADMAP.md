@@ -4,19 +4,23 @@ Living plan for **Shiftella**. Direction, not commitments — dates and scope
 change. Concrete work is tracked as **GitHub Issues** grouped into **Milestones**;
 this file is the high-level story, plus a large **idea backlog** to draw from.
 
-_Last updated: December 10, 2026 · current version 1.15.0 “Gruna”._
+_Last updated: December 12, 2026 · current version 1.15.1 “Gruna”._
 
 ---
 
 ## ✅ Shipped (recent highlights)
 
-- **v1.15 “Gruna”** (1.15.0) — **ready to take payments**: the whole Stripe flow
+- **v1.15 “Gruna”** (1.15.0 – 1.15.1) — **ready to take payments**: the whole Stripe flow
   checked end to end; the plan-switch dialog shows **exactly what is charged
   today** (Stripe's own numbers); Stripe pages and invoices in the app language,
   card-only Checkout; deleting the last account **cancels the subscription**;
   **trial and failed-payment emails** (Resend, CZ/EN/SK/UA); **paid-service
   terms** and a public **data processing agreement** (/dpa); author credit in
   the landing footer. Payments stay off during the free beta.
+  1.15.1: phones get cards instead of tables everywhere and nothing slides
+  sideways; Team filters by organization; calmer role badges; a new
+  organization without locations is guided to add the first one; one place
+  for the IČO; anonymous app-open count (no personal data).
 - **v1.14 “Frýdlant”** (1.14.0 – 1.14.11) — **leave**: 12 absence kinds, part-day
   requests, vacation balance in hours and a **náhradní volno** bank for holiday
   work; **shift notes & handover** for the next person; **rota cost** in the

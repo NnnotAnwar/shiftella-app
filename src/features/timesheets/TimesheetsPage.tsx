@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import { dropdownSide, DROPDOWN_SIDE_CLASS } from '@shared/utils/dropdownSide';
 import { RoleBadge } from '@shared/components/RoleBadge';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -78,10 +79,15 @@ function ExportMenu({
     Icon: Icon;
     busy?: boolean;
 }) {
+    const wrapRef = useRef<HTMLDivElement>(null);
+    const [side, setSide] = useState<'left' | 'right'>('right');
     return (
-        <div className="relative">
+        <div className="relative" ref={wrapRef}>
             <button
-                onClick={() => setOpen(!open)}
+                onClick={() => {
+                    if (!open) setSide(dropdownSide(wrapRef.current, 176));
+                    setOpen(!open);
+                }}
                 disabled={disabled}
                 title={title}
                 aria-busy={busy}
@@ -101,7 +107,7 @@ function ExportMenu({
                             initial={{ opacity: 0, y: 8, scale: 0.95 }}
                             animate={{ opacity: 1, y: 4, scale: 1 }}
                             exit={{ opacity: 0, y: 8, scale: 0.95 }}
-                            className="glass glass-menu absolute right-0 top-full z-50 w-44 rounded-2xl p-1.5 overflow-hidden"
+                            className={`glass glass-menu absolute ${DROPDOWN_SIDE_CLASS[side]} top-full z-50 w-44 rounded-2xl p-1.5 overflow-hidden`}
                         >
                             {EXPORT_FORMATS.map(({ fmt, label, Icon: FmtIcon }) => (
                                 <button

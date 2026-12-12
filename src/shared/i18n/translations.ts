@@ -1095,6 +1095,11 @@ export const en = {
     'orgView.hint': 'Rota, timesheets, requests and the board show this organization only.',
     'orgView.back': 'Back to mine',
     'orgView.switchError': "Couldn't switch the organization. Try again.",
+    'common.refresh': 'Refresh',
+    'common.refreshFailed': "Couldn't refresh. Check your connection.",
+    'filter.allRoles': 'All roles',
+    'filter.roleLabel': 'Role',
+    'filter.noRole': 'No role',
     'admin.confirmDeletionTitle': 'Confirm Deletion',
     'admin.confirmDeletionMessage': 'Delete "{label}"? This action cannot be undone.',
 
@@ -2658,6 +2663,11 @@ export const cs: Record<TranslationKey, string> = {
     'orgView.hint': 'Rozpis, výkazy, žádosti i nástěnka ukazují jen tuto organizaci.',
     'orgView.back': 'Zpět do mé',
     'orgView.switchError': 'Organizaci se nepodařilo přepnout. Zkuste to znovu.',
+    'common.refresh': 'Obnovit',
+    'common.refreshFailed': 'Obnovení se nepovedlo. Zkontrolujte připojení.',
+    'filter.allRoles': 'Všechny role',
+    'filter.roleLabel': 'Role',
+    'filter.noRole': 'Bez role',
     'admin.confirmDeletionTitle': 'Potvrdit smazání',
     'admin.confirmDeletionMessage': 'Smazat „{label}“? Tuto akci nelze vrátit zpět.',
 

@@ -10,6 +10,7 @@ import { useTranslation, usePreferences } from '@shared/preferences/PreferencesC
 import { BASE_LANGUAGE } from '@shared/i18n/translations';
 import { Button } from '@shared/components/Button';
 import { SearchInput } from '@shared/components/SearchInput';
+import { RoleFilter, matchesRole } from '@features/roles/RoleFilter';
 import { MonthPicker } from '@shared/components/MonthPicker';
 import { Skeleton } from '@shared/components/Skeleton';
 import { ConfirmDialog } from '@features/admin/components/Modal';
@@ -87,6 +88,8 @@ export default function SchedulePage() {
     const [teamOnly, setTeamOnly] = useState(false);
     // Free-text person filter (narrows grid rows and calendar chips).
     const [personQuery, setPersonQuery] = useState('');
+    // Organization-role filter ('' = everyone).
+    const [roleFilter, setRoleFilter] = useState('');
     // Calendar (day-first) vs roster grid (people × days), persisted per device.
     const [viewMode, setViewMode] = useState<'calendar' | 'grid'>(
         () => (localStorage.getItem('schedule-view') === 'calendar' ? 'calendar' : 'grid'),
@@ -262,6 +265,10 @@ export default function SchedulePage() {
             if (user) mine.add(user.id);
             list = list.filter((s) => mine.has(s.user_id));
         }
+        if (roleFilter) {
+            const byId = new Map((membersQ.data ?? []).map((m) => [m.id, m]));
+            list = list.filter((s) => matchesRole(byId.get(s.user_id), roleFilter));
+        }
         const q = personQuery.trim().toLowerCase();
         if (q) {
             list = list.filter((s) => {
@@ -270,7 +277,7 @@ export default function SchedulePage() {
             });
         }
         return list;
-    }, [shifts, teamOnly, personQuery, membersQ.data, user]);
+    }, [shifts, teamOnly, personQuery, roleFilter, membersQ.data, user]);
 
     // Rota cost: planned hours + overtime for planners, money only for wage readers.
     const rc = useRotaCost({ user, enabled: teamView && (canManage || can(user, 'wages.edit')), monthKey: selectedMonth, shifts: visibleShifts });
@@ -408,7 +415,10 @@ export default function SchedulePage() {
             }
         }
         const q = personQuery.trim().toLowerCase();
-        const filtered = q ? rows.filter((r) => r.name.toLowerCase().includes(q)) : rows;
+        const byId = roleFilter ? new Map((membersQ.data ?? []).map((m) => [m.id, m])) : null;
+        const filtered = rows.filter(
+            (r) => (!q || r.name.toLowerCase().includes(q)) && (!byId || matchesRole(byId.get(r.id), roleFilter)),
+        );
         return filtered.sort((a, b) => a.name.localeCompare(b.name));
     };
 
@@ -764,6 +774,14 @@ export default function SchedulePage() {
                             >
                                 {t('schedule.teamOnly')}
                             </button>
+                        )}
+                        {teamView && user && (
+                            <RoleFilter
+                                organizationId={user.organization_id}
+                                value={roleFilter}
+                                onChange={setRoleFilter}
+                                className="min-w-36 sm:w-44"
+                            />
                         )}
                         {teamView && (
                             <SearchInput

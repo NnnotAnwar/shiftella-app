@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -82,14 +82,24 @@ function AdminPanel() {
     // Head Admin (and Superadmin) define the organization's roles.
     const canManageRoles = can(user, 'roles.view');
 
-    // `?tab=locations` (e.g. from the Home setup checklist) opens that tab.
-    const [params] = useSearchParams();
+    // `?tab=locations` (e.g. from the Home setup checklist) opens that tab;
+    // `&new=1` also opens the new-location form (first-location prompts).
+    const [params, setParams] = useSearchParams();
     const [activeTab, setActiveTab] = useState<TabType>(() => {
         const q = params.get('tab');
         return q === 'locations' || q === 'organizations' || q === 'roles' ? q : 'employees';
     });
     const [searchQuery, setSearchQuery] = useState('');
-    const [modal, setModal] = useState<ModalState>(null);
+    const [modal, setModal] = useState<ModalState>(() =>
+        params.get('tab') === 'locations' && params.get('new') === '1' && canManageLoc ? { kind: 'loc-form' } : null,
+    );
+    // Drop `new=1` once used, so a reload or Back doesn't reopen the form.
+    useEffect(() => {
+        if (!params.has('new')) return;
+        const next = new URLSearchParams(params);
+        next.delete('new');
+        setParams(next, { replace: true });
+    }, [params, setParams]);
     // Superadmin: which organization the Employees/Locations tabs show.
     // Defaults to their own so other orgs' people don't flood the list.
     const [orgScope, setOrgScope] = useState<OrgScope>('mine');
@@ -264,7 +274,9 @@ function AdminPanel() {
                                     />
                                 )}
                                 <tab.icon weight={isActive ? 'fill' : 'bold'} className={`size-4 relative z-10 ${isActive ? 'text-emerald-600 dark:text-emerald-300' : ''}`} />
-                                <span className="relative z-10 hidden sm:block">{tab.label}</span>
+                                {/* Labels on phones too (three bare icons left newcomers guessing); only
+                                    the Superadmin's fourth tab pushes them back to icon-only. */}
+                                <span className={`relative z-10 ${tabs.length > 3 ? 'hidden sm:block' : ''}`}>{tab.label}</span>
                             </button>
                         );
                     })}
@@ -334,6 +346,8 @@ function AdminPanel() {
                                     isLoading={isLoading}
                                     canManage={canManageLoc}
                                     showOrganization={isSuperAdmin && scope === 'all'}
+                                    searching={!!query}
+                                    onAdd={handleAdd}
                                     onEdit={(loc) => setModal({ kind: 'loc-form', loc })}
                                     onDelete={(loc) =>
                                         setModal({ kind: 'delete', entity: 'locations', id: loc.id, label: loc.name })

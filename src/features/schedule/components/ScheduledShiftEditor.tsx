@@ -17,6 +17,7 @@ import { HolidayWarningBody, HOLIDAY_WARNING_KEY } from '@features/schedule/holi
 import { MAX_TEMPLATES, templateFor, tplTime } from '@features/schedule/templates/templateTime';
 import { useDismissibleWarning } from '@shared/hooks/useDismissibleWarning';
 import { isOutsideHours, isHoursShift, fullDayShift, type OpeningHours } from '@features/locations/settings/openingHours';
+import { NoLocationsHint } from '@features/locations/components/NoLocationsHint';
 
 /**
  * --- DAY EDITOR ---
@@ -237,6 +238,15 @@ export function ScheduledShiftEditor({
         }
     };
 
+    // Nowhere to plan a shift yet: explain and offer the first location.
+    if (pickable.length === 0) {
+        return (
+            <Modal title={t('schedule.addTitle')} onClose={onClose}>
+                <NoLocationsHint variant="inline" />
+            </Modal>
+        );
+    }
+
     return (
         <Modal wide title={existing.length > 0 ? t('schedule.editTitle') : t('schedule.addTitle')} onClose={onClose}>
             <div className="space-y-4">
@@ -244,7 +254,6 @@ export function ScheduledShiftEditor({
                     <div className="space-y-1.5">
                         <label className="text-label text-gray-400">{t('admin.colLocation')}</label>
                         <Select value={locationId} onChange={(e) => setLocationId(e.target.value)}>
-                            {pickable.length === 0 && <option value="">{t('shiftEditor.noLocations')}</option>}
                             {pickable.map((l) => (
                                 <option key={l.id} value={l.id}>
                                     {l.name}

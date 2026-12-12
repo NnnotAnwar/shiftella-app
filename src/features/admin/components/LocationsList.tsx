@@ -3,6 +3,7 @@ import { DataTable, type Column } from '@/shared/components/DataTable';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
 import { ActionButtons } from './ActionButtons';
 import { EmptyState } from './AdminStateViews';
+import { NoLocationsHint } from '@features/locations/components/NoLocationsHint';
 
 export interface LocationRow {
     id: string;
@@ -30,6 +31,8 @@ export function LocationsList({
     isLoading,
     canManage,
     showOrganization = false,
+    searching = false,
+    onAdd,
     onEdit,
     onDelete,
 }: {
@@ -38,6 +41,10 @@ export function LocationsList({
     canManage: boolean;
     /** Superadmin browsing several orgs; otherwise it's always your own org. */
     showOrganization?: boolean;
+    /** A search is active: "nothing found" rather than "add your first". */
+    searching?: boolean;
+    /** Opens the new-location form (with the plan check) from the empty state. */
+    onAdd?: () => void;
     onEdit: (loc: LocationRow) => void;
     onDelete: (loc: LocationRow) => void;
 }) {
@@ -71,7 +78,7 @@ export function LocationsList({
             rowKey={(loc) => loc.id}
             columns={columns}
             isLoading={isLoading}
-            emptyState={<EmptyState label={t('admin.nounLocations')} />}
+            emptyState={searching ? <EmptyState label={t('admin.nounLocations')} /> : <NoLocationsHint variant="inline" onAdd={onAdd} className="py-8" />}
             mobileCards="lg"
             cardInset="pl-[2.625rem] sm:pl-[2.875rem]"
         />

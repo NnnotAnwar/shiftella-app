@@ -9,6 +9,7 @@ import { buttonClass } from '@shared/components/buttonStyles';
 import { APP_URL } from '@shared/brand';
 import { DEMO_PATH } from '@shared/demoBuild';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
+import { ADD_LOCATION_PATH } from '@features/locations/components/NoLocationsHint';
 import type { User } from '@shared/types';
 
 /**
@@ -67,7 +68,7 @@ export function GettingStarted({ user, locationCount }: { user: User; locationCo
     if (!eligible || !counts.data) return null;
 
     const steps: { done: boolean; icon: Icon; label: string; hint: string; to: string }[] = [
-        { done: locationCount > 0, icon: MapPinIcon, label: t('start.location'), hint: t('start.locationHint'), to: '/admin?tab=locations' },
+        { done: locationCount > 0, icon: MapPinIcon, label: t('start.location'), hint: t('start.locationHint'), to: ADD_LOCATION_PATH },
         { done: counts.data.people > 1, icon: PaperPlaneTiltIcon, label: t('start.invite'), hint: t('start.inviteHint'), to: '/admin' },
         { done: counts.data.shifts > 0, icon: CalendarPlusIcon, label: t('start.plan'), hint: t('start.planHint'), to: '/schedule' },
         { done: counts.data.published > 0, icon: MegaphoneSimpleIcon, label: t('start.publish'), hint: t('start.publishHint'), to: '/schedule' },

@@ -448,6 +448,20 @@ function done<T>(v: T): T {
 }
 
 const rpcs: Record<string, (args: Row) => unknown> = {
+    // Superadmin org switcher (the real server refuses anyone else).
+    superadmin_org_list: () =>
+        db.organizations.map((o) => {
+            const members = db.profiles.filter((p) => p.organization_id === o.id);
+            const real = members.filter((p) => !p.demo_batch);
+            return {
+                id: o.id,
+                name: o.name,
+                created_at: o.created_at ?? null,
+                people: real.length,
+                demo: members.length - real.length,
+                contact: (real.find((p) => p.role === 'Head Admin') ?? real[0])?.email ?? null,
+            };
+        }),
     list_member_requests: () => db.member_requests_view,
     // Requests inbox: approve / decline (role requests switch the person's role on approve).
     review_member_request: (args) => {

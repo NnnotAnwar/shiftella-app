@@ -22,8 +22,7 @@ import { can, canManageEmployees, canManageLocations } from '@shared/auth/permis
 import { RolesPanel } from '@features/roles/RolesPanel';
 import { useEntitlements, useUpgradeNudge } from '@features/billing/useBilling';
 import { UpgradeGate } from '@features/billing/UpgradeGate';
-import { usePreferences, useTranslation } from '@shared/preferences/PreferencesContext';
-import { peopleKey } from '@features/roles/types';
+import { useTranslation } from '@shared/preferences/PreferencesContext';
 import { ConfirmDialog } from './components/Modal';
 import { OrganizationForm } from './components/OrganizationForm';
 import { LocationForm, type LocationEditTarget } from './components/LocationForm';
@@ -36,6 +35,7 @@ import { LocationsList, type LocationRow } from './components/LocationsList';
 import { EmployeesList, type EmployeeRow } from './components/EmployeesList';
 import { EmployeeProfileModal } from '@features/profile/components/EmployeeProfileModal';
 import { orgOptions } from './orgScope';
+import { useOrgLabel } from '@features/orgView/useOrgList';
 import { RoleFilter, matchesRole } from '@features/roles/RoleFilter';
 import { useSwitchOrg } from '@features/orgView/useSwitchOrg';
 import { homeOrgId } from '@shared/types';
@@ -77,7 +77,6 @@ function AdminPanel() {
     } = useAdminContext();
     const { user } = useAuthContext();
     const t = useTranslation();
-    const { language } = usePreferences();
 
     // Admin (rank >= 30) capability.
     const canManageEmp = user ? canManageEmployees(user) : false;
@@ -126,6 +125,7 @@ function AdminPanel() {
     // The org the app works in (a Superadmin's picked org, everyone else's own).
     const activeOrgId = user?.organization_id;
     const scopedData = useMemo(() => (adminData ?? []).filter((o) => o.id === activeOrgId), [adminData, activeOrgId]);
+    const orgLabel = useOrgLabel();
     const pickerOrgs = useMemo(() => orgOptions(adminData ?? [], user ? homeOrgId(user) : null), [adminData, user]);
     // New invites/locations/imports go to the org being worked in.
     const targetOrgId = activeOrgId ?? undefined;
@@ -294,15 +294,7 @@ function AdminPanel() {
                                 >
                                     {pickerOrgs.map((o) => (
                                         <option key={o.id} value={o.id}>
-                                            {[
-                                                o.name,
-                                                o.mine ? t('admin.orgMine') : null,
-                                                o.duplicate ? o.contact : null,
-                                                t(peopleKey(o.people, language), { n: o.people }),
-                                                o.demo > 0 ? t('admin.orgDemoPeople', { n: o.demo }) : null,
-                                            ]
-                                                .filter(Boolean)
-                                                .join(' · ')}
+                                            {orgLabel(o)}
                                         </option>
                                     ))}
                                 </Select>

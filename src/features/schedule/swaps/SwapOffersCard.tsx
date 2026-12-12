@@ -34,13 +34,13 @@ export function SwapOffersCard({ user, locationName }: { user: User; locationNam
                     <span className="mt-0.5 text-[9px] font-semibold uppercase leading-none tracking-wide text-ink-soft dark:text-slate-400">{weekdayShort(d)}</span>
                 </span>
                 <span className="min-w-0 flex-1">
-                    <span className="block truncate text-meta font-semibold text-ink dark:text-white">
+                    <span className="block break-words text-meta font-semibold text-ink dark:text-white">
                         {locationName(s.shift!.location_id)} ·{' '}
                         <span className="tabular-nums">
                             {s.shift!.all_day ? t('schedule.allDay') : `${formatTime(s.shift!.starts_at)}–${formatTime(s.shift!.ends_at)}`}
                         </span>
                     </span>
-                    <span className="block truncate text-caption text-ink-soft dark:text-slate-400">{sub}</span>
+                    <span className="block break-words text-caption text-ink-soft dark:text-slate-400">{sub}</span>
                 </span>
                 {action}
             </li>

@@ -101,7 +101,7 @@ export function RequestCard({
                 )}
                 <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                        {showPerson && <span className="truncate text-meta font-semibold text-ink dark:text-white">{person}</span>}
+                        {showPerson && <span className="min-w-0 break-words text-meta font-semibold text-ink dark:text-white">{person}</span>}
                         <span className="rounded-full bg-ink/6 px-2 py-0.5 text-[11px] font-semibold text-ink-soft dark:bg-white/8 dark:text-slate-300">{typeLabel}</span>
                         {own && (
                             <span className="rounded-full bg-emerald-500/12 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">

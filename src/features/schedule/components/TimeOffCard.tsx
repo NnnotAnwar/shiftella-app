@@ -289,16 +289,22 @@ export function TimeOffCard({
                 <ul className="space-y-1.5">
                     {[...pending, ...decided].map((e) => (
                         <li key={e.id} className="flex items-center gap-2 text-small">
-                            <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-micro font-bold normal-case tracking-normal ${STATUS_TONE[e.status]}`}>
-                                {t(KIND_KEYS[e.kind])}
-                            </span>
-                            <span className="min-w-0 flex-1 truncate text-gray-700 dark:text-gray-200">
-                                {managerMode && <span className="font-semibold">{personName(e)} · </span>}
-                                {range(e)}
-                                {e.hours != null && e.hours > 0 && (BALANCE_KINDS.has(e.kind) || e.hours_auto === false) ? (
-                                    <span className="text-gray-400 tabular-nums"> · {fmtLeaveHours(e.hours)}</span>
-                                ) : null}
-                                {e.note ? <span className="text-gray-400"> · {e.note}</span> : null}
+                            {/* Kind badge + name on the first line, dates · hours · note
+                                below — full width for the text, wrapping, nothing cut off on phones. */}
+                            <span className="min-w-0 flex-1 text-gray-700 dark:text-gray-200">
+                                <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                                    <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-micro font-bold normal-case tracking-normal ${STATUS_TONE[e.status]}`}>
+                                        {t(KIND_KEYS[e.kind])}
+                                    </span>
+                                    {managerMode && <span className="min-w-0 break-words font-semibold">{personName(e)}</span>}
+                                </span>
+                                <span className={`mt-0.5 block break-words ${managerMode ? 'text-caption text-gray-500 dark:text-gray-400' : ''}`}>
+                                    {range(e)}
+                                    {e.hours != null && e.hours > 0 && (BALANCE_KINDS.has(e.kind) || e.hours_auto === false) ? (
+                                        <span className="text-gray-400 tabular-nums"> · {fmtLeaveHours(e.hours)}</span>
+                                    ) : null}
+                                    {e.note ? <span className="text-gray-400"> · {e.note}</span> : null}
+                                </span>
                             </span>
                             {e.status === 'pending' && managerMode && e.user_id !== selfId ? (
                                 <span className="flex items-center gap-1 shrink-0">

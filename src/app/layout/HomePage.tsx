@@ -155,7 +155,9 @@ export function HomePage() {
       </div>
 
       {/* Mobile keeps a sticky start/end bar above the tab bar — clear it. */}
-      <div className={`grid gap-3 pb-[calc(1rem+env(safe-area-inset-bottom))] md:pb-0 ${board.length > 1 ? 'xl:grid-cols-2' : ''}`}>
+      {/* grid-cols-1 = minmax(0,1fr): without it a long name/role row widens the
+          implicit track past the screen and the whole page slides sideways on phones. */}
+      <div className={`grid grid-cols-1 gap-3 pb-[calc(1rem+env(safe-area-inset-bottom))] md:pb-0 ${board.length > 1 ? 'xl:grid-cols-2' : ''}`}>
         {board.length === 0 ? (
           <div className="glass flex flex-col items-center rounded-2xl px-6 py-8 text-center">
             <div className="mb-2.5 flex size-11 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-300">

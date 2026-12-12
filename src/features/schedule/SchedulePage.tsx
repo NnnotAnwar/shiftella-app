@@ -888,11 +888,11 @@ export default function SchedulePage() {
                                             <MapPinIcon weight="fill" className="w-4 h-4" />
                                         </span>
                                         <span className="flex-1 min-w-0">
-                                            <span className="block text-body-strong text-gray-900 dark:text-white truncate">{sec.name}</span>
+                                            <span className="block text-body-strong text-gray-900 dark:text-white break-words">{sec.name}</span>
                                             <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-caption text-gray-400">
                                                 {/* Count + hours + cost stay one unit; only the
                                                     confirmation pill may drop to the next line. */}
-                                                <span className="min-w-0 truncate">
+                                                <span className="min-w-0 break-words">
                                                     {sec.items.length} {t('schedule.shiftsCount')}
                                                     {rc.enabled &&
                                                         (() => {

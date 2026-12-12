@@ -86,7 +86,7 @@ export function MemberSearchAdd({
                                     className="w-full flex items-center gap-2 px-3 py-2 text-left text-small text-gray-700 dark:text-gray-200 hover:bg-emerald-50 dark:hover:bg-white/5 transition-colors"
                                 >
                                     <PlusIcon weight="bold" className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-                                    <span className="truncate">{name(m)}</span>
+                                    <span className="min-w-0 break-words">{name(m)}</span>
                                     <span className="ml-auto text-micro text-gray-400 normal-case tracking-normal shrink-0">@{m.username}</span>
                                 </button>
                             </li>

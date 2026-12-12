@@ -59,7 +59,7 @@ export function NextShiftCard() {
             </span>
             <span className="min-w-0 flex-1">
                 <span className="block text-eyebrow text-ink-soft dark:text-slate-400">{t('schedule.nextShift')}</span>
-                <span className="mt-0.5 block truncate text-meta font-semibold text-ink dark:text-white">
+                <span className="mt-0.5 block break-words text-meta font-semibold text-ink dark:text-white">
                     {when} · {time} · {locName}
                 </span>
             </span>

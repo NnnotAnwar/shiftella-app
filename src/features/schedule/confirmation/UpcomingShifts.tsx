@@ -117,7 +117,7 @@ export function UpcomingShifts({
                                     </span>
                                 </span>
                                 <span className="min-w-0 flex-1">
-                                    <span className="block truncate text-meta font-semibold text-ink dark:text-white">{locationName(s.location_id)}</span>
+                                    <span className="block break-words text-meta font-semibold text-ink dark:text-white">{locationName(s.location_id)}</span>
                                     <span className="block text-caption tabular-nums text-ink-soft dark:text-slate-400">
                                         {s.all_day ? t('schedule.allDay') : `${formatTime(s.starts_at)}–${formatTime(s.ends_at)}`}
                                     </span>

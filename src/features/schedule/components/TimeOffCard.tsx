@@ -289,14 +289,16 @@ export function TimeOffCard({
                 <ul className="space-y-1.5">
                     {[...pending, ...decided].map((e) => (
                         <li key={e.id} className="flex items-center gap-2 text-small">
-                            <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-micro font-bold normal-case tracking-normal ${STATUS_TONE[e.status]}`}>
-                                {t(KIND_KEYS[e.kind])}
-                            </span>
-                            {/* Manager view: name on its own line, dates · hours · note
-                                below — one truncated line ate the dates on phones. */}
+                            {/* Kind badge + name on the first line, dates · hours · note
+                                below — full width for the text, wrapping, nothing cut off on phones. */}
                             <span className="min-w-0 flex-1 text-gray-700 dark:text-gray-200">
-                                {managerMode && <span className="block truncate font-semibold">{personName(e)}</span>}
-                                <span className={`block truncate ${managerMode ? 'text-caption text-gray-500 dark:text-gray-400' : ''}`}>
+                                <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                                    <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-micro font-bold normal-case tracking-normal ${STATUS_TONE[e.status]}`}>
+                                        {t(KIND_KEYS[e.kind])}
+                                    </span>
+                                    {managerMode && <span className="min-w-0 break-words font-semibold">{personName(e)}</span>}
+                                </span>
+                                <span className={`mt-0.5 block break-words ${managerMode ? 'text-caption text-gray-500 dark:text-gray-400' : ''}`}>
                                     {range(e)}
                                     {e.hours != null && e.hours > 0 && (BALANCE_KINDS.has(e.kind) || e.hours_auto === false) ? (
                                         <span className="text-gray-400 tabular-nums"> · {fmtLeaveHours(e.hours)}</span>

@@ -118,6 +118,9 @@ function AdminPanel() {
                 .sort((a, b) => b.profiles.length - a.profiles.length || a.name.localeCompare(b.name)),
         [adminData, myOrgId],
     );
+    // New invites/locations/imports default to the org being browsed, never
+    // to whichever org happens to be first in the list.
+    const targetOrgId = scope === 'mine' || scope === 'all' ? (myOrgId ?? undefined) : scope;
     const openOrg = (org: Organization) => {
         setOrgScope(scopeForOrg(org.id, myOrgId));
         setSearchQuery('');
@@ -235,17 +238,17 @@ function AdminPanel() {
             </div>
 
             {/* --- TABS & SEARCH --- */}
-            {/* Tabs + (org picker) + search: one row only from lg, so the Superadmin's
+            {/* Tabs + (org picker) + search: one row only from xl (the sidebar eats ~260px), so the Superadmin's
                 extra picker never squeezes the tab labels on tablet widths. */}
-            <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3">
-                <div className="segmented w-full lg:w-auto overflow-x-auto scrollbar-hide whitespace-nowrap">
+            <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-3">
+                <div className="segmented w-full xl:w-auto overflow-x-auto scrollbar-hide whitespace-nowrap">
                     {tabs.map((tab) => {
                         const isActive = activeTab === tab.id;
                         return (
                             <button
                                 key={tab.id}
                                 onClick={() => setActiveTab(tab.id as TabType)}
-                                className={`relative flex items-center justify-center gap-1.5 flex-1 lg:flex-none px-3 rounded-[9px] text-meta font-semibold transition-all z-10 h-8 ${isActive
+                                className={`relative flex items-center justify-center gap-1.5 flex-1 xl:flex-none px-3 rounded-[9px] text-meta font-semibold transition-all z-10 h-8 ${isActive
                                         ? 'text-ink dark:text-white'
                                         : 'text-ink-soft hover:text-ink dark:text-slate-400 dark:hover:text-white'
                                     }`}
@@ -266,7 +269,7 @@ function AdminPanel() {
                 </div>
 
                 {safeTab !== 'roles' && (
-                    <div className="flex w-full lg:w-auto items-center gap-2">
+                    <div className="flex w-full xl:w-auto items-center gap-2">
                         {showOrgPicker && (
                             <Select
                                 size="sm"
@@ -289,7 +292,7 @@ function AdminPanel() {
                             value={searchQuery}
                             onChange={setSearchQuery}
                             placeholder={t('admin.search', { what: safeTab === 'employees' ? t('admin.nounEmployees') : safeTab === 'locations' ? t('admin.nounLocations') : t('admin.nounOrganizations') })}
-                            className="flex-1 lg:flex-none lg:w-64 min-w-0"
+                            className="flex-1 xl:flex-none xl:w-64 min-w-0"
                         />
                     </div>
                 )}
@@ -365,7 +368,7 @@ function AdminPanel() {
             {/* --- MODALS --- */}
             <AnimatePresence>
                 {modal?.kind === 'org-form' && <OrganizationForm org={modal.org} onClose={() => setModal(null)} />}
-                {modal?.kind === 'loc-form' && <LocationForm location={modal.loc} onClose={() => setModal(null)} />}
+                {modal?.kind === 'loc-form' && <LocationForm location={modal.loc} defaultOrgId={targetOrgId} onClose={() => setModal(null)} />}
                 {modal?.kind === 'emp-form' && <EmployeeForm employee={modal.emp} onClose={() => setModal(null)} />}
                 {modal?.kind === 'emp-profile' && (
                     <EmployeeProfileModal
@@ -376,8 +379,8 @@ function AdminPanel() {
                         onClose={() => setModal(null)}
                     />
                 )}
-                {modal?.kind === 'invite-emp' && <InviteEmployeeForm onClose={() => setModal(null)} />}
-                {modal?.kind === 'import-emp' && <ImportMembersModal onClose={() => setModal(null)} />}
+                {modal?.kind === 'invite-emp' && <InviteEmployeeForm defaultOrgId={targetOrgId} onClose={() => setModal(null)} />}
+                {modal?.kind === 'import-emp' && <ImportMembersModal defaultOrgId={targetOrgId} onClose={() => setModal(null)} />}
                 {modal?.kind === 'delete' && (
                     <ConfirmDialog
                         title={t('admin.confirmDeletionTitle')}

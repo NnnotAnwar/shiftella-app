@@ -16,7 +16,8 @@ import { inviteErrorMessage } from '../inviteErrors';
  * their own organization and cannot grant the Superadmin role (enforced again
  * server-side by the invite-employee Edge Function).
  */
-export function InviteEmployeeForm({ onClose }: { onClose: () => void }) {
+/** `defaultOrgId`: the organization the Superadmin is browsing (else their own). */
+export function InviteEmployeeForm({ onClose, defaultOrgId }: { onClose: () => void; defaultOrgId?: string }) {
     const { adminData, isSuperAdmin, inviteEmployee } = useAdminContext();
     const { user } = useAuthContext();
     const t = useTranslation();
@@ -28,7 +29,7 @@ export function InviteEmployeeForm({ onClose }: { onClose: () => void }) {
     const [email, setEmail] = useState('');
     const [firstName, setFirstName] = useState('');
     const [lastName, setLastName] = useState('');
-    const [organizationId, setOrganizationId] = useState(adminData?.[0]?.id ?? ownOrgId);
+    const [organizationId, setOrganizationId] = useState(defaultOrgId || ownOrgId || adminData?.[0]?.id || '');
     // The target organization's roles whose LEVEL sits below the inviter's.
     const targetOrg = isSuperAdmin ? organizationId : ownOrgId;
     const orgRoles = useOrgRoles(targetOrg);

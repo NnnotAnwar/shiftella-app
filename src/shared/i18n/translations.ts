@@ -1082,6 +1082,9 @@ export const en = {
     'admin.systemInfra': 'System Infrastructure',
     'admin.panelTitle': 'Admin Panel',
     'admin.search': 'Search {what}…',
+    'admin.orgScopeLabel': 'Organization',
+    'admin.orgScopeMine': 'My organization',
+    'admin.orgScopeAll': 'All organizations ({count})',
     'admin.confirmDeletionTitle': 'Confirm Deletion',
     'admin.confirmDeletionMessage': 'Delete "{label}"? This action cannot be undone.',
 
@@ -2632,6 +2635,9 @@ export const cs: Record<TranslationKey, string> = {
     'admin.systemInfra': 'Systémová infrastruktura',
     'admin.panelTitle': 'Administrace',
     'admin.search': 'Hledat: {what}…',
+    'admin.orgScopeLabel': 'Organizace',
+    'admin.orgScopeMine': 'Moje organizace',
+    'admin.orgScopeAll': 'Všechny organizace ({count})',
     'admin.confirmDeletionTitle': 'Potvrdit smazání',
     'admin.confirmDeletionMessage': 'Smazat „{label}“? Tuto akci nelze vrátit zpět.',
 

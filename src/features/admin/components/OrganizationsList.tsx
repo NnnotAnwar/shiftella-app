@@ -14,8 +14,8 @@ function OrgIdentity({ org }: { org: Organization }) {
                 <BuildingsIcon className="w-4 h-4 sm:w-5 sm:h-5" weight="bold" />
             </div>
             <div className="min-w-0">
-                <h3 className="text-body-strong dark:text-white truncate">{org.name}</h3>
-                <p className="text-micro text-gray-400 truncate normal-case">{org.slug}</p>
+                <h3 className="text-body-strong dark:text-white break-words lg:truncate">{org.name}</h3>
+                <p className="text-micro text-gray-400 normal-case [overflow-wrap:anywhere] lg:truncate">{org.slug}</p>
             </div>
         </div>
     );
@@ -24,11 +24,14 @@ function OrgIdentity({ org }: { org: Organization }) {
 export function OrganizationsList({
     items,
     isLoading,
+    onOpen,
     onEdit,
     onDelete,
 }: {
     items: Organization[];
     isLoading: boolean;
+    /** Row tap: show this organization's people on the Employees tab. */
+    onOpen?: (org: Organization) => void;
     onEdit: (org: Organization) => void;
     onDelete: (org: Organization) => void;
 }) {
@@ -48,6 +51,8 @@ export function OrganizationsList({
             rowKey={(org) => org.id}
             columns={columns}
             isLoading={isLoading}
+            onRowClick={onOpen}
+            mobileCards="lg"
             emptyState={<EmptyState label={t('admin.nounOrganizations')} />}
         />
     );

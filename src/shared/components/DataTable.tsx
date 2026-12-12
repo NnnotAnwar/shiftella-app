@@ -1,15 +1,20 @@
 import type { ReactNode } from 'react';
 import { Skeleton } from './Skeleton';
+import { useMediaQuery } from '@shared/hooks/useMediaQuery';
 
 /**
  * A single column definition for {@link DataTable}.
  *
- * The table renders as ONE real `<table>` on every breakpoint (no separate
- * mobile card layout) — compact on phones, roomier on `sm+`. Layout is
- * `table-fixed`: give the secondary columns a fixed {@link Column.width} and
- * leave exactly one (the primary/identity column) without a width so it absorbs
- * the remaining space and truncates. Columns can drop off small screens with
- * {@link Column.hideOnMobile}.
+ * By default the table renders as ONE real `<table>` on every breakpoint —
+ * compact on phones, roomier on `sm+`. Layout is `table-fixed`: give the
+ * secondary columns a fixed {@link Column.width} and leave exactly one (the
+ * primary/identity column) without a width so it absorbs the remaining space.
+ * Columns can drop off small screens with {@link Column.hideOnMobile}.
+ *
+ * With `mobileCards` the narrow layout is a list of cards instead: the primary
+ * column on top, the actions column top-right, and EVERY other column —
+ * including the `hideOnMobile` ones — as a labelled line underneath, wrapping
+ * rather than truncating. Use it wherever a phone user must see all the data.
  */
 export interface Column<T> {
   /** Stable identifier for the column (used as React key). */
@@ -30,6 +35,14 @@ export interface Column<T> {
   hideOnMobile?: boolean | 'lg';
   /** Optional footer cell (e.g. totals). If any column sets this, a `tfoot` renders. */
   footer?: ReactNode;
+  /**
+   * Card layout (`mobileCards`) only. `primary`: the card's heading (default:
+   * the first column). `actions`: pinned top-right (default: key `actions`).
+   * `skip`: leave out of the card — only for info the heading already shows.
+   */
+  card?: 'primary' | 'actions' | 'skip';
+  /** Card layout: show the value without its header label (e.g. a self-explaining badge). */
+  cardNoLabel?: boolean;
 }
 
 interface DataTableProps<T> {
@@ -43,6 +56,12 @@ interface DataTableProps<T> {
   /** Shown when there are no rows and not loading. */
   emptyState?: ReactNode;
   onRowClick?: (row: T) => void;
+  /**
+   * Below this breakpoint render cards instead of the table (see the Column
+   * docs): `true`/`'sm'` = phones, `'lg'` = phones + tablets (use when columns
+   * are `hideOnMobile: 'lg'`, so nothing is hidden anywhere).
+   */
+  mobileCards?: boolean | 'sm' | 'lg';
 }
 
 const ALIGN: Record<NonNullable<Column<unknown>['align']>, string> = {
@@ -71,14 +90,20 @@ export function DataTable<T>({
   loadingState,
   emptyState,
   onRowClick,
+  mobileCards,
 }: DataTableProps<T>) {
   // Loading with no rows yet: a caller-supplied state wins, otherwise show a
   // skeleton table (header + shimmer rows) so the layout doesn't jump.
+  // Render ONE layout (not both with one CSS-hidden): no duplicate rows in the DOM.
+  const cards = useMediaQuery(mobileCards === 'lg' ? '(max-width: 1023.98px)' : '(max-width: 639.98px)');
   const showSkeleton = isLoading && rows.length === 0;
   if (showSkeleton && loadingState) return <>{loadingState}</>;
   if (!showSkeleton && rows.length === 0) return <>{emptyState ?? null}</>;
 
   const hasFooter = !showSkeleton && columns.some((c) => c.footer !== undefined);
+  if (mobileCards && cards && !showSkeleton) {
+    return <DataCards columns={columns} rows={rows} rowKey={rowKey} onRowClick={onRowClick} showFooter={hasFooter} />;
+  }
 
   return (
     <div className="glass rounded-2xl overflow-hidden">
@@ -148,6 +173,61 @@ export function DataTable<T>({
           </tfoot>
         )}
       </table>
+    </div>
+  );
+}
+
+/** The `mobileCards` layout: one card per row, nothing hidden or truncated. */
+function DataCards<T>({
+  columns,
+  rows,
+  rowKey,
+  onRowClick,
+  showFooter,
+}: Pick<DataTableProps<T>, 'columns' | 'rows' | 'rowKey' | 'onRowClick'> & { showFooter: boolean }) {
+  const primary = columns.find((c) => c.card === 'primary') ?? columns.find((c) => c.card !== 'actions' && c.card !== 'skip');
+  const actions = columns.find((c) => c.card === 'actions') ?? columns.find((c) => c.key === 'actions' && c.card !== 'skip');
+  const fields = columns.filter((c) => c !== primary && c !== actions && c.card !== 'skip');
+  const label = (c: Column<T>) =>
+    !c.cardNoLabel && c.header ? <span className="shrink-0 text-eyebrow text-ink-soft dark:text-slate-400">{c.header}</span> : null;
+
+  return (
+    <div className={`glass rounded-2xl overflow-hidden divide-y divide-ink/5 dark:divide-white/5 text-ink dark:text-slate-100`}>
+      {rows.map((row) => (
+        <div
+          key={rowKey(row)}
+          onClick={onRowClick ? () => onRowClick(row) : undefined}
+          className={`flex items-start gap-2 px-3 py-2.5 transition-colors hover:bg-white/60 dark:hover:bg-white/4 ${onRowClick ? 'cursor-pointer' : ''}`}
+        >
+          <div className="min-w-0 flex-1 space-y-1.5 break-words">
+            {primary && <div className="min-w-0">{primary.render(row)}</div>}
+            {/* Short fields share a line; a long one (an e-mail) takes its own and wraps. */}
+            {fields.length > 0 && (
+              <div className="flex flex-wrap gap-x-4 gap-y-1">
+                {fields.map((c) => (
+                  <div key={c.key} className="flex min-w-0 max-w-full flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-meta">
+                    {label(c)}
+                    <span className="min-w-0 break-words [overflow-wrap:anywhere]">{c.render(row)}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+          {actions && <div className="-my-1 -mr-1 shrink-0">{actions.render(row)}</div>}
+        </div>
+      ))}
+      {showFooter && (
+        <div className="space-y-1 bg-ink/2.5 px-3 py-2.5 text-meta dark:bg-white/3">
+          {columns
+            .filter((c) => c.footer !== undefined && c.footer !== null && c.footer !== '')
+            .map((c) => (
+              <div key={c.key} className="flex flex-wrap items-baseline gap-x-2">
+                {label(c)}
+                <span className="min-w-0 break-words">{c.footer}</span>
+              </div>
+            ))}
+        </div>
+      )}
     </div>
   );
 }

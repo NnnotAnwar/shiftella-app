@@ -61,7 +61,8 @@ const FILE_ERRORS: Record<string, TranslationKey> = {
  * the invite-employee Edge Function, with a per-row result and a retry for
  * the failed ones. No new server endpoint.
  */
-export function ImportMembersModal({ onClose }: { onClose: () => void }) {
+/** `defaultOrgId`: the organization the Superadmin is browsing (else their own). */
+export function ImportMembersModal({ onClose, defaultOrgId }: { onClose: () => void; defaultOrgId?: string }) {
     const t = useTranslation();
     const { language } = usePreferences();
     const { user } = useAuthContext();
@@ -71,7 +72,7 @@ export function ImportMembersModal({ onClose }: { onClose: () => void }) {
     const nudge = useUpgradeNudge();
 
     const ownOrgId = user?.organization_id ?? '';
-    const [organizationId, setOrganizationId] = useState(adminData?.[0]?.id ?? ownOrgId);
+    const [organizationId, setOrganizationId] = useState(defaultOrgId || ownOrgId || adminData?.[0]?.id || '');
     const targetOrg = isSuperAdmin ? organizationId : ownOrgId;
 
     // Roles below yours, lowest first (same rule as the single invite form).

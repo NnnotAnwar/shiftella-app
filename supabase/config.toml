@@ -406,6 +406,12 @@ verify_jwt = false
 enabled = true
 verify_jwt = false
 
+# Anonymous app-open aggregates for the owner's dashboard (anwar-os). A server
+# caller with the USAGE_EXPORT_TOKEN bearer secret, not a user JWT.
+[functions.usage-export]
+enabled = true
+verify_jwt = false
+
 # Push + Telegram fan-out. Called by Database Webhooks (no user JWT), so the
 # gateway check is off — see the function header.
 [functions.send-push]

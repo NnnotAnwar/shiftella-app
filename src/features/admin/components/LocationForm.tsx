@@ -118,6 +118,7 @@ export function LocationForm({ location, onClose, defaultOrgId }: { location?: L
                         placeholder="D"
                         maxLength={2}
                     />
+                    <p className="mt-1 text-caption text-pretty text-ink-soft dark:text-slate-400">{t('admin.codeHint')}</p>
                 </Field>
 
                 {/* Operations — only once the location exists (settings are keyed by it). */}

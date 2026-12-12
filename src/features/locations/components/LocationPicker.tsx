@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { MapPinIcon } from '@phosphor-icons/react';
 import { SearchInput } from '@shared/components/SearchInput';
+import { NoLocationsHint } from './NoLocationsHint';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
 
 /**
@@ -79,6 +80,9 @@ export function LocationPicker({
             </button>
         );
     };
+
+    // Nothing to pick at all: explain instead of an empty list under a search box.
+    if (available.length === 0) return <NoLocationsHint variant="inline" />;
 
     return (
         <div className={`flex flex-col min-h-0 ${scroll ? 'h-full' : ''}`}>

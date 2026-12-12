@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Skeleton } from './Skeleton';
+import { useMediaQuery } from '@shared/hooks/useMediaQuery';
 
 /**
  * A single column definition for {@link DataTable}.
@@ -93,15 +94,19 @@ export function DataTable<T>({
 }: DataTableProps<T>) {
   // Loading with no rows yet: a caller-supplied state wins, otherwise show a
   // skeleton table (header + shimmer rows) so the layout doesn't jump.
+  // Render ONE layout (not both with one CSS-hidden): no duplicate rows in the DOM.
+  const cards = useMediaQuery(mobileCards === 'lg' ? '(max-width: 1023.98px)' : '(max-width: 639.98px)');
   const showSkeleton = isLoading && rows.length === 0;
   if (showSkeleton && loadingState) return <>{loadingState}</>;
   if (!showSkeleton && rows.length === 0) return <>{emptyState ?? null}</>;
 
   const hasFooter = !showSkeleton && columns.some((c) => c.footer !== undefined);
-  const cardsAt = showSkeleton || !mobileCards ? null : mobileCards === 'lg' ? 'lg' : 'sm';
+  if (mobileCards && cards && !showSkeleton) {
+    return <DataCards columns={columns} rows={rows} rowKey={rowKey} onRowClick={onRowClick} showFooter={hasFooter} />;
+  }
 
-  const table = (
-    <div className={`glass rounded-2xl overflow-hidden ${cardsAt === 'lg' ? 'hidden lg:block' : cardsAt ? 'hidden sm:block' : ''}`}>
+  return (
+    <div className="glass rounded-2xl overflow-hidden">
       <table className="w-full table-fixed text-left border-collapse">
         <thead>
           <tr className="border-b border-ink/5 dark:border-white/6 bg-ink/2.5 dark:bg-white/3">
@@ -170,14 +175,6 @@ export function DataTable<T>({
       </table>
     </div>
   );
-
-  if (!cardsAt) return table;
-  return (
-    <>
-      <DataCards columns={columns} rows={rows} rowKey={rowKey} onRowClick={onRowClick} className={cardsAt === 'lg' ? 'lg:hidden' : 'sm:hidden'} showFooter={hasFooter} />
-      {table}
-    </>
-  );
 }
 
 /** The `mobileCards` layout: one card per row, nothing hidden or truncated. */
@@ -186,9 +183,8 @@ function DataCards<T>({
   rows,
   rowKey,
   onRowClick,
-  className,
   showFooter,
-}: Pick<DataTableProps<T>, 'columns' | 'rows' | 'rowKey' | 'onRowClick'> & { className: string; showFooter: boolean }) {
+}: Pick<DataTableProps<T>, 'columns' | 'rows' | 'rowKey' | 'onRowClick'> & { showFooter: boolean }) {
   const primary = columns.find((c) => c.card === 'primary') ?? columns.find((c) => c.card !== 'actions' && c.card !== 'skip');
   const actions = columns.find((c) => c.card === 'actions') ?? columns.find((c) => c.key === 'actions' && c.card !== 'skip');
   const fields = columns.filter((c) => c !== primary && c !== actions && c.card !== 'skip');
@@ -196,7 +192,7 @@ function DataCards<T>({
     !c.cardNoLabel && c.header ? <span className="shrink-0 text-eyebrow text-ink-soft dark:text-slate-400">{c.header}</span> : null;
 
   return (
-    <div className={`glass rounded-2xl overflow-hidden divide-y divide-ink/5 dark:divide-white/5 text-ink dark:text-slate-100 ${className}`}>
+    <div className={`glass rounded-2xl overflow-hidden divide-y divide-ink/5 dark:divide-white/5 text-ink dark:text-slate-100`}>
       {rows.map((row) => (
         <div
           key={rowKey(row)}

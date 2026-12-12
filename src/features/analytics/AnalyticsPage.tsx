@@ -176,7 +176,7 @@ function StatTile({ icon: I, label, value, sub }: { icon: Icon; label: string; v
                 {label}
             </p>
             <p className="mt-1.5 text-metric text-ink dark:text-white">{value}</p>
-            {sub && <p className="mt-0.5 truncate text-caption text-ink-soft dark:text-slate-400">{sub}</p>}
+            {sub && <p className="mt-0.5 break-words text-caption text-ink-soft dark:text-slate-400">{sub}</p>}
         </div>
     );
 }
@@ -209,7 +209,7 @@ function AnalyticsBody({ data, lang }: { data: Analytics; lang: string }) {
     }
 
     const memberCols: Column<AnalyticsMember>[] = [
-        { key: 'name', header: t('analytics.colPerson'), render: (m) => <span className="block truncate text-body">{m.name}</span> },
+        { key: 'name', header: t('analytics.colPerson'), footer: <span className="text-label text-gray-400">{t('overview.total')}</span>, render: (m) => <span className="block break-words lg:truncate text-body-strong lg:text-body">{m.name}</span> },
         { key: 'worked', header: t('analytics.colWorked'), align: 'right', width: 'w-20 sm:w-24', render: (m) => <span className="text-body tabular-nums">{fmtHours(m.worked)}</span>, footer: <span className="text-body tabular-nums">{fmtHours(totals.worked)}</span> },
         { key: 'planned', header: t('analytics.planned'), align: 'right', width: 'w-24', hideOnMobile: true, render: (m) => <span className="text-body tabular-nums">{fmtHours(m.planned)}</span>, footer: <span className="text-body tabular-nums">{fmtHours(totals.planned)}</span> },
         { key: 'absence', header: t('analytics.colAbsence'), align: 'right', width: 'w-24', hideOnMobile: 'lg', render: (m) => <span className="text-body tabular-nums">{m.absence_hours ? fmtHours(m.absence_hours) : '—'}</span> },
@@ -368,7 +368,7 @@ function AnalyticsBody({ data, lang }: { data: Analytics; lang: string }) {
                                         <ul className="divide-y divide-ink/5 dark:divide-white/6">
                                             {late.map((m) => (
                                                 <li key={m.user_id} className="flex items-center gap-2 py-1.5 text-small">
-                                                    <span className="min-w-0 flex-1 truncate text-ink dark:text-slate-200">{m.name}</span>
+                                                    <span className="min-w-0 flex-1 break-words text-ink dark:text-slate-200">{m.name}</span>
                                                     <span className="tabular-nums text-ink-soft dark:text-slate-400">
                                                         {[m.late ? `${m.late}× ${t('analytics.colLate').toLowerCase()}` : '', m.noShow ? `${m.noShow}× ${t('analytics.noShow').toLowerCase()}` : '']
                                                             .filter(Boolean)
@@ -446,7 +446,7 @@ function AnalyticsBody({ data, lang }: { data: Analytics; lang: string }) {
             {/* Everyone */}
             <section>
                 <h2 className="mb-2 px-1 text-heading text-ink dark:text-white">{t('analytics.byPerson')}</h2>
-                <DataTable columns={memberCols} rows={data.members} rowKey={(m) => m.user_id} />
+                <DataTable columns={memberCols} rows={data.members} rowKey={(m) => m.user_id} mobileCards="lg" />
             </section>
         </>
     );

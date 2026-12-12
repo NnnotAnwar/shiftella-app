@@ -25,7 +25,7 @@ export function LatenessBar({ lateness }: { lateness: Lateness }) {
                     return (
                         <li key={b.key} className="flex items-center gap-1.5 text-caption text-ink-soft dark:text-slate-400">
                             <I weight="fill" className={`size-3.5 shrink-0 ${b.iconCls}`} aria-hidden />
-                            <span className="truncate">{t(b.labelKey)}</span>
+                            <span className="min-w-0 break-words">{t(b.labelKey)}</span>
                             <span className="ml-auto font-semibold tabular-nums text-ink dark:text-white">{lateness[b.key]}</span>
                         </li>
                     );

@@ -25,8 +25,8 @@ export function BarList({ rows, ariaLabel, highlightMax = false }: { rows: BarRo
                 return (
                     <li key={r.key} className="grid grid-cols-[minmax(0,7.5rem)_1fr_auto] items-center gap-2.5">
                         <span className="min-w-0">
-                            <span className="block truncate text-small text-ink dark:text-slate-200">{r.label}</span>
-                            {r.sub && <span className="block truncate text-caption text-ink-soft dark:text-slate-400">{r.sub}</span>}
+                            <span className="block break-words text-small text-ink dark:text-slate-200">{r.label}</span>
+                            {r.sub && <span className="block break-words text-caption text-ink-soft dark:text-slate-400">{r.sub}</span>}
                         </span>
                         <span className="h-2.5 rounded-full bg-ink/5 dark:bg-white/6">
                             <span

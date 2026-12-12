@@ -218,8 +218,10 @@ function DataCards<T>({
       ))}
       {showFooter && (
         <div className="space-y-1 bg-ink/2.5 px-3 py-2.5 text-meta dark:bg-white/3">
+          {/* The primary column's footer ("Total") heads the block, unlabelled. */}
+          {primary?.footer != null && primary.footer !== '' && <div>{primary.footer}</div>}
           {columns
-            .filter((c) => c.footer !== undefined && c.footer !== null && c.footer !== '')
+            .filter((c) => c !== primary && c.footer !== undefined && c.footer !== null && c.footer !== '')
             .map((c) => (
               <div key={c.key} className="flex flex-wrap items-baseline gap-x-2">
                 {label(c)}

@@ -1,35 +1,56 @@
 /**
- * --- ORG SCOPE ---
- * A Superadmin loads every organization, so without a scope the Team tab
- * fills up with strangers (every tester who signs up, the store review
- * account and its demo staff). The scope narrows the Employees/Locations
- * tabs to one organization; "mine" is the default, "all" is the old
- * everything-at-once view, and any other value is an organization id.
- *
- * Non-superadmins only ever load their own organization, so for them every
- * scope resolves to the same single org and nothing changes.
+ * --- ORG PICKER (Superadmin) ---
+ * A Superadmin works inside one organization at a time (server:
+ * superadmin_view / get_my_org_id()); the app-wide scope is simply
+ * `user.organization_id`. These helpers build the picker's options so the
+ * list stays readable once testers sign up in numbers: their own org first,
+ * real people counted apart from demo staff, and orgs that share a name told
+ * apart by the day they were created.
  */
-export type OrgScope = 'mine' | 'all' | (string & {});
-
-/**
- * Resolves a scope against the loaded organizations. An id that no longer
- * exists (e.g. the org was just deleted) falls back to "mine" so the list
- * never goes silently empty.
- */
-export function resolveOrgScope(scope: OrgScope, orgIds: readonly string[]): OrgScope {
-    if (scope === 'mine' || scope === 'all') return scope;
-    return orgIds.includes(scope) ? scope : 'mine';
+export interface PickerOrg {
+    id: string;
+    name: string;
+    created_at?: string | null;
+    profiles: { demo_batch?: string | null }[];
 }
 
-/** The organizations a scope shows, in their original order. */
-export function scopeOrgs<T extends { id: string }>(orgs: readonly T[], scope: OrgScope, myOrgId: string | null | undefined): T[] {
-    const resolved = resolveOrgScope(scope, orgs.map((o) => o.id));
-    if (resolved === 'all') return [...orgs];
-    const wanted = resolved === 'mine' ? myOrgId : resolved;
-    return orgs.filter((o) => o.id === wanted);
+export interface OrgOption {
+    id: string;
+    name: string;
+    /** Real members (demo staff not counted). */
+    people: number;
+    /** Demo staff from "Try demo data". */
+    demo: number;
+    created_at: string | null;
+    mine: boolean;
+    /** Another org has the same name — show the creation day to tell them apart. */
+    duplicate: boolean;
 }
 
-/** The scope to use when opening an organization from the Organizations tab. */
-export function scopeForOrg(orgId: string, myOrgId: string | null | undefined): OrgScope {
-    return orgId === myOrgId ? 'mine' : orgId;
+export function orgOptions(orgs: readonly PickerOrg[], homeOrgId: string | null | undefined): OrgOption[] {
+    const nameCount = new Map<string, number>();
+    for (const o of orgs) {
+        const key = o.name.trim().toLowerCase();
+        nameCount.set(key, (nameCount.get(key) ?? 0) + 1);
+    }
+    return orgs
+        .map((o) => {
+            const demo = o.profiles.filter((p) => !!p.demo_batch).length;
+            return {
+                id: o.id,
+                name: o.name,
+                people: o.profiles.length - demo,
+                demo,
+                created_at: o.created_at ?? null,
+                mine: o.id === homeOrgId,
+                duplicate: (nameCount.get(o.name.trim().toLowerCase()) ?? 0) > 1,
+            };
+        })
+        .sort(
+            (a, b) =>
+                Number(b.mine) - Number(a.mine) ||
+                b.people - a.people ||
+                (b.created_at ?? '').localeCompare(a.created_at ?? '') ||
+                a.name.localeCompare(b.name),
+        );
 }

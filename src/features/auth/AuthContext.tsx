@@ -4,6 +4,7 @@ import { authService } from './authService';
 import { type User } from '@shared/types';
 import { supabase } from '@shared/api/supabaseClient';
 import { removeDeviceToken } from '@features/notifications/pushService';
+import { setActiveOrgId } from '@shared/api/orgScope';
 
 /**
  * --- AUTH CONTEXT ---
@@ -19,12 +20,19 @@ interface AuthContextType {
   isAuthChecking: boolean; // True until the initial session check resolves.
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>; // Re-pull the profile (e.g. after editing it).
+  /** Superadmin: work inside another organization (null = back to their own). */
+  switchOrg: (orgId: string | null) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUserState] = useState<User | null>(null);
+  // Queries read the active org synchronously, so set it before React renders.
+  const setUser = useCallback((next: User | null) => {
+    setActiveOrgId(next?.organization_id ?? null);
+    setUserState(next);
+  }, []);
   const [isLoading, setIsLoading] = useState(true);
   const [isAuthChecking, setIsAuthChecking] = useState(true);
 
@@ -72,7 +80,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       active = false;
       sub.subscription.unsubscribe();
     };
-  }, []);
+  }, [setUser]);
 
   // Sign out; the SIGNED_OUT listener clears the user and the guard redirects.
   const logout = useCallback(async () => {
@@ -93,9 +101,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!session) return;
     const profile = await authService.getUserProfile(session.user.id);
     if (profile) setUser(profile);
-  }, []);
+  }, [setUser]);
 
-  const value = { user, isLoading, isAuthChecking, logout, refreshUser };
+  const switchOrg = useCallback(
+    async (orgId: string | null) => {
+      await authService.setViewOrg(orgId);
+      await refreshUser();
+    },
+    [refreshUser],
+  );
+
+  const value = { user, isLoading, isAuthChecking, logout, refreshUser, switchOrg };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

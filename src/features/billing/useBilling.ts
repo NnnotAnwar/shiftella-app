@@ -2,6 +2,7 @@ import { useCallback, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { Capacitor } from '@capacitor/core';
+import { homeOrgId } from '@shared/types';
 import { useAuthContext } from '@features/auth/AuthContext';
 import { isSuperAdmin, rankOf, RANK } from '@shared/auth/permissions';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
@@ -46,7 +47,9 @@ export const isNativeApp = () => Capacitor.isNativePlatform();
 /** The caller's organization subscription row. */
 export function useSubscription(opts: { poll?: boolean } = {}) {
     const { user } = useAuthContext();
-    const orgId = user?.organization_id ?? '';
+    // Billing is always the member's own org (a Superadmin viewing another org
+    // still pays for — and checks out — their own).
+    const orgId = user ? homeOrgId(user) : '';
     return useQuery({
         queryKey: billingKeys.subscription(orgId),
         queryFn: () => billingService.getSubscription(orgId),
@@ -72,7 +75,9 @@ export function useAllOrgPlans() {
 /** Members + active locations of the caller's organization. */
 export function useOrgUsage() {
     const { user } = useAuthContext();
-    const orgId = user?.organization_id ?? '';
+    // Billing is always the member's own org (a Superadmin viewing another org
+    // still pays for — and checks out — their own).
+    const orgId = user ? homeOrgId(user) : '';
     return useQuery({
         queryKey: billingKeys.usage(orgId),
         queryFn: () => billingService.getUsage(orgId),

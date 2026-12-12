@@ -24,11 +24,14 @@ function OrgIdentity({ org }: { org: Organization }) {
 export function OrganizationsList({
     items,
     isLoading,
+    onOpen,
     onEdit,
     onDelete,
 }: {
     items: Organization[];
     isLoading: boolean;
+    /** Row tap: show this organization's people on the Employees tab. */
+    onOpen?: (org: Organization) => void;
     onEdit: (org: Organization) => void;
     onDelete: (org: Organization) => void;
 }) {
@@ -48,6 +51,7 @@ export function OrganizationsList({
             rowKey={(org) => org.id}
             columns={columns}
             isLoading={isLoading}
+            onRowClick={onOpen}
             emptyState={<EmptyState label={t('admin.nounOrganizations')} />}
         />
     );

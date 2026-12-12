@@ -137,7 +137,7 @@ export function EmployeesList({
             }]
             : []),
         // Phone card shows it first (cardOrder): role, then e-mail and organization — no labels needed.
-        { key: 'role', header: t('profile.field.role'), align: 'right', width: 'w-24 sm:w-32', cardOrder: -1, render: (emp) => <RoleBadge profile={emp} />, cardRender: (emp) => <RoleBadge profile={emp} /> },
+        { key: 'role', header: t('profile.field.role'), align: 'right', width: 'w-40', cardOrder: -1, render: (emp) => <RoleBadge profile={emp} />, cardRender: (emp) => <RoleBadge profile={emp} /> },
         ...(anyManageable
             ? [
                 {

@@ -493,8 +493,10 @@ function TimesheetsInner() {
                                             {getFullInitials(m.first_name, m.last_name)}
                                         </div>
                                         <div className="min-w-0">
-                                            <p className="text-body-strong text-gray-900 dark:text-white truncate">{memberName(m)}</p>
-                                            <p className="text-micro text-emerald-600 dark:text-emerald-400 truncate normal-case">@{m.username}</p>
+                                            <p className="text-body-strong text-gray-900 dark:text-white break-words sm:truncate">{memberName(m)}</p>
+                                            <p className="text-micro text-emerald-600 dark:text-emerald-400 normal-case [overflow-wrap:anywhere] sm:truncate">@{m.username}</p>
+                                            {/* Phones: the role sits under the name at full width (its column is hidden). */}
+                                            <span className="sm:hidden mt-1 block"><RoleBadge profile={m} /></span>
                                         </div>
                                     </div>
                                 ),
@@ -503,7 +505,8 @@ function TimesheetsInner() {
                                 key: 'role',
                                 header: t('profile.field.role'),
                                 align: 'right',
-                                width: 'w-24 sm:w-32',
+                                width: 'w-40',
+                                hideOnMobile: true,
                                 render: (m) => (
                                     <RoleBadge profile={m} />
                                 ),

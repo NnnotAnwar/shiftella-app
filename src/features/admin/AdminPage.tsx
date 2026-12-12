@@ -297,9 +297,7 @@ function AdminPanel() {
                                             {[
                                                 o.name,
                                                 o.mine ? t('admin.orgMine') : null,
-                                                o.duplicate && o.created_at
-                                                    ? new Date(o.created_at).toLocaleDateString(language, { day: 'numeric', month: 'numeric' })
-                                                    : null,
+                                                o.duplicate ? o.contact : null,
                                                 t(peopleKey(o.people, language), { n: o.people }),
                                                 o.demo > 0 ? t('admin.orgDemoPeople', { n: o.demo }) : null,
                                             ]

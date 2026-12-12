@@ -1213,6 +1213,7 @@ export const uk: PartialDictionary = {
     'admin.inviteErr.ROLE_TOO_HIGH': 'Ви можете запрошувати лише людей з нижчою роллю, ніж ваша.',
     'admin.inviteErr.PLAN_LIMIT_MEMBERS': 'Ваш тариф дозволяє щонайбільше {max} людей. Щоб запросити більше, перейдіть на вищий тариф у розділі «Підписка».',
     'admin.inviteErr.INVITE_FAILED': 'Не вдалося підготувати запрошення. Спробуйте ще раз.',
+    'admin.inviteErr.TOO_MANY': 'Забагато запрошень за короткий час. Спробуйте за 15 хвилин.',
     'admin.inviteErr.EMAIL_EXISTS': 'Для цієї е-пошти вже є обліковий запис.',
     'admin.inviteErr.RATE_LIMIT': 'Надіслано забагато листів. Спробуйте трохи згодом.',
     'audit.a.members_imported': 'Масовий імпорт працівників',

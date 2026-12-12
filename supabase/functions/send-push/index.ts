@@ -214,6 +214,6 @@ Deno.serve(async (req) => {
         });
     } catch (err) {
         console.error('[send-push]', err);
-        return new Response(JSON.stringify({ error: String(err) }), { status: 500 });
+        return new Response(JSON.stringify({ error: 'Unexpected error.' }), { status: 500 });
     }
 });

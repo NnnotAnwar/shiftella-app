@@ -23,7 +23,7 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { syncSeats } from '../_shared/billing.ts';
-import { memberLimitRefusal, pendingInviteRow } from '../_shared/invite.ts';
+import { INVITE_LIMIT, escapeLike, inviteAuthErrorCode, memberLimitRefusal, pendingInviteRow, safeInviteRedirect } from '../_shared/invite.ts';
 
 const corsHeaders = {
     'Access-Control-Allow-Origin': '*',
@@ -100,6 +100,15 @@ Deno.serve(async (req) => {
 
         if (!email || !email.includes('@')) return json({ error: 'A valid email is required.', code: 'EMAIL_INVALID' }, 400);
 
+        // 4b. Invite rate limit per admin (stops invite → delete → invite loops
+        //     used to spam or phish through our domain). Every attempt counts.
+        if (!isSuperadmin) {
+            const key = `inv:${caller.id}`;
+            const { data: locked } = await admin.rpc('login_locked', { p_keys: [key] });
+            if (locked) return json({ error: 'Too many invitations. Try again in 15 minutes.', code: 'TOO_MANY' }, 429);
+            await admin.rpc('login_failed', { p_keys: [key], p_limits: [INVITE_LIMIT] });
+        }
+
         // 5. Apply scoping (server is the source of truth).
         if (!isSuperadmin) {
             organizationId = callerProfile.organization_id; // org admins can only invite into their own org
@@ -149,7 +158,15 @@ Deno.serve(async (req) => {
             : role;
         const { data: inviter } = await admin.from('profiles').select('first_name, last_name, username').eq('id', caller.id).single();
         const inviterName = [inviter?.first_name, inviter?.last_name].filter(Boolean).join(' ') || inviter?.username || '';
-        const target = redirectTo || Deno.env.get('SITE_URL') || '';
+        // Only our own /accept-invite page — never a URL the caller picked.
+        const target = safeInviteRedirect(redirectTo, Deno.env.get('APP_URL') || Deno.env.get('SITE_URL'));
+
+        // Someone who already has an account can't be invited: refuse before
+        // writing anything (no stale pending invite, no cross-org user id).
+        const { data: existing } = await admin.from('profiles').select('id').ilike('email', escapeLike(email)).limit(1);
+        if (existing && existing.length > 0) {
+            return json({ error: 'This address already has a Shiftella account.', code: 'email_exists' }, 409);
+        }
         // The provisioning trigger trusts only this server-written record for
         // the organization and role (auth sets invited_at only after the
         // insert, and user metadata can't be trusted).
@@ -174,14 +191,11 @@ Deno.serve(async (req) => {
 
         if (inviteError) {
             await admin.from('pending_invites').delete().eq('email', email);
-            // AuthError often serialises to "{}", so surface its useful fields.
-            const e = inviteError as { message?: string; status?: number; code?: string; name?: string };
-            const message =
-                e.message && e.message !== '{}'
-                    ? e.message
-                    : `Could not send the invitation (status ${e.status ?? '?'}${e.code ? `, ${e.code}` : ''}). ` +
-                      'This usually means email/SMTP is not configured, or the address is already registered.';
-            return json({ error: message, status: e.status ?? null, code: e.code ?? null, name: e.name ?? null }, 400);
+            // Log Auth's details for us; the caller only gets a code.
+            const e = inviteError as { message?: string; status?: number; code?: string };
+            console.error('invite-employee: inviteUserByEmail failed', e.status, e.code, e.message);
+            const code = inviteAuthErrorCode(e.code);
+            return json({ error: 'Could not send the invitation.', code }, 400);
         }
 
         // 8. Activity log: who invited whom, with which role.
@@ -200,7 +214,7 @@ Deno.serve(async (req) => {
 
         return json({ success: true, user_id: invited?.user?.id ?? null }, 200);
     } catch (err) {
-        const message = err instanceof Error ? err.message : JSON.stringify(err);
-        return json({ error: message || 'Unexpected error.' }, 500);
+        console.error('invite-employee: unexpected error', err);
+        return json({ error: 'Unexpected error.', code: 'INVITE_FAILED' }, 500);
     }
 });

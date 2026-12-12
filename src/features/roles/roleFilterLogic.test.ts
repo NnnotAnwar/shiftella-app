@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NO_ROLE, isStaleRoleFilter, matchesRole } from './RoleFilter';
+import { NO_ROLE, isStaleRoleFilter, matchesRole } from './roleFilterLogic';
 
 describe('matchesRole', () => {
     it('lets everyone through without a filter', () => {

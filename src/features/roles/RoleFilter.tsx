@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Select } from '@shared/components/Select';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
@@ -6,6 +7,16 @@ import { roleKeys } from './useOrgRoles';
 
 /** '' = every role; NO_ROLE = members without an organization role. */
 export const NO_ROLE = '__none';
+
+/**
+ * Is a saved filter value still meaningful for these roles? A role can be
+ * deleted (or a Superadmin switches org) while it's selected — then the
+ * filter would silently show nobody.
+ */
+export function isStaleRoleFilter(value: string, roleIds: readonly string[]): boolean {
+    if (!value || value === NO_ROLE) return false;
+    return roleIds.length < 2 || !roleIds.includes(value);
+}
 
 /** Does a member pass the role filter? */
 export function matchesRole(member: { org_role_id?: string | null } | undefined, filter: string): boolean {
@@ -33,12 +44,17 @@ export function RoleFilter({
 }) {
     const t = useTranslation();
     const orgId = organizationId ?? '';
-    const { data: roles = [] } = useQuery({
+    const { data: roles = [], isSuccess } = useQuery({
         queryKey: roleKeys.list(orgId),
         queryFn: () => rolesService.list(orgId),
         enabled: !!organizationId,
         staleTime: 5 * 60_000,
     });
+    // The selected role was deleted / belongs to another org: back to everyone.
+    const stale = isSuccess && isStaleRoleFilter(value, roles.map((r) => r.id));
+    useEffect(() => {
+        if (stale) onChange('');
+    }, [stale, onChange]);
     if (roles.length < 2) return null;
 
     return (

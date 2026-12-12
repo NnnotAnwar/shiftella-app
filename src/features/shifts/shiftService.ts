@@ -77,16 +77,13 @@ export const shiftService = {
    * Retrieves all active shifts in the whole organization.
    * Useful to see who else is working right now.
    */
-  async getAllActiveShifts(organizationId: string, isSuperAdmin: boolean): Promise<ShiftWithProfile[]> {
-
-    let query = supabase
+  async getAllActiveShifts(organizationId: string): Promise<ShiftWithProfile[]> {
+    // Always one organization — a Superadmin too works inside the org they picked.
+    const query = supabase
       .from('shifts')
       .select(SHIFT_WITH_PROFILE_SELECT)
-      .is('ended_at', null);
-
-    if (!isSuperAdmin) {
-      query = query.eq('organization_id', organizationId);
-    }
+      .is('ended_at', null)
+      .eq('organization_id', organizationId);
 
     const { data, error } = await query
 

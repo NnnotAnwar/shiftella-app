@@ -22,7 +22,7 @@ import { GettingStarted } from './GettingStarted';
 import { DemoDataBanner } from '@features/demo/DemoDataBanner';
 import { usePullToRefresh } from '@shared/hooks/usePullToRefresh';
 import { shiftKeys } from '@features/shifts/shiftKeys';
-import { type ShiftDisplayData } from '@shared/types';
+import { type ShiftDisplayData, homeOrgId } from '@shared/types';
 import { formatTime } from '@shared/utils/date';
 
 
@@ -59,6 +59,9 @@ export function HomePage() {
   // A brand-new organization has nowhere to clock in yet: instead of a Start
   // button and an empty location picker (a dead end), say why and offer the fix.
   const noLocations = activeLocations.length === 0 && !activeShift;
+  // A Superadmin looking at someone else's organization never clocks in there
+  // by accident; a shift they're already on still shows (and can be ended).
+  const canClockIn = user.organization_id === homeOrgId(user) || !!activeShift;
 
   // The board only shows locations with something happening — colleagues on
   // shift there, or your own active shift — so it scales with activity, not with
@@ -143,7 +146,7 @@ export function HomePage() {
       ) : (
         <>
           <ActiveShift onPickLocation={handleLocationSelect} />
-          <CheckIn onPickLocation={handleLocationSelect} />
+          {canClockIn && <CheckIn onPickLocation={handleLocationSelect} />}
         </>
       )}
 
@@ -155,7 +158,7 @@ export function HomePage() {
       <NextShiftCard />
 
       {/* 4. MOBILE LOCATION PICKER */}
-      {!noLocations && (
+      {!noLocations && canClockIn && (
       <div className="md:hidden mb-6">
         <MobileLocationField
           locations={activeLocations}

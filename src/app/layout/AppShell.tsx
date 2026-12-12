@@ -22,6 +22,7 @@ import { useBiometricEnabled } from '@features/auth/biometricSetting';
 import { CommandPalette } from '../CommandPalette';
 import { FeedbackHost } from '@features/feedback/FeedbackDialog';
 import { TrialBanner } from '@features/billing/TrialBanner';
+import { OrgViewBanner } from '@features/orgView/OrgViewBanner';
 import { DemoModeBar } from '@features/demo/DemoModeBar';
 import { PlanEndedDialog } from '@features/billing/PlanEndedDialog';
 import { LocationPopup, type LocationPopupVariant } from '@features/locations/components/LocationPopup';
@@ -210,6 +211,7 @@ export function AppShell() {
         {/* One reading width for every page, so titles and cards line up as you navigate. */}
         <div className="mx-auto w-full max-w-6xl">
           <DemoModeBar />
+          <OrgViewBanner />
           <TrialBanner />
           {/* One-time "trial ended" dialog for the owner (portalled). */}
           <PlanEndedDialog />

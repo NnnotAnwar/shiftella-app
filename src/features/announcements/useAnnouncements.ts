@@ -1,7 +1,6 @@
 import { useEffect, useId } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@shared/api/supabaseClient';
-import { isSuperAdmin } from '@shared/auth/permissions';
 import { toast } from '@shared/toast/toastStore';
 import { type User } from '@shared/types';
 import { announcementService } from './announcementService';
@@ -21,7 +20,6 @@ import { type AnnouncementInput } from './types';
 export function useAnnouncements(user: User | null) {
   const qc = useQueryClient();
   const enabled = !!user;
-  const sa = enabled && isSuperAdmin(user);
   const orgId = user?.organization_id ?? 'anon';
   const listKey = announcementKeys.list(orgId);
   // Per-instance channel name: supabase.channel(name) hands back an existing,
@@ -31,7 +29,7 @@ export function useAnnouncements(user: User | null) {
 
   const list = useQuery({
     queryKey: listKey,
-    queryFn: () => announcementService.getAnnouncements(user!.organization_id, sa),
+    queryFn: () => announcementService.getAnnouncements(user!.organization_id),
     enabled,
   });
 
@@ -79,7 +77,7 @@ export function useAnnouncements(user: User | null) {
           event: '*',
           schema: 'public',
           table: 'announcements',
-          ...(sa ? {} : { filter: `organization_id=eq.${user.organization_id}` }),
+          filter: `organization_id=eq.${user.organization_id}`,
         },
         () => qc.invalidateQueries({ queryKey: listKey }),
       )
@@ -90,7 +88,7 @@ export function useAnnouncements(user: User | null) {
     };
     // listKey is derived from orgId; re-subscribe only when the org changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.organization_id, sa, instanceId]);
+  }, [user?.organization_id, instanceId]);
 
   return { list, create, update, remove };
 }

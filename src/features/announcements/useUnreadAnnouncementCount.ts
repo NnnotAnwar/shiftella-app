@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
 import { useAuthContext } from '@/features/auth/AuthContext';
-import { isSuperAdmin } from '@shared/auth/permissions';
 import { announcementService } from './announcementService';
 import { announcementKeys } from './announcementKeys';
 import { useAnnouncementReads } from './reads/useAnnouncementReads';
@@ -17,7 +16,7 @@ export function useUnreadAnnouncementCount(): number {
     const orgId = user?.organization_id ?? 'anon';
     const { data } = useQuery({
         queryKey: announcementKeys.list(orgId),
-        queryFn: () => announcementService.getAnnouncements(user!.organization_id, !!user && isSuperAdmin(user)),
+        queryFn: () => announcementService.getAnnouncements(user!.organization_id),
         enabled: !!user,
     });
     const { readIds } = useAnnouncementReads(user);

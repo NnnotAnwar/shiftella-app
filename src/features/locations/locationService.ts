@@ -12,15 +12,12 @@ export const locationService = {
   /**
    * Fetches all locations for a given organization.
    */
-  async getLocations(organizationId: string, isSuperAdmin: boolean = false): Promise<Location[]> {
-
-    let query = supabase
+  async getLocations(organizationId: string): Promise<Location[]> {
+    // Always one organization — a Superadmin too works inside the org they picked.
+    const query = supabase
       .from('locations')
-      .select('*');
-
-    if (!isSuperAdmin) {
-      query = query.eq('organization_id', organizationId);
-    }
+      .select('*')
+      .eq('organization_id', organizationId);
 
     const { data, error } = await query;
 

@@ -1,4 +1,5 @@
 import { supabase } from '@shared/api/supabaseClient';
+import { inActiveOrg } from '@shared/api/orgScope';
 import { z } from 'zod';
 import { ScheduledShiftSchema, type ScheduledShift, TimeOffSchema, type TimeOff } from '@shared/types';
 
@@ -24,12 +25,13 @@ const SELECT = '*, profiles:user_id(username, first_name, last_name)';
 export const scheduleService = {
     /** Planned shifts overlapping [startISO, endISO). */
     async getRange(startISO: string, endISO: string): Promise<ScheduledShift[]> {
-        const { data, error } = await supabase
+        const query = supabase
             .from('scheduled_shifts')
             .select(SELECT)
             .gte('starts_at', startISO)
             .lt('starts_at', endISO)
             .order('starts_at', { ascending: true });
+        const { data, error } = await inActiveOrg(query);
         if (error) throw error;
         return z.array(ScheduledShiftSchema).parse(data ?? []);
     },
@@ -103,7 +105,8 @@ export const scheduleService = {
 
     /** Location rosters for the caller's org: location_id -> member ids. */
     async getRoster(): Promise<Map<string, Set<string>>> {
-        const { data, error } = await supabase.from('location_roster').select('location_id, user_id');
+        const query = supabase.from('location_roster').select('location_id, user_id');
+        const { data, error } = await inActiveOrg(query);
         if (error) throw error;
         const map = new Map<string, Set<string>>();
         for (const row of (data ?? []) as { location_id: string; user_id: string }[]) {
@@ -136,12 +139,13 @@ export const scheduleService = {
 
     /** Leave entries overlapping [fromDate, toDate] (YYYY-MM-DD, inclusive). */
     async getTimeOff(fromDate: string, toDate: string): Promise<TimeOff[]> {
-        const { data, error } = await supabase
+        const query = supabase
             .from('time_off')
             .select('*, profiles:user_id(username, first_name, last_name)')
             .lte('starts_on', toDate)
             .gte('ends_on', fromDate)
             .order('starts_on', { ascending: true });
+        const { data, error } = await inActiveOrg(query);
         if (error) throw error;
         return z.array(TimeOffSchema).parse(data ?? []);
     },

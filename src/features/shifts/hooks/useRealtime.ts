@@ -2,7 +2,6 @@ import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase } from '@shared/api/supabaseClient';
-import { isSuperAdmin } from '@shared/auth/permissions';
 import { type Shift, type ShiftWithProfile, type User } from '@shared/types';
 import { App } from '@capacitor/app';
 import { Capacitor, type PluginListenerHandle } from '@capacitor/core';
@@ -28,15 +27,13 @@ export function useShiftRealtime(user: User | null) {
         const userId = user.id;
         const orgId = user.organization_id;
 
-        const sa = isSuperAdmin(user);
         const boardKey = shiftKeys.board(orgId);
         const activeKey = shiftKeys.active(userId);
         const historyKey = shiftKeys.history(userId);
 
-        // Superadmins oversee every organization, so they subscribe WITHOUT the
-        // org filter (RLS still authorizes the rows). Everyone else is scoped to
-        // their own org — mirroring the initial board fetch.
-        const orgFilter = sa ? {} : { filter: `organization_id=eq.${orgId}` };
+        // Scoped to the org the app works in (a Superadmin's picked org too) —
+        // mirroring the initial board fetch.
+        const orgFilter = { filter: `organization_id=eq.${orgId}` };
 
         // MOBILE ONLY: refetch when the app returns from background.
         let listener: PluginListenerHandle | null = null;

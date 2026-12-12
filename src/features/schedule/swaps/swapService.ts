@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { supabase } from '@shared/api/supabaseClient';
+import { inActiveOrg } from '@shared/api/orgScope';
 import { ShiftSwapSchema, type ShiftSwap } from './types';
 
 /**
@@ -17,11 +18,12 @@ export const swapService = {
     /** Live swaps + anything decided in the last 90 days. */
     async list(): Promise<ShiftSwap[]> {
         const since = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString();
-        const { data, error } = await supabase
+        const query = supabase
             .from('shift_swaps')
             .select(SELECT)
             .or(`status.in.(open,taken),updated_at.gte.${since}`)
             .order('created_at', { ascending: true });
+        const { data, error } = await inActiveOrg(query);
         if (error) throw error;
         return z.array(ShiftSwapSchema).parse(data ?? []);
     },

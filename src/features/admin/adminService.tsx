@@ -1,11 +1,10 @@
 import { supabase } from "@/shared/api/supabaseClient";
+import { inActiveOrg } from '@shared/api/orgScope';
 import {
-    type Shift,
     type Organization,
     type Role,
     type NameChangeRequest,
     OrganizationSchema,
-    ShiftSchema,
     RoleSchema,
     NameChangeRequestSchema,
     type User,
@@ -24,7 +23,7 @@ import { z } from 'zod';
 
 // Shared select used to hydrate the full organization tree (locations + members).
 const ORG_TREE_SELECT =
-    '*, locations(id, name, code, organization_id, archived_at), profiles(id, role(name, is_admin, rank), email, username, first_name, last_name, organization_id, manager_id, org_role_id, org_role:org_roles!profiles_org_role_id_fkey(id, name, color, base_role, preset_key, sort))';
+    '*, locations(id, name, code, organization_id, archived_at), profiles(id, role(name, is_admin, rank), email, username, first_name, last_name, organization_id, manager_id, org_role_id, demo_batch, org_role:org_roles!profiles_org_role_id_fkey(id, name, color, base_role, preset_key, sort))';
 
 export interface EmployeeUpdate {
     first_name: string | null;
@@ -90,21 +89,6 @@ export const adminService = {
             .is('ended_at', null);
         if (error) throw error;
         return (count ?? 0) > 0;
-    },
-
-    async getAllActiveShifts(organizationId: string, isSuperAdmin: boolean): Promise<Shift[]> {
-        let query = supabase
-            .from('shifts')
-            .select('*, profiles(username, first_name, last_name)')
-            .is('ended_at', null);
-
-        if (!isSuperAdmin) {
-            query = query.eq('organization_id', organizationId);
-        }
-
-        const { data, error } = await query;
-        if (error) throw error;
-        return z.array(ShiftSchema).parse(data ?? []);
     },
 
     // ----------------------------------------------------------------
@@ -191,13 +175,14 @@ export const adminService = {
      * admin's organization; Superadmin sees all). Includes the requester profile.
      */
     async getNameChangeRequests(): Promise<NameChangeRequest[]> {
-        const { data, error } = await supabase
+        const query = supabase
             .from('name_change_requests')
             .select(
                 'id, user_id, organization_id, current_first_name, current_last_name, requested_first_name, requested_last_name, note, review_note, status, reviewed_at, created_at, requester:profiles!name_change_requests_user_id_fkey(username, email, first_name, last_name)',
             )
             .eq('status', 'pending')
             .order('created_at', { ascending: true });
+        const { data, error } = await inActiveOrg(query);
 
         if (error) throw error;
         return z.array(NameChangeRequestSchema).parse(data ?? []);

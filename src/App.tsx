@@ -26,6 +26,7 @@ import { ErrorBoundary } from './shared/components/ErrorBoundary';
 import { PageLoader } from './shared/components/PageLoader';
 import { GatedPage } from './features/billing/UpgradeGate';
 import { DEMO_PATH } from '@shared/demoBuild';
+import { AppOpenTracker } from './features/usage/AppOpenTracker';
 import { MotionConfig } from 'framer-motion';
 
 /** Full page load into the separate demo build (see src/shared/demoBuild.ts). */
@@ -79,6 +80,7 @@ const LegalPage = lazy(() => import('./features/legal/LegalPage').then((m) => ({
 const BillingPage = lazy(() => import('./features/billing/BillingPage').then((m) => ({ default: m.BillingPage })));
 const HelpPage = lazy(() => import('./features/help/HelpPage').then((m) => ({ default: m.HelpPage })));
 const FeedbackInboxPage = lazy(() => import('./features/feedback/FeedbackInboxPage').then((m) => ({ default: m.FeedbackInboxPage })));
+const UsagePage = lazy(() => import('./features/usage/UsagePage').then((m) => ({ default: m.UsagePage })));
 
 /** Handles Android hardware back button: go back in history or exit app. */
 function BackButtonHandler() {
@@ -118,6 +120,7 @@ export default function App() {
               <PreferencesProvider>
                 <ShiftProvider>
                   <BackButtonHandler />
+                  <AppOpenTracker />
                   <Suspense fallback={<PageLoader />}>
                     <Routes>
                       {/* PUBLIC: invite acceptance manages its own session (no guard). */}
@@ -169,6 +172,8 @@ export default function App() {
                           <Route path="help" element={<HelpPage />} />
                           {/* Feedback inbox: the platform Superadmin only (page self-guards; RLS too). */}
                           <Route path="feedback" element={<FeedbackInboxPage />} />
+                          {/* App usage (anonymous app-open count): the platform Superadmin only (page self-guards; RLS too). */}
+                          <Route path="usage" element={<UsagePage />} />
                           <Route path="profile" element={<ProfilePage />} />
                           <Route path="profile/:userId" element={<ProfilePage />} />
                         </Route>

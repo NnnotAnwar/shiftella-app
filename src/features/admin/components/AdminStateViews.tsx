@@ -29,7 +29,9 @@ export function StatCard({
                 </div>
                 <div className="min-w-0">
                     <p className="text-metric leading-none text-ink dark:text-white">{value}</p>
-                    <p className="text-eyebrow max-sm:tracking-[0.04em] text-ink-soft dark:text-slate-400 mt-1 truncate">{label}</p>
+                    {/* Phones: sentence case so "Organizations" fits whole in a third of the
+                        screen (uppercase didn't); still wraps rather than cuts if a language runs longer. */}
+                    <p className="text-eyebrow max-sm:normal-case max-sm:tracking-normal leading-tight text-ink-soft dark:text-slate-400 mt-1 break-words hyphens-auto">{label}</p>
                 </div>
             </div>
         </div>

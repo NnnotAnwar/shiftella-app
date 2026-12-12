@@ -17,6 +17,21 @@ const id = (kind: number, n: number) => `00000000-0000-4000-8${String(kind).padS
 
 const ORG = id(0, 1);
 
+/**
+ * Free text (notes, announcements, role and template names) follows the UI
+ * language: English when `localStorage['language']` is 'en' (the en-US store
+ * shots and the English browser demo), Czech otherwise. People and places keep
+ * their Czech names — it is a Prague café.
+ */
+const EN: boolean = (() => {
+    try {
+        return localStorage.getItem('language') === 'en';
+    } catch {
+        return false;
+    }
+})();
+const tx = (cs: string, en: string) => (EN ? en : cs);
+
 // --- People -----------------------------------------------------------------------
 const P = {
     petra: id(1, 1),
@@ -166,7 +181,7 @@ export function buildDemoData(): Tables {
     const rotaEnd = new Date(today.getFullYear(), today.getMonth() + 2, 1);
     const created = '2026-03-02T09:00:00.000Z';
 
-    const organizations: Row[] = [{ id: ORG, name: 'Kavárna U Mostu', slug: 'kavarna-u-mostu', created_at: created }];
+    const organizations: Row[] = [{ id: ORG, name: tx('Kavárna U Mostu', "U Mostu Café"), slug: 'kavarna-u-mostu', created_at: created }];
 
     const locations: Row[] = [
         { id: L.mala, name: 'U Mostu – Malá Strana', code: 'M', organization_id: ORG, archived_at: null, created_at: created },
@@ -188,11 +203,11 @@ export function buildDemoData(): Tables {
     const org_roles: Row[] = [
         { id: R.head, organization_id: ORG, name: 'Head Admin', color: '#f59e0b', base_role: 'Head Admin', preset_key: 'head_admin', sort: 40, created_at: created },
         { id: R.admin, organization_id: ORG, name: 'Admin', color: '#ef4444', base_role: 'Admin', preset_key: 'admin', sort: 30, created_at: created },
-        { id: R.manager, organization_id: ORG, name: 'Provozní', color: '#eab308', base_role: 'Manager', preset_key: 'manager', sort: 20, created_at: created },
-        { id: R.supervisor, organization_id: ORG, name: 'Vedoucí směny', color: '#3b82f6', base_role: 'Supervisor', preset_key: 'supervisor', sort: 10, created_at: created },
+        { id: R.manager, organization_id: ORG, name: tx('Provozní', "Operations manager"), color: '#eab308', base_role: 'Manager', preset_key: 'manager', sort: 20, created_at: created },
+        { id: R.supervisor, organization_id: ORG, name: tx('Vedoucí směny', "Shift lead"), color: '#3b82f6', base_role: 'Supervisor', preset_key: 'supervisor', sort: 10, created_at: created },
         { id: R.barista, organization_id: ORG, name: 'Barista', color: '#8b5cf6', base_role: 'Employee', preset_key: null, sort: 5, created_at: created },
-        { id: R.cook, organization_id: ORG, name: 'Kuchař', color: '#f97316', base_role: 'Employee', preset_key: null, sort: 3, created_at: created },
-        { id: R.employee, organization_id: ORG, name: 'Obsluha', color: '#22c55e', base_role: 'Employee', preset_key: 'employee', sort: 0, created_at: created },
+        { id: R.cook, organization_id: ORG, name: tx('Kuchař', "Cook"), color: '#f97316', base_role: 'Employee', preset_key: null, sort: 3, created_at: created },
+        { id: R.employee, organization_id: ORG, name: tx('Obsluha', "Floor staff"), color: '#22c55e', base_role: 'Employee', preset_key: 'employee', sort: 0, created_at: created },
     ];
 
     const perm = (role: string, areas: string[], write: boolean) =>
@@ -248,12 +263,12 @@ export function buildDemoData(): Tables {
     // --- Leave (approved leave clears planned shifts, like the DB trigger) ---------
     const md = (day: number, monthOffset = 0) => ymd(new Date(today.getFullYear(), today.getMonth() + monthOffset, day));
     const time_off: Row[] = [
-        { id: id(5, 1), user_id: P.tereza, organization_id: ORG, kind: 'vacation', starts_on: md(21), ends_on: md(27), hours: 40, hours_auto: true, note: 'Vánoce u rodiny v Brně', status: 'pending', reviewed_by: null, review_note: null, reviewed_at: null, created_at: daysAgo(3, '18:12') },
-        { id: id(5, 2), user_id: P.ondrej, organization_id: ORG, kind: 'comp_time', starts_on: md(31), ends_on: md(31), hours: 8, hours_auto: true, note: 'Za práci na Štědrý den', status: 'pending', reviewed_by: null, review_note: null, reviewed_at: null, created_at: daysAgo(1, '21:40') },
-        { id: id(5, 3), user_id: P.lukas, organization_id: ORG, kind: 'sick', starts_on: md(8), ends_on: md(9), note: 'Angína, neschopenka do středy', status: 'approved', reviewed_by: P.petra, review_note: 'Brzy se uzdrav!', reviewed_at: daysAgo(2, '07:15'), created_at: daysAgo(2, '06:48') },
-        { id: id(5, 4), user_id: P.eva, organization_id: ORG, kind: 'vacation', starts_on: md(28), ends_on: md(31), hours: 32, hours_auto: true, note: 'Hory s rodinou', status: 'approved', reviewed_by: P.petra, review_note: null, reviewed_at: daysAgo(14, '10:02'), created_at: daysAgo(16, '15:30') },
-        { id: id(5, 5), user_id: P.jakub, organization_id: ORG, kind: 'vacation', starts_on: md(19), ends_on: md(20), note: 'Prodloužený víkend', status: 'declined', reviewed_by: P.petra, review_note: 'Ten víkend máme firemní večírek na Vinohradech – zkusíme jiný termín?', reviewed_at: daysAgo(5, '11:20'), created_at: daysAgo(6, '19:05') },
-        { id: id(5, 6), user_id: P.petra, organization_id: ORG, kind: 'vacation', starts_on: md(4, 1), ends_on: md(8, 1), hours: 40, hours_auto: true, note: 'Lyže', status: 'approved', reviewed_by: P.petra, review_note: null, reviewed_at: daysAgo(20, '08:30'), created_at: daysAgo(20, '08:29') },
+        { id: id(5, 1), user_id: P.tereza, organization_id: ORG, kind: 'vacation', starts_on: md(21), ends_on: md(27), hours: 40, hours_auto: true, note: tx('Vánoce u rodiny v Brně', "Christmas with family in Brno"), status: 'pending', reviewed_by: null, review_note: null, reviewed_at: null, created_at: daysAgo(3, '18:12') },
+        { id: id(5, 2), user_id: P.ondrej, organization_id: ORG, kind: 'comp_time', starts_on: md(31), ends_on: md(31), hours: 8, hours_auto: true, note: tx('Za práci na Štědrý den', "For working on Christmas Eve"), status: 'pending', reviewed_by: null, review_note: null, reviewed_at: null, created_at: daysAgo(1, '21:40') },
+        { id: id(5, 3), user_id: P.lukas, organization_id: ORG, kind: 'sick', starts_on: md(8), ends_on: md(9), note: tx('Angína, neschopenka do středy', "Tonsillitis, sick note until Wednesday"), status: 'approved', reviewed_by: P.petra, review_note: tx('Brzy se uzdrav!', "Get well soon!"), reviewed_at: daysAgo(2, '07:15'), created_at: daysAgo(2, '06:48') },
+        { id: id(5, 4), user_id: P.eva, organization_id: ORG, kind: 'vacation', starts_on: md(28), ends_on: md(31), hours: 32, hours_auto: true, note: tx('Hory s rodinou', "Mountains with family"), status: 'approved', reviewed_by: P.petra, review_note: null, reviewed_at: daysAgo(14, '10:02'), created_at: daysAgo(16, '15:30') },
+        { id: id(5, 5), user_id: P.jakub, organization_id: ORG, kind: 'vacation', starts_on: md(19), ends_on: md(20), note: tx('Prodloužený víkend', "Long weekend"), status: 'declined', reviewed_by: P.petra, review_note: tx('Ten víkend máme firemní večírek na Vinohradech – zkusíme jiný termín?', "That weekend is our staff party in Vinohrady – can we try another date?"), reviewed_at: daysAgo(5, '11:20'), created_at: daysAgo(6, '19:05') },
+        { id: id(5, 6), user_id: P.petra, organization_id: ORG, kind: 'vacation', starts_on: md(4, 1), ends_on: md(8, 1), hours: 40, hours_auto: true, note: tx('Lyže', "Skiing"), status: 'approved', reviewed_by: P.petra, review_note: null, reviewed_at: daysAgo(20, '08:30'), created_at: daysAgo(20, '08:29') },
     ];
     const onLeave = (uid: string, day: string) =>
         time_off.some((t) => t.status === 'approved' && t.user_id === uid && (t.starts_on as string) <= day && day <= (t.ends_on as string));
@@ -333,13 +348,13 @@ export function buildDemoData(): Tables {
     const hoursAgo = (h: number) => new Date(now.getTime() - h * 3600000).toISOString();
     const petraLast = shifts.filter((x) => x.user_id === P.petra && x.ended_at).at(-1);
     const shift_notes: Row[] = [
-        { id: id(20, 1), organization_id: ORG, shift_id: id(20, 101), location_id: L.mala, author_id: P.eva, body: 'Dorazilo mléko, je ve skladu. Kávovar odvápněný, do mlýnku ráno doplnit zrna.', handover: true, demo_batch: null, created_at: hoursAgo(13), updated_at: hoursAgo(13) },
-        { id: id(20, 2), organization_id: ORG, shift_id: id(20, 101), location_id: L.mala, author_id: P.eva, body: 'Došly kelímky 0,3 l — objednáno, přijdou zítra do 10. Do té doby berte 0,4 l.', handover: true, demo_batch: null, created_at: hoursAgo(12.8), updated_at: hoursAgo(12.8) },
-        { id: id(20, 3), organization_id: ORG, shift_id: id(20, 102), location_id: L.karlin, author_id: P.tereza, body: 'Myčka hlásí chybu E4 — restart pomohl, ale ať se na ni někdo ráno podívá.', handover: true, demo_batch: null, created_at: hoursAgo(14), updated_at: hoursAgo(14) },
-        { id: id(20, 4), organization_id: ORG, shift_id: id(20, 103), location_id: L.mala, author_id: P.ondrej, body: 'Zákazník reklamoval dort (suchý korpus), vráceno 85 Kč, účtenka v šuplíku.', handover: false, demo_batch: null, created_at: hoursAgo(38), updated_at: hoursAgo(38) },
-        { id: id(20, 6), organization_id: ORG, shift_id: id(20, 104), location_id: L.mala, author_id: P.tomas, body: 'Pokladna sedí, tržba z rána odvezená do banky.', handover: false, demo_batch: null, created_at: hoursAgo(0.02), updated_at: hoursAgo(0.02) },
+        { id: id(20, 1), organization_id: ORG, shift_id: id(20, 101), location_id: L.mala, author_id: P.eva, body: tx('Dorazilo mléko, je ve skladu. Kávovar odvápněný, do mlýnku ráno doplnit zrna.', "Milk delivery came, it's in the storeroom. Coffee machine descaled – refill the grinder with beans in the morning."), handover: true, demo_batch: null, created_at: hoursAgo(13), updated_at: hoursAgo(13) },
+        { id: id(20, 2), organization_id: ORG, shift_id: id(20, 101), location_id: L.mala, author_id: P.eva, body: tx('Došly kelímky 0,3 l — objednáno, přijdou zítra do 10. Do té doby berte 0,4 l.', "Out of 0.3 l cups — ordered, they arrive tomorrow by 10. Use 0.4 l until then."), handover: true, demo_batch: null, created_at: hoursAgo(12.8), updated_at: hoursAgo(12.8) },
+        { id: id(20, 3), organization_id: ORG, shift_id: id(20, 102), location_id: L.karlin, author_id: P.tereza, body: tx('Myčka hlásí chybu E4 — restart pomohl, ale ať se na ni někdo ráno podívá.', "Dishwasher shows error E4 — a restart helped, but someone should check it in the morning."), handover: true, demo_batch: null, created_at: hoursAgo(14), updated_at: hoursAgo(14) },
+        { id: id(20, 4), organization_id: ORG, shift_id: id(20, 103), location_id: L.mala, author_id: P.ondrej, body: tx('Zákazník reklamoval dort (suchý korpus), vráceno 85 Kč, účtenka v šuplíku.', "A customer returned a cake (dry sponge), refunded CZK 85, receipt is in the drawer."), handover: false, demo_batch: null, created_at: hoursAgo(38), updated_at: hoursAgo(38) },
+        { id: id(20, 6), organization_id: ORG, shift_id: id(20, 104), location_id: L.mala, author_id: P.tomas, body: tx('Pokladna sedí, tržba z rána odvezená do banky.', "Till balances, morning takings are at the bank."), handover: false, demo_batch: null, created_at: hoursAgo(0.02), updated_at: hoursAgo(0.02) },
         ...(petraLast
-            ? [{ id: id(20, 5), organization_id: ORG, shift_id: petraLast.id, location_id: L.mala, author_id: P.petra, body: 'Inventura baru hotová, chybí 2 lahve sirupu.', handover: false, demo_batch: null, created_at: petraLast.ended_at, updated_at: petraLast.ended_at }]
+            ? [{ id: id(20, 5), organization_id: ORG, shift_id: petraLast.id, location_id: L.mala, author_id: P.petra, body: tx('Inventura baru hotová, chybí 2 lahve sirupu.', "Bar stocktake done, 2 bottles of syrup missing."), handover: false, demo_batch: null, created_at: petraLast.ended_at, updated_at: petraLast.ended_at }]
             : []),
     ];
 
@@ -352,27 +367,27 @@ export function buildDemoData(): Tables {
     const openOffer = startsAfter(P.ondrej, now.getTime() + 5 * 86400000) ?? startsAfter(P.ondrej, now.getTime());
     const pastSwap = scheduled_shifts.find((s) => s.user_id === P.tomas && Date.parse(s.starts_at as string) < now.getTime());
     const shift_swaps: Row[] = ([
-        swapShift && { id: id(8, 1), organization_id: ORG, shift_id: swapShift.id, from_user: P.eva, to_user: null, taker_id: P.veronika, status: 'taken', note: 'V sobotu mám svatbu kamarádky.', review_note: null, reviewed_at: null, created_at: daysAgo(2, '13:10'), updated_at: daysAgo(1, '09:42') },
-        openOffer && { id: id(8, 2), organization_id: ORG, shift_id: openOffer.id, from_user: P.ondrej, to_user: null, taker_id: null, status: 'open', note: 'Zkouška ve škole, vezme to někdo?', review_note: null, reviewed_at: null, created_at: daysAgo(1, '16:25'), updated_at: daysAgo(1, '16:25') },
-        pastSwap && { id: id(8, 3), organization_id: ORG, shift_id: pastSwap.id, from_user: P.tomas, to_user: null, taker_id: P.eva, status: 'approved', note: 'Lékař', review_note: 'Díky, Evo!', reviewed_at: daysAgo(9, '08:05'), created_at: daysAgo(11, '12:00'), updated_at: daysAgo(9, '08:05') },
+        swapShift && { id: id(8, 1), organization_id: ORG, shift_id: swapShift.id, from_user: P.eva, to_user: null, taker_id: P.veronika, status: 'taken', note: tx('V sobotu mám svatbu kamarádky.', "My friend's wedding is on Saturday."), review_note: null, reviewed_at: null, created_at: daysAgo(2, '13:10'), updated_at: daysAgo(1, '09:42') },
+        openOffer && { id: id(8, 2), organization_id: ORG, shift_id: openOffer.id, from_user: P.ondrej, to_user: null, taker_id: null, status: 'open', note: tx('Zkouška ve škole, vezme to někdo?', "Exam at school, can anyone take it?"), review_note: null, reviewed_at: null, created_at: daysAgo(1, '16:25'), updated_at: daysAgo(1, '16:25') },
+        pastSwap && { id: id(8, 3), organization_id: ORG, shift_id: pastSwap.id, from_user: P.tomas, to_user: null, taker_id: P.eva, status: 'approved', note: tx('Lékař', "Doctor"), review_note: tx('Díky, Evo!', "Thanks, Eva!"), reviewed_at: daysAgo(9, '08:05'), created_at: daysAgo(11, '12:00'), updated_at: daysAgo(9, '08:05') },
     ] as (Row | undefined)[]).filter((r): r is Row => !!r);
 
     // --- Member requests (what the list_member_requests RPC returns) ---------------------
     const member_requests_view: Row[] = [
-        { id: id(9, 1), organization_id: ORG, user_id: P.jana, person_name: 'Jana Veselá', kind: 'role', subject: null, body: 'Od ledna bych ráda převzala provoz na Vinohradech.', org_role_id: R.manager, role_name: 'Provozní', role_color: '#eab308', current_role_name: 'Vedoucí směny', anonymous: false, status: 'pending', review_note: null, reviewer_name: null, reviewed_at: null, created_at: daysAgo(2, '20:31'), mine: false, can_review: true },
-        { id: id(9, 2), organization_id: ORG, user_id: P.ondrej, person_name: 'Ondřej Procházka', kind: 'other', subject: 'Nové zástěry', body: 'Ty současné jsou už dost seprané – šlo by objednat nové, ideálně s kapsou na telefon?', org_role_id: null, role_name: null, role_color: null, current_role_name: null, anonymous: false, status: 'pending', review_note: null, reviewer_name: null, reviewed_at: null, created_at: daysAgo(1, '10:05'), mine: false, can_review: true },
-        { id: id(9, 3), organization_id: ORG, user_id: null, person_name: null, kind: 'complaint', subject: 'Přeplněný sklad v Karlíně', body: 'Krabice s mlékem se skládají až ke dveřím, špatně se tam chodí.', org_role_id: null, role_name: null, role_color: null, current_role_name: null, anonymous: true, status: 'approved', review_note: 'Díky za upozornění – nové regály přijdou v pondělí.', reviewer_name: 'Petra Nováková', reviewed_at: daysAgo(6, '09:12'), created_at: daysAgo(8, '22:47'), mine: false, can_review: false },
-        { id: id(9, 4), organization_id: ORG, user_id: P.eva, person_name: 'Eva Dvořáková', kind: 'role', subject: null, body: 'Mám za sebou baristický kurz.', org_role_id: R.barista, role_name: 'Barista', role_color: '#8b5cf6', current_role_name: 'Obsluha', anonymous: false, status: 'approved', review_note: 'Gratuluji!', reviewer_name: 'Petra Nováková', reviewed_at: daysAgo(12, '14:00'), created_at: daysAgo(13, '17:20'), mine: false, can_review: false },
+        { id: id(9, 1), organization_id: ORG, user_id: P.jana, person_name: 'Jana Veselá', kind: 'role', subject: null, body: tx('Od ledna bych ráda převzala provoz na Vinohradech.', "From January I'd like to run the Vinohrady café."), org_role_id: R.manager, role_name: tx('Provozní', "Operations manager"), role_color: '#eab308', current_role_name: tx('Vedoucí směny', "Shift lead"), anonymous: false, status: 'pending', review_note: null, reviewer_name: null, reviewed_at: null, created_at: daysAgo(2, '20:31'), mine: false, can_review: true },
+        { id: id(9, 2), organization_id: ORG, user_id: P.ondrej, person_name: 'Ondřej Procházka', kind: 'other', subject: tx('Nové zástěry', "New aprons"), body: tx('Ty současné jsou už dost seprané – šlo by objednat nové, ideálně s kapsou na telefon?', "The current ones are worn out – could we order new ones, ideally with a phone pocket?"), org_role_id: null, role_name: null, role_color: null, current_role_name: null, anonymous: false, status: 'pending', review_note: null, reviewer_name: null, reviewed_at: null, created_at: daysAgo(1, '10:05'), mine: false, can_review: true },
+        { id: id(9, 3), organization_id: ORG, user_id: null, person_name: null, kind: 'complaint', subject: tx('Přeplněný sklad v Karlíně', "Overfull storeroom in Karlín"), body: tx('Krabice s mlékem se skládají až ke dveřím, špatně se tam chodí.', "Milk boxes are stacked up to the door, hard to get through."), org_role_id: null, role_name: null, role_color: null, current_role_name: null, anonymous: true, status: 'approved', review_note: tx('Díky za upozornění – nové regály přijdou v pondělí.', "Thanks for flagging – new shelves arrive on Monday."), reviewer_name: 'Petra Nováková', reviewed_at: daysAgo(6, '09:12'), created_at: daysAgo(8, '22:47'), mine: false, can_review: false },
+        { id: id(9, 4), organization_id: ORG, user_id: P.eva, person_name: 'Eva Dvořáková', kind: 'role', subject: null, body: tx('Mám za sebou baristický kurz.', "I've finished a barista course."), org_role_id: R.barista, role_name: 'Barista', role_color: '#8b5cf6', current_role_name: tx('Obsluha', "Floor staff"), anonymous: false, status: 'approved', review_note: tx('Gratuluji!', "Congratulations!"), reviewer_name: 'Petra Nováková', reviewed_at: daysAgo(12, '14:00'), created_at: daysAgo(13, '17:20'), mine: false, can_review: false },
     ];
 
     const name_change_requests: Row[] = [
-        { id: id(10, 1), user_id: P.veronika, organization_id: ORG, current_first_name: 'Veronika', current_last_name: 'Pokorná', requested_first_name: 'Veronika', requested_last_name: 'Šťastná', note: 'Vdala jsem se, prosím o změnu příjmení.', review_note: null, status: 'pending', reviewed_at: null, created_at: daysAgo(1, '19:55') },
+        { id: id(10, 1), user_id: P.veronika, organization_id: ORG, current_first_name: 'Veronika', current_last_name: 'Pokorná', requested_first_name: 'Veronika', requested_last_name: 'Šťastná', note: tx('Vdala jsem se, prosím o změnu příjmení.', "I got married, please change my surname."), review_note: null, status: 'pending', reviewed_at: null, created_at: daysAgo(1, '19:55') },
     ];
 
     const announcements: Row[] = [
-        { id: id(11, 1), organization_id: ORG, location_id: null, author_id: P.petra, title: 'Vánoční otevírací doba', body: 'Na Štědrý den zavíráme ve 14:00, 25. a 26. 12. máme otevřeno 10–18. Rozpis na prosinec je zveřejněný – projděte si své směny a potvrďte je.', pinned: true, created_at: daysAgo(4, '08:30'), updated_at: daysAgo(4, '08:30') },
-        { id: id(11, 2), organization_id: ORG, location_id: null, author_id: P.tomas, title: 'Zimní nabídka na lístku', body: 'Od pondělí nabízíme perníkové latte a horký jablečný mošt. Ochutnávka pro celý tým v pátek v 15:00 na Malé Straně.', pinned: false, created_at: daysAgo(2, '11:15'), updated_at: daysAgo(2, '11:15') },
-        { id: id(11, 3), organization_id: ORG, location_id: L.karlin, author_id: P.martin, title: 'Karlín: servis kávovaru', body: 'Ve středu ráno přijde technik, do 9:00 jedeme jen s jedním mlýnkem.', pinned: false, created_at: daysAgo(6, '17:00'), updated_at: daysAgo(6, '17:00') },
+        { id: id(11, 1), organization_id: ORG, location_id: null, author_id: P.petra, title: tx('Vánoční otevírací doba', "Christmas opening hours"), body: tx('Na Štědrý den zavíráme ve 14:00, 25. a 26. 12. máme otevřeno 10–18. Rozpis na prosinec je zveřejněný – projděte si své směny a potvrďte je.', "On Christmas Eve we close at 14:00, on 25 and 26 Dec we are open 10–18. The December rota is published – check your shifts and confirm them."), pinned: true, created_at: daysAgo(4, '08:30'), updated_at: daysAgo(4, '08:30') },
+        { id: id(11, 2), organization_id: ORG, location_id: null, author_id: P.tomas, title: tx('Zimní nabídka na lístku', "Winter specials on the menu"), body: tx('Od pondělí nabízíme perníkové latte a horký jablečný mošt. Ochutnávka pro celý tým v pátek v 15:00 na Malé Straně.', "From Monday we serve gingerbread latte and hot apple cider. Team tasting on Friday at 15:00 in Malá Strana."), pinned: false, created_at: daysAgo(2, '11:15'), updated_at: daysAgo(2, '11:15') },
+        { id: id(11, 3), organization_id: ORG, location_id: L.karlin, author_id: P.martin, title: tx('Karlín: servis kávovaru', "Karlín: coffee machine service"), body: tx('Ve středu ráno přijde technik, do 9:00 jedeme jen s jedním mlýnkem.', "A technician comes on Wednesday morning, until 9:00 we run on one grinder."), pinned: false, created_at: daysAgo(6, '17:00'), updated_at: daysAgo(6, '17:00') },
     ];
     // The newest one is still unread, so Home shows its banner.
     const announcement_reads: Row[] = announcements
@@ -380,14 +395,14 @@ export function buildDemoData(): Tables {
         .map((a, i) => ({ id: id(12, i + 1), announcement_id: a.id, user_id: P.petra, organization_id: ORG, read_at: daysAgo(1) }));
 
     const open_shifts: Row[] = [
-        { id: id(13, 1), organization_id: ORG, location_id: L.karlin, role: 'Obsluha', starts_at: at(addDays(today, 2), '14:00'), ends_at: at(addDays(today, 2), '20:00'), note: 'Posila na adventní trhy', created_by: P.martin, claimed_by: null, claimed_at: null, created_at: daysAgo(1, '12:00') },
+        { id: id(13, 1), organization_id: ORG, location_id: L.karlin, role: tx('Obsluha', "Floor staff"), starts_at: at(addDays(today, 2), '14:00'), ends_at: at(addDays(today, 2), '20:00'), note: tx('Posila na adventní trhy', "Extra hands for the Christmas market"), created_by: P.martin, claimed_by: null, claimed_at: null, created_at: daysAgo(1, '12:00') },
         { id: id(13, 2), organization_id: ORG, location_id: L.vino, role: 'Barista', starts_at: at(addDays(today, 9), '09:00'), ends_at: at(addDays(today, 9), '15:00'), note: null, created_by: P.petra, claimed_by: P.klara, claimed_at: daysAgo(1, '18:20'), created_at: daysAgo(3, '09:00') },
     ];
 
     const shift_templates: Row[] = [
-        { id: id(14, 1), organization_id: ORG, name: 'Ranní', role: null, start_time: '08:00:00', end_time: '14:00:00', color: '#0ea5e9', created_by: P.petra, created_at: created },
-        { id: id(14, 2), organization_id: ORG, name: 'Odpolední', role: null, start_time: '14:00:00', end_time: '20:00:00', color: '#8b5cf6', created_by: P.petra, created_at: created },
-        { id: id(14, 3), organization_id: ORG, name: 'Kuchyně', role: 'Kuchař', start_time: '08:00:00', end_time: '16:00:00', color: '#f97316', created_by: P.petra, created_at: created },
+        { id: id(14, 1), organization_id: ORG, name: tx('Ranní', "Morning"), role: null, start_time: '08:00:00', end_time: '14:00:00', color: '#0ea5e9', created_by: P.petra, created_at: created },
+        { id: id(14, 2), organization_id: ORG, name: tx('Odpolední', "Afternoon"), role: null, start_time: '14:00:00', end_time: '20:00:00', color: '#8b5cf6', created_by: P.petra, created_at: created },
+        { id: id(14, 3), organization_id: ORG, name: tx('Kuchyně', "Kitchen"), role: tx('Kuchař', "Cook"), start_time: '08:00:00', end_time: '16:00:00', color: '#f97316', created_by: P.petra, created_at: created },
     ];
 
     const coverage_requirements: Row[] = [L.mala, L.karlin, L.vino].flatMap((loc, li) =>
@@ -421,8 +436,8 @@ export function buildDemoData(): Tables {
     ];
 
     const availability: Row[] = [
-        { id: id(16, 1), user_id: P.klara, organization_id: ORG, kind: 'preferred', day_of_week: 6, specific_date: null, all_day: true, start_time: null, end_time: null, note: 'Víkendy mi vyhovují', created_at: daysAgo(30) },
-        { id: id(16, 2), user_id: P.ondrej, organization_id: ORG, kind: 'unavailable', day_of_week: null, specific_date: md(31), all_day: true, start_time: null, end_time: null, note: 'Stěhování', created_at: daysAgo(1) },
+        { id: id(16, 1), user_id: P.klara, organization_id: ORG, kind: 'preferred', day_of_week: 6, specific_date: null, all_day: true, start_time: null, end_time: null, note: tx('Víkendy mi vyhovují', "Weekends suit me"), created_at: daysAgo(30) },
+        { id: id(16, 2), user_id: P.ondrej, organization_id: ORG, kind: 'unavailable', day_of_week: null, specific_date: md(31), all_day: true, start_time: null, end_time: null, note: tx('Stěhování', "Moving house"), created_at: daysAgo(1) },
     ];
 
     const rates: Record<string, number> = {
@@ -440,11 +455,11 @@ export function buildDemoData(): Tables {
         mime_type: mime, size_bytes: 240_000, valid_until: valid ? dayStr(valid) : null, uploaded_by: by, created_at: daysAgo(40 - n),
     });
     const member_documents: Row[] = [
-        doc(1, P.eva, 'contract', 'Pracovní smlouva 2026', null, P.petra),
-        doc(2, P.eva, 'health_card', 'Zdravotní průkaz', addDays(today, 12), P.eva, 'image/jpeg'),
-        doc(3, P.eva, 'safety_training', 'Školení BOZP', addDays(today, -4), P.petra),
-        doc(4, P.eva, 'food_card', 'Potravinářský průkaz', addDays(today, 300), P.petra),
-        doc(5, P.petra, 'contract', 'Smlouva jednatelky', null, P.petra),
+        doc(1, P.eva, 'contract', tx('Pracovní smlouva 2026', "Employment contract 2026"), null, P.petra),
+        doc(2, P.eva, 'health_card', tx('Zdravotní průkaz', "Health card"), addDays(today, 12), P.eva, 'image/jpeg'),
+        doc(3, P.eva, 'safety_training', tx('Školení BOZP', "Safety training"), addDays(today, -4), P.petra),
+        doc(4, P.eva, 'food_card', tx('Potravinářský průkaz', "Food handler card"), addDays(today, 300), P.petra),
+        doc(5, P.petra, 'contract', tx('Smlouva jednatelky', "Director's contract"), null, P.petra),
     ];
     // Leave / contract settings: a 40 h week, Lukáš part-time at 30 h (shows overtime in the rota).
     const org_leave_settings: Row[] = [

@@ -23,6 +23,7 @@
 import { APP_URL as SERVICE_URL, SUPPORT_EMAIL } from '@shared/brand';
 import { BASE_LANGUAGE, type Language } from '@shared/i18n/translations';
 import { BUSINESS_MIN_SEATS, LIMITS, TRIAL_DAYS } from '@features/billing/plans';
+import { businessLine } from '@shared/business';
 
 export type LegalDoc = 'privacy' | 'terms' | 'dpa' | 'deleteAccount';
 export type LegalLang = Language;
@@ -48,23 +49,48 @@ export interface LegalContent {
 const PRIVACY_EMAIL = SUPPORT_EMAIL;
 
 /**
- * The operator's identity (GDPR art. 13(1)(a)): a private individual during the
- * free beta. Add the IČO here once the owner registers a business.
- * The Terms and the DPA name only "the operator" and point to /privacy for its
- * details — see the TODO(IČO) notes there for what to fill in on registration.
+ * The operator's identity (GDPR art. 13(1)(a)). While there is no business
+ * registration it is the private individual below. The Terms and the DPA then
+ * point to /privacy for these details. Once BUSINESS in @shared/business is
+ * filled in, every page names the registered business (name, address, IČO and
+ * the register) instead.
  */
-const OPERATOR: Record<LegalLang, string> = {
+const PRIVATE_OPERATOR: Record<LegalLang, string> = {
     cs: 'Anuar Kairulla, Argentinská 1023/24, Praha 7, Česká republika',
     en: 'Anuar Kairulla, Argentinská 1023/24, Prague 7, Czech Republic',
     sk: 'Anuar Kairulla, Argentinská 1023/24, Praha 7, Česká republika',
     uk: 'Anuar Kairulla, Argentinská 1023/24, Прага 7, Чеська Республіка',
 };
 
+const operator = (lang: LegalLang): string => businessLine(lang) ?? PRIVATE_OPERATOR[lang];
+const OPERATOR: Record<LegalLang, string> = {
+    cs: operator('cs'),
+    en: operator('en'),
+    sk: operator('sk'),
+    uk: operator('uk'),
+};
+
+/** How the Terms intro names the operator: the business once registered, else a pointer to /privacy. */
+const TERMS_OPERATOR: Record<LegalLang, string> = {
+    cs: businessLine('cs') ? `Provozovatelem je ${businessLine('cs')}.` : 'Kontakt na provozovatele najdete v Zásadách ochrany osobních údajů na /privacy.',
+    en: businessLine('en') ? `The operator is ${businessLine('en')}.` : 'The operator’s contact details are in the Privacy Policy at /privacy.',
+    sk: businessLine('sk') ? `Poskytovateľom je ${businessLine('sk')}.` : 'Kontakt na poskytovateľa nájdete v Zásadách ochrany osobných údajov na /privacy.',
+    uk: businessLine('uk') ? `Постачальник: ${businessLine('uk')}.` : 'Контакти постачальника наведено в Політиці конфіденційності на /privacy.',
+};
+
+/** The processor line in the DPA "Parties" section. */
+const DPA_PROCESSOR: Record<LegalLang, string> = {
+    cs: businessLine('cs') ? `Zpracovatel: ${businessLine('cs')}, kontakt ${SUPPORT_EMAIL}.` : `Zpracovatel: provozovatel Shiftelly. Jeho údaje jsou v Zásadách ochrany osobních údajů na /privacy, kontakt ${SUPPORT_EMAIL}.`,
+    en: businessLine('en') ? `Processor: ${businessLine('en')}; contact ${SUPPORT_EMAIL}.` : `Processor: the operator of Shiftella. Its details are in the Privacy Policy at /privacy; contact ${SUPPORT_EMAIL}.`,
+    sk: businessLine('sk') ? `Sprostredkovateľ: ${businessLine('sk')}, kontakt ${SUPPORT_EMAIL}.` : `Sprostredkovateľ: poskytovateľ Shiftelly. Jeho údaje sú v Zásadách ochrany osobných údajov na /privacy, kontakt ${SUPPORT_EMAIL}.`,
+    uk: businessLine('uk') ? `Обробник: ${businessLine('uk')}, контакт ${SUPPORT_EMAIL}.` : `Обробник: постачальник Shiftella. Його дані наведено в Політиці конфіденційності на /privacy, контакт ${SUPPORT_EMAIL}.`,
+};
+
 const PRIVACY_UPDATED: Record<LegalLang, string> = {
-    cs: 'Účinné od 10. prosince 2026',
-    en: 'Effective from 10 December 2026',
-    sk: 'Účinné od 10. decembra 2026',
-    uk: 'Діє з 10 грудня 2026 року',
+    cs: 'Účinné od 12. prosince 2026',
+    en: 'Effective from 12 December 2026',
+    sk: 'Účinné od 12. decembra 2026',
+    uk: 'Діє з 12 грудня 2026 року',
 };
 
 // --- Shared by the Privacy Policy and the DPA -------------------------------
@@ -205,7 +231,8 @@ const PRIVACY_CS: LegalContent = {
                 'Organizaci a předplatné: název organizace, tarif a stav zkušební doby. Až spustíme placené tarify, přibude fakturační jméno, e-mail, adresa, DIČ a identifikátor zákazníka u Stripe. Údaje o kartě zadáváte přímo u Stripe, my je nevidíme.',
                 'Zpětnou vazbu z aplikace: druh a text zprávy, zda vás smíme kontaktovat, stránku aplikace (bez parametrů), verzi aplikace, jazyk a údaj o prohlížeči (user agent). Upozornění na novou zprávu s vaším jménem, organizací a textem dostává provozovatel jako push oznámení a přes Telegram.',
                 'Komunikaci s podporou: e-maily, které nám pošlete, a naše odpovědi.',
-                'Návštěvu webu: analytiku ani sledování nepoužíváme a písma i vše ostatní načítáme z vlastního serveru, takže vaši IP adresu při návštěvě nevidí žádná třetí strana.',
+                'Otevření aplikace: když se otevře mobilní aplikace (nebo když používáte webovou aplikaci přihlášení), anonymně to započítáme: den, platformu (Android, iOS, web), verzi aplikace, verzi systému (např. Android 16), zemi a to, zda byl někdo přihlášen. Aby se zařízení za den započítalo jen jednou, spojíme IP adresu a typ prohlížeče s náhodným klíčem, který se každý den mění, a uložíme jen výsledný hash SHA-256. IP adresu neukládáme, do zařízení nic neukládáme a záznam nejde spojit s vámi ani napříč dny.',
+                'Návštěvu webu: návštěvy veřejného webu nesledujeme a písma i vše ostatní načítáme z vlastního serveru, takže vaši IP adresu při návštěvě nevidí žádná třetí strana.',
             ],
         },
         {
@@ -215,7 +242,7 @@ const PRIVACY_CS: LegalContent = {
                 'Služba pro organizaci: jako zpracovatel na pokyn organizace a na jejím právním základě, obvykle plnění pracovní smlouvy, právní povinnost (např. evidence pracovní doby) a oprávněný zájem na organizaci práce.',
                 'Účet, přihlášení a servisní e-maily (pozvánka, potvrzení, obnova hesla): plnění smlouvy, písm. b).',
                 'Zabezpečení, prevence zneužití (včetně limitu pokusů o přihlášení), záznam aktivit a oprava chyb: oprávněný zájem, písm. f).',
-                'Zpětná vazba a podpora: oprávněný zájem na zlepšování služby a na odpovědi na vaše dotazy, písm. f).',
+                'Zpětná vazba, podpora a anonymní počítání otevření aplikace: oprávněný zájem na zlepšování služby a na odpovědi na vaše dotazy, písm. f).',
                 'Volitelné funkce (push, Telegram, kalendář): na vaši žádost, když je zapnete. Kdykoli je můžete vypnout.',
                 'Fakturace, až spustíme placené tarify: plnění smlouvy a povinnosti podle účetních a daňových předpisů, písm. b) a c).',
             ],
@@ -266,7 +293,7 @@ const PRIVACY_CS: LegalContent = {
                 'Organizaci smažeme na žádost jejího majitele, až z ní odejdou všichni členové. Smaže se s ní vše, co k ní patří.',
                 'E-maily podpory uchováváme po dobu nutnou k vyřízení věci a k ochraně našich práv.',
                 'Fakturační doklady (po spuštění placených tarifů) uchováváme po dobu, kterou ukládají účetní a daňové předpisy, nejvýš 10 let.',
-                'Kódy pro Telegram platí 10 minut. Počítadla neúspěšných přihlášení zapomínáme po jednom dni, záznam o odeslaném ranním přehledu po 7 dnech.',
+                'Kódy pro Telegram platí 10 minut. Počítadla neúspěšných přihlášení zapomínáme po jednom dni, záznam o odeslaném ranním přehledu po 7 dnech. Denní klíč pro počítání otevření aplikace mažeme další den, anonymní denní počty po 13 měsících.',
                 'Zálohy databáze dělá Supabase automaticky a drží je omezenou dobu. Smazané údaje z nich zmizí, jakmile se zálohy obmění.',
             ],
         },
@@ -334,7 +361,8 @@ const PRIVACY_EN: LegalContent = {
                 'Organization and subscription: organization name, plan and trial status. Once paid plans start: billing name, email, address, VAT ID and the Stripe customer ID. You enter card details directly at Stripe; we never see them.',
                 'In-app feedback: the type and text of the message, whether we may contact you, the app page (without parameters), app version, language and browser details (user agent). The operator is alerted to a new message, with your name, organization and the text, by push notification and via Telegram.',
                 'Support communication: emails you send us and our replies.',
-                'Website visits: we use no analytics or tracking, and fonts and everything else load from our own server, so no third party sees your IP address when you visit.',
+                'App opens: when the mobile app is opened (or when you use the web app while signed in), we count it anonymously: the day, platform (Android, iOS, web), app version, system version (e.g. Android 16), country and whether someone was signed in. To count a device only once a day, we combine the IP address and browser type with a random key that changes every day and keep only the resulting SHA-256 hash. We don’t store the IP address, nothing is saved on your device, and the count can’t be linked to you or across days.',
+                'Website visits: we don’t track visits to the public website, and fonts and everything else load from our own server, so no third party sees your IP address when you visit.',
             ],
         },
         {
@@ -344,7 +372,7 @@ const PRIVACY_EN: LegalContent = {
                 'The service for your organization: as a processor, on the organization’s instructions and its legal basis, usually performance of the employment contract, a legal obligation (e.g. working-time records) and its legitimate interest in organizing work.',
                 'Your account, sign-in and service emails (invitation, confirmation, password reset): performance of a contract, point (b).',
                 'Security, abuse prevention (including the sign-in attempt limit), the activity log and fixing bugs: legitimate interest, point (f).',
-                'Feedback and support: legitimate interest in improving the service and answering you, point (f).',
+                'Feedback, support and the anonymous app-open count: legitimate interest in improving the service and answering you, point (f).',
                 'Optional features (push, Telegram, calendar): at your request when you turn them on. You can turn them off at any time.',
                 'Billing, once paid plans start: performance of a contract and obligations under accounting and tax law, points (b) and (c).',
             ],
@@ -395,7 +423,7 @@ const PRIVACY_EN: LegalContent = {
                 'We delete an organization at its owner’s request once all members have left. Everything that belongs to it is deleted with it.',
                 'Support emails are kept as long as needed to resolve the matter and to protect our rights.',
                 'Billing records (once paid plans start) are kept for the period required by accounting and tax law, at most 10 years.',
-                'Telegram codes expire after 10 minutes. Failed sign-in counters are forgotten after a day, the record of a sent morning digest after 7 days.',
+                'Telegram codes expire after 10 minutes. Failed sign-in counters are forgotten after a day, the record of a sent morning digest after 7 days. The daily key for the app-open count is deleted the next day, the anonymous daily counts after 13 months.',
                 'Supabase makes database backups automatically and keeps them for a limited time. Deleted data disappears from them as the backups rotate.',
             ],
         },
@@ -465,7 +493,8 @@ const PRIVACY_SK: LegalContent = {
                 'Organizáciu a predplatné: názov organizácie, tarifu a stav skúšobnej doby. Keď spustíme platené tarify, pribudne fakturačné meno, e-mail, adresa, DIČ a identifikátor zákazníka v Stripe. Údaje o karte zadávate priamo v Stripe, my ich nevidíme.',
                 'Spätnú väzbu z aplikácie: druh a text správy, či vás smieme kontaktovať, stránku aplikácie (bez parametrov), verziu aplikácie, jazyk a údaj o prehliadači (user agent). Upozornenie na novú správu s vaším menom, organizáciou a textom dostáva poskytovateľ ako push oznámenie a cez Telegram.',
                 'Komunikáciu s podporou: e-maily, ktoré nám pošlete, a naše odpovede.',
-                'Návštevu webu: analytiku ani sledovanie nepoužívame a písma aj všetko ostatné načítavame z vlastného servera, takže vašu IP adresu pri návšteve nevidí žiadna tretia strana.',
+                'Otvorenie aplikácie: keď sa otvorí mobilná aplikácia (alebo keď používate webovú aplikáciu prihlásení), anonymne to započítame: deň, platformu (Android, iOS, web), verziu aplikácie, verziu systému (napr. Android 16), krajinu a to, či bol niekto prihlásený. Aby sa zariadenie za deň započítalo len raz, spojíme IP adresu a typ prehliadača s náhodným kľúčom, ktorý sa každý deň mení, a uložíme len výsledný hash SHA-256. IP adresu neukladáme, do zariadenia nič neukladáme a záznam nemožno spojiť s vami ani naprieč dňami.',
+                'Návštevu webu: návštevy verejného webu nesledujeme a písma aj všetko ostatné načítavame z vlastného servera, takže vašu IP adresu pri návšteve nevidí žiadna tretia strana.',
             ],
         },
         {
@@ -475,7 +504,7 @@ const PRIVACY_SK: LegalContent = {
                 'Služba pre organizáciu: ako sprostredkovateľ na pokyn organizácie a na jej právnom základe, zvyčajne plnenie pracovnej zmluvy, zákonná povinnosť (napr. evidencia pracovného času) a oprávnený záujem na organizácii práce.',
                 'Účet, prihlásenie a servisné e-maily (pozvánka, potvrdenie, obnova hesla): plnenie zmluvy, písm. b).',
                 'Zabezpečenie, prevencia zneužitia (vrátane limitu pokusov o prihlásenie), záznam aktivít a oprava chýb: oprávnený záujem, písm. f).',
-                'Spätná väzba a podpora: oprávnený záujem na zlepšovaní služby a na odpovedi na vaše otázky, písm. f).',
+                'Spätná väzba, podpora a anonymné počítanie otvorení aplikácie: oprávnený záujem na zlepšovaní služby a na odpovedi na vaše otázky, písm. f).',
                 'Voliteľné funkcie (push, Telegram, kalendár): na vašu žiadosť, keď ich zapnete. Kedykoľvek ich môžete vypnúť.',
                 'Fakturácia, keď spustíme platené tarify: plnenie zmluvy a povinnosti podľa účtovných a daňových predpisov, písm. b) a c).',
             ],
@@ -526,7 +555,7 @@ const PRIVACY_SK: LegalContent = {
                 'Organizáciu zmažeme na žiadosť jej majiteľa, keď z nej odídu všetci členovia. Zmaže sa s ňou všetko, čo k nej patrí.',
                 'E-maily podpory uchovávame po dobu potrebnú na vybavenie veci a na ochranu našich práv.',
                 'Fakturačné doklady (po spustení platených taríf) uchovávame po dobu, ktorú ukladajú účtovné a daňové predpisy, najviac 10 rokov.',
-                'Kódy pre Telegram platia 10 minút. Počítadlá neúspešných prihlásení zabúdame po jednom dni, záznam o odoslanom rannom prehľade po 7 dňoch.',
+                'Kódy pre Telegram platia 10 minút. Počítadlá neúspešných prihlásení zabúdame po jednom dni, záznam o odoslanom rannom prehľade po 7 dňoch. Denný kľúč na počítanie otvorení aplikácie mažeme nasledujúci deň, anonymné denné počty po 13 mesiacoch.',
                 'Zálohy databázy robí Supabase automaticky a drží ich obmedzený čas. Zmazané údaje z nich zmiznú, keď sa zálohy obmenia.',
             ],
         },
@@ -594,7 +623,8 @@ const PRIVACY_UK: LegalContent = {
                 'Організацію та підписку: назву організації, тариф і стан пробного періоду. Коли запрацюють платні тарифи — платіжне ім’я, e-mail, адресу, податковий номер і ідентифікатор клієнта в Stripe. Дані картки ви вводите безпосередньо на сторінці Stripe, ми їх не бачимо.',
                 'Відгуки із застосунку: тип і текст повідомлення, чи можна з вами зв’язатися, сторінку застосунку (без параметрів), версію застосунку, мову та дані браузера (user agent). Сповіщення про нове повідомлення з вашим ім’ям, організацією і текстом постачальник отримує як push-сповіщення та через Telegram.',
                 'Листування з підтримкою: листи, які ви нам надсилаєте, і наші відповіді.',
-                'Відвідування сайту: аналітики чи стеження ми не використовуємо, а шрифти й усе інше завантажуємо з власного сервера, тож вашу IP-адресу під час відвідування не бачить жодна третя сторона.',
+                'Відкриття застосунку: коли відкривається мобільний застосунок (або коли ви користуєтеся вебзастосунком, увійшовши в обліковий запис), ми анонімно це враховуємо: день, платформу (Android, iOS, веб), версію застосунку, версію системи (напр. Android 16), країну і те, чи був виконаний вхід. Щоб пристрій враховувався лише раз на день, ми поєднуємо IP-адресу і тип браузера з випадковим ключем, який змінюється щодня, і зберігаємо лише отриманий хеш SHA-256. IP-адресу ми не зберігаємо, на пристрій нічого не записуємо, і запис неможливо пов’язати з вами чи між днями.',
+                'Відвідування сайту: відвідування публічного сайту ми не відстежуємо, а шрифти й усе інше завантажуємо з власного сервера, тож вашу IP-адресу під час відвідування не бачить жодна третя сторона.',
             ],
         },
         {
@@ -604,7 +634,7 @@ const PRIVACY_UK: LegalContent = {
                 'Сервіс для організації: як обробник, за вказівками організації та на її правовій підставі — зазвичай виконання трудового договору, юридичний обов’язок (напр. облік робочого часу) і її законний інтерес в організації роботи.',
                 'Обліковий запис, вхід і службові листи (запрошення, підтвердження, відновлення пароля): виконання договору, п. (b).',
                 'Безпека, запобігання зловживанням (зокрема ліміт спроб входу), журнал дій і виправлення помилок: законний інтерес, п. (f).',
-                'Відгуки та підтримка: законний інтерес у покращенні сервісу та відповідях вам, п. (f).',
+                'Відгуки, підтримка та анонімний підрахунок відкриттів застосунку: законний інтерес у покращенні сервісу та відповідях вам, п. (f).',
                 'Додаткові функції (push, Telegram, календар): на ваше прохання, коли ви їх вмикаєте. Вимкнути їх можна будь-коли.',
                 'Виставлення рахунків, коли запрацюють платні тарифи: виконання договору та обов’язки за бухгалтерським і податковим законодавством, пп. (b) і (c).',
             ],
@@ -655,7 +685,7 @@ const PRIVACY_UK: LegalContent = {
                 'Організацію ми видаляємо на прохання її власника, коли з неї вийдуть усі учасники. Разом з нею видаляється все, що їй належить.',
                 'Листи підтримки зберігаємо стільки, скільки потрібно для вирішення питання та захисту наших прав.',
                 'Платіжні документи (після запуску платних тарифів) зберігаємо стільки, скільки вимагає бухгалтерське і податкове законодавство, щонайбільше 10 років.',
-                'Коди для Telegram діють 10 хвилин. Лічильники невдалих входів видаляються через добу, запис про надісланий ранковий огляд — через 7 днів.',
+                'Коди для Telegram діють 10 хвилин. Лічильники невдалих входів видаляються через добу, запис про надісланий ранковий огляд — через 7 днів. Щоденний ключ для підрахунку відкриттів застосунку ми видаляємо наступного дня, анонімні щоденні підсумки — через 13 місяців.',
                 'Резервні копії бази даних Supabase створює автоматично і зберігає обмежений час. Видалені дані зникають з них під час оновлення копій.',
             ],
         },
@@ -855,11 +885,9 @@ const DELETE_UK: LegalContent = {
 // and billing/plans.ts. The service is B2B: the customer is the business behind
 // an organization.
 //
-// TODO(IČO): once the owner registers a business, name the operator in the
-// intro of all four versions (name or business name, registered address, IČO)
-// instead of pointing to /privacy, and check that Stripe receipts carry the
-// same details. While the operator is not a VAT payer, the "Prices and VAT"
-// section must keep saying so; if that changes, rewrite it (prices excl. VAT).
+// The intro names the operator through TERMS_OPERATOR (see @shared/business).
+// While the operator is not a VAT payer, the "Prices and VAT" section must keep
+// saying so; if that changes, rewrite it (prices excl. VAT).
 
 const TERMS_UPDATED: Record<LegalLang, string> = {
     cs: 'Naposledy aktualizováno: 10. prosince 2026',
@@ -874,7 +902,7 @@ const TEAM = LIMITS.team;
 const TERMS_CS: LegalContent = {
     title: 'Podmínky použití',
     updated: TERMS_UPDATED.cs,
-    intro: `Tyto podmínky upravují používání Shiftelly (${SERVICE_URL}) a placené předplatné. Jde o smlouvu mezi provozovatelem Shiftelly („my“) a organizací, která si Shiftellu založí („zákazník“), a platí pro každého, kdo aplikaci používá. Kontakt na provozovatele najdete v Zásadách ochrany osobních údajů na /privacy. Používáním aplikace s podmínkami souhlasíte. Závazná je česká verze, ostatní jazyky jsou překlady.`,
+    intro: `Tyto podmínky upravují používání Shiftelly (${SERVICE_URL}) a placené předplatné. Jde o smlouvu mezi provozovatelem Shiftelly („my“) a organizací, která si Shiftellu založí („zákazník“), a platí pro každého, kdo aplikaci používá. ${TERMS_OPERATOR.cs} Používáním aplikace s podmínkami souhlasíte. Závazná je česká verze, ostatní jazyky jsou překlady.`,
     sections: [
         { h: 'Služba', p: 'Shiftella je webová a mobilní aplikace pro plánování směn a evidenci docházky, volna a výkazů malých týmů. Poskytujeme ji „tak, jak je“, s funkcemi tarifu, který organizace má.' },
         { h: 'Pro koho je služba', p: 'Shiftella je služba pro firmy a podnikatele, ne pro spotřebitele. Založením organizace potvrzujete, že jednáte za podnik nebo v rámci svého podnikání a smíte za něj tyto podmínky přijmout. Zaměstnanci a další lidé, které organizace pozve, používají Shiftellu v rámci její organizace a nic neplatí.' },
@@ -928,7 +956,7 @@ const TERMS_CS: LegalContent = {
 const TERMS_EN: LegalContent = {
     title: 'Terms of Service',
     updated: TERMS_UPDATED.en,
-    intro: `These Terms govern the use of Shiftella (${SERVICE_URL}) and its paid subscriptions. They are an agreement between the operator of Shiftella (“we”) and the organization that sets up Shiftella (“the customer”), and they apply to everyone who uses the app. The operator’s contact details are in the Privacy Policy at /privacy. By using the app you agree to these Terms. The Czech version is the binding one; the others are translations.`,
+    intro: `These Terms govern the use of Shiftella (${SERVICE_URL}) and its paid subscriptions. They are an agreement between the operator of Shiftella (“we”) and the organization that sets up Shiftella (“the customer”), and they apply to everyone who uses the app. ${TERMS_OPERATOR.en} By using the app you agree to these Terms. The Czech version is the binding one; the others are translations.`,
     sections: [
         { h: 'The service', p: 'Shiftella is a web and mobile app for shift planning, attendance, time off and timesheets for small teams. It is provided “as is”, with the features of the organization’s plan.' },
         { h: 'Who it is for', p: 'Shiftella is a service for businesses and the self-employed, not for consumers. By creating an organization you confirm that you act for a business or within your own business and may accept these Terms on its behalf. Employees and others the organization invites use Shiftella as part of that organization and pay nothing.' },
@@ -983,7 +1011,7 @@ const TERMS_EN: LegalContent = {
 const TERMS_SK: LegalContent = {
     title: 'Podmienky používania',
     updated: TERMS_UPDATED.sk,
-    intro: `Tieto podmienky upravujú používanie Shiftelly (${SERVICE_URL}) a platené predplatné. Ide o zmluvu medzi poskytovateľom Shiftelly („my“) a organizáciou, ktorá si Shiftellu založí („zákazník“), a platia pre každého, kto aplikáciu používa. Kontakt na poskytovateľa nájdete v Zásadách ochrany osobných údajov na /privacy. Používaním aplikácie s podmienkami súhlasíte. Záväzná je česká verzia, ostatné jazyky sú preklady.`,
+    intro: `Tieto podmienky upravujú používanie Shiftelly (${SERVICE_URL}) a platené predplatné. Ide o zmluvu medzi poskytovateľom Shiftelly („my“) a organizáciou, ktorá si Shiftellu založí („zákazník“), a platia pre každého, kto aplikáciu používa. ${TERMS_OPERATOR.sk} Používaním aplikácie s podmienkami súhlasíte. Záväzná je česká verzia, ostatné jazyky sú preklady.`,
     sections: [
         { h: 'Služba', p: 'Shiftella je webová a mobilná aplikácia na plánovanie zmien a evidenciu dochádzky, voľna a výkazov malých tímov. Poskytujeme ju „tak, ako je“, s funkciami tarifu, ktorý organizácia má.' },
         { h: 'Pre koho je služba', p: 'Shiftella je služba pre firmy a podnikateľov, nie pre spotrebiteľov. Založením organizácie potvrdzujete, že konáte za podnik alebo v rámci svojho podnikania a smiete zaň tieto podmienky prijať. Zamestnanci a ďalší ľudia, ktorých organizácia pozve, používajú Shiftellu v rámci jej organizácie a nič neplatia.' },
@@ -1037,7 +1065,7 @@ const TERMS_SK: LegalContent = {
 const TERMS_UK: LegalContent = {
     title: 'Умови використання',
     updated: TERMS_UPDATED.uk,
-    intro: `Ці умови регулюють використання Shiftella (${SERVICE_URL}) і платну підписку. Це договір між постачальником Shiftella («ми») та організацією, яка створює Shiftella для себе («клієнт»), і він стосується кожного, хто користується застосунком. Контакти постачальника наведено в Політиці конфіденційності на /privacy. Користуючись застосунком, ви погоджуєтеся з цими умовами. Обов’язковою є чеська версія, інші мови — переклади.`,
+    intro: `Ці умови регулюють використання Shiftella (${SERVICE_URL}) і платну підписку. Це договір між постачальником Shiftella («ми») та організацією, яка створює Shiftella для себе («клієнт»), і він стосується кожного, хто користується застосунком. ${TERMS_OPERATOR.uk} Користуючись застосунком, ви погоджуєтеся з цими умовами. Обов’язковою є чеська версія, інші мови — переклади.`,
     sections: [
         { h: 'Сервіс', p: 'Shiftella — вебзастосунок і мобільний застосунок для планування змін, обліку робочого часу, відгулів і табелів малих команд. Ми надаємо його «як є», з функціями тарифу, який має організація.' },
         { h: 'Для кого сервіс', p: 'Shiftella — сервіс для компаній і підприємців, а не для споживачів. Створюючи організацію, ви підтверджуєте, що дієте від імені підприємства або в межах власної підприємницької діяльності і маєте право прийняти ці умови від його імені. Працівники та інші люди, яких запрошує організація, користуються Shiftella в межах цієї організації і нічого не платять.' },
@@ -1094,9 +1122,7 @@ const TERMS_UK: LegalContent = {
 // Data types, sub-processors and transfers come from ORG_DATA, PROCESSORS and
 // TRANSFERS, so they always match the Privacy Policy.
 //
-// TODO(IČO): once the owner registers a business, identify the processor in the
-// "Parties" section of all four versions (name or business name, registered
-// address, IČO) instead of pointing to /privacy.
+// The processor is named through DPA_PROCESSOR (see @shared/business).
 
 const DPA_UPDATED: Record<LegalLang, string> = {
     cs: 'Účinná od 10. prosince 2026',
@@ -1113,7 +1139,7 @@ const DPA_CS: LegalContent = {
         {
             h: 'Smluvní strany',
             p: 'Správce: organizace (firma nebo podnikatel), která si v Shiftelle založila organizaci a přijala Podmínky použití. Jedná za ni ten, kdo organizaci založil, a její hlavní admin.',
-            note: `Zpracovatel: provozovatel Shiftelly. Jeho údaje jsou v Zásadách ochrany osobních údajů na /privacy, kontakt ${SUPPORT_EMAIL}.`,
+            note: DPA_PROCESSOR.cs,
         },
         { h: 'Předmět a doba trvání', p: 'Zpracovatel zpracovává osobní údaje pro správce jen proto, aby mu poskytoval Shiftellu podle Podmínek použití. Smlouva platí, dokud organizace Shiftellu používá, a končí smazáním organizace. Povinnosti týkající se mlčenlivosti a výmazu údajů trvají i potom.' },
         {
@@ -1181,7 +1207,7 @@ const DPA_EN: LegalContent = {
         {
             h: 'Parties',
             p: 'Controller: the organization (a business or a self-employed person) that has created an organization in Shiftella and accepted the Terms of Service. The person who created it and its Head Admin act on its behalf.',
-            note: `Processor: the operator of Shiftella. Its details are in the Privacy Policy at /privacy; contact ${SUPPORT_EMAIL}.`,
+            note: DPA_PROCESSOR.en,
         },
         { h: 'Subject and duration', p: 'The processor processes personal data for the controller only to provide Shiftella under the Terms of Service. The agreement lasts as long as the organization uses Shiftella and ends when the organization is deleted. The obligations on confidentiality and on deleting data continue after that.' },
         {
@@ -1251,7 +1277,7 @@ const DPA_SK: LegalContent = {
         {
             h: 'Zmluvné strany',
             p: 'Prevádzkovateľ: organizácia (firma alebo podnikateľ), ktorá si v Shiftelle založila organizáciu a prijala Podmienky používania. Koná za ňu ten, kto organizáciu založil, a jej hlavný admin.',
-            note: `Sprostredkovateľ: poskytovateľ Shiftelly. Jeho údaje sú v Zásadách ochrany osobných údajov na /privacy, kontakt ${SUPPORT_EMAIL}.`,
+            note: DPA_PROCESSOR.sk,
         },
         { h: 'Predmet a doba trvania', p: 'Sprostredkovateľ spracúva osobné údaje pre prevádzkovateľa len preto, aby mu poskytoval Shiftellu podľa Podmienok používania. Zmluva platí, kým organizácia Shiftellu používa, a končí zmazaním organizácie. Povinnosti týkajúce sa mlčanlivosti a vymazania údajov trvajú aj potom.' },
         {
@@ -1319,7 +1345,7 @@ const DPA_UK: LegalContent = {
         {
             h: 'Сторони',
             p: 'Контролер: організація (компанія чи підприємець), яка створила організацію в Shiftella і прийняла Умови використання. Від її імені діють той, хто створив організацію, і її головний адміністратор.',
-            note: `Обробник: постачальник Shiftella. Його дані наведено в Політиці конфіденційності на /privacy, контакт ${SUPPORT_EMAIL}.`,
+            note: DPA_PROCESSOR.uk,
         },
         { h: 'Предмет і строк дії', p: 'Обробник обробляє персональні дані для контролера лише для того, щоб надавати йому Shiftella відповідно до Умов використання. Договір діє, доки організація користується Shiftella, і припиняється з видаленням організації. Обов’язки щодо конфіденційності та видалення даних діють і після цього.' },
         {

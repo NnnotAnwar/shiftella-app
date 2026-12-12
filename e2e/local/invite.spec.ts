@@ -26,13 +26,13 @@ test('owner invites an employee, who opens the email link, sets a password and l
     // The invitee clicks the link from the email (same browser: their session replaces the owner's).
     await page.goto(mail.link);
     await expect(page.getByText('nova.kolegyne@umostu.example')).toBeVisible();
-    await expect(page.getByText('Kavárna U Mostu').first()).toBeVisible();
+    await expect(page.getByText('U Mostu Café').first()).toBeVisible();
     await expect(page).toHaveURL(/\/accept-invite$/); // the one-time token is dropped from the URL
 
     await page.locator('#username').fill('nova.kolegyne');
     await page.getByPlaceholder(t('auth.password'), { exact: true }).fill('heslo-kolegyne-1');
     await page.getByPlaceholder(t('auth.confirmPassword')).fill('heslo-kolegyne-1');
-    await page.getByRole('button', { name: t('invite.join', { org: 'Kavárna U Mostu' }) }).click();
+    await page.getByRole('button', { name: t('invite.join', { org: 'U Mostu Café' }) }).click();
 
     // Full reload into the app, signed in as the new employee.
     await expect(page.getByRole('heading', { level: 1, name: /Nová/ })).toBeVisible();

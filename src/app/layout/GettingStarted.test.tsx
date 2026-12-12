@@ -96,7 +96,7 @@ describe('GettingStarted', () => {
         const links = screen.getAllByRole('link').filter((l) => l.getAttribute('href') !== '/demo/index.html');
         expect(links).toHaveLength(4);
         expect(links[0]).toHaveAttribute('aria-current', 'step');
-        expect(links[0]).toHaveAttribute('href', '/admin?tab=locations');
+        expect(links[0]).toHaveAttribute('href', '/admin?tab=locations&new=1');
         expect(screen.getByText('start.locationHint')).toBeInTheDocument();
         expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
     });

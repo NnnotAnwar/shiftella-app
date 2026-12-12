@@ -106,7 +106,7 @@ export function MiniTable({
                     {rows.map((r, ri) => (
                         <tr key={ri}>
                             {r.map((c, i) => (
-                                <td key={i} className={`px-2.5 py-1.5 tabular-nums text-ink dark:text-slate-200 ${a(i)} ${i === 0 ? 'truncate' : ''}`}>
+                                <td key={i} className={`px-2.5 py-1.5 tabular-nums text-ink dark:text-slate-200 ${a(i)} ${i === 0 ? 'break-words' : ''}`}>
                                     {c}
                                 </td>
                             ))}

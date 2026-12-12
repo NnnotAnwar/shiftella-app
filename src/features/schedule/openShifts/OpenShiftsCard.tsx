@@ -199,11 +199,11 @@ export function OpenShiftsCard({ user, locations, canManage }: { user: User; loc
                                     </span>
                                 </span>
                                 <span className="min-w-0 flex-1">
-                                    <span className="block truncate text-meta font-semibold text-ink dark:text-white">
+                                    <span className="block break-words text-meta font-semibold text-ink dark:text-white">
                                         {locationName(o.location_id)}
                                         {o.role && <span className="font-medium text-ink-soft dark:text-slate-400"> · {o.role}</span>}
                                     </span>
-                                    <span className="block truncate text-caption tabular-nums text-ink-soft dark:text-slate-400">
+                                    <span className="block break-words text-caption tabular-nums text-ink-soft dark:text-slate-400">
                                         {formatTime(o.starts_at)}–{formatTime(o.ends_at)}
                                         {o.note ? ` · ${o.note}` : ''}
                                     </span>
@@ -227,7 +227,7 @@ export function OpenShiftsCard({ user, locations, canManage }: { user: User; loc
                                     )}
                                     {canManage && o.claimed_by && (
                                         <>
-                                            {!mine && <span className="max-w-36 truncate text-caption text-ink-soft dark:text-slate-400">{t('open.claimedBy', { name: personName(o.claimer) })}</span>}
+                                            {!mine && <span className="min-w-0 break-words text-caption text-ink-soft dark:text-slate-400">{t('open.claimedBy', { name: personName(o.claimer) })}</span>}
                                             <Button size="sm" variant="tonal" icon={CalendarPlusIcon} loading={promoting === o.id} onClick={() => void addToRota(o)}>
                                                 {t('open.toRota')}
                                             </Button>

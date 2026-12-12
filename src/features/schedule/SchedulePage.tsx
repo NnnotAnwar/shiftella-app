@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import { dropdownSide, DROPDOWN_SIDE_CLASS } from '@shared/utils/dropdownSide';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { PlusIcon, FilePdfIcon, FileXlsIcon, DownloadSimpleIcon, CaretDownIcon, MapPinIcon, CalendarBlankIcon, TableIcon, EraserIcon, CopySimpleIcon, PaperPlaneTiltIcon, UsersThreeIcon, CoinsIcon } from '@phosphor-icons/react';
@@ -96,6 +97,8 @@ export default function SchedulePage() {
     };
     const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
     const [exportOpen, setExportOpen] = useState(false);
+    const exportWrapRef = useRef<HTMLDivElement>(null);
+    const [exportSide, setExportSide] = useState<'left' | 'right'>('right');
     const [editing, setEditing] = useState<{ date: string; locationId: string | null } | null>(null);
     // Member profile modal (opened by tapping a name in the roster grid).
     const [profileUserId, setProfileUserId] = useState<string | null>(null);
@@ -661,9 +664,9 @@ export default function SchedulePage() {
                 actions={
                     <>
                         <div className="flex items-center gap-2 shrink-0">
-                            <div className="relative">
+                            <div className="relative" ref={exportWrapRef}>
                                 <button
-                                    onClick={() => (ent.can('exports') ? setExportOpen((v) => !v) : nudge('exports'))}
+                                    onClick={() => (ent.can('exports') ? (setExportSide(dropdownSide(exportWrapRef.current, 176)), setExportOpen((v) => !v)) : nudge('exports'))}
                                     disabled={!hasAnything}
                                     className="glass flex items-center justify-center w-9 h-9 rounded-xl text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 active:scale-90 transition-all disabled:opacity-40"
                                     title={t('overview.export')}
@@ -678,7 +681,7 @@ export default function SchedulePage() {
                                                 initial={{ opacity: 0, y: 8, scale: 0.95 }}
                                                 animate={{ opacity: 1, y: 4, scale: 1 }}
                                                 exit={{ opacity: 0, y: 8, scale: 0.95 }}
-                                                className="glass glass-menu absolute right-0 top-full z-50 w-44 rounded-2xl p-1.5 overflow-hidden"
+                                                className={`glass glass-menu absolute ${DROPDOWN_SIDE_CLASS[exportSide]} top-full z-50 w-44 rounded-2xl p-1.5 overflow-hidden`}
                                             >
                                                 {([
                                                     { fmt: 'pdf' as const, label: 'PDF', Icon: FilePdfIcon },
@@ -888,11 +891,11 @@ export default function SchedulePage() {
                                             <MapPinIcon weight="fill" className="w-4 h-4" />
                                         </span>
                                         <span className="flex-1 min-w-0">
-                                            <span className="block text-body-strong text-gray-900 dark:text-white truncate">{sec.name}</span>
+                                            <span className="block text-body-strong text-gray-900 dark:text-white break-words">{sec.name}</span>
                                             <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-caption text-gray-400">
                                                 {/* Count + hours + cost stay one unit; only the
                                                     confirmation pill may drop to the next line. */}
-                                                <span className="min-w-0 truncate">
+                                                <span className="min-w-0 break-words">
                                                     {sec.items.length} {t('schedule.shiftsCount')}
                                                     {rc.enabled &&
                                                         (() => {

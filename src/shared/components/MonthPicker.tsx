@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { CalendarBlankIcon, CaretDownIcon, CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
 import { monthShort } from '@shared/utils/date';
+import { dropdownSide, DROPDOWN_SIDE_CLASS } from '@shared/utils/dropdownSide';
 
 /**
  * --- MONTH PICKER ---
@@ -19,6 +20,7 @@ export function MonthPicker({ value, onChange }: MonthPickerProps) {
     const t = useTranslation();
     const MONTHS = Array.from({ length: 12 }, (_, i) => monthShort(new Date(2024, i, 1)));
     const [isOpen, setIsOpen] = useState(false);
+    const [side, setSide] = useState<'left' | 'right'>('right');
     const containerRef = useRef<HTMLDivElement>(null);
 
     const today = new Date();
@@ -52,7 +54,11 @@ export function MonthPicker({ value, onChange }: MonthPickerProps) {
     return (
         <div className="relative" ref={containerRef}>
             <button
-                onClick={() => setIsOpen(!isOpen)}
+                onClick={() => {
+                    // 208px menu (w-52): open on the side that fits on a phone.
+                    if (!isOpen) setSide(dropdownSide(containerRef.current, 208));
+                    setIsOpen(!isOpen);
+                }}
                 className="glass flex h-9 items-center gap-2 px-3 rounded-xl active:scale-95 transition-all"
             >
                 <CalendarBlankIcon weight="bold" className="size-3.5 text-emerald-500" />
@@ -69,7 +75,7 @@ export function MonthPicker({ value, onChange }: MonthPickerProps) {
                         initial={{ opacity: 0, y: 8, scale: 0.95 }}
                         animate={{ opacity: 1, y: 4, scale: 1 }}
                         exit={{ opacity: 0, y: 8, scale: 0.95 }}
-                        className="glass glass-menu absolute right-0 top-full z-50 w-52 rounded-2xl p-2.5 overflow-hidden"
+                        className={`glass glass-menu absolute ${DROPDOWN_SIDE_CLASS[side]} top-full z-50 w-52 max-w-[calc(100vw-1rem)] rounded-2xl p-2.5 overflow-hidden`}
                     >
                         <div className="flex items-center justify-between mb-3 px-1">
                             <button onClick={() => setViewYear((v) => v - 1)} className="p-1.5 hover:bg-ink/5 dark:hover:bg-white/8 rounded-lg transition-colors">

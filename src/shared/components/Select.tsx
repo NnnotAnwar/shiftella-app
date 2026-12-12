@@ -55,6 +55,8 @@ export interface SelectProps {
     placeholder?: string;
     className?: string;
     'aria-label'?: string;
+    /** Let the selected label wrap instead of truncating (long names on phones). */
+    wrap?: boolean;
 }
 
 const TRIGGER_BASE =
@@ -77,6 +79,7 @@ export function Select({
     placeholder,
     className = '',
     'aria-label': ariaLabel,
+    wrap = false,
 }: SelectProps) {
     const options = parseOptions(children);
     const selected = options.find((o) => o.value === value);
@@ -182,7 +185,7 @@ export function Select({
                 onKeyDown={onKeyDown}
                 className={`${TRIGGER_BASE} ${SIZES[size]} ${fullWidth ? 'w-full' : ''} ${className}`}
             >
-                <span className={`truncate ${selected ? '' : 'font-normal text-ink-soft/70 dark:text-slate-500'}`}>
+                <span className={`${wrap ? 'min-w-0 text-left break-words' : 'truncate'} ${selected ? '' : 'font-normal text-ink-soft/70 dark:text-slate-500'}`}>
                     {selected ? selected.label : (placeholder ?? '')}
                 </span>
                 <CaretDownIcon
@@ -198,7 +201,7 @@ export function Select({
                         ref={listRef}
                         role="listbox"
                         style={{ position: 'fixed', top: coords.top, left: coords.left, minWidth: coords.width }}
-                        className="glass glass-menu z-300 max-h-64 overflow-auto rounded-xl p-1"
+                        className="glass glass-menu z-300 max-h-64 max-w-[calc(100vw-1rem)] overflow-auto rounded-xl p-1"
                     >
                         {options.map((opt, i) => {
                             const isSel = opt.value === value;
@@ -215,7 +218,8 @@ export function Select({
                                         isSel ? 'text-emerald-700 dark:text-emerald-300 font-semibold' : 'text-ink dark:text-slate-200'
                                     }`}
                                 >
-                                    <span className="flex-1 truncate">{opt.label}</span>
+                                    {/* Options wrap: the whole name is always readable, even on a phone. */}
+                                    <span className="min-w-0 flex-1 break-words">{opt.label}</span>
                                     {isSel && <CheckIcon weight="bold" className="size-3.5 shrink-0" />}
                                 </li>
                             );

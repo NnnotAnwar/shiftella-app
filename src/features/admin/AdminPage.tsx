@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -11,6 +11,7 @@ import {
     FileArrowUpIcon,
 } from '@phosphor-icons/react';
 import { SearchInput } from '@shared/components/SearchInput';
+import { Select } from '@shared/components/Select';
 import { Button } from '@shared/components/Button';
 import { PageHeader } from '@shared/components/PageHeader';
 import type { Organization, Profile } from '@/shared/types';
@@ -21,7 +22,8 @@ import { can, canManageEmployees, canManageLocations } from '@shared/auth/permis
 import { RolesPanel } from '@features/roles/RolesPanel';
 import { useEntitlements, useUpgradeNudge } from '@features/billing/useBilling';
 import { UpgradeGate } from '@features/billing/UpgradeGate';
-import { useTranslation } from '@shared/preferences/PreferencesContext';
+import { usePreferences, useTranslation } from '@shared/preferences/PreferencesContext';
+import { peopleKey } from '@features/roles/types';
 import { ConfirmDialog } from './components/Modal';
 import { OrganizationForm } from './components/OrganizationForm';
 import { LocationForm, type LocationEditTarget } from './components/LocationForm';
@@ -33,6 +35,7 @@ import { OrganizationsList } from './components/OrganizationsList';
 import { LocationsList, type LocationRow } from './components/LocationsList';
 import { EmployeesList, type EmployeeRow } from './components/EmployeesList';
 import { EmployeeProfileModal } from '@features/profile/components/EmployeeProfileModal';
+import { resolveOrgScope, scopeForOrg, scopeOrgs, type OrgScope } from './orgScope';
 
 type TabType = 'employees' | 'locations' | 'organizations' | 'roles';
 
@@ -71,6 +74,7 @@ function AdminPanel() {
     } = useAdminContext();
     const { user } = useAuthContext();
     const t = useTranslation();
+    const { language } = usePreferences();
 
     // Admin (rank >= 30) capability.
     const canManageEmp = user ? canManageEmployees(user) : false;
@@ -78,14 +82,27 @@ function AdminPanel() {
     // Head Admin (and Superadmin) define the organization's roles.
     const canManageRoles = can(user, 'roles.view');
 
-    // `?tab=locations` (e.g. from the Home setup checklist) opens that tab.
-    const [params] = useSearchParams();
+    // `?tab=locations` (e.g. from the Home setup checklist) opens that tab;
+    // `&new=1` also opens the new-location form (first-location prompts).
+    const [params, setParams] = useSearchParams();
     const [activeTab, setActiveTab] = useState<TabType>(() => {
         const q = params.get('tab');
         return q === 'locations' || q === 'organizations' || q === 'roles' ? q : 'employees';
     });
     const [searchQuery, setSearchQuery] = useState('');
-    const [modal, setModal] = useState<ModalState>(null);
+    const [modal, setModal] = useState<ModalState>(() =>
+        params.get('tab') === 'locations' && params.get('new') === '1' && canManageLoc ? { kind: 'loc-form' } : null,
+    );
+    // Drop `new=1` once used, so a reload or Back doesn't reopen the form.
+    useEffect(() => {
+        if (!params.has('new')) return;
+        const next = new URLSearchParams(params);
+        next.delete('new');
+        setParams(next, { replace: true });
+    }, [params, setParams]);
+    // Superadmin: which organization the Employees/Locations tabs show.
+    // Defaults to their own so other orgs' people don't flood the list.
+    const [orgScope, setOrgScope] = useState<OrgScope>('mine');
 
     const tabs = [
         { id: 'employees', label: t('admin.tabEmployees'), icon: UsersIcon },
@@ -102,9 +119,29 @@ function AdminPanel() {
     // --- Derived, flattened + searched collections ---
     const query = searchQuery.trim().toLowerCase();
 
+    const myOrgId = user?.organization_id;
+    const scope = resolveOrgScope(orgScope, adminData?.map((o) => o.id) ?? []);
+    const scopedData = useMemo(() => scopeOrgs(adminData ?? [], scope, myOrgId), [adminData, scope, myOrgId]);
+    // Other orgs for the picker, largest first so real customers sit on top.
+    const otherOrgs = useMemo(
+        () =>
+            (adminData ?? [])
+                .filter((o) => o.id !== myOrgId)
+                .sort((a, b) => b.profiles.length - a.profiles.length || a.name.localeCompare(b.name)),
+        [adminData, myOrgId],
+    );
+    // New invites/locations/imports default to the org being browsed, never
+    // to whichever org happens to be first in the list.
+    const targetOrgId = scope === 'mine' || scope === 'all' ? (myOrgId ?? undefined) : scope;
+    const openOrg = (org: Organization) => {
+        setOrgScope(scopeForOrg(org.id, myOrgId));
+        setSearchQuery('');
+        setActiveTab('employees');
+    };
+
     const locations = useMemo<LocationRow[]>(() => {
         const all =
-            adminData?.flatMap((org) =>
+            scopedData.flatMap((org) =>
                 org.locations
                     .filter((loc) => !loc.archived_at) // archived locations are hidden
                     .map((loc) => ({
@@ -114,23 +151,22 @@ function AdminPanel() {
                         organization_id: loc.organization_id,
                         organizationName: org.name,
                     })),
-            ) ?? [];
+            );
         if (!query) return all;
         return all.filter((l) => `${l.name} ${l.organizationName}`.toLowerCase().includes(query));
-    }, [adminData, query]);
+    }, [scopedData, query]);
 
     const employees = useMemo<EmployeeRow[]>(() => {
-        const all =
-            adminData?.flatMap((org) =>
-                org.profiles.map((p) => ({ ...p, organizationName: org.name })),
-            ) ?? [];
+        const all = scopedData.flatMap((org) =>
+            org.profiles.map((p) => ({ ...p, organizationName: org.name })),
+        );
         if (!query) return all;
         return all.filter((e) =>
             `${e.first_name ?? ''} ${e.last_name ?? ''} ${e.email} ${e.username} ${e.role.name} ${e.org_role?.name ?? ''} ${e.organizationName}`
                 .toLowerCase()
                 .includes(query),
         );
-    }, [adminData, query]);
+    }, [scopedData, query]);
 
     const organizations = useMemo<Organization[]>(() => {
         const all = adminData ?? [];
@@ -163,8 +199,10 @@ function AdminPanel() {
     };
 
     const orgCount = adminData?.length ?? 0;
-    const locCount = adminData?.reduce((n, o) => n + o.locations.filter((l) => !l.archived_at).length, 0) ?? 0;
-    const empCount = adminData?.reduce((n, o) => n + o.profiles.length, 0) ?? 0;
+    // Counts follow the org scope, so they match the list underneath.
+    const locCount = scopedData.reduce((n, o) => n + o.locations.filter((l) => !l.archived_at).length, 0);
+    const empCount = scopedData.reduce((n, o) => n + o.profiles.length, 0);
+    const showOrgPicker = isSuperAdmin && (safeTab === 'employees' || safeTab === 'locations') && otherOrgs.length > 0;
 
     // Capability flags drive what the current user can do (mirrors RLS).
     const canAdd =
@@ -212,15 +250,17 @@ function AdminPanel() {
             </div>
 
             {/* --- TABS & SEARCH --- */}
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
-                <div className="segmented w-full md:w-auto overflow-x-auto scrollbar-hide whitespace-nowrap">
+            {/* Tabs + (org picker) + search: one row only from xl (the sidebar eats ~260px), so the Superadmin's
+                extra picker never squeezes the tab labels on tablet widths. */}
+            <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-3">
+                <div className="segmented w-full xl:w-auto overflow-x-auto scrollbar-hide whitespace-nowrap">
                     {tabs.map((tab) => {
                         const isActive = activeTab === tab.id;
                         return (
                             <button
                                 key={tab.id}
                                 onClick={() => setActiveTab(tab.id as TabType)}
-                                className={`relative flex items-center justify-center gap-1.5 flex-1 md:flex-none px-3 rounded-[9px] text-meta font-semibold transition-all z-10 h-8 ${isActive
+                                className={`relative flex items-center justify-center gap-1.5 flex-1 xl:flex-none px-3 rounded-[9px] text-meta font-semibold transition-all z-10 h-8 ${isActive
                                         ? 'text-ink dark:text-white'
                                         : 'text-ink-soft hover:text-ink dark:text-slate-400 dark:hover:text-white'
                                     }`}
@@ -234,18 +274,45 @@ function AdminPanel() {
                                     />
                                 )}
                                 <tab.icon weight={isActive ? 'fill' : 'bold'} className={`size-4 relative z-10 ${isActive ? 'text-emerald-600 dark:text-emerald-300' : ''}`} />
-                                <span className="relative z-10 hidden sm:block">{tab.label}</span>
+                                {/* Labels on phones too (three bare icons left newcomers guessing); only
+                                    the Superadmin's fourth tab pushes them back to icon-only. */}
+                                <span className={`relative z-10 ${tabs.length > 3 ? 'hidden sm:block' : ''}`}>{tab.label}</span>
                             </button>
                         );
                     })}
                 </div>
 
-                {safeTab !== 'roles' && <SearchInput
-                    value={searchQuery}
-                    onChange={setSearchQuery}
-                    placeholder={t('admin.search', { what: safeTab === 'employees' ? t('admin.nounEmployees') : safeTab === 'locations' ? t('admin.nounLocations') : t('admin.nounOrganizations') })}
-                    className="w-full md:w-64"
-                />}
+                {safeTab !== 'roles' && (
+                    // Phones: picker and search each get a full row, so a long
+                    // organization name is shown whole instead of cut off.
+                    <div className="flex w-full xl:w-auto flex-col sm:flex-row sm:items-center gap-2">
+                        {showOrgPicker && (
+                            <div className="w-full sm:w-auto sm:max-w-[18rem]">
+                                <Select
+                                    size="sm"
+                                    wrap
+                                    value={scope}
+                                    onChange={(e) => setOrgScope(e.target.value)}
+                                    aria-label={t('admin.orgScopeLabel')}
+                                >
+                                    <option value="mine">{t('admin.orgScopeMine')}</option>
+                                    <option value="all">{t('admin.orgScopeAll', { count: adminData?.length ?? 0 })}</option>
+                                    {otherOrgs.map((o) => (
+                                        <option key={o.id} value={o.id}>
+                                            {o.name} · {t(peopleKey(o.profiles.length, language), { n: o.profiles.length })}
+                                        </option>
+                                    ))}
+                                </Select>
+                            </div>
+                        )}
+                        <SearchInput
+                            value={searchQuery}
+                            onChange={setSearchQuery}
+                            placeholder={t('admin.search', { what: safeTab === 'employees' ? t('admin.nounEmployees') : safeTab === 'locations' ? t('admin.nounLocations') : t('admin.nounOrganizations') })}
+                            className="w-full sm:flex-1 xl:flex-none xl:w-64 min-w-0"
+                        />
+                    </div>
+                )}
             </div>
 
             {/* --- CONTENT AREA --- */}
@@ -266,6 +333,7 @@ function AdminPanel() {
                                 <OrganizationsList
                                     items={organizations}
                                     isLoading={isLoading}
+                                    onOpen={openOrg}
                                     onEdit={(org) => setModal({ kind: 'org-form', org })}
                                     onDelete={(org) =>
                                         setModal({ kind: 'delete', entity: 'organizations', id: org.id, label: org.name })
@@ -277,6 +345,9 @@ function AdminPanel() {
                                     items={locations}
                                     isLoading={isLoading}
                                     canManage={canManageLoc}
+                                    showOrganization={isSuperAdmin && scope === 'all'}
+                                    searching={!!query}
+                                    onAdd={handleAdd}
                                     onEdit={(loc) => setModal({ kind: 'loc-form', loc })}
                                     onDelete={(loc) =>
                                         setModal({ kind: 'delete', entity: 'locations', id: loc.id, label: loc.name })
@@ -296,7 +367,7 @@ function AdminPanel() {
                                     items={employees}
                                     isLoading={isLoading}
                                     currentUser={user}
-                                    showOrganization={isSuperAdmin}
+                                    showOrganization={isSuperAdmin && scope === 'all'}
                                     onView={(emp) => setModal({ kind: 'emp-profile', emp })}
                                     onEdit={(emp) => setModal({ kind: 'emp-form', emp })}
                                     onDelete={(emp) =>
@@ -317,7 +388,7 @@ function AdminPanel() {
             {/* --- MODALS --- */}
             <AnimatePresence>
                 {modal?.kind === 'org-form' && <OrganizationForm org={modal.org} onClose={() => setModal(null)} />}
-                {modal?.kind === 'loc-form' && <LocationForm location={modal.loc} onClose={() => setModal(null)} />}
+                {modal?.kind === 'loc-form' && <LocationForm location={modal.loc} defaultOrgId={targetOrgId} onClose={() => setModal(null)} />}
                 {modal?.kind === 'emp-form' && <EmployeeForm employee={modal.emp} onClose={() => setModal(null)} />}
                 {modal?.kind === 'emp-profile' && (
                     <EmployeeProfileModal
@@ -328,8 +399,8 @@ function AdminPanel() {
                         onClose={() => setModal(null)}
                     />
                 )}
-                {modal?.kind === 'invite-emp' && <InviteEmployeeForm onClose={() => setModal(null)} />}
-                {modal?.kind === 'import-emp' && <ImportMembersModal onClose={() => setModal(null)} />}
+                {modal?.kind === 'invite-emp' && <InviteEmployeeForm defaultOrgId={targetOrgId} onClose={() => setModal(null)} />}
+                {modal?.kind === 'import-emp' && <ImportMembersModal defaultOrgId={targetOrgId} onClose={() => setModal(null)} />}
                 {modal?.kind === 'delete' && (
                     <ConfirmDialog
                         title={t('admin.confirmDeletionTitle')}

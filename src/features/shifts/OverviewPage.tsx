@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { dropdownSide, DROPDOWN_SIDE_CLASS } from '@shared/utils/dropdownSide';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   CalendarBlankIcon,
@@ -59,6 +60,8 @@ export default function OverviewPage() {
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
   });
   const [exportOpen, setExportOpen] = useState(false);
+  const exportWrapRef = useRef<HTMLDivElement>(null);
+  const [exportSide, setExportSide] = useState<'left' | 'right'>('right');
   const { mine: myWage } = useWages(user);
   // Wages are a Team+ feature (billing): no pay estimate on Free.
   const ent = useEntitlements();
@@ -203,7 +206,7 @@ export default function OverviewPage() {
         const brk = shiftBreakHours(shift, now);
         return (
           <div className="flex flex-col min-w-0">
-            <span className="text-small-strong text-gray-700 dark:text-gray-200 truncate">{locationName(shift.location_id)}</span>
+            <span className="text-small-strong text-gray-700 dark:text-gray-200 break-words">{locationName(shift.location_id)}</span>
             <span className="text-caption text-gray-400 tabular-nums">{fmtTimeRange(shift)}</span>
             <span className="sm:hidden text-caption text-gray-400 tabular-nums">
               {t('overview.colGross')} {fmtDuration(gross)}{brk > 0 ? ` · −${fmtDuration(brk)}` : ''}
@@ -347,9 +350,9 @@ export default function OverviewPage() {
         actions={
           <>
             <div className="flex items-center gap-2">
-              <div className="relative">
+              <div className="relative" ref={exportWrapRef}>
                 <button
-                  onClick={() => (ent.can('exports') ? setExportOpen((v) => !v) : nudge('exports'))}
+                  onClick={() => (ent.can('exports') ? (setExportSide(dropdownSide(exportWrapRef.current, 176)), setExportOpen((v) => !v)) : nudge('exports'))}
                   disabled={!stats.hasData}
                   className="glass flex items-center justify-center w-9 h-9 rounded-xl text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 active:scale-90 transition-all disabled:opacity-40"
                   title={t('overview.export')}
@@ -364,7 +367,7 @@ export default function OverviewPage() {
                         initial={{ opacity: 0, y: 8, scale: 0.95 }}
                         animate={{ opacity: 1, y: 4, scale: 1 }}
                         exit={{ opacity: 0, y: 8, scale: 0.95 }}
-                        className="glass glass-menu absolute right-0 top-full z-50 w-44 rounded-2xl p-1.5 overflow-hidden"
+                        className={`glass glass-menu absolute ${DROPDOWN_SIDE_CLASS[exportSide]} top-full z-50 w-44 rounded-2xl p-1.5 overflow-hidden`}
                       >
                         {([
                           { fmt: 'pdf' as const, label: 'PDF', Icon: FilePdfIcon },

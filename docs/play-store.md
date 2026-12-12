@@ -75,6 +75,7 @@ Regenerate the images (fake backend, invented Prague café, no real people):
 for l in cs en sk uk; do
   loc=$(case $l in cs) echo cs-CZ;; en) echo en-US;; *) echo $l;; esac)
   python3 tools/screenshots/run.py --play --lang $l --out store/play/$loc/phone
+  python3 tools/screenshots/run.py --feature --lang $l --out store/play/$loc
 done
 python3 tools/screenshots/play_graphics.py
 ```
@@ -127,7 +128,11 @@ sharing; Telegram is sent only when the user links it (user-initiated, exempt).
 | Files and docs | Yes | Yes | App functionality |
 | App info and performance → Diagnostics (app version and browser info sent with in-app feedback) | Yes | Yes | App functionality |
 | Device or other IDs (push token) | Yes | Yes | App functionality |
-| Location, contacts, calendar, web history, audio, app activity, purchase history | **No** | | |
+| App activity → App interactions (app opens: day, platform, app and system version, country, signed in or not; a device is recognised only within one day by a salted hash) | Yes | No | Analytics |
+| Location, contacts, calendar, web history, audio, other app activity, purchase history | **No** | | |
+
+The app-open count (`log_app_open`, from v1.16) is the one row added after the first
+submission: update the Data safety form in Play Console with the release that ships it.
 
 None of it is used for advertising or sold. Processing is not ephemeral (it is
 stored until deleted). Keep this table in step with the Privacy Policy

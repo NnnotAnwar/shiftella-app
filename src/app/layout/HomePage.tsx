@@ -11,6 +11,7 @@ import { CheckIn } from '@features/shifts/components/CheckIn';
 import { ShiftCards } from '@features/shifts/components/ShiftCards';
 import { boardRole } from '@features/shifts/boardRole';
 import { MobileLocationField } from '@features/locations/components/MobileLocationField';
+import { NoLocationsHint } from '@features/locations/components/NoLocationsHint';
 import { UserProfileModal } from '@features/profile/components/UserProfileModal';
 import { AnnouncementBanner } from '@features/announcements/AnnouncementBanner';
 import { HandoverCard } from '@features/shiftNotes/HandoverCard';
@@ -55,6 +56,9 @@ export function HomePage() {
   // must not appear as places you can pick or clock in at — except the one you're
   // currently clocked into, so you never lose sight of where you are.
   const activeLocations = locations.filter((l) => !l.archived_at || l.id === activeShift?.location_id);
+  // A brand-new organization has nowhere to clock in yet: instead of a Start
+  // button and an empty location picker (a dead end), say why and offer the fix.
+  const noLocations = activeLocations.length === 0 && !activeShift;
 
   // The board only shows locations with something happening — colleagues on
   // shift there, or your own active shift — so it scales with activity, not with
@@ -134,8 +138,14 @@ export function HomePage() {
 
       {/* 2. SHIFT CARD — live (ActiveShift) or idle (CheckIn); they share one slot,
           so starting a shift reads as the same card waking up. */}
-      <ActiveShift onPickLocation={handleLocationSelect} />
-      <CheckIn onPickLocation={handleLocationSelect} />
+      {noLocations ? (
+        <NoLocationsHint className="mb-3" />
+      ) : (
+        <>
+          <ActiveShift onPickLocation={handleLocationSelect} />
+          <CheckIn onPickLocation={handleLocationSelect} />
+        </>
+      )}
 
       {/* HANDOVER from the previous shift(s) here (unread, last 24 h) + your own shift note. */}
       <HandoverCard />
@@ -145,6 +155,7 @@ export function HomePage() {
       <NextShiftCard />
 
       {/* 4. MOBILE LOCATION PICKER */}
+      {!noLocations && (
       <div className="md:hidden mb-6">
         <MobileLocationField
           locations={activeLocations}
@@ -153,10 +164,13 @@ export function HomePage() {
           onLocationSelect={handleLocationSelect}
         />
       </div>
+      )}
 
       {/* Mobile keeps a sticky start/end bar above the tab bar — clear it. */}
-      <div className={`grid gap-3 pb-[calc(1rem+env(safe-area-inset-bottom))] md:pb-0 ${board.length > 1 ? 'xl:grid-cols-2' : ''}`}>
-        {board.length === 0 ? (
+      {/* grid-cols-1 = minmax(0,1fr): without it a long name/role row widens the
+          implicit track past the screen and the whole page slides sideways on phones. */}
+      <div className={`grid grid-cols-1 gap-3 pb-[calc(1rem+env(safe-area-inset-bottom))] md:pb-0 ${board.length > 1 ? 'xl:grid-cols-2' : ''}`}>
+        {noLocations ? null : board.length === 0 ? (
           <div className="glass flex flex-col items-center rounded-2xl px-6 py-8 text-center">
             <div className="mb-2.5 flex size-11 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-300">
               <CoffeeIcon weight="duotone" className="size-6" />

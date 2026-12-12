@@ -253,8 +253,10 @@ export function TimeOffCard({
 
     return (
         <section className="glass rounded-2xl p-4 space-y-3">
-            {/* Wraps instead of squeezing: when the title and both buttons don't fit
-                (long uk/sk labels), the buttons drop to their own row, right-aligned. */}
+            {/* Phones: the title row keeps the icon-only "Balances" button at its end, and
+                "Request time off" takes its own full-width row below — so no button is
+                ever left floating in the middle of a half-empty row (long en/uk/sk labels).
+                From sm up everything fits on one row. */}
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2">
                 <span className="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-900/20 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
                     <SunHorizonIcon weight="fill" className="w-4 h-4" />
@@ -266,17 +268,14 @@ export function TimeOffCard({
                     </span>
                     <HelpLink article={seesBalances ? 'leave-balances' : 'request-time-off'} />
                 </div>
-                <div className="ml-auto flex items-center gap-2">
-                    {seesBalances && (
-                        <Button size="sm" variant="ghost" icon={ScalesIcon} onClick={() => setBalancesOpen(true)} aria-label={t('leave.balances')} title={t('leave.balances')} className="max-sm:w-9 max-sm:px-0">
-                            {/* Icon-only on phones, so the header never pushes "Add time off" out of the card. */}
-                            <span className="hidden sm:inline">{t('leave.balances')}</span>
-                        </Button>
-                    )}
-                    <Button size="sm" variant="tonal" icon={PlusIcon} onClick={() => setOpen(true)}>
-                        {managerMode ? t('timeoff.add') : t('timeoff.request')}
+                {seesBalances && (
+                    <Button size="sm" variant="ghost" icon={ScalesIcon} onClick={() => setBalancesOpen(true)} aria-label={t('leave.balances')} title={t('leave.balances')} className="max-sm:w-9 max-sm:px-0">
+                        <span className="hidden sm:inline">{t('leave.balances')}</span>
                     </Button>
-                </div>
+                )}
+                <Button size="sm" variant="tonal" icon={PlusIcon} onClick={() => setOpen(true)} className="max-sm:w-full">
+                    {managerMode ? t('timeoff.add') : t('timeoff.request')}
+                </Button>
             </div>
 
             {own && (
@@ -290,16 +289,22 @@ export function TimeOffCard({
                 <ul className="space-y-1.5">
                     {[...pending, ...decided].map((e) => (
                         <li key={e.id} className="flex items-center gap-2 text-small">
-                            <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-micro font-bold normal-case tracking-normal ${STATUS_TONE[e.status]}`}>
-                                {t(KIND_KEYS[e.kind])}
-                            </span>
-                            <span className="min-w-0 flex-1 truncate text-gray-700 dark:text-gray-200">
-                                {managerMode && <span className="font-semibold">{personName(e)} · </span>}
-                                {range(e)}
-                                {e.hours != null && e.hours > 0 && (BALANCE_KINDS.has(e.kind) || e.hours_auto === false) ? (
-                                    <span className="text-gray-400 tabular-nums"> · {fmtLeaveHours(e.hours)}</span>
-                                ) : null}
-                                {e.note ? <span className="text-gray-400"> · {e.note}</span> : null}
+                            {/* Kind badge + name on the first line, dates · hours · note
+                                below — full width for the text, wrapping, nothing cut off on phones. */}
+                            <span className="min-w-0 flex-1 text-gray-700 dark:text-gray-200">
+                                <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                                    <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-micro font-bold normal-case tracking-normal ${STATUS_TONE[e.status]}`}>
+                                        {t(KIND_KEYS[e.kind])}
+                                    </span>
+                                    {managerMode && <span className="min-w-0 break-words font-semibold">{personName(e)}</span>}
+                                </span>
+                                <span className={`mt-0.5 block break-words ${managerMode ? 'text-caption text-gray-500 dark:text-gray-400' : ''}`}>
+                                    {range(e)}
+                                    {e.hours != null && e.hours > 0 && (BALANCE_KINDS.has(e.kind) || e.hours_auto === false) ? (
+                                        <span className="text-gray-400 tabular-nums"> · {fmtLeaveHours(e.hours)}</span>
+                                    ) : null}
+                                    {e.note ? <span className="text-gray-400"> · {e.note}</span> : null}
+                                </span>
                             </span>
                             {e.status === 'pending' && managerMode && e.user_id !== selfId ? (
                                 <span className="flex items-center gap-1 shrink-0">

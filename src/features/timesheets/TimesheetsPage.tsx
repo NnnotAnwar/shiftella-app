@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import { dropdownSide, DROPDOWN_SIDE_CLASS } from '@shared/utils/dropdownSide';
 import { RoleBadge } from '@shared/components/RoleBadge';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -78,10 +79,15 @@ function ExportMenu({
     Icon: Icon;
     busy?: boolean;
 }) {
+    const wrapRef = useRef<HTMLDivElement>(null);
+    const [side, setSide] = useState<'left' | 'right'>('right');
     return (
-        <div className="relative">
+        <div className="relative" ref={wrapRef}>
             <button
-                onClick={() => setOpen(!open)}
+                onClick={() => {
+                    if (!open) setSide(dropdownSide(wrapRef.current, 176));
+                    setOpen(!open);
+                }}
                 disabled={disabled}
                 title={title}
                 aria-busy={busy}
@@ -101,7 +107,7 @@ function ExportMenu({
                             initial={{ opacity: 0, y: 8, scale: 0.95 }}
                             animate={{ opacity: 1, y: 4, scale: 1 }}
                             exit={{ opacity: 0, y: 8, scale: 0.95 }}
-                            className="glass glass-menu absolute right-0 top-full z-50 w-44 rounded-2xl p-1.5 overflow-hidden"
+                            className={`glass glass-menu absolute ${DROPDOWN_SIDE_CLASS[side]} top-full z-50 w-44 rounded-2xl p-1.5 overflow-hidden`}
                         >
                             {EXPORT_FORMATS.map(({ fmt, label, Icon: FmtIcon }) => (
                                 <button
@@ -322,10 +328,10 @@ function TimesheetsInner() {
                 const brk = shiftBreakHours(s);
                 return (
                     <div className="flex flex-col min-w-0">
-                        <span className="text-small-strong text-gray-700 dark:text-gray-200 truncate">{locationName(s.location_id)}</span>
+                        <span className="text-small-strong text-gray-700 dark:text-gray-200 break-words">{locationName(s.location_id)}</span>
                         <span className="text-caption text-gray-400 tabular-nums">{fmtTimeRange(s)}</span>
                         <span className="sm:hidden text-caption text-gray-400 tabular-nums">
-                            Gross {fmtDuration(gross)}{brk > 0 ? ` · −${fmtDuration(brk)}` : ''}
+                            {t('overview.colGross')} {fmtDuration(gross)}{brk > 0 ? ` · −${fmtDuration(brk)}` : ''}
                         </span>
                         {(notesByShift.get(s.id) ?? []).map((n) => (
                             <span key={n.id} title={n.body} className="mt-0.5 flex items-start gap-1 text-caption text-ink-soft dark:text-slate-400">
@@ -334,7 +340,7 @@ function TimesheetsInner() {
                                 ) : (
                                     <NotePencilIcon weight="bold" className="mt-px size-3 shrink-0" aria-label={t('notes.noteLabel')} />
                                 )}
-                                <span className="line-clamp-2 whitespace-normal break-words">{n.body}</span>
+                                <span className="whitespace-pre-wrap break-words">{n.body}</span>
                             </span>
                         ))}
                     </div>
@@ -487,8 +493,10 @@ function TimesheetsInner() {
                                             {getFullInitials(m.first_name, m.last_name)}
                                         </div>
                                         <div className="min-w-0">
-                                            <p className="text-body-strong text-gray-900 dark:text-white truncate">{memberName(m)}</p>
-                                            <p className="text-micro text-emerald-600 dark:text-emerald-400 truncate normal-case">@{m.username}</p>
+                                            <p className="text-body-strong text-gray-900 dark:text-white break-words sm:truncate">{memberName(m)}</p>
+                                            <p className="text-micro text-emerald-600 dark:text-emerald-400 normal-case [overflow-wrap:anywhere] sm:truncate">@{m.username}</p>
+                                            {/* Phones: the role sits under the name at full width (its column is hidden). */}
+                                            <span className="sm:hidden mt-1 block"><RoleBadge profile={m} /></span>
                                         </div>
                                     </div>
                                 ),
@@ -497,7 +505,8 @@ function TimesheetsInner() {
                                 key: 'role',
                                 header: t('profile.field.role'),
                                 align: 'right',
-                                width: 'w-24 sm:w-32',
+                                width: 'w-40',
+                                hideOnMobile: true,
                                 render: (m) => (
                                     <RoleBadge profile={m} />
                                 ),

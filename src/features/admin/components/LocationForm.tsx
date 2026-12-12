@@ -23,7 +23,8 @@ export interface LocationEditTarget {
  * shift time and flags shifts planned outside them. (Breaks follow Czech law —
  * see calculateNetHours — so there is no per-location break setting.)
  */
-export function LocationForm({ location, onClose }: { location?: LocationEditTarget; onClose: () => void }) {
+/** `defaultOrgId`: for a new location, the organization the Superadmin is browsing (else their own). */
+export function LocationForm({ location, onClose, defaultOrgId }: { location?: LocationEditTarget; onClose: () => void; defaultOrgId?: string }) {
     const { adminData, isSuperAdmin, createLocation, updateLocation } = useAdminContext();
     const { user } = useAuthContext();
     const t = useTranslation();
@@ -32,7 +33,7 @@ export function LocationForm({ location, onClose }: { location?: LocationEditTar
     const [name, setName] = useState(location?.name ?? '');
     const [code, setCode] = useState(location?.code ?? '');
     const [organizationId, setOrganizationId] = useState(
-        location?.organization_id ?? adminData?.[0]?.id ?? user?.organization_id ?? '',
+        location?.organization_id || defaultOrgId || user?.organization_id || adminData?.[0]?.id || '',
     );
     const settings = useLocationSettings(user);
     const current = location ? settings.byLocation.get(location.id) : undefined;
@@ -117,6 +118,7 @@ export function LocationForm({ location, onClose }: { location?: LocationEditTar
                         placeholder="D"
                         maxLength={2}
                     />
+                    <p className="mt-1 text-caption text-pretty text-ink-soft dark:text-slate-400">{t('admin.codeHint')}</p>
                 </Field>
 
                 {/* Operations — only once the location exists (settings are keyed by it). */}

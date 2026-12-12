@@ -26,6 +26,7 @@ import { ErrorBoundary } from './shared/components/ErrorBoundary';
 import { PageLoader } from './shared/components/PageLoader';
 import { GatedPage } from './features/billing/UpgradeGate';
 import { DEMO_PATH } from '@shared/demoBuild';
+import { AppOpenTracker } from './features/usage/AppOpenTracker';
 import { MotionConfig } from 'framer-motion';
 
 /** Full page load into the separate demo build (see src/shared/demoBuild.ts). */
@@ -118,6 +119,7 @@ export default function App() {
               <PreferencesProvider>
                 <ShiftProvider>
                   <BackButtonHandler />
+                  <AppOpenTracker />
                   <Suspense fallback={<PageLoader />}>
                     <Routes>
                       {/* PUBLIC: invite acceptance manages its own session (no guard). */}

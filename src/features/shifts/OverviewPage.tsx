@@ -203,7 +203,7 @@ export default function OverviewPage() {
         const brk = shiftBreakHours(shift, now);
         return (
           <div className="flex flex-col min-w-0">
-            <span className="text-small-strong text-gray-700 dark:text-gray-200 truncate">{locationName(shift.location_id)}</span>
+            <span className="text-small-strong text-gray-700 dark:text-gray-200 break-words">{locationName(shift.location_id)}</span>
             <span className="text-caption text-gray-400 tabular-nums">{fmtTimeRange(shift)}</span>
             <span className="sm:hidden text-caption text-gray-400 tabular-nums">
               {t('overview.colGross')} {fmtDuration(gross)}{brk > 0 ? ` · −${fmtDuration(brk)}` : ''}

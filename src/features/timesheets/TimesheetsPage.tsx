@@ -322,10 +322,10 @@ function TimesheetsInner() {
                 const brk = shiftBreakHours(s);
                 return (
                     <div className="flex flex-col min-w-0">
-                        <span className="text-small-strong text-gray-700 dark:text-gray-200 truncate">{locationName(s.location_id)}</span>
+                        <span className="text-small-strong text-gray-700 dark:text-gray-200 break-words">{locationName(s.location_id)}</span>
                         <span className="text-caption text-gray-400 tabular-nums">{fmtTimeRange(s)}</span>
                         <span className="sm:hidden text-caption text-gray-400 tabular-nums">
-                            Gross {fmtDuration(gross)}{brk > 0 ? ` · −${fmtDuration(brk)}` : ''}
+                            {t('overview.colGross')} {fmtDuration(gross)}{brk > 0 ? ` · −${fmtDuration(brk)}` : ''}
                         </span>
                         {(notesByShift.get(s.id) ?? []).map((n) => (
                             <span key={n.id} title={n.body} className="mt-0.5 flex items-start gap-1 text-caption text-ink-soft dark:text-slate-400">
@@ -334,7 +334,7 @@ function TimesheetsInner() {
                                 ) : (
                                     <NotePencilIcon weight="bold" className="mt-px size-3 shrink-0" aria-label={t('notes.noteLabel')} />
                                 )}
-                                <span className="line-clamp-2 whitespace-normal break-words">{n.body}</span>
+                                <span className="whitespace-pre-wrap break-words">{n.body}</span>
                             </span>
                         ))}
                     </div>

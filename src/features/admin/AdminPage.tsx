@@ -36,6 +36,7 @@ import { LocationsList, type LocationRow } from './components/LocationsList';
 import { EmployeesList, type EmployeeRow } from './components/EmployeesList';
 import { EmployeeProfileModal } from '@features/profile/components/EmployeeProfileModal';
 import { orgOptions } from './orgScope';
+import { RoleFilter, matchesRole } from '@features/roles/RoleFilter';
 import { useSwitchOrg } from '@features/orgView/useSwitchOrg';
 import { homeOrgId } from '@shared/types';
 
@@ -92,6 +93,7 @@ function AdminPanel() {
         return q === 'locations' || q === 'organizations' || q === 'roles' ? q : 'employees';
     });
     const [searchQuery, setSearchQuery] = useState('');
+    const [roleFilter, setRoleFilter] = useState('');
     const [modal, setModal] = useState<ModalState>(() =>
         params.get('tab') === 'locations' && params.get('new') === '1' && canManageLoc ? { kind: 'loc-form' } : null,
     );
@@ -151,16 +153,16 @@ function AdminPanel() {
     }, [scopedData, query]);
 
     const employees = useMemo<EmployeeRow[]>(() => {
-        const all = scopedData.flatMap((org) =>
-            org.profiles.map((p) => ({ ...p, organizationName: org.name })),
-        );
+        const all = scopedData
+            .flatMap((org) => org.profiles.map((p) => ({ ...p, organizationName: org.name })))
+            .filter((p) => matchesRole(p, roleFilter));
         if (!query) return all;
         return all.filter((e) =>
             `${e.first_name ?? ''} ${e.last_name ?? ''} ${e.email} ${e.username} ${e.role.name} ${e.org_role?.name ?? ''} ${e.organizationName}`
                 .toLowerCase()
                 .includes(query),
         );
-    }, [scopedData, query]);
+    }, [scopedData, query, roleFilter]);
 
     const organizations = useMemo<Organization[]>(() => {
         const all = adminData ?? [];
@@ -307,6 +309,14 @@ function AdminPanel() {
                                     ))}
                                 </Select>
                             </div>
+                        )}
+                        {safeTab === 'employees' && (
+                            <RoleFilter
+                                organizationId={activeOrgId}
+                                value={roleFilter}
+                                onChange={setRoleFilter}
+                                className="w-full sm:w-auto sm:max-w-[14rem]"
+                            />
                         )}
                         <SearchInput
                             value={searchQuery}

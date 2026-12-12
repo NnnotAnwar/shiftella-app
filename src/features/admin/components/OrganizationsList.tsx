@@ -1,4 +1,4 @@
-import { BuildingsIcon } from '@phosphor-icons/react';
+import { BuildingsIcon, MapPinIcon, UsersIcon } from '@phosphor-icons/react';
 import type { Organization } from '@/shared/types';
 import { DataTable, type Column } from '@/shared/components/DataTable';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
@@ -39,9 +39,28 @@ export function OrganizationsList({
     const { rows: plans } = useAllOrgPlans();
     const columns: Column<Organization>[] = [
         { key: 'org', header: t('profile.field.organization'), render: (org) => <OrgIdentity org={org} /> },
-        { key: 'plan', header: t('billing.planColumn'), width: 'w-32', render: (org) => <OrgPlanBadge row={plans.get(org.id)} /> },
-        { key: 'locs', header: t('admin.colLocs'), align: 'right', width: 'w-20', hideOnMobile: true, render: (org) => <span className="text-metric-sm dark:text-white">{org.locations.length}</span> },
-        { key: 'users', header: t('admin.colUsers'), align: 'right', width: 'w-16 sm:w-20', render: (org) => <span className="text-metric-sm dark:text-white">{org.profiles.length}</span> },
+        {
+            key: 'plan',
+            header: t('billing.planColumn'),
+            width: 'w-32',
+            render: (org) => <OrgPlanBadge row={plans.get(org.id)} />,
+            // Phone card: plan · locations · people on one line, with the tabs' own icons.
+            cardRender: (org) => (
+                <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <OrgPlanBadge row={plans.get(org.id)} />
+                    <span className="inline-flex items-center gap-1 tabular-nums" title={t('admin.colLocs')}>
+                        <MapPinIcon weight="bold" className="size-3.5" aria-label={t('admin.colLocs')} />
+                        {org.locations.length}
+                    </span>
+                    <span className="inline-flex items-center gap-1 tabular-nums" title={t('admin.colUsers')}>
+                        <UsersIcon weight="bold" className="size-3.5" aria-label={t('admin.colUsers')} />
+                        {org.profiles.length}
+                    </span>
+                </span>
+            ),
+        },
+        { key: 'locs', header: t('admin.colLocs'), align: 'right', width: 'w-20', hideOnMobile: true, card: 'skip', render: (org) => <span className="text-metric-sm dark:text-white">{org.locations.length}</span> },
+        { key: 'users', header: t('admin.colUsers'), align: 'right', width: 'w-16 sm:w-20', card: 'skip', render: (org) => <span className="text-metric-sm dark:text-white">{org.profiles.length}</span> },
         { key: 'actions', header: '', align: 'right', width: 'w-20 sm:w-28', render: (org) => <div className="flex justify-end"><ActionButtons onEdit={() => onEdit(org)} onDelete={() => onDelete(org)} /></div> },
     ];
 
@@ -53,6 +72,7 @@ export function OrganizationsList({
             isLoading={isLoading}
             onRowClick={onOpen}
             mobileCards="lg"
+            cardInset="pl-[2.625rem] sm:pl-[2.875rem]"
             emptyState={<EmptyState label={t('admin.nounOrganizations')} />}
         />
     );

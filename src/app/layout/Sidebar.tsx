@@ -24,6 +24,7 @@ import { type Shift } from '@shared/types';
 
 type TranslateFn = ReturnType<typeof useTranslation>;
 import { NotificationsBell } from '@features/notifications/NotificationsBell';
+import { RefreshButton } from './RefreshButton';
 
 /**
  * Sidebar
@@ -435,6 +436,11 @@ function CollapsedRail({
 
       {divider}
 
+      <RailTip label={t('common.refresh')}>
+        <span className="flex">
+          <RefreshButton variant="rail" />
+        </span>
+      </RailTip>
       <RailTip label={t('notif.title')}>
         <span className="flex">
           <NotificationsBell variant="rail" />
@@ -529,6 +535,7 @@ export function Sidebar({ onLocationSelect, onOpenSearch }: SidebarProps) {
             >
               <SidebarSimpleIcon weight="bold" className="size-4.5" />
             </button>
+            <RefreshButton />
             <NotificationsBell />
           </div>
 
@@ -541,6 +548,7 @@ export function Sidebar({ onLocationSelect, onOpenSearch }: SidebarProps) {
 
           {/* Mobile: search + notifications bell */}
           <div className="md:hidden z-10 flex items-center">
+            <RefreshButton />
             <button
               onClick={onOpenSearch}
               aria-label={t('cmd.search')}

@@ -35,7 +35,10 @@ import { OrganizationsList } from './components/OrganizationsList';
 import { LocationsList, type LocationRow } from './components/LocationsList';
 import { EmployeesList, type EmployeeRow } from './components/EmployeesList';
 import { EmployeeProfileModal } from '@features/profile/components/EmployeeProfileModal';
-import { resolveOrgScope, scopeForOrg, scopeOrgs, type OrgScope } from './orgScope';
+import { orgOptions } from './orgScope';
+import { RoleFilter, matchesRole } from '@features/roles/RoleFilter';
+import { useSwitchOrg } from '@features/orgView/useSwitchOrg';
+import { homeOrgId } from '@shared/types';
 
 type TabType = 'employees' | 'locations' | 'organizations' | 'roles';
 
@@ -90,6 +93,7 @@ function AdminPanel() {
         return q === 'locations' || q === 'organizations' || q === 'roles' ? q : 'employees';
     });
     const [searchQuery, setSearchQuery] = useState('');
+    const [roleFilter, setRoleFilter] = useState('');
     const [modal, setModal] = useState<ModalState>(() =>
         params.get('tab') === 'locations' && params.get('new') === '1' && canManageLoc ? { kind: 'loc-form' } : null,
     );
@@ -100,9 +104,9 @@ function AdminPanel() {
         next.delete('new');
         setParams(next, { replace: true });
     }, [params, setParams]);
-    // Superadmin: which organization the Employees/Locations tabs show.
-    // Defaults to their own so other orgs' people don't flood the list.
-    const [orgScope, setOrgScope] = useState<OrgScope>('mine');
+    // Superadmin: the whole app works inside one organization (their own by
+    // default); the picker below switches it app-wide.
+    const { switchTo, pending: switchingOrg } = useSwitchOrg();
 
     const tabs = [
         { id: 'employees', label: t('admin.tabEmployees'), icon: UsersIcon },
@@ -119,24 +123,16 @@ function AdminPanel() {
     // --- Derived, flattened + searched collections ---
     const query = searchQuery.trim().toLowerCase();
 
-    const myOrgId = user?.organization_id;
-    const scope = resolveOrgScope(orgScope, adminData?.map((o) => o.id) ?? []);
-    const scopedData = useMemo(() => scopeOrgs(adminData ?? [], scope, myOrgId), [adminData, scope, myOrgId]);
-    // Other orgs for the picker, largest first so real customers sit on top.
-    const otherOrgs = useMemo(
-        () =>
-            (adminData ?? [])
-                .filter((o) => o.id !== myOrgId)
-                .sort((a, b) => b.profiles.length - a.profiles.length || a.name.localeCompare(b.name)),
-        [adminData, myOrgId],
-    );
-    // New invites/locations/imports default to the org being browsed, never
-    // to whichever org happens to be first in the list.
-    const targetOrgId = scope === 'mine' || scope === 'all' ? (myOrgId ?? undefined) : scope;
+    // The org the app works in (a Superadmin's picked org, everyone else's own).
+    const activeOrgId = user?.organization_id;
+    const scopedData = useMemo(() => (adminData ?? []).filter((o) => o.id === activeOrgId), [adminData, activeOrgId]);
+    const pickerOrgs = useMemo(() => orgOptions(adminData ?? [], user ? homeOrgId(user) : null), [adminData, user]);
+    // New invites/locations/imports go to the org being worked in.
+    const targetOrgId = activeOrgId ?? undefined;
     const openOrg = (org: Organization) => {
-        setOrgScope(scopeForOrg(org.id, myOrgId));
         setSearchQuery('');
         setActiveTab('employees');
+        void switchTo(org.id);
     };
 
     const locations = useMemo<LocationRow[]>(() => {
@@ -157,16 +153,16 @@ function AdminPanel() {
     }, [scopedData, query]);
 
     const employees = useMemo<EmployeeRow[]>(() => {
-        const all = scopedData.flatMap((org) =>
-            org.profiles.map((p) => ({ ...p, organizationName: org.name })),
-        );
+        const all = scopedData
+            .flatMap((org) => org.profiles.map((p) => ({ ...p, organizationName: org.name })))
+            .filter((p) => matchesRole(p, roleFilter));
         if (!query) return all;
         return all.filter((e) =>
             `${e.first_name ?? ''} ${e.last_name ?? ''} ${e.email} ${e.username} ${e.role.name} ${e.org_role?.name ?? ''} ${e.organizationName}`
                 .toLowerCase()
                 .includes(query),
         );
-    }, [scopedData, query]);
+    }, [scopedData, query, roleFilter]);
 
     const organizations = useMemo<Organization[]>(() => {
         const all = adminData ?? [];
@@ -202,7 +198,7 @@ function AdminPanel() {
     // Counts follow the org scope, so they match the list underneath.
     const locCount = scopedData.reduce((n, o) => n + o.locations.filter((l) => !l.archived_at).length, 0);
     const empCount = scopedData.reduce((n, o) => n + o.profiles.length, 0);
-    const showOrgPicker = isSuperAdmin && (safeTab === 'employees' || safeTab === 'locations') && otherOrgs.length > 0;
+    const showOrgPicker = isSuperAdmin && safeTab !== 'organizations' && pickerOrgs.length > 1;
 
     // Capability flags drive what the current user can do (mirrors RLS).
     const canAdd =
@@ -291,19 +287,36 @@ function AdminPanel() {
                                 <Select
                                     size="sm"
                                     wrap
-                                    value={scope}
-                                    onChange={(e) => setOrgScope(e.target.value)}
+                                    value={activeOrgId ?? ''}
+                                    disabled={switchingOrg}
+                                    onChange={(e) => void switchTo(e.target.value)}
                                     aria-label={t('admin.orgScopeLabel')}
                                 >
-                                    <option value="mine">{t('admin.orgScopeMine')}</option>
-                                    <option value="all">{t('admin.orgScopeAll', { count: adminData?.length ?? 0 })}</option>
-                                    {otherOrgs.map((o) => (
+                                    {pickerOrgs.map((o) => (
                                         <option key={o.id} value={o.id}>
-                                            {o.name} · {t(peopleKey(o.profiles.length, language), { n: o.profiles.length })}
+                                            {[
+                                                o.name,
+                                                o.mine ? t('admin.orgMine') : null,
+                                                o.duplicate && o.created_at
+                                                    ? new Date(o.created_at).toLocaleDateString(language, { day: 'numeric', month: 'numeric' })
+                                                    : null,
+                                                t(peopleKey(o.people, language), { n: o.people }),
+                                                o.demo > 0 ? t('admin.orgDemoPeople', { n: o.demo }) : null,
+                                            ]
+                                                .filter(Boolean)
+                                                .join(' · ')}
                                         </option>
                                     ))}
                                 </Select>
                             </div>
+                        )}
+                        {safeTab === 'employees' && (
+                            <RoleFilter
+                                organizationId={activeOrgId}
+                                value={roleFilter}
+                                onChange={setRoleFilter}
+                                className="w-full sm:w-auto sm:max-w-[14rem]"
+                            />
                         )}
                         <SearchInput
                             value={searchQuery}
@@ -345,7 +358,7 @@ function AdminPanel() {
                                     items={locations}
                                     isLoading={isLoading}
                                     canManage={canManageLoc}
-                                    showOrganization={isSuperAdmin && scope === 'all'}
+                                    showOrganization={false}
                                     searching={!!query}
                                     onAdd={handleAdd}
                                     onEdit={(loc) => setModal({ kind: 'loc-form', loc })}
@@ -356,10 +369,7 @@ function AdminPanel() {
                             )}
                             {safeTab === 'roles' && user && (
                                 <UpgradeGate feature="customRoles">
-                                    <RolesPanel
-                                        organizationId={user.organization_id}
-                                        organizations={isSuperAdmin ? adminData?.map((o) => ({ id: o.id, name: o.name, people: o.profiles.length })) : undefined}
-                                    />
+                                    <RolesPanel organizationId={user.organization_id} />
                                 </UpgradeGate>
                             )}
                             {safeTab === 'employees' && (
@@ -367,7 +377,7 @@ function AdminPanel() {
                                     items={employees}
                                     isLoading={isLoading}
                                     currentUser={user}
-                                    showOrganization={isSuperAdmin && scope === 'all'}
+                                    showOrganization={false}
                                     onView={(emp) => setModal({ kind: 'emp-profile', emp })}
                                     onEdit={(emp) => setModal({ kind: 'emp-form', emp })}
                                     onDelete={(emp) =>

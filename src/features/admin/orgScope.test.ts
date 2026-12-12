@@ -1,41 +1,32 @@
 import { describe, expect, it } from 'vitest';
-import { resolveOrgScope, scopeForOrg, scopeOrgs } from './orgScope';
+import { orgOptions } from './orgScope';
 
-const orgs = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
-
-describe('scopeOrgs', () => {
-    it('shows only my organization by default', () => {
-        expect(scopeOrgs(orgs, 'mine', 'b')).toEqual([{ id: 'b' }]);
-    });
-
-    it('shows every organization for "all"', () => {
-        expect(scopeOrgs(orgs, 'all', 'b')).toEqual(orgs);
-    });
-
-    it('shows one chosen organization', () => {
-        expect(scopeOrgs(orgs, 'c', 'b')).toEqual([{ id: 'c' }]);
-    });
-
-    it('falls back to my organization when the chosen one is gone', () => {
-        expect(scopeOrgs(orgs, 'deleted', 'a')).toEqual([{ id: 'a' }]);
-    });
-
-    it('is a no-op for a regular admin who only loads their own org', () => {
-        expect(scopeOrgs([{ id: 'a' }], 'mine', 'a')).toEqual([{ id: 'a' }]);
-    });
+const org = (id: string, name: string, people: number, demo = 0, created_at = '2026-12-01T10:00:00Z') => ({
+    id,
+    name,
+    created_at,
+    profiles: [...Array.from({ length: people }, () => ({ demo_batch: null })), ...Array.from({ length: demo }, () => ({ demo_batch: 'b1' }))],
 });
 
-describe('resolveOrgScope', () => {
-    it('keeps known ids and the two keywords', () => {
-        expect(resolveOrgScope('b', ['a', 'b'])).toBe('b');
-        expect(resolveOrgScope('all', [])).toBe('all');
-        expect(resolveOrgScope('mine', [])).toBe('mine');
+describe('orgOptions', () => {
+    it('puts my organization first, then the biggest real teams', () => {
+        const opts = orgOptions([org('a', 'Alpha', 1), org('b', 'Beta', 5), org('me', 'Mine', 1)], 'me');
+        expect(opts.map((o) => o.id)).toEqual(['me', 'b', 'a']);
+        expect(opts[0].mine).toBe(true);
     });
-});
 
-describe('scopeForOrg', () => {
-    it('maps my own org back to "mine"', () => {
-        expect(scopeForOrg('a', 'a')).toBe('mine');
-        expect(scopeForOrg('b', 'a')).toBe('b');
+    it('counts demo staff apart from real people', () => {
+        const [o] = orgOptions([org('c', 'Cafe Demo', 1, 8)], null);
+        expect(o.people).toBe(1);
+        expect(o.demo).toBe(8);
+    });
+
+    it('flags organizations that share a name, newest first among equals', () => {
+        const opts = orgOptions(
+            [org('h1', 'Hola', 1, 0, '2026-12-12T03:41:00Z'), org('h2', 'hola ', 1, 0, '2026-12-12T03:41:17Z'), org('x', 'Xyz', 1)],
+            null,
+        );
+        expect(opts.filter((o) => o.duplicate).map((o) => o.id)).toEqual(['h2', 'h1']);
+        expect(opts.find((o) => o.id === 'x')?.duplicate).toBe(false);
     });
 });

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { supabase } from '@shared/api/supabaseClient';
+import { inActiveOrg } from '@shared/api/orgScope';
 import { NameChangeRequestSchema, type NameChangeRequest, type TimeOff } from '@shared/types';
 import { scheduleService } from '@features/schedule/scheduleService';
 
@@ -23,13 +24,14 @@ export const requestsService = {
     /** Name-change requests: every pending one + anything from the last 90 days. */
     async getNameRequests(): Promise<NameChangeRequest[]> {
         const since = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString();
-        const { data, error } = await supabase
+        const query = supabase
             .from('name_change_requests')
             .select(
                 'id, user_id, organization_id, current_first_name, current_last_name, requested_first_name, requested_last_name, note, review_note, status, reviewed_at, created_at, requester:profiles!name_change_requests_user_id_fkey(username, email, first_name, last_name)',
             )
             .or(`status.eq.pending,created_at.gte.${since}`)
             .order('created_at', { ascending: true });
+        const { data, error } = await inActiveOrg(query);
         if (error) throw error;
         return z.array(NameChangeRequestSchema).parse(data ?? []);
     },

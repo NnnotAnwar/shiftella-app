@@ -43,6 +43,7 @@ import { PageHeader } from '@shared/components/PageHeader';
 import { PayrollExportModal } from './payroll/PayrollExportModal';
 import { HelpLink } from '@features/help/HelpLink';
 import { useNotesForShifts } from '@features/shiftNotes/useShiftNotes';
+import { RoleFilter, matchesRole } from '@features/roles/RoleFilter';
 
 const EXPORT_FORMATS = [
     { fmt: 'pdf' as const, label: 'PDF', Icon: FilePdfIcon },
@@ -150,6 +151,7 @@ function TimesheetsInner() {
     const [searchParams, setSearchParams] = useSearchParams();
     const [selectedId, setSelectedId] = useState<string | null>(() => searchParams.get('member'));
     const [search, setSearch] = useState('');
+    const [roleFilter, setRoleFilter] = useState('');
     const [month, setMonth] = useState<string | null>(() => {
         const now = new Date();
         return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
@@ -224,6 +226,7 @@ function TimesheetsInner() {
         ]);
 
     const filteredMembers = members.filter((m) => {
+        if (!matchesRole(m, roleFilter)) return false;
         const q = search.trim().toLowerCase();
         if (!q) return true;
         return (
@@ -466,7 +469,14 @@ function TimesheetsInner() {
             {/* MEMBER PICKER */}
             {!selected ? (
                 <div className="space-y-3">
-                    <div className="relative">
+                    <div className="flex flex-col sm:flex-row gap-2">
+                    <RoleFilter
+                        organizationId={user?.organization_id}
+                        value={roleFilter}
+                        onChange={setRoleFilter}
+                        className="w-full sm:w-48 shrink-0"
+                    />
+                    <div className="relative flex-1 min-w-0">
                         <MagnifyingGlassIcon weight="bold" className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                         <input
                             type="text"
@@ -475,6 +485,7 @@ function TimesheetsInner() {
                             onChange={(e) => setSearch(e.target.value)}
                             className="w-full rounded-xl border border-ink/10 bg-white/70 py-2 pl-9 pr-3 text-sm text-ink placeholder:text-ink-soft/70 outline-none focus:border-emerald-500/50 focus:bg-white focus:ring-2 focus:ring-emerald-500/15 dark:border-white/10 dark:bg-white/5 dark:text-white dark:placeholder:text-slate-500 transition-all"
                         />
+                    </div>
                     </div>
 
                     <DataTable

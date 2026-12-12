@@ -20,18 +20,15 @@ const SELECT_WITH_AUTHOR =
 
 export const announcementService = {
   /** All announcements the current user may see, newest first, pinned on top. */
-  async getAnnouncements(organizationId: string, isSuperAdmin = false): Promise<Announcement[]> {
-    let query = supabase
+  async getAnnouncements(organizationId: string): Promise<Announcement[]> {
+    // One organization (RLS scopes everyone else anyway; a Superadmin works
+    // inside the org they picked), filtered explicitly so the query is cheap.
+    const query = supabase
       .from('announcements')
       .select(SELECT_WITH_AUTHOR)
+      .eq('organization_id', organizationId)
       .order('pinned', { ascending: false })
       .order('created_at', { ascending: false });
-
-    // Superadmin sees every org; everyone else is scoped by RLS anyway, but we
-    // filter client-side too so the query is cheap and explicit.
-    if (!isSuperAdmin) {
-      query = query.eq('organization_id', organizationId);
-    }
 
     const { data, error } = await query;
     if (error) throw error;

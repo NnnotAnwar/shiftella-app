@@ -69,10 +69,13 @@ export function MemberSearchAdd({
             {open &&
                 pos &&
                 createPortal(
-                    <ul
+                    // Frame fixed, list scrolls inside: the glass ::before edge
+                    // would otherwise scroll away with the rows.
+                    <div
                         style={{ position: 'fixed', left: pos.left, top: pos.top, width: pos.width }}
-                        className="glass glass-menu z-100 max-h-56 overflow-y-auto rounded-xl py-1"
+                        className="glass glass-menu z-100 overflow-hidden rounded-xl"
                     >
+                    <ul className="max-h-56 overflow-y-auto overscroll-contain py-1">
                         {matches.map((m) => (
                             <li key={m.id}>
                                 {/* onMouseDown fires before the input's blur, so the tap lands. */}
@@ -91,7 +94,8 @@ export function MemberSearchAdd({
                                 </button>
                             </li>
                         ))}
-                    </ul>,
+                    </ul>
+                    </div>,
                     document.body,
                 )}
         </div>

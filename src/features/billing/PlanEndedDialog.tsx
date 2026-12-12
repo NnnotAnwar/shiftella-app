@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { CheckIcon, MinusIcon, SparkleIcon } from '@phosphor-icons/react';
+import { homeOrgId } from '@shared/types';
 import { useAuthContext } from '@features/auth/AuthContext';
 import { Modal } from '@features/admin/components/Modal';
 import { Button } from '@shared/components/Button';
@@ -28,7 +29,7 @@ export function PlanEndedDialog() {
     const { pathname } = useLocation();
     const navigate = useNavigate();
     const ent = useEntitlements();
-    const orgId = user?.organization_id ?? '';
+    const orgId = user ? homeOrgId(user) : '';
     const prompt = endedPrompt(ent, orgId);
     const seenKey = prompt?.seenKey ?? null;
     // Closed in this session (by key: another subscription ending later asks again).

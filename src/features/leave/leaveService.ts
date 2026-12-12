@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { supabase } from '@shared/api/supabaseClient';
+import { inActiveOrg } from '@shared/api/orgScope';
 import { DEFAULT_ENABLED_KINDS, LEAVE_KINDS, type LeaveKind } from '@features/schedule/timeOffShared';
 
 /**
@@ -94,7 +95,8 @@ export const leaveService = {
 
     /** Weekly hours set per member (rows RLS lets the caller read — everyone for people who see requests). */
     async weeklyHoursAll(): Promise<Map<string, number>> {
-        const { data, error } = await supabase.from('member_leave').select('user_id, weekly_hours').not('weekly_hours', 'is', null);
+        const query = supabase.from('member_leave').select('user_id, weekly_hours').not('weekly_hours', 'is', null);
+        const { data, error } = await inActiveOrg(query);
         if (error) throw error;
         const rows = z.array(z.object({ user_id: z.string(), weekly_hours: num })).parse(data ?? []);
         return new Map(rows.map((r) => [r.user_id, r.weekly_hours]));

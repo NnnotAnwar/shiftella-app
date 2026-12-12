@@ -44,6 +44,32 @@ function parseOptions(children: ReactNode): Opt[] {
     return out;
 }
 
+interface Coords {
+    top?: number;
+    bottom?: number;
+    left: number;
+    width: number;
+    maxHeight: number;
+}
+
+const LIST_MAX = 256; // the old max-h-64
+const GAP = 4;
+const EDGE = 8;
+
+/**
+ * Where the option list goes: under the trigger, capped to the space left on
+ * screen; flipped above it when the trigger sits low and there's more room up
+ * there — so the last options are never pushed off a phone screen.
+ */
+export function placeList(r: Pick<DOMRect, 'top' | 'bottom' | 'left' | 'width'>, viewportH: number): Coords {
+    const below = viewportH - r.bottom - GAP - EDGE;
+    const above = r.top - GAP - EDGE;
+    if (below < Math.min(LIST_MAX, 160) && above > below) {
+        return { bottom: viewportH - r.top + GAP, left: r.left, width: r.width, maxHeight: Math.min(LIST_MAX, above) };
+    }
+    return { top: r.bottom + GAP, left: r.left, width: r.width, maxHeight: Math.max(96, Math.min(LIST_MAX, below)) };
+}
+
 export interface SelectProps {
     value: string;
     /** Event-like for drop-in parity with the native select. */
@@ -86,16 +112,15 @@ export function Select({
 
     const [open, setOpen] = useState(false);
     const [active, setActive] = useState(0);
-    const [coords, setCoords] = useState<{ top: number; left: number; width: number } | null>(null);
+    const [coords, setCoords] = useState<Coords | null>(null);
 
     const triggerRef = useRef<HTMLButtonElement>(null);
-    const listRef = useRef<HTMLUListElement>(null);
+    const listRef = useRef<HTMLDivElement>(null);
 
     const place = useCallback(() => {
         const el = triggerRef.current;
         if (!el) return;
-        const r = el.getBoundingClientRect();
-        setCoords({ top: r.bottom + 4, left: r.left, width: r.width });
+        setCoords(placeList(el.getBoundingClientRect(), window.innerHeight));
     }, []);
 
     const openList = () => {
@@ -124,6 +149,12 @@ export function Select({
             window.removeEventListener('resize', onScroll);
         };
     }, [open, place]);
+
+    // Keyboard navigation keeps the active option in view inside the scroller.
+    useEffect(() => {
+        if (!open) return;
+        listRef.current?.querySelector<HTMLElement>(`[data-index="${active}"]`)?.scrollIntoView?.({ block: 'nearest' });
+    }, [open, active]);
 
     // Close on outside pointer / Escape.
     useEffect(() => {
@@ -197,11 +228,25 @@ export function Select({
             {open &&
                 coords &&
                 createPortal(
-                    <ul
+                    // The glass frame stays put and the inner list scrolls: the
+                    // frame's ::before edge is absolutely positioned, so on a
+                    // scrolling element it would scroll away with the options
+                    // and leave them hanging outside the border.
+                    <div
                         ref={listRef}
+                        style={{
+                            position: 'fixed',
+                            top: coords.top,
+                            bottom: coords.bottom,
+                            left: coords.left,
+                            minWidth: coords.width,
+                        }}
+                        className="glass glass-menu z-300 max-w-[calc(100vw-1rem)] overflow-hidden rounded-xl"
+                    >
+                    <ul
                         role="listbox"
-                        style={{ position: 'fixed', top: coords.top, left: coords.left, minWidth: coords.width }}
-                        className="glass glass-menu z-300 max-h-64 max-w-[calc(100vw-1rem)] overflow-auto rounded-xl p-1"
+                        style={{ maxHeight: coords.maxHeight }}
+                        className="overflow-y-auto overscroll-contain p-1"
                     >
                         {options.map((opt, i) => {
                             const isSel = opt.value === value;
@@ -210,6 +255,7 @@ export function Select({
                                     key={`${opt.value}-${i}`}
                                     role="option"
                                     aria-selected={isSel}
+                                    data-index={i}
                                     onMouseEnter={() => setActive(i)}
                                     onClick={() => choose(opt)}
                                     className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm font-medium cursor-pointer ${
@@ -224,7 +270,8 @@ export function Select({
                                 </li>
                             );
                         })}
-                    </ul>,
+                    </ul>
+                    </div>,
                     document.body,
                 )}
         </div>

@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 import { supabase } from '@shared/api/supabaseClient';
+import { inActiveOrg } from '@shared/api/orgScope';
 import { can, isSuperAdmin, outranks, rankOf, RANK } from '@shared/auth/permissions';
 import type { Profile, User } from '@shared/types';
 
@@ -19,7 +20,8 @@ const RowSchema = z.object({ user_id: z.string(), personal_number: z.string() })
 export const personalNumberService = {
     /** userId → number, for everyone the caller may see (RLS). */
     async getAll(): Promise<Map<string, string>> {
-        const { data, error } = await supabase.from('member_payroll').select('user_id, personal_number');
+        const query = supabase.from('member_payroll').select('user_id, personal_number');
+        const { data, error } = await inActiveOrg(query);
         if (error) throw error;
         return new Map(z.array(RowSchema).parse(data ?? []).map((r) => [r.user_id, r.personal_number]));
     },

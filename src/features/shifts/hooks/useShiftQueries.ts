@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { shiftService } from '../shiftService';
 import { locationService } from '@features/locations/locationService';
-import { isSuperAdmin } from '@shared/auth/permissions';
 import { type User } from '@shared/types';
 import { shiftKeys } from '../shiftKeys';
 
@@ -15,7 +14,6 @@ import { shiftKeys } from '../shiftKeys';
  */
 export function useShiftQueries(user: User | null) {
     const enabled = !!user;
-    const sa = enabled && isSuperAdmin(user);
 
     const activeShift = useQuery({
         queryKey: shiftKeys.active(user?.id ?? 'anon'),
@@ -25,7 +23,7 @@ export function useShiftQueries(user: User | null) {
 
     const board = useQuery({
         queryKey: shiftKeys.board(user?.organization_id ?? 'anon'),
-        queryFn: () => shiftService.getAllActiveShifts(user!.organization_id, sa),
+        queryFn: () => shiftService.getAllActiveShifts(user!.organization_id),
         enabled,
     });
 
@@ -37,7 +35,7 @@ export function useShiftQueries(user: User | null) {
 
     const locations = useQuery({
         queryKey: shiftKeys.locations(user?.organization_id ?? 'anon'),
-        queryFn: () => locationService.getLocations(user!.organization_id, sa),
+        queryFn: () => locationService.getLocations(user!.organization_id),
         enabled,
     });
 

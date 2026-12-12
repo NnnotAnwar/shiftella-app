@@ -180,6 +180,7 @@ export const OrganizationSchema = z.object({
   id: z.string(),
   name: z.string(),
   slug: z.string().optional(),
+  created_at: z.string().nullable().optional(),
   locations: z.array(z.object(
     {
       id: z.string(),
@@ -207,6 +208,7 @@ export const OrganizationSchema = z.object({
       .object({ id: z.string(), name: z.string(), color: z.string(), base_role: z.string(), preset_key: z.string().nullable().optional(), sort: z.number().optional() })
       .nullable()
       .optional(),
+    demo_batch: z.string().nullable().optional(), // made-up staff from "Try demo data"
   }))
 })
 
@@ -382,7 +384,20 @@ export type PermissionAction = 'read' | 'write' | 'delete';
 export type PermissionMap = Partial<Record<PermissionArea, { read: boolean; write: boolean; delete: boolean }>>;
 
 /** Used for the profile of the current logged-in user (+ their role's permissions). */
-export type User = Profile & { permissions?: PermissionMap };
+export type User = Profile & {
+  permissions?: PermissionMap;
+  /**
+   * The org the member actually belongs to. Equals `organization_id` for
+   * everyone except a Superadmin looking at another organization, where
+   * `organization_id` is the org being viewed (the app works inside it).
+   */
+  home_organization_id?: string;
+};
+
+/** The member's own organization (billing, "back to mine"). */
+export function homeOrgId(user: Pick<User, 'organization_id' | 'home_organization_id'>): string {
+  return user.home_organization_id ?? user.organization_id;
+}
 
 /** Simplified shift data used in the ShiftCards components */
 export type ShiftDisplayData = {

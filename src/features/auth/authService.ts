@@ -66,6 +66,13 @@ export const authService = {
         permissions[r.area] = { read: cur.read || r.can_read, write: cur.write || r.can_write, delete: cur.delete || r.can_delete };
       }
     }
+    // A Superadmin works inside the org they picked (superadmin_view); the
+    // server's get_my_org_id() already follows it, so ask it rather than guess.
+    let organizationId = validated.organization_id;
+    if (validated.role.name === 'Superadmin') {
+      const { data: viewing } = await supabase.rpc('get_my_org_id');
+      if (typeof viewing === 'string' && viewing) organizationId = viewing;
+    }
     return {
       id: validated.id,
       username: validated.username,
@@ -77,12 +84,22 @@ export const authService = {
       },
       email: validated.email,
       last_name: validated.last_name ?? null,
-      organization_id: validated.organization_id,
+      organization_id: organizationId,
+      home_organization_id: validated.organization_id,
       username_changed_at: validated.username_changed_at ?? null,
       org_role_id: validated.org_role_id ?? null,
       org_role: validated.org_role ?? null,
       permissions,
     };
+  },
+
+  /**
+   * Superadmin: switch the organization the app works in (null = back to their
+   * own). The server checks the caller really is a Superadmin.
+   */
+  async setViewOrg(orgId: string | null): Promise<void> {
+    const { error } = await supabase.rpc('set_superadmin_view', { p_org: orgId });
+    if (error) throw new Error(error.message);
   },
 
   /**

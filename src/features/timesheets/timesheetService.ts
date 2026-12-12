@@ -1,4 +1,5 @@
 import { supabase } from '@shared/api/supabaseClient';
+import { inActiveOrg } from '@shared/api/orgScope';
 import {
     type Shift,
     type Profile,
@@ -61,11 +62,12 @@ export const timesheetService = {
      * Superadmin sees everyone). Sorted by name for the picker.
      */
     async getMembers(): Promise<Profile[]> {
-        const { data, error } = await supabase
+        const query = supabase
             .from('profiles')
             .select(MEMBER_SELECT)
             .order('first_name', { ascending: true })
             .order('username', { ascending: true });
+        const { data, error } = await inActiveOrg(query);
 
         if (error) throw error;
         return z.array(ProfileSchema).parse(data ?? []);
@@ -132,7 +134,8 @@ export const timesheetService = {
 
     /** All accessible locations (across orgs for Superadmin), for name resolution. */
     async getAllLocations(): Promise<Location[]> {
-        const { data, error } = await supabase.from('locations').select('*');
+        const query = supabase.from('locations').select('*');
+        const { data, error } = await inActiveOrg(query);
         if (error) throw error;
         return z.array(LocationSchema).parse(data ?? []);
     },
@@ -147,7 +150,7 @@ export const timesheetService = {
             const { start, end } = monthBounds(month);
             query = query.gte('started_at', start).lt('started_at', end);
         }
-        const { data, error } = await query;
+        const { data, error } = await inActiveOrg(query);
         if (error) throw error;
         return z.array(ShiftSchema).parse(data ?? []);
     },
@@ -168,7 +171,7 @@ export const timesheetService = {
             .order('created_at', { ascending: sort === 'asc' })
             .range(offset, offset + limit - 1);
 
-        const { data, error } = await query;
+        const { data, error } = await inActiveOrg(query);
         if (error) throw error;
         return z.array(ShiftAuditLogSchema).parse(data ?? []);
     },

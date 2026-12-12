@@ -43,6 +43,13 @@ export interface Column<T> {
   card?: 'primary' | 'actions' | 'skip';
   /** Card layout: show the value without its header label (e.g. a self-explaining badge). */
   cardNoLabel?: boolean;
+  /**
+   * Card layout: what to show instead of `render` — e.g. an icon + value line,
+   * a value that explains itself (an e-mail), so it needs no label. Implies `cardNoLabel`.
+   */
+  cardRender?: (row: T) => ReactNode;
+  /** Card layout: position among the card's fields (lower first; default 0, then column order). */
+  cardOrder?: number;
 }
 
 interface DataTableProps<T> {
@@ -62,6 +69,17 @@ interface DataTableProps<T> {
    * are `hideOnMobile: 'lg'`, so nothing is hidden anywhere).
    */
   mobileCards?: boolean | 'sm' | 'lg';
+  /**
+   * How a card lays out its fields. `meta` (default): self-explaining lines
+   * under the heading (icons, badges, e-mails). `stats`: a grid of figures,
+   * each value over its label — for rows that are mostly numbers.
+   */
+  cardStyle?: 'meta' | 'stats';
+  /**
+   * Indent the card's fields to line up with the heading's text, not its
+   * avatar/icon (e.g. `pl-[2.625rem] sm:pl-[2.875rem]` for a size-8/size-9 avatar + gap-2.5).
+   */
+  cardInset?: string;
 }
 
 const ALIGN: Record<NonNullable<Column<unknown>['align']>, string> = {
@@ -91,6 +109,8 @@ export function DataTable<T>({
   emptyState,
   onRowClick,
   mobileCards,
+  cardStyle = 'meta',
+  cardInset = '',
 }: DataTableProps<T>) {
   // Loading with no rows yet: a caller-supplied state wins, otherwise show a
   // skeleton table (header + shimmer rows) so the layout doesn't jump.
@@ -102,7 +122,7 @@ export function DataTable<T>({
 
   const hasFooter = !showSkeleton && columns.some((c) => c.footer !== undefined);
   if (mobileCards && cards && !showSkeleton) {
-    return <DataCards columns={columns} rows={rows} rowKey={rowKey} onRowClick={onRowClick} showFooter={hasFooter} />;
+    return <DataCards columns={columns} rows={rows} rowKey={rowKey} onRowClick={onRowClick} showFooter={hasFooter} cardStyle={cardStyle} cardInset={cardInset} />;
   }
 
   return (
@@ -177,57 +197,93 @@ export function DataTable<T>({
   );
 }
 
-/** The `mobileCards` layout: one card per row, nothing hidden or truncated. */
+/**
+ * The `mobileCards` layout: one card per row, nothing hidden or truncated.
+ * Heading row = primary column + actions (top-right); fields below, either as
+ * self-explaining meta lines or as a figures grid (`cardStyle`).
+ */
 function DataCards<T>({
   columns,
   rows,
   rowKey,
   onRowClick,
   showFooter,
-}: Pick<DataTableProps<T>, 'columns' | 'rows' | 'rowKey' | 'onRowClick'> & { showFooter: boolean }) {
+  cardStyle,
+  cardInset,
+}: Pick<DataTableProps<T>, 'columns' | 'rows' | 'rowKey' | 'onRowClick'> & {
+  showFooter: boolean;
+  cardStyle: 'meta' | 'stats';
+  cardInset: string;
+}) {
   const primary = columns.find((c) => c.card === 'primary') ?? columns.find((c) => c.card !== 'actions' && c.card !== 'skip');
   const actions = columns.find((c) => c.card === 'actions') ?? columns.find((c) => c.key === 'actions' && c.card !== 'skip');
-  const fields = columns.filter((c) => c !== primary && c !== actions && c.card !== 'skip');
-  const label = (c: Column<T>) =>
-    !c.cardNoLabel && c.header ? <span className="shrink-0 text-eyebrow text-ink-soft dark:text-slate-400">{c.header}</span> : null;
+  const fields = columns
+    .filter((c) => c !== primary && c !== actions && c.card !== 'skip')
+    .map((c, i) => ({ c, i }))
+    .sort((a, b) => (a.c.cardOrder ?? 0) - (b.c.cardOrder ?? 0) || a.i - b.i)
+    .map(({ c }) => c);
+  const value = (c: Column<T>, row: T) => (c.cardRender ? c.cardRender(row) : c.render(row));
+  const hasLabel = (c: Column<T>) => !c.cardNoLabel && !c.cardRender && !!c.header;
+
+  // A figure: value on top, its label underneath in sentence case.
+  const stat = (key: string, label: ReactNode, v: ReactNode) => (
+    <div key={key} className="min-w-0">
+      <div className="text-body-strong tabular-nums text-ink dark:text-white break-words">{v}</div>
+      {label && <div className="text-caption text-ink-soft dark:text-slate-400">{label}</div>}
+    </div>
+  );
+
+  const GRID = ['grid-cols-1', 'grid-cols-1', 'grid-cols-2', 'grid-cols-3', 'grid-cols-4'];
+  const grid = (n: number) => `grid ${GRID[Math.min(n, 4)]} gap-x-3 gap-y-2`;
+  const body = (row: T) =>
+    cardStyle === 'stats' ? (
+      <div className={grid(fields.length)}>
+        {fields.map((c) => stat(c.key, hasLabel(c) ? c.header : null, value(c, row)))}
+      </div>
+    ) : (
+      <div className="flex flex-col gap-1 text-meta text-ink-soft dark:text-slate-400">
+        {fields.map((c) => (
+          <div key={c.key} className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
+            {hasLabel(c) && <span className="shrink-0 text-caption">{c.header}:</span>}
+            <span className="min-w-0 [overflow-wrap:anywhere]">{value(c, row)}</span>
+          </div>
+        ))}
+      </div>
+    );
+
+  const footerCols = columns.filter((c) => c !== primary && c.footer !== undefined && c.footer !== null && c.footer !== '');
 
   return (
-    <div className={`glass rounded-2xl overflow-hidden divide-y divide-ink/5 dark:divide-white/5 text-ink dark:text-slate-100`}>
+    <div className="glass rounded-2xl overflow-hidden divide-y divide-ink/5 dark:divide-white/5 text-ink dark:text-slate-100">
       {rows.map((row) => (
         <div
           key={rowKey(row)}
           onClick={onRowClick ? () => onRowClick(row) : undefined}
-          className={`flex items-start gap-2 px-3 py-2.5 transition-colors hover:bg-white/60 dark:hover:bg-white/4 ${onRowClick ? 'cursor-pointer' : ''}`}
+          className={`px-3 py-2.5 transition-colors hover:bg-white/60 dark:hover:bg-white/4 ${onRowClick ? 'cursor-pointer' : ''}`}
         >
-          <div className="min-w-0 flex-1 space-y-1.5 break-words">
-            {primary && <div className="min-w-0">{primary.render(row)}</div>}
-            {/* Short fields share a line; a long one (an e-mail) takes its own and wraps. */}
-            {fields.length > 0 && (
-              <div className="flex flex-wrap gap-x-4 gap-y-1">
-                {fields.map((c) => (
-                  <div key={c.key} className="flex min-w-0 max-w-full flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-meta">
-                    {label(c)}
-                    <span className="min-w-0 break-words [overflow-wrap:anywhere]">{c.render(row)}</span>
-                  </div>
-                ))}
-              </div>
-            )}
+          <div className="flex items-start gap-2">
+            <div className="min-w-0 flex-1 break-words">{primary?.render(row)}</div>
+            {actions && <div className="-my-1 -mr-1 shrink-0">{actions.render(row)}</div>}
           </div>
-          {actions && <div className="-my-1 -mr-1 shrink-0">{actions.render(row)}</div>}
+          {fields.length > 0 && <div className={`mt-1.5 ${cardInset}`}>{body(row)}</div>}
         </div>
       ))}
       {showFooter && (
-        <div className="space-y-1 bg-ink/2.5 px-3 py-2.5 text-meta dark:bg-white/3">
-          {/* The primary column's footer ("Total") heads the block, unlabelled. */}
-          {primary?.footer != null && primary.footer !== '' && <div>{primary.footer}</div>}
-          {columns
-            .filter((c) => c !== primary && c.footer !== undefined && c.footer !== null && c.footer !== '')
-            .map((c) => (
-              <div key={c.key} className="flex flex-wrap items-baseline gap-x-2">
-                {label(c)}
-                <span className="min-w-0 break-words">{c.footer}</span>
-              </div>
-            ))}
+        <div className="bg-ink/2.5 px-3 py-2.5 dark:bg-white/3">
+          {/* The primary column's footer ("Total") heads the block. */}
+          {primary?.footer != null && primary.footer !== '' && <div className="mb-1.5">{primary.footer}</div>}
+          <div className={cardStyle === 'stats' ? grid(footerCols.length) : 'flex flex-wrap gap-x-4 gap-y-1 text-meta'}>
+            {footerCols.map((c) =>
+              cardStyle === 'stats' ? (
+                stat(c.key, c.header, c.footer)
+              ) : (
+                <div key={c.key} className="flex flex-wrap items-baseline gap-x-1.5">
+                  {c.header && <span className="text-caption text-ink-soft dark:text-slate-400">{c.header}:</span>}
+                  <span className="min-w-0 break-words">{c.footer}</span>
+                </div>
+              ),
+            )}
+          </div>
         </div>
       )}
     </div>

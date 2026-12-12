@@ -1,4 +1,4 @@
-import { MapPinIcon } from '@phosphor-icons/react';
+import { BuildingsIcon, MapPinIcon } from '@phosphor-icons/react';
 import { DataTable, type Column } from '@/shared/components/DataTable';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
 import { ActionButtons } from './ActionButtons';
@@ -45,9 +45,21 @@ export function LocationsList({
     const columns: Column<LocationRow>[] = [
         { key: 'loc', header: t('admin.colLocation'), render: (loc) => <LocationIdentity loc={loc} /> },
         ...(showOrganization
-            ? [{ key: 'org', header: t('profile.field.organization'), hideOnMobile: 'lg' as const, className: 'lg:truncate', render: (loc: LocationRow) => <span className="text-body text-gray-500 dark:text-gray-400">{loc.organizationName}</span> }]
+            ? [{
+                key: 'org',
+                header: t('profile.field.organization'),
+                hideOnMobile: 'lg' as const,
+                className: 'lg:truncate',
+                render: (loc: LocationRow) => <span className="text-body text-gray-500 dark:text-gray-400">{loc.organizationName}</span>,
+                cardRender: (loc: LocationRow) => (
+                    <span className="inline-flex items-baseline gap-1.5">
+                        <BuildingsIcon weight="bold" className="size-3.5 shrink-0 translate-y-0.5" aria-label={t('profile.field.organization')} />
+                        <span>{loc.organizationName}</span>
+                    </span>
+                ),
+            }]
             : []),
-        { key: 'id', header: t('admin.colId'), align: 'right', width: 'w-28', hideOnMobile: true, render: (loc) => <span className="text-micro tracking-normal text-gray-400 normal-case whitespace-nowrap">{loc.id.slice(0, 8)}</span> },
+        { key: 'id', header: t('admin.colId'), align: 'right', width: 'w-28', hideOnMobile: true, render: (loc) => <span className="text-micro tracking-normal text-gray-400 normal-case whitespace-nowrap">{loc.id.slice(0, 8)}</span>, cardRender: (loc) => <span className="text-caption tabular-nums text-gray-400">ID {loc.id.slice(0, 8)}</span> },
         ...(canManage
             ? [{ key: 'actions', header: '', align: 'right' as const, width: 'w-20 sm:w-28', render: (loc: LocationRow) => <div className="flex justify-end"><ActionButtons onEdit={() => onEdit(loc)} onDelete={() => onDelete(loc)} /></div> }]
             : []),
@@ -61,6 +73,7 @@ export function LocationsList({
             isLoading={isLoading}
             emptyState={<EmptyState label={t('admin.nounLocations')} />}
             mobileCards="lg"
+            cardInset="pl-[2.625rem] sm:pl-[2.875rem]"
         />
     );
 }

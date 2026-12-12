@@ -215,7 +215,7 @@ function AnalyticsBody({ data, lang }: { data: Analytics; lang: string }) {
         { key: 'absence', header: t('analytics.colAbsence'), align: 'right', width: 'w-24', hideOnMobile: 'lg', render: (m) => <span className="text-body tabular-nums">{m.absence_hours ? fmtHours(m.absence_hours) : '—'}</span> },
         { key: 'late', header: t('analytics.colLate'), align: 'right', width: 'w-24', hideOnMobile: 'lg', render: (m) => <span className="text-body tabular-nums">{m.late_15 + m.late_60 || '—'}</span> },
         ...(data.can_cost
-            ? [{ key: 'cost', header: t('analytics.colCost'), align: 'right' as const, width: 'w-32 sm:w-36', render: (m: AnalyticsMember) => <span className="text-body tabular-nums">{m.cost === null ? '—' : money(m.cost)}</span>, footer: totals.cost === null ? undefined : <span className="text-body tabular-nums">{money(totals.cost)}</span> }]
+            ? [{ key: 'cost', header: t('analytics.colCost'), align: 'right' as const, width: 'w-32 sm:w-36', card: 'actions' as const, render: (m: AnalyticsMember) => <span className="text-body tabular-nums">{m.cost === null ? '—' : money(m.cost)}</span>, footer: totals.cost === null ? undefined : <span className="text-body tabular-nums">{money(totals.cost)}</span> }]
             : []),
     ];
 
@@ -446,7 +446,7 @@ function AnalyticsBody({ data, lang }: { data: Analytics; lang: string }) {
             {/* Everyone */}
             <section>
                 <h2 className="mb-2 px-1 text-heading text-ink dark:text-white">{t('analytics.byPerson')}</h2>
-                <DataTable columns={memberCols} rows={data.members} rowKey={(m) => m.user_id} mobileCards="lg" />
+                <DataTable columns={memberCols} rows={data.members} rowKey={(m) => m.user_id} mobileCards="lg" cardStyle="stats" />
             </section>
         </>
     );

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { RoleBadge } from '@shared/components/RoleBadge';
 import { motion, AnimatePresence } from 'framer-motion';
+import { BuildingsIcon, EnvelopeSimpleIcon } from '@phosphor-icons/react';
 import type { Profile, User } from '@/shared/types';
 import { getFullInitials } from '@/shared/utils/getInitials';
 import { DataTable, type Column } from '@/shared/components/DataTable';
@@ -107,11 +108,36 @@ export function EmployeesList({
 
     const columns: Column<EmployeeRow>[] = [
         { key: 'employee', header: t('admin.colEmployee'), render: (emp) => <EmployeeIdentity employee={emp} isSelf={emp.id === currentUser?.id} /> },
-        { key: 'email', header: t('profile.field.email'), hideOnMobile: 'lg', className: 'truncate', render: (emp) => <span className="text-body text-gray-500 dark:text-gray-400">{emp.email}</span> },
+        {
+            key: 'email',
+            header: t('profile.field.email'),
+            hideOnMobile: 'lg',
+            className: 'truncate',
+            render: (emp) => <span className="text-body text-gray-500 dark:text-gray-400">{emp.email}</span>,
+            cardRender: (emp) => (
+                <span className="inline-flex items-baseline gap-1.5">
+                    <EnvelopeSimpleIcon weight="bold" className="size-3.5 shrink-0 translate-y-0.5" aria-label={t('profile.field.email')} />
+                    <span className="[overflow-wrap:anywhere]">{emp.email}</span>
+                </span>
+            ),
+        },
         ...(showOrganization
-            ? [{ key: 'org', header: t('profile.field.organization'), hideOnMobile: 'lg' as const, className: 'truncate', render: (emp: EmployeeRow) => <span className="text-body text-gray-500 dark:text-gray-400">{emp.organizationName ?? '—'}</span> }]
+            ? [{
+                key: 'org',
+                header: t('profile.field.organization'),
+                hideOnMobile: 'lg' as const,
+                className: 'truncate',
+                render: (emp: EmployeeRow) => <span className="text-body text-gray-500 dark:text-gray-400">{emp.organizationName ?? '—'}</span>,
+                cardRender: (emp: EmployeeRow) => (
+                    <span className="inline-flex items-baseline gap-1.5">
+                        <BuildingsIcon weight="bold" className="size-3.5 shrink-0 translate-y-0.5" aria-label={t('profile.field.organization')} />
+                        <span>{emp.organizationName ?? '—'}</span>
+                    </span>
+                ),
+            }]
             : []),
-        { key: 'role', header: t('profile.field.role'), align: 'right', width: 'w-24 sm:w-32', render: (emp) => <RoleBadge profile={emp} /> },
+        // Phone card shows it first (cardOrder): role, then e-mail and organization — no labels needed.
+        { key: 'role', header: t('profile.field.role'), align: 'right', width: 'w-24 sm:w-32', cardOrder: -1, render: (emp) => <RoleBadge profile={emp} />, cardRender: (emp) => <RoleBadge profile={emp} /> },
         ...(anyManageable
             ? [
                 {
@@ -138,6 +164,7 @@ export function EmployeesList({
             isLoading={isLoading}
             emptyState={<EmptyState label={t('admin.nounEmployees')} />}
             mobileCards="lg"
+            cardInset="pl-[2.625rem] sm:pl-[2.875rem]"
             onRowClick={onView}
         />
     );

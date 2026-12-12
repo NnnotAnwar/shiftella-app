@@ -516,9 +516,9 @@ export async function ensurePortalConfiguration(stripe: Stripe): Promise<string>
     return created.id;
 }
 
-/** Where Checkout / the Portal send people back to. */
-export function appUrl(): string {
-    const url = Deno.env.get('APP_URL') || Deno.env.get('SITE_URL') || '';
+/** Where Checkout / the Portal send people back to. `env` is swappable for tests. */
+export function appUrl(env: (name: string) => string | undefined = (name) => Deno.env.get(name)): string {
+    const url = env('APP_URL') || env('SITE_URL') || '';
     if (!url) throw new Error('Billing is not configured yet (APP_URL is missing).');
     return url.replace(/\/+$/, '');
 }

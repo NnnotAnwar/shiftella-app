@@ -25,15 +25,19 @@ import {
 
 const RESEND_URL = 'https://api.resend.com/emails';
 
+/** Reads a secret. The default is the real environment; tests pass their own so they need no --allow-env. */
+export type EnvGetter = (name: string) => string | undefined;
+const realEnv: EnvGetter = (name) => Deno.env.get(name);
+
 export interface EmailConfig {
     apiKey: string;
     from: string;
 }
 
 /** Resend settings from the secrets, or null (→ send nothing) when either is missing. */
-export function emailConfig(): EmailConfig | null {
-    const apiKey = Deno.env.get('RESEND_API_KEY')?.trim();
-    const from = Deno.env.get('EMAIL_FROM')?.trim();
+export function emailConfig(env: EnvGetter = realEnv): EmailConfig | null {
+    const apiKey = env('RESEND_API_KEY')?.trim();
+    const from = env('EMAIL_FROM')?.trim();
     if (!apiKey || !from) {
         console.log('[billing-emails] RESEND_API_KEY or EMAIL_FROM is not set; not sending');
         return null;
@@ -160,8 +164,8 @@ export async function sendOrgEmail(
     return 'sent';
 }
 
-function billingUrl(): string {
-    return `${appUrl()}/billing`;
+function billingUrl(env: EnvGetter): string {
+    return `${appUrl(env)}/billing`;
 }
 
 export interface TrialRunResult {
@@ -183,9 +187,14 @@ interface TrialCandidate {
  * The hourly trial pass: for every org in (or just out of) the no-card trial,
  * send the latest due stage and log the superseded ones as skipped.
  */
-export async function runTrialEmails(admin: SupabaseClient, now = Date.now(), fetcher: typeof fetch = fetch): Promise<TrialRunResult> {
+export async function runTrialEmails(
+    admin: SupabaseClient,
+    now = Date.now(),
+    fetcher: typeof fetch = fetch,
+    env: EnvGetter = realEnv,
+): Promise<TrialRunResult> {
     const result: TrialRunResult = { candidates: 0, sent: 0, failed: 0 };
-    const cfg = emailConfig();
+    const cfg = emailConfig(env);
     if (!cfg) return { ...result, skipped: 'not_configured' };
     if (await freeBetaOn(admin)) return { ...result, skipped: 'free_beta' };
 
@@ -193,7 +202,7 @@ export async function runTrialEmails(admin: SupabaseClient, now = Date.now(), fe
     if (error) throw new Error(`billing_trial_email_candidates: ${error.message}`);
     const rows = (data ?? []) as TrialCandidate[];
     result.candidates = rows.length;
-    const url = billingUrl();
+    const url = billingUrl(env);
 
     for (const row of rows) {
         const { send, skip } = dueTrialStage(row.trial_ends_at, now, row.logged ?? []);
@@ -235,21 +244,32 @@ export interface FailedInvoice {
  * paying subscription can fail a payment. Best effort: never throws, so the
  * webhook's own work (status → past_due) is never rolled back or retried for it.
  */
-export async function sendPaymentFailedEmail(admin: SupabaseClient, orgId: string | null | undefined, invoice: FailedInvoice): Promise<SendOutcome | 'skipped'> {
+export async function sendPaymentFailedEmail(
+    admin: SupabaseClient,
+    orgId: string | null | undefined,
+    invoice: FailedInvoice,
+    fetcher: typeof fetch = fetch,
+    env: EnvGetter = realEnv,
+): Promise<SendOutcome | 'skipped'> {
     try {
         if (!orgId || !invoice?.id) return 'skipped';
-        const cfg = emailConfig();
+        const cfg = emailConfig(env);
         if (!cfg) return 'skipped';
         const { data: org } = await admin.from('organizations').select('name').eq('id', orgId).maybeSingle();
         const orgName = (org?.name as string | undefined) ?? 'Shiftella';
-        const url = billingUrl();
-        return await sendOrgEmail(admin, cfg, {
-            orgId,
-            kind: 'payment_failed',
-            key: invoice.id,
-            fallbackEmail: invoice.customer_email ?? null,
-            vars: (lang) => ({ orgName, billingUrl: url, amount: formatAmount(invoice.amount_due, invoice.currency, lang) }),
-        });
+        const url = billingUrl(env);
+        return await sendOrgEmail(
+            admin,
+            cfg,
+            {
+                orgId,
+                kind: 'payment_failed',
+                key: invoice.id,
+                fallbackEmail: invoice.customer_email ?? null,
+                vars: (lang) => ({ orgName, billingUrl: url, amount: formatAmount(invoice.amount_due, invoice.currency, lang) }),
+            },
+            fetcher,
+        );
     } catch (err) {
         console.error('[billing-emails] payment_failed email failed', orgId, invoice?.id, err instanceof Error ? err.message : err);
         return 'failed';

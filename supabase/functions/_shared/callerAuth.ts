@@ -27,6 +27,24 @@ async function sha256(s: string): Promise<string> {
 
 const verified = new Set<string>();
 
+/**
+ * Could this be a service-role key at all? New secret keys start with
+ * `sb_secret_`; legacy ones are JWTs whose payload says role=service_role.
+ * Anything else is refused without asking Auth — so random bearer tokens
+ * can't make us call out on every request.
+ */
+export function looksLikeServiceKey(token: string): boolean {
+    if (token.startsWith('sb_secret_')) return true;
+    const parts = token.split('.');
+    if (parts.length !== 3) return false;
+    try {
+        const payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')));
+        return payload?.role === 'service_role';
+    } catch {
+        return false;
+    }
+}
+
 /** Asks the project's Auth admin API whether `token` is a service-role key. */
 export async function isServiceRoleToken(token: string, supabaseUrl: string, fetcher: typeof fetch = fetch): Promise<boolean> {
     const res = await fetcher(`${supabaseUrl}/auth/v1/admin/users?page=1&per_page=1`, {
@@ -43,6 +61,7 @@ export async function isTrustedCaller(
     const token = bearer(req);
     if (!token) return false;
     if (opts.serviceKey && sameSecret(token, opts.serviceKey)) return true;
+    if (!looksLikeServiceKey(token)) return false;
     const h = await sha256(token);
     if (verified.has(h)) return true;
     const ok = await isServiceRoleToken(token, opts.supabaseUrl, opts.fetcher);

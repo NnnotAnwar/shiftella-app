@@ -2,7 +2,7 @@
 // (the root package.json confuses Deno's npm resolution):
 //   cp -R supabase/functions /tmp/fn && cd /tmp/fn && deno test _shared/invite_test.ts
 import { deepStrictEqual, strictEqual } from 'node:assert';
-import { memberLimitRefusal, pendingInviteRow } from './invite.ts';
+import { escapeLike, inviteAuthErrorCode, memberLimitRefusal, pendingInviteRow, safeInviteRedirect } from './invite.ts';
 
 Deno.test('memberLimitRefusal: under / at the limit, unlimited, Superadmin', () => {
     strictEqual(memberLimitRefusal(false, 5, 4), null);
@@ -30,4 +30,29 @@ Deno.test('pendingInviteRow: bypass_limits only for a Superadmin', () => {
     });
     strictEqual(pendingInviteRow({ ...base, orgRoleId: 'r1', isSuperadmin: true }).bypass_limits, true);
     strictEqual(pendingInviteRow({ ...base, orgRoleId: 'r1', isSuperadmin: true }).org_role_id, 'r1');
+});
+
+Deno.test('safeInviteRedirect: own origins pass, anything else falls back to the app', () => {
+    const app = 'https://shiftella.app';
+    strictEqual(safeInviteRedirect('https://shiftella.app/accept-invite', app), 'https://shiftella.app/accept-invite');
+    strictEqual(safeInviteRedirect('https://dev.shiftella.app/accept-invite', app), 'https://dev.shiftella.app/accept-invite');
+    strictEqual(safeInviteRedirect('http://localhost:5173/accept-invite', app), 'http://localhost:5173/accept-invite');
+    strictEqual(safeInviteRedirect('https://evil.example/accept-invite', app), 'https://shiftella.app/accept-invite');
+    strictEqual(safeInviteRedirect('https://shiftella.app.evil.example/accept-invite', app), 'https://shiftella.app/accept-invite');
+    strictEqual(safeInviteRedirect('https://shiftella.app/somewhere', app), 'https://shiftella.app/accept-invite');
+    strictEqual(safeInviteRedirect('https://shiftella.app/accept-invite?next=//evil', app), 'https://shiftella.app/accept-invite');
+    strictEqual(safeInviteRedirect('javascript:alert(1)', app), 'https://shiftella.app/accept-invite');
+    strictEqual(safeInviteRedirect('', undefined), '');
+});
+
+Deno.test('inviteAuthErrorCode: known Auth codes kept, the rest generic', () => {
+    strictEqual(inviteAuthErrorCode('email_exists'), 'email_exists');
+    strictEqual(inviteAuthErrorCode('user_already_exists'), 'email_exists');
+    strictEqual(inviteAuthErrorCode('over_request_rate_limit'), 'over_email_send_rate_limit');
+    strictEqual(inviteAuthErrorCode('unexpected_failure'), 'INVITE_FAILED');
+    strictEqual(inviteAuthErrorCode(undefined), 'INVITE_FAILED');
+});
+
+Deno.test('escapeLike: wildcards are literal', () => {
+    strictEqual(escapeLike('jan_novak%x@a.cz'), 'jan\\_novak\\%x@a.cz');
 });

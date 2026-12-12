@@ -1214,6 +1214,7 @@ export const sk: PartialDictionary = {
     'admin.inviteErr.ROLE_TOO_HIGH': 'Môžete pozývať len ľudí s nižšou rolou, než máte vy.',
     'admin.inviteErr.PLAN_LIMIT_MEMBERS': 'Váš tarif umožňuje najviac {max} ľudí. Ďalších pozvete po prechode na vyšší tarif v časti Predplatné.',
     'admin.inviteErr.INVITE_FAILED': 'Pozvánku sa nepodarilo pripraviť. Skúste to znova.',
+    'admin.inviteErr.TOO_MANY': 'Príliš veľa pozvánok v krátkom čase. Skúste to o 15 minút.',
     'admin.inviteErr.EMAIL_EXISTS': 'Tento e-mail už má účet.',
     'admin.inviteErr.RATE_LIMIT': 'Odoslali sme príliš veľa e-mailov. Skúste to o chvíľu.',
     'audit.a.members_imported': 'Hromadný import členov',

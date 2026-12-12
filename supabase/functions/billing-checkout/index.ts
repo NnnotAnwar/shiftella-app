@@ -121,6 +121,6 @@ Deno.serve(async (req) => {
     } catch (err) {
         const message = err instanceof Error ? err.message : JSON.stringify(err);
         console.error('[billing-checkout]', message);
-        return json({ error: message || 'Unexpected error.' }, 500);
+        return json({ error: 'Unexpected error. Try again in a moment.' }, 500);
     }
 });

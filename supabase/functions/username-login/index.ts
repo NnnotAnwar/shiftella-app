@@ -41,16 +41,34 @@ async function sha256(s: string): Promise<string> {
     return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-/** The caller's IP as the edge sees it (first hop of x-forwarded-for). */
-function clientIp(req: Request): string {
-    const fwd = req.headers.get('x-forwarded-for') ?? '';
-    return (fwd.split(',')[0] || req.headers.get('cf-connecting-ip') || req.headers.get('x-real-ip') || 'unknown').trim();
+/**
+ * Every address the proxies report for the caller. The first x-forwarded-for
+ * entry can be set by the client itself; the last one is appended by our edge.
+ * Counting failures against all of them means a forged header only adds a key
+ * — the real address still hits its limit.
+ */
+function clientIps(req: Request): string[] {
+    const hops = (req.headers.get('x-forwarded-for') ?? '').split(',').map((h) => h.trim()).filter(Boolean);
+    const all = [hops[0], hops[hops.length - 1], req.headers.get('cf-connecting-ip')?.trim(), req.headers.get('x-real-ip')?.trim()];
+    const ips = [...new Set(all.filter((x): x is string => !!x))];
+    return ips.length ? ips.slice(0, 4) : ['unknown'];
+}
+
+/**
+ * Failures all take about as long, so the response time doesn't tell an
+ * unknown username (no password check) from a wrong password.
+ */
+const MIN_FAIL_MS = 900;
+async function padTo(startedAt: number): Promise<void> {
+    const wait = MIN_FAIL_MS + Math.random() * 150 - (Date.now() - startedAt);
+    if (wait > 0) await new Promise((r) => setTimeout(r, wait));
 }
 
 Deno.serve(async (req) => {
     if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
     if (req.method !== 'POST') return json({ error: 'Method not allowed.' }, 405);
 
+    const startedAt = Date.now();
     try {
         const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
         const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY')!;
@@ -59,19 +77,27 @@ Deno.serve(async (req) => {
         const body = await req.json().catch(() => ({}));
         const username = String(body.username ?? '').trim();
         const password = String(body.password ?? '');
-        if (!username || !password) return json({ error: GENERIC }, 400);
+        if (!username || !password) {
+            await padTo(startedAt);
+            return json({ error: GENERIC }, 400);
+        }
 
         const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
             auth: { autoRefreshToken: false, persistSession: false },
         });
 
         // 0. Attempt limit: refuse early while this IP or username is locked.
-        const ipKey = 'ip:' + (await sha256(clientIp(req)));
+        const ipKeys = await Promise.all(clientIps(req).map(async (ip) => 'ip:' + (await sha256(ip))));
         const userKey = 'u:' + (await sha256(username.toLowerCase()));
-        const { data: locked } = await admin.rpc('login_locked', { p_keys: [ipKey, userKey] });
-        if (locked) return json({ error: TOO_MANY, code: 'too_many_attempts' }, 429);
+        const keys = [...ipKeys, userKey];
+        const { data: locked } = await admin.rpc('login_locked', { p_keys: keys });
+        if (locked) {
+            await padTo(startedAt);
+            return json({ error: TOO_MANY, code: 'too_many_attempts' }, 429);
+        }
         const failed = async () => {
-            await admin.rpc('login_failed', { p_keys: [ipKey, userKey], p_limits: [IP_LIMIT, USER_LIMIT] });
+            await admin.rpc('login_failed', { p_keys: keys, p_limits: [...ipKeys.map(() => IP_LIMIT), USER_LIMIT] });
+            await padTo(startedAt);
             return json({ error: GENERIC }, 400);
         };
 
@@ -97,6 +123,7 @@ Deno.serve(async (req) => {
         // so passing the code on is no oracle — it lets the app say "confirm
         // your email" instead of the misleading "wrong password".
         if (error?.code === 'email_not_confirmed') {
+            await padTo(startedAt);
             return json({ error: GENERIC, code: 'email_not_confirmed' }, 400);
         }
         if (error || !data.session) return await failed();
@@ -112,6 +139,7 @@ Deno.serve(async (req) => {
         );
     } catch {
         // Never leak internals on the login path.
+        await padTo(startedAt);
         return json({ error: GENERIC }, 400);
     }
 });

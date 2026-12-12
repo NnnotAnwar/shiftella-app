@@ -442,3 +442,16 @@ s3_region = "env(S3_REGION)"
 s3_access_key = "env(S3_ACCESS_KEY)"
 # Configures AWS_SECRET_ACCESS_KEY for S3 bucket
 s3_secret_key = "env(S3_SECRET_KEY)"
+
+# Explicit so the config matches what's deployed (security review 2026-12-13).
+[functions.username-login]
+enabled = true
+verify_jwt = false  # this IS the sign-in; it authenticates by password itself
+
+[functions.delete-account]
+enabled = true
+verify_jwt = true
+
+[functions.delete-employee]
+enabled = true
+verify_jwt = true

@@ -12,6 +12,8 @@
 // pure so `deno test` can cover it without network or secrets.
 // =============================================================================
 
+import { businessLine } from './business.ts';
+
 /** The languages billing emails are written in (the app's UI languages). */
 export type EmailLang = 'cs' | 'en' | 'sk' | 'uk';
 
@@ -390,6 +392,8 @@ export function renderBillingEmail(kind: BillingEmailKind, lang: EmailLang, vars
     const parts = partsFor(kind, lang, vars);
     const greeting = c.greeting(vars.firstName?.trim() || null);
     const footer = c.footer(vars.orgName);
+    // Seller identification (§ 435 OZ) once the živnost is registered; nothing during the beta.
+    const operator = businessLine(lang);
     const url = vars.billingUrl;
 
     const para = (t: string) => `<p style="${P}">${escapeHtml(t)}</p>`;
@@ -419,6 +423,7 @@ ${(parts.after ?? []).map(para).join('\n')}
 </td></tr>
 <tr><td style="padding:0 24px 24px;">
 <p style="margin:0;font-size:12px;line-height:1.5;color:${MUTED};">${escapeHtml(footer)}</p>
+${operator ? `<p style="margin:8px 0 0;font-size:12px;line-height:1.5;color:${MUTED};">${escapeHtml(operator)}</p>` : ''}
 </td></tr>
 </table>
 </td></tr>
@@ -438,6 +443,7 @@ ${(parts.after ?? []).map(para).join('\n')}
         '',
         '--',
         footer,
+        ...(operator ? [operator] : []),
     ].join('\n');
 
     return { subject: parts.subject, html, text };

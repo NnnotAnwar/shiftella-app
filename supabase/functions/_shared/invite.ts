@@ -10,6 +10,7 @@ export type InviteErrorCode =
     | 'UNKNOWN_ORG'
     | 'ROLE_TOO_HIGH'
     | 'PLAN_LIMIT_MEMBERS'
+    | 'TOO_MANY'
     | 'INVITE_FAILED';
 
 export interface InviteRefusal {
@@ -49,4 +50,62 @@ export function pendingInviteRow(p: {
         created_by: p.createdBy,
         bypass_limits: p.isSuperadmin,
     };
+}
+
+/** Invites one admin may send per 15 minutes (a Superadmin is exempt). */
+export const INVITE_LIMIT = 60;
+
+/**
+ * Where the invite link may land. The client sends its own origin +
+ * /accept-invite; anything else (another site, another path) falls back to
+ * the app URL, so an invite can never deliver someone's sign-in to a page an
+ * attacker controls — even if the Auth redirect allowlist were too broad.
+ */
+export function safeInviteRedirect(requested: string, appUrl: string | undefined): string {
+    const fallbackOrigin = originOf(appUrl);
+    const fallback = fallbackOrigin ? `${fallbackOrigin}/accept-invite` : '';
+    let url: URL;
+    try {
+        url = new URL(requested);
+    } catch {
+        return fallback;
+    }
+    if (url.pathname !== '/accept-invite' || url.search || url.hash || url.username || url.password) return fallback;
+    const allowed = new Set(['https://shiftella.app', 'https://www.shiftella.app', 'https://dev.shiftella.app']);
+    if (fallbackOrigin) allowed.add(fallbackOrigin);
+    const local = (url.protocol === 'http:' || url.protocol === 'https:') && (url.hostname === 'localhost' || url.hostname === '127.0.0.1');
+    return allowed.has(url.origin) || local ? `${url.origin}/accept-invite` : fallback;
+}
+
+function originOf(u: string | undefined): string | null {
+    if (!u) return null;
+    try {
+        return new URL(u).origin;
+    } catch {
+        return null;
+    }
+}
+
+/**
+ * Supabase Auth's error for inviteUserByEmail, reduced to a code the client
+ * translates. Raw Auth messages are never sent back (they expose internals).
+ */
+export function inviteAuthErrorCode(code: string | undefined | null): string {
+    switch (code) {
+        case 'email_exists':
+        case 'user_already_exists':
+            return 'email_exists';
+        case 'email_address_invalid':
+            return 'email_address_invalid';
+        case 'over_email_send_rate_limit':
+        case 'over_request_rate_limit':
+            return 'over_email_send_rate_limit';
+        default:
+            return 'INVITE_FAILED';
+    }
+}
+
+/** For a PostgREST `ilike` match that means "equals, ignoring case". */
+export function escapeLike(s: string): string {
+    return s.replace(/[\\%_]/g, (c) => `\\${c}`);
 }

@@ -3,7 +3,7 @@ import type { TranslationKey } from '@shared/i18n/translations';
 type T = (key: TranslationKey, vars?: Record<string, string | number>) => string;
 
 /** invite-employee's own codes (supabase/functions/_shared/invite.ts). */
-const OWN_CODES = ['NOT_ALLOWED', 'EMAIL_INVALID', 'ORG_REQUIRED', 'UNKNOWN_ROLE', 'UNKNOWN_ORG', 'ROLE_TOO_HIGH', 'INVITE_FAILED'] as const;
+const OWN_CODES = ['NOT_ALLOWED', 'EMAIL_INVALID', 'ORG_REQUIRED', 'UNKNOWN_ROLE', 'UNKNOWN_ORG', 'ROLE_TOO_HIGH', 'TOO_MANY', 'INVITE_FAILED'] as const;
 /** Supabase Auth codes passed through from inviteUserByEmail. */
 const AUTH_CODES: Record<string, TranslationKey> = {
     email_exists: 'admin.inviteErr.EMAIL_EXISTS',

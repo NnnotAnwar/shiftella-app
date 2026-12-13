@@ -134,7 +134,8 @@ Deno.serve(async (req) => {
         const { error: delErr } = await admin.auth.admin.deleteUser(caller.id);
         if (delErr) {
             if (logId) await admin.from('shift_audit_log').delete().eq('id', logId);
-            return json({ error: delErr.message }, 400);
+            console.error('[delete-account] deleteUser failed', delErr.message);
+            return json({ error: 'Could not delete the account. Try again.' }, 400);
         }
 
         // GDPR: their contracts / certificates go with them.
@@ -145,7 +146,7 @@ Deno.serve(async (req) => {
 
         return json({ success: true }, 200);
     } catch (err) {
-        const message = err instanceof Error ? err.message : JSON.stringify(err);
-        return json({ error: message || 'Unexpected error.' }, 500);
+        console.error('[delete-account] unexpected error', err);
+        return json({ error: 'Unexpected error.' }, 500);
     }
 });

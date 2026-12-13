@@ -139,3 +139,9 @@ Deno.test('greeting uses the first name in English only; HTML is escaped', () =>
     ok(cs.text.includes('Dobrý den,'));
     strictEqual(escapeHtml(`"'`), '&quot;&#39;');
 });
+
+Deno.test('no seller line in the footer until the živnost is registered', () => {
+    const e = renderBillingEmail('trial_day1', 'cs', { orgName: 'Kavárna', billingUrl: URL_, trialEndsAt: END });
+    ok(!e.text.includes('IČO'));
+    ok(!e.html.includes('IČO'));
+});

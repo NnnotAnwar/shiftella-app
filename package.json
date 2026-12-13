@@ -3,7 +3,7 @@
   "private": true,
   "license": "UNLICENSED",
   "author": "Anuar Kairulla",
-  "version": "1.15.4",
+  "version": "1.15.5",
   "type": "module",
   "scripts": {
     "dev": "vite --host",
@@ -48,7 +48,7 @@
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-router-dom": "^7.18.5",
-    "xlsx": "^0.18.5",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
     "zod": "^4.6.6"
   },
   "devDependencies": {

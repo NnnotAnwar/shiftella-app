@@ -1,5 +1,6 @@
 import { Capacitor } from '@capacitor/core';
 import { APP_URL } from '@shared/brand';
+import type { Language } from '@shared/i18n/translations';
 
 /**
  * True only in the public in-browser demo build (shiftella.app/demo/, see
@@ -19,3 +20,10 @@ export const DEMO_PATH = '/demo/index.html';
 export const DEMO_URL = Capacitor.isNativePlatform() ? `${APP_URL}${DEMO_PATH}` : DEMO_PATH;
 
 export const IS_DEMO_BUILD = import.meta.env.VITE_DEMO_BUILD === '1';
+
+/**
+ * The demo's invented texts (notes, announcements, roles, templates) exist in
+ * Czech and English: Czech for Czech and Slovak readers, English for everyone
+ * else, whatever the UI language came from (a saved choice or the browser).
+ */
+export const demoContentLanguage = (lang: Language): 'cs' | 'en' => (lang === 'cs' || lang === 'sk' ? 'cs' : 'en');

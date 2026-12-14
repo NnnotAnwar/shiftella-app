@@ -15,12 +15,13 @@ export function DemoModeBar() {
     return (
         <div role="status" className="glass mb-3 flex flex-wrap items-center gap-x-2.5 gap-y-2 rounded-xl px-3 py-2 ring-1 ring-sky-500/25">
             <FlaskIcon weight="fill" aria-hidden="true" className="size-4 shrink-0 text-sky-600 dark:text-sky-300" />
-            <p className="min-w-0 flex-1 text-meta text-ink dark:text-white">
+            <p className="min-w-0 flex-1 basis-56 text-meta text-ink dark:text-white">
                 <span className="font-semibold">{t('demo.modeTitle')}</span>
                 <span className="text-ink-soft dark:text-slate-400"> · {t('demo.modeSub')}</span>
             </p>
-            {/* Leaves the demo build for the real app's sign-up — a full page load. */}
-            <a href="/signup" className={`${buttonClass({ variant: 'primary', size: 'sm' })} shrink-0`}>
+            {/* Leaves the demo build for the real app's sign-up — a full page load. On a phone the text keeps
+                its width (basis-56) and the button wraps to its own full-width line instead of squeezing it. */}
+            <a href="/signup" className={`${buttonClass({ variant: 'primary', size: 'sm' })} shrink-0 max-sm:w-full`}>
                 {t('demo.modeSignUp')}
                 <ArrowRightIcon weight="bold" aria-hidden="true" className="size-3.5" />
             </a>

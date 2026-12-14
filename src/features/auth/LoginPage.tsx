@@ -1,8 +1,7 @@
 import { useState, type SyntheticEvent } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { AtIcon, EnvelopeSimpleIcon, FlaskIcon } from '@phosphor-icons/react';
-import { Capacitor } from '@capacitor/core';
-import { DEMO_URL } from '@shared/demoBuild';
+import { DEMO_URL, openDemoInApp } from '@shared/demoBuild';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
 import { Button } from '@shared/components/Button';
 import { Input } from '@shared/components/Input';
@@ -81,12 +80,12 @@ export function LoginPage() {
               {t('signup.cta')}
             </Link>
           </p>
-          {/* No account needed: the sample café runs in the browser (in the phone's browser on native). */}
+          {/* No account needed: the sample café runs in the browser (an in-app browser over the app on native). */}
           <p>
             {t('signup.demoPrompt')}{' '}
             <a
               href={DEMO_URL}
-              {...(Capacitor.isNativePlatform() ? { target: '_blank', rel: 'noopener' } : {})}
+              onClick={openDemoInApp}
               className="inline-flex items-center gap-1 font-semibold text-emerald-700 hover:underline dark:text-emerald-300"
             >
               <FlaskIcon weight="bold" aria-hidden="true" className="size-3.5" />

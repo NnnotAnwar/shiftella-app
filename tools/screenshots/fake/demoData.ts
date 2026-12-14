@@ -19,13 +19,16 @@ const ORG = id(0, 1);
 
 /**
  * Free text (notes, announcements, role and template names) follows the UI
- * language: English when `localStorage['language']` is 'en' (the en-US store
- * shots and the English browser demo), Czech otherwise. People and places keep
- * their Czech names — it is a Prague café.
+ * language the app starts in — the saved choice, else the browser's first
+ * language (as detectLanguage does): Czech for cs/sk/uk, English otherwise
+ * (demoContentLanguage in src/shared/demoBuild.ts; the harness can't import
+ * app modules). People and places keep their Czech names — it is a Prague café.
  */
 const EN: boolean = (() => {
     try {
-        return localStorage.getItem('language') === 'en';
+        const lang = localStorage.getItem('language') ?? navigator.languages?.[0] ?? navigator.language ?? 'en';
+        const base = lang.toLowerCase().split(/[-_]/)[0];
+        return base !== 'cs' && base !== 'sk' && base !== 'uk';
     } catch {
         return false;
     }

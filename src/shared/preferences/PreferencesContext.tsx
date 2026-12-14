@@ -4,6 +4,7 @@ import { useAuthContext } from '@features/auth/AuthContext';
 import { supabase } from '@shared/api/supabaseClient';
 import { INTL_LOCALE, isLanguage, translate, type Language, type TranslationKey } from '@shared/i18n/translations';
 import { setTimeFormatPreference, setLocalePreference, type TimeFormat } from '@shared/utils/date';
+import { demoContentLanguage, IS_DEMO_BUILD } from '@shared/demoBuild';
 import { browserLanguages, detectLanguage } from './detectLanguage';
 
 /**
@@ -58,8 +59,11 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
     setLocalePreference(language);
 
     const setLanguage = useCallback((lang: Language) => {
+        const before = readLanguage();
         localStorage.setItem(STORAGE.language, lang);
         setLanguageState(lang);
+        // The demo picks its sample texts once, at load: reload so they follow the new language.
+        if (IS_DEMO_BUILD && demoContentLanguage(before) !== demoContentLanguage(lang)) window.location.reload();
     }, []);
 
     // Mirror the UI language onto the user's notification_preferences row so the

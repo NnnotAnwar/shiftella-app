@@ -12,6 +12,7 @@ import type { Profile } from '@shared/types';
 import { getFullInitials, getFullName } from '@shared/utils/getInitials';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
 import { ShiftStatusBadge } from './ShiftStatusBadge';
+import { visibleEmail } from '@shared/utils/demoEmail';
 
 const cardClass =
   'glass rounded-2xl';
@@ -82,7 +83,7 @@ export function ProfileView({
         <ProfileField
           icon={<EnvelopeSimpleIcon weight="bold" className="w-4 h-4" />}
           label={t('profile.field.email')}
-          value={profile.email}
+          value={visibleEmail(profile.email) ?? '—'}
         />
         <ProfileField
           icon={<AtIcon weight="bold" className="w-4 h-4" />}

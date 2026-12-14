@@ -4,13 +4,13 @@ Living plan for **Shiftella**. Direction, not commitments — dates and scope
 change. Concrete work is tracked as **GitHub Issues** grouped into **Milestones**;
 this file is the high-level story, plus a large **idea backlog** to draw from.
 
-_Last updated: December 14, 2026 · current version 1.15.7 “Gruna”._
+_Last updated: December 14, 2026 · current version 1.15.8 “Gruna”._
 
 ---
 
 ## ✅ Shipped (recent highlights)
 
-- **v1.15 “Gruna”** (1.15.0 – 1.15.7) — **ready to take payments**: the whole Stripe flow
+- **v1.15 “Gruna”** (1.15.0 – 1.15.8) — **ready to take payments**: the whole Stripe flow
   checked end to end; the plan-switch dialog shows **exactly what is charged
   today** (Stripe's own numbers); Stripe pages and invoices in the app language,
   card-only Checkout; deleting the last account **cancels the subscription**;
@@ -34,6 +34,7 @@ _Last updated: December 14, 2026 · current version 1.15.7 “Gruna”._
   ready for the billing emails; a Sponsor button on the repository.
   1.15.6: the repository Sponsor button links to GitHub Sponsors only.
   1.15.7: an “Open the demo” link on the sign-in screen, so testers can look around without an account.
+  1.15.8: sign-up suggests a fix for a mistyped e-mail domain; sign-ups never confirmed within 7 days are removed; demo people's made-up addresses are hidden.
 - **v1.14 “Frýdlant”** (1.14.0 – 1.14.11) — **leave**: 12 absence kinds, part-day
   requests, vacation balance in hours and a **náhradní volno** bank for holiday
   work; **shift notes & handover** for the next person; **rota cost** in the

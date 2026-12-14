@@ -1,6 +1,8 @@
 import { useState, type SyntheticEvent } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { AtIcon, EnvelopeSimpleIcon } from '@phosphor-icons/react';
+import { AtIcon, EnvelopeSimpleIcon, FlaskIcon } from '@phosphor-icons/react';
+import { Capacitor } from '@capacitor/core';
+import { DEMO_URL } from '@shared/demoBuild';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
 import { Button } from '@shared/components/Button';
 import { Input } from '@shared/components/Input';
@@ -72,12 +74,26 @@ export function LoginPage() {
       title={t('auth.welcomeBack')}
       eyebrow={t('auth.portal')}
       below={
-        <p className="mt-4 text-center text-meta text-ink-soft dark:text-slate-400">
-          {t('signup.prompt')}{' '}
-          <Link to="/signup" state={carried} className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">
-            {t('signup.cta')}
-          </Link>
-        </p>
+        <div className="mt-4 space-y-1.5 text-center text-meta text-ink-soft dark:text-slate-400">
+          <p>
+            {t('signup.prompt')}{' '}
+            <Link to="/signup" state={carried} className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">
+              {t('signup.cta')}
+            </Link>
+          </p>
+          {/* No account needed: the sample café runs in the browser (in the phone's browser on native). */}
+          <p>
+            {t('signup.demoPrompt')}{' '}
+            <a
+              href={DEMO_URL}
+              {...(Capacitor.isNativePlatform() ? { target: '_blank', rel: 'noopener' } : {})}
+              className="inline-flex items-center gap-1 font-semibold text-emerald-700 hover:underline dark:text-emerald-300"
+            >
+              <FlaskIcon weight="bold" aria-hidden="true" className="size-3.5" />
+              {t('demo.try')}
+            </a>
+          </p>
+        </div>
       }
     >
           <form className="space-y-4" onSubmit={handleLogin}>

@@ -16,7 +16,7 @@ export const DEMO_PATH = '/demo/index.html';
 
 /**
  * The demo as a link target. The native app bundles no demo, so it opens the
- * hosted one in the phone's browser; the web app stays on its own origin.
+ * hosted one (see openDemoInApp); the web app stays on its own origin.
  */
 export const DEMO_URL = Capacitor.isNativePlatform() ? `${APP_URL}${DEMO_PATH}` : DEMO_PATH;
 

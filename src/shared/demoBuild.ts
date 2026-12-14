@@ -1,3 +1,4 @@
+import { Browser } from '@capacitor/browser';
 import { Capacitor } from '@capacitor/core';
 import { APP_URL } from '@shared/brand';
 
@@ -17,5 +18,17 @@ export const DEMO_PATH = '/demo/index.html';
  * hosted one in the phone's browser; the web app stays on its own origin.
  */
 export const DEMO_URL = Capacitor.isNativePlatform() ? `${APP_URL}${DEMO_PATH}` : DEMO_PATH;
+
+/**
+ * Click handler for "Open the demo" links. In the native app the hosted demo
+ * opens in an in-app browser over the app (Chrome Custom Tabs / Safari view,
+ * closed with ×) instead of sending people out to the phone's browser; on the
+ * web the link's own href does the job.
+ */
+export function openDemoInApp(event: { preventDefault: () => void }): void {
+    if (!Capacitor.isNativePlatform()) return;
+    event.preventDefault();
+    void Browser.open({ url: DEMO_URL });
+}
 
 export const IS_DEMO_BUILD = import.meta.env.VITE_DEMO_BUILD === '1';

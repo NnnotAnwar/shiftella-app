@@ -5,7 +5,7 @@ import { CheckIcon, MapPinIcon, PaperPlaneTiltIcon, CalendarPlusIcon, MegaphoneS
 import { supabase } from '@shared/api/supabaseClient';
 import { can, isSuperAdmin } from '@shared/auth/permissions';
 import { buttonClass } from '@shared/components/buttonStyles';
-import { DEMO_URL } from '@shared/demoBuild';
+import { DEMO_URL, openDemoInApp } from '@shared/demoBuild';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
 import { ADD_LOCATION_PATH } from '@features/locations/components/NoLocationsHint';
 import type { User } from '@shared/types';
@@ -149,7 +149,7 @@ export function GettingStarted({ user, locationCount }: { user: User; locationCo
             </ol>
             <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-t border-ink/6 px-1 pt-2.5 dark:border-white/8">
                 <p className="min-w-0 text-caption text-ink-soft dark:text-slate-400">{t('demo.tryHint')}</p>
-                <a href={DEMO_URL} target="_blank" rel="noopener" className={`${buttonClass({ variant: 'tonal', size: 'sm' })} shrink-0`}>
+                <a href={DEMO_URL} target="_blank" rel="noopener" onClick={openDemoInApp} className={`${buttonClass({ variant: 'tonal', size: 'sm' })} shrink-0`}>
                     <FlaskIcon weight="bold" aria-hidden="true" className="size-4" />
                     {t('demo.try')}
                 </a>

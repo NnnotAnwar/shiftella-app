@@ -11,6 +11,7 @@ import { AuthShell } from './AuthShell';
 import { PasswordField } from './PasswordField';
 import { ResendButton } from './ResendButton';
 import { MIN_PASSWORD, carryEmail, emailFromState, isValidEmail } from './authFlows';
+import { suggestEmail } from './emailTypo';
 
 /**
  * --- CREATE AN ORGANIZATION (owner sign-up) ---
@@ -76,6 +77,8 @@ export function SignupPage() {
 
     // Inline email check: only once the field was left (or on submit), and live after that.
     const emailInvalid = emailTouched && !isValidEmail(email);
+    // A mistyped domain (gmail.vom) never gets the confirmation e-mail: offer the fix, never block.
+    const emailSuggestion = emailTouched && !emailInvalid ? suggestEmail(email) : null;
 
     if (sentTo) {
         return (
@@ -169,13 +172,26 @@ export function SignupPage() {
                             onBlur={() => setEmailTouched(email.trim() !== '')}
                             invalid={emailInvalid}
                             aria-invalid={emailInvalid || undefined}
-                            aria-describedby={emailInvalid ? 'email-error' : undefined}
+                            aria-describedby={emailInvalid ? 'email-error' : emailSuggestion ? 'email-suggestion' : undefined}
                             placeholder={t('signup.email')}
                         />
                     </div>
                     {emailInvalid && (
                         <p id="email-error" className="mt-1 px-1 text-caption text-red-600 dark:text-red-400">
                             {t('auth.emailInvalid')}
+                        </p>
+                    )}
+                    {emailSuggestion && (
+                        <p id="email-suggestion" aria-live="polite" className="mt-1 px-1 text-caption text-amber-700 dark:text-amber-300">
+                            {t('signup.emailSuggest')}{' '}
+                            <button
+                                type="button"
+                                onClick={() => setEmail(emailSuggestion)}
+                                className="font-semibold underline decoration-dotted underline-offset-2 [overflow-wrap:anywhere] hover:decoration-solid"
+                            >
+                                {emailSuggestion}
+                            </button>
+                            ?
                         </p>
                     )}
                 </div>

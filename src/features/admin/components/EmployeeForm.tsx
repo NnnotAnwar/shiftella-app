@@ -12,6 +12,7 @@ import { useWages } from '@features/wages/useWages';
 import { useEntitlements } from '@features/billing/useBilling';
 import { planFeatureMessage } from '@features/billing/planErrors';
 import { canSetPersonalNumber, usePersonalNumbers } from '@features/timesheets/payroll/personalNumbers';
+import { visibleEmail } from '@shared/utils/demoEmail';
 
 /**
  * Edit an employee's name, role and (for people below you) hourly rate and
@@ -104,7 +105,7 @@ export function EmployeeForm({ employee, onClose }: { employee: Profile; onClose
     };
 
     return (
-        <Modal title={t('admin.editEmployee')} subtitle={employee.email} onClose={onClose}>
+        <Modal title={t('admin.editEmployee')} subtitle={visibleEmail(employee.email) ?? undefined} onClose={onClose}>
             <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="grid grid-cols-2 gap-3">
                     <Field label={t('profile.field.firstName')}>

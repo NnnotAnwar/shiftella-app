@@ -36,7 +36,7 @@ export const IS_DEMO_BUILD = import.meta.env.VITE_DEMO_BUILD === '1';
 
 /**
  * The demo's invented texts (notes, announcements, roles, templates) exist in
- * Czech and English: Czech for Czech and Slovak readers, English for everyone
- * else, whatever the UI language came from (a saved choice or the browser).
+ * Czech and English: English for English readers, Czech for Czech, Slovak and
+ * Ukrainian ones, whatever the UI language came from (a saved choice or the browser).
  */
-export const demoContentLanguage = (lang: Language): 'cs' | 'en' => (lang === 'cs' || lang === 'sk' ? 'cs' : 'en');
+export const demoContentLanguage = (lang: Language): 'cs' | 'en' => (lang === 'en' ? 'en' : 'cs');

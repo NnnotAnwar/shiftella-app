@@ -47,13 +47,16 @@ function MiniSegmented<T extends string>({
     value,
     onChange,
     options,
+    wrapOnPhone = false,
 }: {
     value: T;
     onChange: (value: T) => void;
     options: { value: T; label: string }[];
+    /** Two per row on phones, so long labels (language names) show in full. */
+    wrapOnPhone?: boolean;
 }) {
     return (
-        <div className="flex gap-1 rounded-xl bg-gray-100 dark:bg-gray-800 p-1">
+        <div className={`${wrapOnPhone ? 'grid grid-cols-2 sm:flex' : 'flex'} gap-1 rounded-xl bg-gray-100 dark:bg-gray-800 p-1`}>
             {options.map((o) => {
                 const active = o.value === value;
                 return (
@@ -214,6 +217,7 @@ export function BottomNav() {
                                             value={language}
                                             onChange={setLanguage}
                                             options={LANGUAGES.map((l) => ({ value: l.code, label: l.label }))}
+                                            wrapOnPhone
                                         />
                                     </div>
                                 </div>

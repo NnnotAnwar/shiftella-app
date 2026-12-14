@@ -231,18 +231,20 @@ export function RosterGrid({ monthKey, rows, shifts, code, canManage, onCellTap,
                                     const zebra = ri % 2 === 1 ? 'bg-gray-50/60 dark:bg-gray-800/20' : '';
                                     return (
                                         <tr key={row.id} className="group">
-                                            <td className={`sticky left-0 z-10 bg-gray-50 dark:bg-gray-900 border-b border-r border-gray-100 dark:border-gray-800 px-3 h-9 text-left ${NAME_W}`}>
+                                            <td className={`sticky left-0 z-10 bg-gray-50 dark:bg-gray-900 border-b border-r border-gray-100 dark:border-gray-800 px-2 sm:px-3 h-9 text-left ${NAME_W}`}>
+                                                {/* The name wraps to a second line rather than being cut: on phones the
+                                                    row actions below take a third of this narrow column. */}
                                                 <span className="flex items-center gap-1">
                                                     {onOpenProfile ? (
                                                         <button
                                                             type="button"
                                                             onClick={() => onOpenProfile(row.id)}
-                                                            className={`truncate text-[12px] font-semibold text-left hover:underline underline-offset-2 ${row.editable ? 'text-gray-900 dark:text-white' : 'text-gray-400 dark:text-gray-500'}`}
+                                                            className={`min-w-0 line-clamp-2 break-words text-[12px] leading-tight font-semibold text-left hover:underline underline-offset-2 ${row.editable ? 'text-gray-900 dark:text-white' : 'text-gray-400 dark:text-gray-500'}`}
                                                         >
                                                             {row.name}
                                                         </button>
                                                     ) : (
-                                                        <span className={`truncate text-[12px] font-semibold ${row.editable ? 'text-gray-900 dark:text-white' : 'text-gray-400 dark:text-gray-500'}`}>
+                                                        <span className={`min-w-0 line-clamp-2 break-words text-[12px] leading-tight font-semibold ${row.editable ? 'text-gray-900 dark:text-white' : 'text-gray-400 dark:text-gray-500'}`}>
                                                             {row.name}
                                                         </span>
                                                     )}
@@ -255,32 +257,35 @@ export function RosterGrid({ monthKey, rows, shifts, code, canManage, onCellTap,
                                                         ) : null;
                                                     })()}
                                                     {/* Row actions once, on the first band. Always visible on
-                                                        touch (no hover there); revealed on hover for mouse. */}
-                                                    {bi === 0 && canManage && row.editable && onQuickFill && (
-                                                        <button
-                                                            onClick={(e) => {
-                                                                const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-                                                                setFillMenu((prev) =>
-                                                                    prev?.id === row.id ? null : { id: row.id, name: row.name, left: r.left, top: r.bottom + 4 },
-                                                                );
-                                                            }}
-                                                            title={t('schedule.quickFill')}
-                                                            aria-label={t('schedule.quickFill')}
-                                                            className="ml-auto p-1 rounded text-gray-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition-colors sm:opacity-0 sm:group-hover:opacity-100"
-                                                        >
-                                                            <LightningIcon weight="fill" className="w-3.5 h-3.5" />
-                                                        </button>
-                                                    )}
-                                                    {bi === 0 && canManage && row.removable && onRemoveRow && (
-                                                        <button
-                                                            onClick={() => onRemoveRow(row.id)}
-                                                            title={t('schedule.removeTitle')}
-                                                            aria-label={`${t('schedule.removeTitle')}: ${row.name}`}
-                                                            className={`${onQuickFill && row.editable ? '' : 'ml-auto '}p-1 rounded text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors sm:opacity-0 sm:group-hover:opacity-100`}
-                                                        >
-                                                            <XIcon weight="bold" className="w-3.5 h-3.5" />
-                                                        </button>
-                                                    )}
+                                                        touch (no hover there); revealed on hover for mouse. Stacked on
+                                                        phones so the name keeps most of the narrow column. */}
+                                                    <span className="ml-auto flex shrink-0 flex-col sm:flex-row">
+                                                        {bi === 0 && canManage && row.editable && onQuickFill && (
+                                                            <button
+                                                                onClick={(e) => {
+                                                                    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+                                                                    setFillMenu((prev) =>
+                                                                        prev?.id === row.id ? null : { id: row.id, name: row.name, left: r.left, top: r.bottom + 4 },
+                                                                    );
+                                                                }}
+                                                                title={t('schedule.quickFill')}
+                                                                aria-label={t('schedule.quickFill')}
+                                                                className="p-0.5 sm:p-1 rounded text-gray-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition-colors sm:opacity-0 sm:group-hover:opacity-100"
+                                                            >
+                                                                <LightningIcon weight="fill" className="w-3.5 h-3.5" />
+                                                            </button>
+                                                        )}
+                                                        {bi === 0 && canManage && row.removable && onRemoveRow && (
+                                                            <button
+                                                                onClick={() => onRemoveRow(row.id)}
+                                                                title={t('schedule.removeTitle')}
+                                                                aria-label={`${t('schedule.removeTitle')}: ${row.name}`}
+                                                                className="p-0.5 sm:p-1 rounded text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors sm:opacity-0 sm:group-hover:opacity-100"
+                                                            >
+                                                                <XIcon weight="bold" className="w-3.5 h-3.5" />
+                                                            </button>
+                                                        )}
+                                                    </span>
                                                 </span>
                                             </td>
                                             {days.map((d) => {

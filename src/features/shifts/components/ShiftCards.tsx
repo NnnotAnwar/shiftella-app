@@ -95,9 +95,10 @@ export function ShiftCards({ locationName, shifts, userShift, onSelectUser }: Sh
   );
 }
 
-/** The worker's role: their organization role, else the translated level (see boardRole). */
+/** The worker's role: their organization role, else the translated level (see boardRole).
+ * A long role ("Operations manager") wraps by word inside its 45 % instead of being cut. */
 function RoleChip({ shift }: { shift: ShiftDisplayData }) {
-  const base = 'ml-2 max-w-[45%] shrink-0 truncate rounded-full px-2 py-0.5 text-micro';
+  const base = 'ml-2 max-w-[45%] shrink-0 whitespace-normal break-words text-right leading-tight rounded-lg px-2 py-0.5 text-micro';
   if (shift.roleColor) {
     return (
       <span className={base} style={{ backgroundColor: `${shift.roleColor}24`, color: shift.roleColor }}>

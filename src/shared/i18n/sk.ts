@@ -346,6 +346,7 @@ export const sk: PartialDictionary = {
     'signup.prompt': 'Ste tu prvýkrát?',
     'signup.cta': 'Založiť organizáciu',
     'signup.demoPrompt': 'Chcete sa len poobzerať?',
+    'signup.emailSuggest': 'Nemysleli ste',
     'signup.title': 'Založte svoju organizáciu',
     'signup.eyebrow': 'Shiftella · pre majiteľov',
     'signup.lead': 'Budete jej majiteľom a hneď potom môžete pozvať tím.',

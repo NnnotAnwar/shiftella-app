@@ -345,6 +345,7 @@ export const uk: PartialDictionary = {
     'signup.prompt': 'Тут уперше?',
     'signup.cta': 'Створити організацію',
     'signup.demoPrompt': 'Хочете просто подивитися?',
+    'signup.emailSuggest': 'Можливо, ви мали на увазі',
     'signup.title': 'Створіть свою організацію',
     'signup.eyebrow': 'Shiftella · для власників',
     'signup.lead': 'Ви станете її власником і одразу зможете запросити команду.',

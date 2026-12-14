@@ -344,6 +344,7 @@ export const uk: PartialDictionary = {
     'auth.signingIn': 'Вхід…',
     'signup.prompt': 'Тут уперше?',
     'signup.cta': 'Створити організацію',
+    'signup.demoPrompt': 'Хочете просто подивитися?',
     'signup.title': 'Створіть свою організацію',
     'signup.eyebrow': 'Shiftella · для власників',
     'signup.lead': 'Ви станете її власником і одразу зможете запросити команду.',

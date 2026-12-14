@@ -4,10 +4,8 @@ import { useQuery } from '@tanstack/react-query';
 import { CheckIcon, MapPinIcon, PaperPlaneTiltIcon, CalendarPlusIcon, MegaphoneSimpleIcon, FlaskIcon, XIcon, type Icon } from '@phosphor-icons/react';
 import { supabase } from '@shared/api/supabaseClient';
 import { can, isSuperAdmin } from '@shared/auth/permissions';
-import { Capacitor } from '@capacitor/core';
 import { buttonClass } from '@shared/components/buttonStyles';
-import { APP_URL } from '@shared/brand';
-import { DEMO_PATH } from '@shared/demoBuild';
+import { DEMO_URL } from '@shared/demoBuild';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
 import { ADD_LOCATION_PATH } from '@features/locations/components/NoLocationsHint';
 import type { User } from '@shared/types';
@@ -36,8 +34,6 @@ const readHidden = (uid: string) => {
 };
 
 /** The in-browser demo build; the native app has no /demo/ of its own, so it opens the site's. */
-const DEMO_URL = Capacitor.isNativePlatform() ? `${APP_URL}${DEMO_PATH}` : DEMO_PATH;
-
 async function countOf(table: 'profiles' | 'scheduled_shifts', orgId: string, publishedOnly = false) {
     let q = supabase.from(table).select('id', { count: 'exact', head: true }).eq('organization_id', orgId).is('demo_batch', null);
     if (publishedOnly) q = q.eq('published', true);

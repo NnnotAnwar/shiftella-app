@@ -9,6 +9,7 @@ import { canManageMember, RANK } from '@shared/auth/permissions';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
 import { ActionButtons } from './ActionButtons';
 import { EmptyState } from './AdminStateViews';
+import { visibleEmail } from '@shared/utils/demoEmail';
 
 /** Small "A" badge with a tap/hover "Administrator" tooltip. */
 function AdminBadgeWithTooltip() {
@@ -113,13 +114,17 @@ export function EmployeesList({
             header: t('profile.field.email'),
             hideOnMobile: 'lg',
             className: 'truncate',
-            render: (emp) => <span className="text-body text-gray-500 dark:text-gray-400">{emp.email}</span>,
-            cardRender: (emp) => (
-                <span className="inline-flex items-baseline gap-1.5">
-                    <EnvelopeSimpleIcon weight="bold" className="size-3.5 shrink-0 translate-y-0.5" aria-label={t('profile.field.email')} />
-                    <span className="[overflow-wrap:anywhere]">{emp.email}</span>
-                </span>
-            ),
+            render: (emp) => <span className="text-body text-gray-500 dark:text-gray-400">{visibleEmail(emp.email) ?? '—'}</span>,
+            // Demo people have no real address: their card simply skips the line.
+            cardRender: (emp) => {
+                const email = visibleEmail(emp.email);
+                return email ? (
+                    <span className="inline-flex items-baseline gap-1.5">
+                        <EnvelopeSimpleIcon weight="bold" className="size-3.5 shrink-0 translate-y-0.5" aria-label={t('profile.field.email')} />
+                        <span className="[overflow-wrap:anywhere]">{email}</span>
+                    </span>
+                ) : null;
+            },
         },
         ...(showOrganization
             ? [{

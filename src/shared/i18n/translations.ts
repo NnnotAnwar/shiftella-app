@@ -2902,7 +2902,7 @@ export const cs: Record<TranslationKey, string> = {
     'labour.dpcAverage': 'DPČ: průměr {hours}/týden, max. 20 h',
     'labour.overtimeWeek': 'Přesčas {hours} v {week}. týdnu — nařídit lze max. 8 h',
     'labour.overtimeYear': 'Přesčas za rok {hours} — nad 150 h jen se souhlasem zaměstnance',
-    'labour.noticeEdit': 'Změna méně než {days} předem ({type}) — potřebuješ souhlas zaměstnance',
+    'labour.noticeEdit': 'Změna méně než {days} předem ({type}) — potřebujete souhlas zaměstnance',
     'labour.days': '{n} dní',
     'labour.daysFew': '{n} dny',
     'labour.publishTitle': 'Rozvrh se zveřejňuje pozdě',

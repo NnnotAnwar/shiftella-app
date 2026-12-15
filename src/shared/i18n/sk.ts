@@ -1185,7 +1185,7 @@ export const sk: PartialDictionary = {
     'labour.dpcAverage': 'DPČ: priemer {hours}/týždeň, max. 20 h',
     'labour.overtimeWeek': 'Nadčas {hours} v {week}. týždni — nariadiť možno max. 8 h',
     'labour.overtimeYear': 'Nadčas za rok {hours} — nad 150 h len so súhlasom zamestnanca',
-    'labour.noticeEdit': 'Zmena menej ako {days} vopred ({type}) — potrebuješ súhlas zamestnanca',
+    'labour.noticeEdit': 'Zmena menej ako {days} vopred ({type}) — potrebujete súhlas zamestnanca',
     'labour.days': '{n} dní',
     'labour.daysFew': '{n} dni',
     'labour.publishTitle': 'Rozpis sa zverejňuje neskoro',

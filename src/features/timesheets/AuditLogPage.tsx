@@ -34,6 +34,8 @@ import {
     CoinsIcon,
     StackIcon,
     UsersThreeIcon,
+    WifiHighIcon,
+    WifiSlashIcon,
     BuildingsIcon,
     ClockIcon,
     ChatTextIcon,
@@ -132,6 +134,11 @@ const ACTION: Record<string, ActionMeta> = {
     location_archived: { labelKey: 'audit.a.location_archived', Icon: ArchiveIcon, badge: 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300' },
     location_restored: { labelKey: 'audit.a.location_restored', Icon: ArrowCounterClockwiseIcon, badge: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400' },
     location_hours: { labelKey: 'audit.a.location_hours', Icon: ClockIcon, badge: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-400' },
+    venue_network_added: { labelKey: 'audit.a.venue_network_added', Icon: WifiHighIcon, badge: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400' },
+    venue_network_removed: { labelKey: 'audit.a.venue_network_removed', Icon: WifiSlashIcon, badge: 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300' },
+    venue_check_on: { labelKey: 'audit.a.venue_check_on', Icon: WifiHighIcon, badge: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-400' },
+    venue_check_off: { labelKey: 'audit.a.venue_check_off', Icon: WifiSlashIcon, badge: 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300' },
+    venue_exemptions_changed: { labelKey: 'audit.a.venue_exemptions_changed', Icon: UsersThreeIcon, badge: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-400' },
     org_created: { labelKey: 'audit.a.org_created', Icon: BuildingsIcon, badge: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400' },
     request_submitted: { labelKey: 'audit.a.request_submitted', Icon: ChatTextIcon, badge: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-400' },
     request_approved: { labelKey: 'audit.a.request_approved', Icon: CheckCircleIcon, badge: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400' },
@@ -500,6 +507,7 @@ function GenericBody({ entry }: { entry: ShiftAuditLog }) {
     if (d.starts_on) parts.push(entry.action === 'wage_changed' ? t('audit.fromDate', { date: fmtDays(d.starts_on) }) : fmtDays(d.starts_on, d.ends_on));
     if (d.subject_name && entry.action.startsWith('request_')) parts.push(d.subject_name);
     if (d.shift_role) parts.push(d.shift_role);
+    if (d.network) parts.push(d.network_label ? `${d.network_label} · ${d.network}` : d.network);
     if (d.location_name) parts.push(d.location_name);
     if (d.role_name && (entry.action === 'member_invited' || entry.action.startsWith('request_'))) parts.push(d.role_name);
     if (d.email) parts.push(d.email);

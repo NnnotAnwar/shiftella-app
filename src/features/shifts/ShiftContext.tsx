@@ -42,9 +42,9 @@ export function ShiftProvider({ children }: { children: React.ReactNode }) {
 
     const { activeShift, board, history, locations } = useShiftQueries(user);
     useShiftRealtime(user);
-    const mutations = useShiftMutations(user);
+    const { defaultLocationId, t } = usePreferences();
+    const mutations = useShiftMutations(user, t);
 
-    const { defaultLocationId } = usePreferences();
     const activeShiftData = activeShift.data ?? null;
 
     // Where the user is rostered today — preselects the clock-in location.

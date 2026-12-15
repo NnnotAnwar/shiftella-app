@@ -18,6 +18,31 @@ server side (RPCs, rate limits, tokens) is in [db-security.md](db-security.md#ki
 A paired tablet opens straight into the kiosk on every app start (`KioskBoot` in
 `src/App.tsx`); "Open the app instead" on the pairing screen goes back to sign-in.
 
+## Members' PIN
+
+- **Where:** Settings → **Kiosk** → Kiosk PIN (`KioskPinCard` in
+  `src/features/settings/SettingsPage.tsx`) — set / change your own 4–6 digit PIN.
+  A manager with Team "change" over a member resets theirs on that member's
+  **Profile** (same card, reset only; `clear_kiosk_pin`). The tablet's "No PIN"
+  help (`kiosk.noPinHelp`) and the help-centre article point to Settings.
+- **Home reminder:** one compact line, "Set your kiosk PIN" (`KioskPinNudge`,
+  under the rota read-confirmation line). One tap opens Settings with the PIN
+  form already open (router state `KIOSK_PIN_FOCUS`); saving the PIN invalidates
+  the query, so the line disappears at once. Not dismissible.
+- **When it shows:** `kiosk_pin_needed()`
+  (`20261215190000_kiosk_pin_nudge.sql`, `SECURITY DEFINER`, no parameters,
+  `auth.uid()` only, `authenticated` + `service_role`) is true only when the
+  member has no PIN, isn't a Superadmin, the org's plan has
+  `attendanceControl`, and a **paired, non-revoked tablet at a live location**
+  would list them — the people rule of `kiosk_info`: that location's roster if
+  it has one, otherwise everybody in the organization. The app also skips the
+  call for Superadmins and on plans without the kiosk.
+- Smoke test: `supabase/tests/kiosk_smoke.sql` (PIN set / cleared, off the
+  roster, no session, every tablet revoked, no `anon` grant).
+- Demo / e2e: the fake backend has one paired tablet in Karlín; David
+  (`localStorage['demo-user'] = 'david'`) is on its roster without a PIN, so he
+  sees the line.
+
 ## QR scan in the app
 
 - Plugin: **`@capacitor/barcode-scanner` 3.1.6** (official Capacitor plugin,

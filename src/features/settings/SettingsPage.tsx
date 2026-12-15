@@ -35,6 +35,7 @@ import { PageHeader } from '@shared/components/PageHeader';
 import { APP_NAME, SUPPORT_EMAIL } from '@shared/brand';
 import { canManageBilling } from '@features/billing/useBilling';
 import { CalendarFeedCard } from './calendar/CalendarFeedCard';
+import { KioskPinCard } from '@features/kiosk/KioskPinCard';
 import { openFeedback } from '@features/feedback/feedbackSignal';
 
 const APP_VERSION = __APP_VERSION__;
@@ -322,6 +323,9 @@ export default function SettingsPage() {
           <CalendarFeedCard />
         </div>
       )}
+
+      {/* KIOSK — my PIN for the shared tablet (nothing on plans without it). */}
+      {user && <KioskPinCard member={user} heading={t('kiosk.title')} />}
 
       {/* SECURITY — biometric app-lock: admins only, and only on native (the
           lock is a device feature; the toggle would be a no-op on web). */}

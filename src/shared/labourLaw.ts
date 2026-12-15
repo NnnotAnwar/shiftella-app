@@ -85,6 +85,30 @@ export function rotaNoticeDays(type: ContractType, opts: { workingTimeAccount?: 
  */
 export const AGREEMENT_VACATION_WEEKLY_HOURS = 20;
 export const AGREEMENT_VACATION_MIN_WORKED_HOURS = 4 * AGREEMENT_VACATION_WEEKLY_HOURS;
+/** § 211–213: 1/52 of the yearly vacation for every whole (fictitious) week worked, at most 52 of them. */
+export const WEEKS_PER_YEAR = 52;
+
+/**
+ * Vacation hours a DPP / DPČ person has earned in a calendar year from the
+ * hours they worked there (clocked, net of breaks). Mirrors the SQL
+ * `_agreement_vacation_hours` (migration 20261215140000) — keep them in step.
+ *   below 80 h → 0;
+ *   otherwise floor(worked / 20) (max 52) × (vacationWeeks × 20 h) / 52,
+ *   rounded UP to whole hours (the Labour Code rounds vacation hours up).
+ * Example, 4 weeks a year: 100 h worked → 5 × 80 / 52 = 7.69 → 8 h.
+ */
+export function agreementVacationHours(workedHours: number, vacationWeeks: number): number {
+    if (!(workedHours >= AGREEMENT_VACATION_MIN_WORKED_HOURS) || !(vacationWeeks > 0)) return 0;
+    const weeks = Math.min(Math.floor(workedHours / AGREEMENT_VACATION_WEEKLY_HOURS), WEEKS_PER_YEAR);
+    // Multiply before dividing (a full year is exactly weeks × 20 h); the epsilon
+    // keeps float noise from rounding up a whole hour.
+    return Math.ceil((weeks * vacationWeeks * AGREEMENT_VACATION_WEEKLY_HOURS) / WEEKS_PER_YEAR - 1e-6);
+}
+
+/** Hours a DPP / DPČ person still has to work this year before vacation arises (0 once there). */
+export function agreementHoursMissing(workedHours: number): number {
+    return Math.max(0, Math.round((AGREEMENT_VACATION_MIN_WORKED_HOURS - workedHours) * 100) / 100);
+}
 
 // ---------------------------------------------------------------------------
 // Insurance participation thresholds (monthly gross income, CZK)

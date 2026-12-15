@@ -492,6 +492,15 @@ export function buildDemoData(): Tables {
         { user_id: P.ondrej, organization_id: ORG, weekly_hours: null, vacation_hours: null, contract_type: 'dpp', updated_at: created },
         { user_id: P.veronika, organization_id: ORG, weekly_hours: null, vacation_hours: null, contract_type: 'dpc', updated_at: created },
     ];
+    // Hours worked earlier this year that the demo has no clock records for (the
+    // fake leave_balances adds them to the clocked shifts). DPP / DPČ vacation
+    // needs 80 h: Klára (146 h) and Veronika (212 h) have earned some, Ondřej
+    // (46 h) is 34 h short — so the balances show both states.
+    const demo_worked_hours: Row[] = [
+        { user_id: P.klara, hours: 146 },
+        { user_id: P.ondrej, hours: 46 },
+        { user_id: P.veronika, hours: 212 },
+    ];
 
     const shift_confirmations: Row[] = scheduled_shifts
         .filter((s) => s.user_id !== P.ondrej && Date.parse(s.starts_at as string) < now.getTime() + 4 * 86400000)
@@ -605,6 +614,7 @@ export function buildDemoData(): Tables {
         member_documents,
         org_leave_settings,
         member_leave,
+        demo_worked_hours,
         shift_confirmations,
         shift_audit_log,
         subscriptions,

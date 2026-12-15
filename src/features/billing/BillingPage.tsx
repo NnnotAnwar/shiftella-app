@@ -28,6 +28,7 @@ import {
     billedQuantity,
     changeKind,
     monthlyEstimateCzk,
+    planHighlights,
     yearlySavingPct,
     type BillingInterval,
     type Feature,
@@ -521,6 +522,9 @@ function BillingInner() {
                                         {p === 'business' && <Bullet text={t('billing.everythingInTeam')} />}
                                         {CARD_FEATURES[p].map((f) => (
                                             <Bullet key={f} text={t(`billing.feature.${f}` as TranslationKey)} />
+                                        ))}
+                                        {planHighlights(p).map((h) => (
+                                            <Bullet key={h} text={t(`billing.highlight.${h}`)} />
                                         ))}
                                     </ul>
 

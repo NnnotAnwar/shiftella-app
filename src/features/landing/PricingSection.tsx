@@ -12,6 +12,7 @@ import {
     PRICES,
     TRIAL_DAYS,
     billedPrice,
+    planHighlights,
     yearlySavingPct,
     type BillingInterval,
     type Plan,
@@ -97,7 +98,10 @@ export function PricingSection() {
                     const price = plan === 'free' ? 0 : PRICES[plan][interval].czk;
                     const unit = plan === 'business' ? c.perPersonMonth : c.perMonth;
                     const yearly = plan !== 'free' && interval === 'year' ? billedPrice(plan, 'year', 1).unitCzk : null;
-                    const items = plan === 'free' ? c.freeCore : added(plan).map((f) => t(`billing.feature.${f}`));
+                    const items =
+                        plan === 'free'
+                            ? c.freeCore
+                            : [...added(plan).map((f) => t(`billing.feature.${f}`)), ...planHighlights(plan).map((h) => t(`billing.highlight.${h}`))];
                     return (
                         <article
                             key={plan}

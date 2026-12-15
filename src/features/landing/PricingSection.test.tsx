@@ -71,6 +71,10 @@ describe('Landing pricing (from billing/plans.ts)', () => {
         expect(within(business).getByText(translations.cs['billing.feature.activityLog'])).toBeInTheDocument();
         expect(within(business).getByText(translations.cs['billing.feature.analytics'])).toBeInTheDocument();
         expect(within(business).queryByText(translations.cs['billing.feature.swaps'])).not.toBeInTheDocument();
+        // Capabilities riding on another gate: kiosk / venue Wi-Fi / read log on Team, labour-law warnings on Business.
+        for (const k of ['venueNetwork', 'kiosk', 'rotaReadLog'] as const) expect(within(team).getByText(translations.cs[`billing.highlight.${k}`])).toBeInTheDocument();
+        expect(within(business).getByText(translations.cs['billing.highlight.labourLaw'])).toBeInTheDocument();
+        expect(within(team).queryByText(translations.cs['billing.highlight.labourLaw'])).not.toBeInTheDocument();
         expect(screen.getAllByText(`${TRIAL_DAYS} dní zdarma, bez karty`)).toHaveLength(2);
         expect(screen.getByText('Ceny jsou konečné, DPH se nepřipočítává.')).toBeInTheDocument();
         for (const link of screen.getAllByRole('link')) expect(link).toHaveAttribute('href', '/signup');

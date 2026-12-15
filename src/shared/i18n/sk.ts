@@ -1712,7 +1712,7 @@ export const sk: PartialDictionary = {
     'kiosk.err.locked': 'Príliš veľa chybných PINov. Skúste to o 15 minút.',
     'kiosk.err.lockedUntil': 'Príliš veľa chybných PINov. Skúste to po {time}.',
     'kiosk.err.slowDown': 'Na tomto tablete je príliš veľa pokusov. Počkajte pár minút.',
-    'kiosk.err.tooSoon': 'Príchod už máte zapísaný od {time}.',
+    'kiosk.err.tooSoon': 'Príchod máte zapísaný o {time}. Odchod pôjde zapísať až minútu po príchode — skúste to o chvíľu.',
     'kiosk.err.offline': 'Tablet nie je pripojený na internet. Nič sa neuložilo — skúste to znova, keď bude online.',
     'kiosk.err.plan': 'Kiosk je súčasťou tarifu Team.',
     'kiosk.err.unpaired': 'Tento tablet už nie je kioskom.',

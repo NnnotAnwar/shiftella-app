@@ -936,7 +936,7 @@ const rpcs: Record<string, (args: Row) => unknown> = {
         const now = nowIso();
         const first = String(p.first_name ?? '').trim() || kioskName(p);
         const open = db.shifts.find((s) => s.user_id === p.id && !s.ended_at);
-        if (open && Date.parse(String(open.started_at)) > Date.now() - 2 * 60_000) {
+        if (open && Date.parse(String(open.started_at)) > Date.now() - 60_000) {
             return { ok: false, error: 'too_soon', started_at: open.started_at, name: first };
         }
         if (open) {

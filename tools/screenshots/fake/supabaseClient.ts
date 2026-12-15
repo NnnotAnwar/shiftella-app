@@ -10,6 +10,7 @@
 import { buildDemoData, DEMO_USER_ID, type Row, type Tables } from './demoData';
 import { E2E_AUTH_KEY, E2E_DB_KEY, E2E_INVITES_KEY, E2E_PASSWORD } from './e2eConstants';
 import { fakeOrgAnalytics } from './analytics';
+import { fakeHoursYtd } from './hoursYtd';
 import { agreementHoursMissing, agreementVacationHours, AGREEMENT_VACATION_MIN_WORKED_HOURS, AGREEMENT_VACATION_WEEKLY_HOURS } from '../../../src/shared/labourLaw';
 import { venueNetworkOf } from '../../../src/features/locations/venueNetwork/ipMatch';
 
@@ -919,6 +920,8 @@ const rpcs: Record<string, (args: Row) => unknown> = {
     },
     // Owner analytics: derived from the demo rota (see ./analytics.ts).
     org_analytics: (args: Row) => fakeOrgAnalytics(db, args),
+    // Rota labour-law warnings: hours clocked this year by ISO week (see ./hoursYtd.ts).
+    member_hours_ytd: (args: Row) => fakeHoursYtd(db, args),
     // Announcements: audience size while composing, reach per card, who read it.
     announcement_audience_size: (args: Row) => {
         const loc = args.p_location as string | null;

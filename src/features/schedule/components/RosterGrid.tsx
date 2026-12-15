@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { XIcon, LightningIcon, EraserIcon } from '@phosphor-icons/react';
+import { XIcon, LightningIcon, EraserIcon, WarningIcon } from '@phosphor-icons/react';
 import type { ScheduledShift } from '@shared/types';
 import { weekdayShortLabels, formatTime } from '@shared/utils/date';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
@@ -76,8 +76,12 @@ interface RosterGridProps {
     outsideHours?: (shift: ScheduledShift) => boolean;
     /** Shows as the location letter: all-day, or exactly the location's opening hours. */
     isLetter?: (shift: ScheduledShift) => boolean;
-    /** Czech rest-rule warnings for a planned shift (11 h rest, days in a row), as text. */
+    /** Serious labour-law warnings for a planned shift (rest rules, 12 h shifts, DPP limit), as text — rose ring. */
     restFor?: (shift: ScheduledShift) => string[];
+    /** Softer labour-law warnings for a planned shift (overtime), as text — amber ring. */
+    cautionFor?: (shift: ScheduledShift) => string[];
+    /** Labour-law notes about a member (DPP / DPČ hours, overtime) — a badge by the name. */
+    labourFor?: (memberId: string) => { lines: string[]; serious: boolean } | undefined;
     /** Σ column as planned hours (+ cost for wage readers) instead of the shift count. */
     sumFor?: (memberId: string) => RowSum | undefined;
     /** Overtime note for a member (amber marker by the name), if they plan over their weekly hours. */
@@ -107,7 +111,7 @@ function WeekPreview({ days, tone }: { days: number[]; tone: 'sky' | 'emerald' }
     );
 }
 
-export function RosterGrid({ monthKey, rows, shifts, code, canManage, onCellTap, onQuickFill, onRemoveRow, leaveFor, onOpenProfile, holidayFor, requiredOn, availabilityFor, outsideHours, isLetter, restFor, sumFor, overtimeFor }: RosterGridProps) {
+export function RosterGrid({ monthKey, rows, shifts, code, canManage, onCellTap, onQuickFill, onRemoveRow, leaveFor, onOpenProfile, holidayFor, requiredOn, availabilityFor, outsideHours, isLetter, restFor, cautionFor, labourFor, sumFor, overtimeFor }: RosterGridProps) {
     const t = useTranslation();
     const [fillMenu, setFillMenu] = useState<{ id: string; name: string; left: number; top: number } | null>(null);
 
@@ -250,6 +254,26 @@ export function RosterGrid({ monthKey, rows, shifts, code, canManage, onCellTap,
                                                     )}
                                                     {(() => {
                                                         const ot = overtimeFor?.(row.id);
+                                                        const lw = labourFor?.(row.id);
+                                                        if (lw && lw.lines.length > 0) {
+                                                            // One marker per row: the labour-law badge also carries the
+                                                            // overtime note, so the narrow name column keeps its width.
+                                                            const text = [...lw.lines, ...(ot ? [ot] : [])].join('\n');
+                                                            return (
+                                                                <span
+                                                                    title={text}
+                                                                    aria-label={`${t('labour.rowBadge', { count: lw.lines.length })}\n${text}`}
+                                                                    role="img"
+                                                                    className={`shrink-0 inline-flex items-center gap-px rounded-full px-0.5 sm:px-1 text-micro font-bold leading-4 tabular-nums normal-case tracking-normal ${
+                                                                        lw.serious ? 'bg-rose-500/12 text-rose-600 dark:text-rose-300' : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                                                                    }`}
+                                                                >
+                                                                    <WarningIcon weight="fill" className="size-3 sm:size-2.5" />
+                                                                    {/* The count only where the name column has room. */}
+                                                                    {lw.lines.length > 1 && <span className="hidden sm:inline">{lw.lines.length}</span>}
+                                                                </span>
+                                                            );
+                                                        }
                                                         return ot ? (
                                                             <span title={ot} aria-label={ot} role="img" className="shrink-0 p-0.5 -m-0.5">
                                                                 <span className="block size-1.5 rounded-full bg-amber-500 ring-2 ring-amber-500/20" />
@@ -299,8 +323,10 @@ export function RosterGrid({ monthKey, rows, shifts, code, canManage, onCellTap,
                                                 const conflict = has && avail?.kind === 'unavailable';
                                                 const outside = has && !!outsideHours && items.some((s) => outsideHours(s));
                                                 const rest = has && restFor ? items.flatMap((s) => restFor(s)) : [];
-                                                // Rest-rule breaches (labour law) outrank the softer amber flags.
-                                                const flag = rest.length > 0 ? 'ring-2 ring-rose-500' : conflict || outside ? 'ring-2 ring-amber-400' : '';
+                                                const caution = has && cautionFor ? items.flatMap((s) => cautionFor(s)) : [];
+                                                const amber = conflict || outside || caution.length > 0;
+                                                // Labour-law breaches (rest rules, 12 h, DPP limit) outrank the softer amber flags.
+                                                const flag = rest.length > 0 ? 'ring-2 ring-rose-500' : amber ? 'ring-2 ring-amber-400' : '';
                                                 return (
                                                     <td
                                                         key={d.key}
@@ -311,6 +337,7 @@ export function RosterGrid({ monthKey, rows, shifts, code, canManage, onCellTap,
                                                                 avail ? availText(avail) : '',
                                                                 outside ? t('locset.outsideShort') : '',
                                                                 ...rest,
+                                                                ...caution,
                                                             ].filter(Boolean).join('\n') || undefined
                                                         }
                                                         className={`border-b border-l border-gray-100 dark:border-gray-800 h-9 px-0 align-middle select-none ${zebra} ${
@@ -333,7 +360,7 @@ export function RosterGrid({ monthKey, rows, shifts, code, canManage, onCellTap,
                                                         )}
                                                         {has &&
                                                             (allDay ? (
-                                                                <span className={`inline-block w-5.5 h-5.5 rounded-lg bg-emerald-500 text-white text-[11px] font-bold leading-5.5 shadow-sm shadow-emerald-500/30 ${items.some((s) => !s.published) ? 'opacity-50 ring-1 ring-emerald-600 ring-dashed' : ''} ${rest.length > 0 ? 'ring-2! ring-rose-500!' : conflict || outside ? 'ring-2! ring-amber-400!' : ''}`}>
+                                                                <span className={`inline-block w-5.5 h-5.5 rounded-lg bg-emerald-500 text-white text-[11px] font-bold leading-5.5 shadow-sm shadow-emerald-500/30 ${items.some((s) => !s.published) ? 'opacity-50 ring-1 ring-emerald-600 ring-dashed' : ''} ${rest.length > 0 ? 'ring-2! ring-rose-500!' : amber ? 'ring-2! ring-amber-400!' : ''}`}>
                                                                     {code || '✓'}
                                                                 </span>
                                                             ) : (

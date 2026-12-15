@@ -10,6 +10,7 @@ import { useTranslation } from '@shared/preferences/PreferencesContext';
 import { ActionButtons } from './ActionButtons';
 import { EmptyState } from './AdminStateViews';
 import { visibleEmail } from '@shared/utils/demoEmail';
+import { isAgreement, type ContractType } from '@shared/labourLaw';
 
 /** Small "A" badge with a tap/hover "Administrator" tooltip. */
 function AdminBadgeWithTooltip() {
@@ -58,7 +59,7 @@ function AdminBadgeWithTooltip() {
 export type EmployeeRow = Profile & { organizationName?: string };
 
 /** Wraps in the phone/tablet cards; truncates only in the lg+ table, where the other columns carry the rest. */
-function EmployeeIdentity({ employee, isSelf }: { employee: Profile; isSelf: boolean }) {
+function EmployeeIdentity({ employee, isSelf, contract }: { employee: Profile; isSelf: boolean; contract?: ContractType }) {
     const t = useTranslation();
     return (
         <div className="flex items-center gap-2.5 min-w-0">
@@ -71,6 +72,15 @@ function EmployeeIdentity({ employee, isSelf }: { employee: Profile; isSelf: boo
                         {employee.first_name} {employee.last_name}
                     </h3>
                     {employee.role.rank >= RANK.ADMIN && <AdminBadgeWithTooltip />}
+                    {/* DPP / DPČ only: HPP is the default and would just add noise to every row. */}
+                    {contract && isAgreement(contract) && (
+                        <span
+                            className="shrink-0 px-1.5 py-0.5 text-micro rounded bg-sky-100 dark:bg-sky-900/40 text-sky-700 dark:text-sky-300"
+                            title={t(`contract.long.${contract}`)}
+                        >
+                            {t(`contract.short.${contract}`)}
+                        </span>
+                    )}
                     {isSelf && (
                         <span className="shrink-0 px-1.5 py-0.5 text-micro rounded bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-400">
                             {t('common.you')}
@@ -88,6 +98,7 @@ export function EmployeesList({
     isLoading,
     currentUser,
     showOrganization = false,
+    contractTypes,
     onView,
     onEdit,
     onDelete,
@@ -96,6 +107,8 @@ export function EmployeesList({
     isLoading: boolean;
     currentUser: User | null;
     showOrganization?: boolean;
+    /** userId → contract type; DPP / DPČ people get a small badge. */
+    contractTypes?: ReadonlyMap<string, ContractType>;
     onView: (emp: EmployeeRow) => void;
     onEdit: (emp: Profile) => void;
     onDelete: (emp: Profile) => void;
@@ -108,7 +121,7 @@ export function EmployeesList({
     const anyManageable = items.some(manageable);
 
     const columns: Column<EmployeeRow>[] = [
-        { key: 'employee', header: t('admin.colEmployee'), render: (emp) => <EmployeeIdentity employee={emp} isSelf={emp.id === currentUser?.id} /> },
+        { key: 'employee', header: t('admin.colEmployee'), render: (emp) => <EmployeeIdentity employee={emp} isSelf={emp.id === currentUser?.id} contract={contractTypes?.get(emp.id)} /> },
         {
             key: 'email',
             header: t('profile.field.email'),

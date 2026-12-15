@@ -4,14 +4,15 @@
  * the network: CSV parsing, header auto-detection (Czech + English), row
  * validation and the plan-limit math. The modal just wires these together.
  */
+import { DEFAULT_CONTRACT_TYPE, type ContractType } from '@shared/labourLaw';
 
-export type ImportField = 'email' | 'firstName' | 'lastName' | 'fullName' | 'role';
-export const IMPORT_FIELDS: readonly ImportField[] = ['email', 'firstName', 'lastName', 'fullName', 'role'];
+export type ImportField = 'email' | 'firstName' | 'lastName' | 'fullName' | 'role' | 'contractType';
+export const IMPORT_FIELDS: readonly ImportField[] = ['email', 'firstName', 'lastName', 'fullName', 'role', 'contractType'];
 
 /** Column index per field (-1 = not in the file). */
 export type ColumnMapping = Record<ImportField, number>;
 
-export const EMPTY_MAPPING: ColumnMapping = { email: -1, firstName: -1, lastName: -1, fullName: -1, role: -1 };
+export const EMPTY_MAPPING: ColumnMapping = { email: -1, firstName: -1, lastName: -1, fullName: -1, role: -1, contractType: -1 };
 
 /** Lowercase, no diacritics, letters/digits only: "E-mailová adresa" → "emailovaadresa". */
 export function normalizeHeader(value: string): string {
@@ -29,7 +30,35 @@ const HEADER_ALIASES: Record<ImportField, readonly string[]> = {
     lastName: ['prijmeni', 'lastname', 'last', 'surname', 'familyname'],
     fullName: ['jmenoaprijmeni', 'celejmeno', 'fullname', 'name', 'nazev', 'zamestnanec', 'employee', 'osoba', 'clen', 'member'],
     role: ['role', 'pozice', 'funkce', 'position', 'jobtitle', 'title', 'pracovnipozice', 'uroven', 'level'],
+    contractType: [
+        'typsmlouvy', 'druhsmlouvy', 'smlouva', 'pracovnipomer', 'typpracovnihopomeru', 'druhpracovnihopomeru', 'pomer',
+        'typpomeru', 'druhpomeru', 'typuvazku', 'contract', 'contracttype', 'typeofcontract', 'employmenttype', 'employment',
+    ],
 };
+
+/**
+ * The contract type written in a cell: HPP / pracovní smlouva / plný úvazek →
+ * hpp; DPP / dohoda o provedení práce → dpp; DPČ / DPC / dohoda o pracovní
+ * činnosti → dpc. Blank → hpp. Anything else → hpp, flagged `unknown` (the
+ * row still imports — the type can be changed on the member later).
+ */
+export function parseContractType(value: string): { type: ContractType; unknown: boolean } {
+    const v = normalizeHeader(value);
+    if (!v) return { type: DEFAULT_CONTRACT_TYPE, unknown: false };
+    // Order matters: "dohoda o pracovní činnosti" also contains "pracovní".
+    if (v.startsWith('dpc') || v.includes('pracovnicinnost') || v.includes('workactivit') || v.includes('workingactivit')) return { type: 'dpc', unknown: false };
+    if (v.startsWith('dpp') || v.includes('provedeniprace') || v.includes('completeajob') || v.includes('performwork') || v.includes('performajob')) {
+        return { type: 'dpp', unknown: false };
+    }
+    if (
+        v.startsWith('hpp') ||
+        v === 'pp' ||
+        ['smlouv', 'uvazek', 'pracovnipomer', 'employment', 'fulltime', 'parttime'].some((w) => v.includes(w))
+    ) {
+        return { type: 'hpp', unknown: false };
+    }
+    return { type: DEFAULT_CONTRACT_TYPE, unknown: true };
+}
 
 export const looksLikeEmail = (value: string): boolean => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 
@@ -130,8 +159,8 @@ export function decodeCsv(bytes: ArrayBuffer | Uint8Array): string {
 export function templateCsv(language: 'en' | 'cs'): string {
     const lines =
         language === 'cs'
-            ? ['E-mail;Jméno;Příjmení;Role', 'jana.novakova@example.com;Jana;Nováková;Zaměstnanec', 'petr.svoboda@example.com;Petr;Svoboda;']
-            : ['Email,First name,Last name,Role', 'jane.doe@example.com,Jane,Doe,Employee', 'john.smith@example.com,John,Smith,'];
+            ? ['E-mail;Jméno;Příjmení;Role;Typ smlouvy', 'jana.novakova@example.com;Jana;Nováková;Zaměstnanec;HPP', 'petr.svoboda@example.com;Petr;Svoboda;;DPP']
+            : ['Email,First name,Last name,Role,Contract type', 'jane.doe@example.com,Jane,Doe,Employee,HPP', 'john.smith@example.com,John,Smith,,DPP'];
     return '\uFEFF' + lines.join('\r\n') + '\r\n';
 }
 
@@ -159,6 +188,10 @@ export interface ImportRow {
     roleId: string | null;
     /** Role text given but not found among the roles you may assign. */
     roleNotFound: boolean;
+    /** Contract type (blank or unreadable cell → HPP). */
+    contractType: ContractType;
+    /** The contract cell as written, when it couldn't be read (a warning, not a skip). */
+    contractUnknown: string | null;
     /** Blocking problem: the row is skipped. */
     issue: RowIssue;
 }
@@ -206,6 +239,8 @@ export function buildRows(
         else if (firstName && !lastName && mapping.lastName < 0 && firstName.includes(' ')) [firstName, lastName] = splitFullName(firstName);
         const roleText = cell(row, mapping.role) || null;
         const role = roleText ? byName.get(normalizeHeader(roleText)) ?? null : null;
+        const contractText = cell(row, mapping.contractType);
+        const contract = parseContractType(contractText);
 
         let issue: RowIssue = null;
         if (!looksLikeEmail(email)) issue = 'invalidEmail';
@@ -221,6 +256,8 @@ export function buildRows(
             roleText,
             roleId: role?.id ?? null,
             roleNotFound: !!roleText && !role,
+            contractType: contract.type,
+            contractUnknown: contract.unknown ? contractText : null,
             issue,
         });
     });

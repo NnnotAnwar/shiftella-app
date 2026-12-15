@@ -302,6 +302,8 @@ export const ShiftAuditLogSchema = z.object({
       stage: z.number().nullable().optional(),
       // Osobní číslo (personal_number_changed).
       personal_number: z.string().nullable().optional(),
+      // Contract type (contract_changed): hpp / dpp / dpc, with `previous` below.
+      contract_type: z.string().nullable().optional(),
       previous: z.string().nullable().optional(),
       // Leave balances (leave_adjusted / leave_settings_changed).
       bucket: z.string().nullable().optional(),

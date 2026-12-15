@@ -8,6 +8,7 @@ export const leaveKeys = {
     balances: (year: number) => ['leave', 'balances', year] as const,
     member: (userId: string) => ['leave', 'member', userId] as const,
     weekly: (orgId: string) => ['leave', 'weekly', orgId] as const,
+    contracts: (orgId: string) => ['leave', 'contracts', orgId] as const,
     adjustments: (userId: string, year: number) => ['leave', 'adjustments', userId, year] as const,
 };
 

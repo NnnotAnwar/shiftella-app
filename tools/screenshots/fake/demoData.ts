@@ -465,10 +465,16 @@ export function buildDemoData(): Tables {
         doc(5, P.petra, 'contract', tx('Smlouva jednatelky', "Director's contract"), null, P.petra),
     ];
     // Leave / contract settings: a 40 h week, Lukáš part-time at 30 h (shows overtime in the rota).
+    // Contracts: Klára and Ondřej are students on DPP, Veronika on DPČ; everyone else HPP (no row).
     const org_leave_settings: Row[] = [
-        { organization_id: ORG, enabled_kinds: ['vacation', 'sick', 'ocr', 'comp_time', 'unpaid', 'doctor', 'other'], weekly_hours: 40, vacation_weeks: 4, holiday_comp_time: true, updated_at: created },
+        { organization_id: ORG, enabled_kinds: ['vacation', 'sick', 'ocr', 'comp_time', 'unpaid', 'doctor', 'other'], weekly_hours: 40, vacation_weeks: 4, holiday_comp_time: true, working_time_account: false, updated_at: created },
     ];
-    const member_leave: Row[] = [{ user_id: P.lukas, organization_id: ORG, weekly_hours: 30, vacation_hours: null, updated_at: created }];
+    const member_leave: Row[] = [
+        { user_id: P.lukas, organization_id: ORG, weekly_hours: 30, vacation_hours: null, contract_type: 'hpp', updated_at: created },
+        { user_id: P.klara, organization_id: ORG, weekly_hours: null, vacation_hours: null, contract_type: 'dpp', updated_at: created },
+        { user_id: P.ondrej, organization_id: ORG, weekly_hours: null, vacation_hours: null, contract_type: 'dpp', updated_at: created },
+        { user_id: P.veronika, organization_id: ORG, weekly_hours: null, vacation_hours: null, contract_type: 'dpc', updated_at: created },
+    ];
 
     const shift_confirmations: Row[] = scheduled_shifts
         .filter((s) => s.user_id !== P.ondrej && Date.parse(s.starts_at as string) < now.getTime() + 4 * 86400000)

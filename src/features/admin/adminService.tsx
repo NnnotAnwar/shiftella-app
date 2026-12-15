@@ -201,13 +201,16 @@ export const adminService = {
     /**
      * Invites a new user by email via the `invite-employee` Edge Function.
      * The function enforces role/organization scoping based on the caller.
+     * Resolves to the new user's id (the profile exists right away), when sent.
      */
-    async inviteEmployee(payload: EmployeeInvite): Promise<void> {
+    async inviteEmployee(payload: EmployeeInvite): Promise<string | null> {
         const redirect_to = `${window.location.origin}/accept-invite`;
-        const { error } = await supabase.functions.invoke('invite-employee', {
+        const { data, error } = await supabase.functions.invoke('invite-employee', {
             body: { ...payload, redirect_to },
         });
         if (error) throw await toFunctionError(error);
+        const id = (data as { user_id?: unknown } | null)?.user_id;
+        return typeof id === 'string' ? id : null;
     },
 
     /** One activity-log summary after a bulk (Excel / CSV) import. */

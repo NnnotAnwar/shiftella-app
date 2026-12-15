@@ -361,7 +361,11 @@ class Query implements PromiseLike<Result> {
                     let forced: Row = {};
                     if (this.table === 'app_feedback') {
                         const me = currentProfile();
-                        forced = { user_id: me?.id ?? null, organization_id: me?.organization_id ?? null, status: 'new' };
+                        // priority: a real (Stripe) Business subscription — mirrors _org_priority_support().
+                        const sub = (db.subscriptions ?? []).find((x) => x.organization_id === me?.organization_id);
+                        const priority =
+                            !!sub && sub.plan === 'business' && !!sub.stripe_subscription_id && ['active', 'trialing', 'past_due'].includes(String(sub.status));
+                        forced = { user_id: me?.id ?? null, organization_id: me?.organization_id ?? null, status: 'new', priority };
                         Object.assign(defaults, { may_contact: false, route: null, app_version: null, language: null, user_agent: null });
                     }
                     const row: Row = { id: uuid(), created_at: now, updated_at: now, ...defaults, ...p, ...forced };

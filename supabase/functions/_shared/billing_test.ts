@@ -6,10 +6,14 @@ import {
     cancelFlagTarget,
     changeRefusal,
     endsAtOf,
+    isFlatTeamPrice,
     noChargePreview,
     parseChangeRequest,
+    planForPrice,
+    priceFor,
     paymentBehaviorFor,
     prorationForChange,
+    quantityFor,
     stripeLocale,
     summarizePreview,
 } from './billing.ts';
@@ -111,4 +115,46 @@ Deno.test('stripeLocale: cs and sk as is, everything else English (Stripe has no
     strictEqual(stripeLocale('uk'), 'en');
     strictEqual(stripeLocale('en'), 'en');
     strictEqual(stripeLocale(undefined), 'en');
+});
+
+Deno.test('Team prices: the graduated price wins, the legacy flat one still maps (quantity 1)', () => {
+    const both: Record<string, string> = {
+        STRIPE_PRICE_TEAM_TIERED_MONTH: 'price_tm_tiered',
+        STRIPE_PRICE_TEAM_TIERED_YEAR: 'price_ty_tiered',
+        STRIPE_PRICE_TEAM_MONTH: 'price_tm_flat',
+        STRIPE_PRICE_TEAM_YEAR: 'price_ty_flat',
+        STRIPE_PRICE_BUSINESS_MONTH: 'price_bm',
+    };
+    const env = (n: string) => both[n];
+    strictEqual(priceFor('team', 'month', env), 'price_tm_tiered');
+    strictEqual(priceFor('team', 'year', env), 'price_ty_tiered');
+    strictEqual(priceFor('business', 'month', env), 'price_bm');
+    deepStrictEqual(planForPrice('price_tm_flat', env), { plan: 'team', interval: 'month' });
+    deepStrictEqual(planForPrice('price_ty_tiered', env), { plan: 'team', interval: 'year' });
+    strictEqual(planForPrice('price_other', env), null);
+    strictEqual(isFlatTeamPrice('price_tm_flat', env), true);
+    strictEqual(isFlatTeamPrice('price_tm_tiered', env), false);
+    strictEqual(isFlatTeamPrice('price_bm', env), false);
+
+    // Only the legacy secrets set: Team still sells, flat.
+    const legacy = (n: string) => ({ STRIPE_PRICE_TEAM_MONTH: 'price_tm_flat' } as Record<string, string>)[n];
+    strictEqual(priceFor('team', 'month', legacy), 'price_tm_flat');
+    strictEqual(isFlatTeamPrice('price_tm_flat', legacy), true);
+    let message = '';
+    try {
+        priceFor('team', 'year', legacy);
+    } catch (err) {
+        message = (err as Error).message;
+    }
+    strictEqual(message.includes('STRIPE_PRICE_TEAM_TIERED_YEAR'), true);
+});
+
+Deno.test('quantityFor: Team = members (graduated), 1 on a flat price; Business min. 10', () => {
+    strictEqual(quantityFor('team', 4), 4);
+    strictEqual(quantityFor('team', 23), 23);
+    strictEqual(quantityFor('team', 0), 1);
+    strictEqual(quantityFor('team', 23, true), 1);
+    strictEqual(quantityFor('business', 4), 10);
+    strictEqual(quantityFor('business', 23), 23);
+    strictEqual(quantityFor('business', 23, true), 23);
 });

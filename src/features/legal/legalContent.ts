@@ -22,7 +22,7 @@
 
 import { APP_URL as SERVICE_URL, SUPPORT_EMAIL } from '@shared/brand';
 import { BASE_LANGUAGE, type Language } from '@shared/i18n/translations';
-import { BUSINESS_MIN_SEATS, LIMITS, TRIAL_DAYS } from '@features/billing/plans';
+import { BUSINESS_MIN_SEATS, LIMITS, TEAM_INCLUDED_MEMBERS, TRIAL_DAYS } from '@features/billing/plans';
 import { businessLine } from '@shared/business';
 
 export type LegalDoc = 'privacy' | 'terms' | 'dpa' | 'deleteAccount';
@@ -890,10 +890,10 @@ const DELETE_UK: LegalContent = {
 // saying so; if that changes, rewrite it (prices excl. VAT).
 
 const TERMS_UPDATED: Record<LegalLang, string> = {
-    cs: 'Naposledy aktualizováno: 10. prosince 2026',
-    en: 'Last updated: 10 December 2026',
-    sk: 'Naposledy aktualizované: 10. decembra 2026',
-    uk: 'Останнє оновлення: 10 грудня 2026 року',
+    cs: 'Naposledy aktualizováno: 15. prosince 2026',
+    en: 'Last updated: 15 December 2026',
+    sk: 'Naposledy aktualizované: 15. decembra 2026',
+    uk: 'Останнє оновлення: 15 грудня 2026 року',
 };
 
 const FREE = LIMITS.free;
@@ -912,8 +912,8 @@ const TERMS_CS: LegalContent = {
             h: 'Tarify',
             p: 'Shiftella má tři tarify. Co který obsahuje, najdete v ceníku na webu (shiftella.app, část Ceník) a v aplikaci na stránce Předplatné.',
             items: [
-                `Free: zdarma, až ${FREE.members} lidí a ${FREE.locations} aktivní pobočka, základní funkce (docházka, rozpis, žádosti, oznámení, dostupnost).`,
-                `Team: jedna pevná cena za celou organizaci, až ${TEAM.members} lidí a ${TEAM.locations} aktivní pobočky.`,
+                `Free: zdarma, až ${FREE.members} lidí a ${FREE.locations} aktivní pobočka, základní funkce (docházka, rozpis, přehled odpracovaných hodin, žádosti, oznámení, dostupnost, push notifikace).`,
+                `Team: základní cena za celou organizaci zahrnuje až ${TEAM_INCLUDED_MEMBERS} lidí, za každého dalšího člena se platí příplatek. Nejvýš ${TEAM.locations} aktivní pobočky.`,
                 `Business: cena za každého člena organizace, bez limitu lidí a poboček. Účtuje se nejméně ${BUSINESS_MIN_SEATS} členů.`,
             ],
             note: 'Předplatné platí vždy pro jednu organizaci. Kupuje a spravuje ho jen hlavní admin organizace, a to na webu. V mobilních aplikacích se předplatné neprodává.',
@@ -921,7 +921,7 @@ const TERMS_CS: LegalContent = {
         { h: 'Zkušební doba', p: `Každá nová organizace dostane ${TRIAL_DAYS} dní tarifu Business zdarma, bez zadání karty. Po jejím konci přejde automaticky na Free a nic se neúčtuje. Nic se nesmaže: co je nad limity Free (lidé, pobočky, data placených funkcí), zůstane, ale půjde jen číst, dokud si neobjednáte placený tarif. Objednáte-li placený tarif, když ze zkušební doby zbývají víc než 2 dny, zbytek vám zůstane a platit začnete až po jejím konci.` },
         { h: 'Ceny a DPH', p: 'Aktuální ceny jsou v ceníku na webu a v aplikaci na stránce Předplatné, kde je vždy uvidíte před objednáním. Platí cena zobrazená při objednání. Ceny jsou v korunách, zákazníkům mimo Česko je můžeme nabídnout v eurech. Provozovatel není plátcem DPH, ceny jsou proto konečné a DPH se k nim nepřipočítává.' },
         { h: 'Platba a automatické obnovení', p: 'Předplatné se platí za organizaci předem, měsíčně nebo ročně, platební kartou přes Stripe (Stripe Payments Europe, Ltd.). Údaje o kartě zadáváte přímo u Stripe, my je nevidíme. Na konci každého období se předplatné samo obnoví a Stripe strhne platbu na další období, dokud předplatné nezrušíte. Roční předplatné se platí za celý rok najednou.' },
-        { h: 'Business: počet členů', p: `U tarifu Business se účtuje počet členů organizace, nejméně ${BUSINESS_MIN_SEATS}. Počet se mění s týmem: přidáte-li člena (počítá se od pozvání), cena vzroste, odeberete-li ho, klesne. U měsíčního předplatného se rozdíl za zbytek období projeví na další faktuře. U ročního se přidaní členové doúčtují hned a za odebrané vznikne kredit na další platby.` },
+        { h: 'Team a Business: počet členů', p: `U tarifu Team se účtuje každý člen nad ${TEAM_INCLUDED_MEMBERS} zahrnutých v základní ceně, u tarifu Business počet členů organizace, nejméně ${BUSINESS_MIN_SEATS}. Počet se mění s týmem: přidáte-li člena (počítá se od pozvání), cena vzroste, odeberete-li ho, klesne. U měsíčního předplatného se rozdíl za zbytek období projeví na další faktuře. U ročního se přidaní členové doúčtují hned a za odebrané vznikne kredit na další platby.` },
         {
             h: 'Změna tarifu',
             p: 'Tarif i období (měsíčně, nebo ročně) změníte v aplikaci na stránce Předplatné. Před potvrzením uvidíte novou cenu a zda platíte hned, nebo dostanete kredit.',
@@ -929,7 +929,7 @@ const TERMS_CS: LegalContent = {
                 'Přechod na vyšší tarif (Team → Business) nebo z měsíčního na roční: poměrný rozdíl za zbytek období zaplatíte hned.',
                 'Přechod na nižší tarif (Business → Team): nevyčerpaná část ceny se odečte z další faktury jako kredit.',
                 'Změnou období začne hned nové zúčtovací období. Při přechodu z ročního na měsíční zůstane nevyčerpaná část roku jako kredit na další platby.',
-                `Na Team lze přejít, jen když organizace splňuje jeho limity (${TEAM.members} lidí, ${TEAM.locations} aktivní pobočky).`,
+                `Na Team lze přejít, jen když organizace splňuje jeho limit poboček (nejvýš ${TEAM.locations} aktivní pobočky).`,
             ],
             note: 'Poměrné částky počítá Stripe podle doby, která z období zbývá. Během zkušební doby se při změně nic neplatí.',
         },
@@ -966,8 +966,8 @@ const TERMS_EN: LegalContent = {
             h: 'Plans',
             p: 'Shiftella has three plans. What each includes is in the price list on the website (the Pricing section at shiftella.app) and on the Billing page in the app.',
             items: [
-                `Free: no charge, up to ${FREE.members} people and ${FREE.locations} active location, core features (clock in/out, rota, requests, announcements, availability).`,
-                `Team: one flat price for the whole organization, up to ${TEAM.members} people and ${TEAM.locations} active locations.`,
+                `Free: no charge, up to ${FREE.members} people and ${FREE.locations} active location, core features (clock in/out, rota, hours overview, requests, announcements, availability, push notifications).`,
+                `Team: a base price for the whole organization that covers up to ${TEAM_INCLUDED_MEMBERS} people, plus a surcharge for each further member. At most ${TEAM.locations} active locations.`,
                 `Business: a price per member of the organization, no limit on people or locations. At least ${BUSINESS_MIN_SEATS} members are billed.`,
             ],
             note: 'A subscription is always for one organization. Only the organization’s Head Admin can buy and manage it, on the web. The mobile apps don’t sell subscriptions.',
@@ -975,7 +975,7 @@ const TERMS_EN: LegalContent = {
         { h: 'Free trial', p: `Every new organization gets ${TRIAL_DAYS} days of Business for free, with no card. When the trial ends, it moves to Free automatically and nothing is charged. Nothing is deleted: whatever is above the Free limits (people, locations, data from paid features) stays, but read-only until you order a paid plan. If you order a paid plan with more than 2 days of the trial left, you keep the rest of the trial and start paying only after it ends.` },
         { h: 'Prices and VAT', p: 'Current prices are in the price list on the website and on the Billing page in the app, where you always see them before ordering. The price shown when you order applies. Prices are in Czech koruna; customers outside the Czech Republic may be offered them in euros. The operator is not registered for VAT, so prices are final and no VAT is added.' },
         { h: 'Payment and automatic renewal', p: 'A subscription is paid per organization, in advance, monthly or yearly, by card through Stripe (Stripe Payments Europe, Ltd.). You enter card details directly at Stripe; we never see them. At the end of each period the subscription renews automatically and Stripe charges the next period, until you cancel. A yearly subscription is paid for the whole year at once.' },
-        { h: 'Business: number of members', p: `Business bills the number of members in the organization, at least ${BUSINESS_MIN_SEATS}. The number follows your team: add a member (counted from the invitation) and the price goes up; remove one and it goes down. On a monthly subscription the difference for the rest of the period shows on the next invoice. On a yearly one, added members are charged at once and removed members leave a credit for later payments.` },
+        { h: 'Team and Business: number of members', p: `Team bills each member above the ${TEAM_INCLUDED_MEMBERS} included in its base price; Business bills the number of members in the organization, at least ${BUSINESS_MIN_SEATS}. The number follows your team: add a member (counted from the invitation) and the price goes up; remove one and it goes down. On a monthly subscription the difference for the rest of the period shows on the next invoice. On a yearly one, added members are charged at once and removed members leave a credit for later payments.` },
         {
             h: 'Changing plans',
             p: 'You change the plan and the billing period (monthly or yearly) on the Billing page in the app. Before you confirm, you see the new price and whether you pay now or get a credit.',
@@ -983,7 +983,7 @@ const TERMS_EN: LegalContent = {
                 'Upgrade (Team → Business) or monthly → yearly: you pay the prorated difference for the rest of the period at once.',
                 'Downgrade (Business → Team): the unused part of the price is credited against the next invoice.',
                 'Changing the billing period starts a new period right away. Moving from yearly to monthly leaves the unused part of the year as a credit for later payments.',
-                `You can move to Team only if the organization fits its limits (${TEAM.members} people, ${TEAM.locations} active locations).`,
+                `You can move to Team only if the organization fits its location limit (at most ${TEAM.locations} active locations).`,
             ],
             note: 'Stripe calculates the prorated amounts from the time left in the period. Changes during the trial cost nothing.',
         },
@@ -1021,8 +1021,8 @@ const TERMS_SK: LegalContent = {
             h: 'Tarify',
             p: 'Shiftella má tri tarify. Čo ktorý obsahuje, nájdete v cenníku na webe (shiftella.app, časť Cenník) a v aplikácii na stránke Predplatné.',
             items: [
-                `Free: zadarmo, najviac ${FREE.members} ľudí a ${FREE.locations} aktívna pobočka, základné funkcie (dochádzka, rozpis, žiadosti, oznámenia, dostupnosť).`,
-                `Team: jedna pevná cena za celú organizáciu, najviac ${TEAM.members} ľudí a ${TEAM.locations} aktívne pobočky.`,
+                `Free: zadarmo, najviac ${FREE.members} ľudí a ${FREE.locations} aktívna pobočka, základné funkcie (dochádzka, rozpis, prehľad odpracovaných hodín, žiadosti, oznámenia, dostupnosť, push notifikácie).`,
+                `Team: základná cena za celú organizáciu zahŕňa najviac ${TEAM_INCLUDED_MEMBERS} ľudí, za každého ďalšieho člena sa platí príplatok. Najviac ${TEAM.locations} aktívne pobočky.`,
                 `Business: cena za každého člena organizácie, bez limitu ľudí a pobočiek. Účtuje sa najmenej ${BUSINESS_MIN_SEATS} členov.`,
             ],
             note: 'Predplatné platí vždy pre jednu organizáciu. Kupuje a spravuje ho len hlavný admin organizácie, a to na webe. V mobilných aplikáciách sa predplatné nepredáva.',
@@ -1030,7 +1030,7 @@ const TERMS_SK: LegalContent = {
         { h: 'Skúšobná doba', p: `Každá nová organizácia dostane ${TRIAL_DAYS} dní tarifu Business zadarmo, bez zadania karty. Po jej konci prejde automaticky na Free a nič sa neúčtuje. Nič sa nezmaže: čo je nad limitmi Free (ľudia, pobočky, údaje platených funkcií), zostane, ale bude sa dať len čítať, kým si neobjednáte platený tarif. Ak si objednáte platený tarif, keď zo skúšobnej doby zostávajú viac ako 2 dni, zvyšok vám zostane a platiť začnete až po jej konci.` },
         { h: 'Ceny a DPH', p: 'Aktuálne ceny sú v cenníku na webe a v aplikácii na stránke Predplatné, kde ich vždy uvidíte pred objednaním. Platí cena zobrazená pri objednaní. Ceny sú v českých korunách, zákazníkom mimo Česka ich môžeme ponúknuť v eurách. Poskytovateľ nie je platiteľom DPH, ceny sú preto konečné a DPH sa k nim nepripočítava.' },
         { h: 'Platba a automatické obnovenie', p: 'Predplatné sa platí za organizáciu vopred, mesačne alebo ročne, platobnou kartou cez Stripe (Stripe Payments Europe, Ltd.). Údaje o karte zadávate priamo v Stripe, my ich nevidíme. Na konci každého obdobia sa predplatné samo obnoví a Stripe strhne platbu na ďalšie obdobie, kým predplatné nezrušíte. Ročné predplatné sa platí za celý rok naraz.' },
-        { h: 'Business: počet členov', p: `Pri tarife Business sa účtuje počet členov organizácie, najmenej ${BUSINESS_MIN_SEATS}. Počet sa mení s tímom: ak pridáte člena (počíta sa od pozvania), cena stúpne, ak ho odoberiete, klesne. Pri mesačnom predplatnom sa rozdiel za zvyšok obdobia prejaví na ďalšej faktúre. Pri ročnom sa pridaní členovia doúčtujú hneď a za odobratých vznikne kredit na ďalšie platby.` },
+        { h: 'Team a Business: počet členov', p: `Pri tarife Team sa účtuje každý člen nad ${TEAM_INCLUDED_MEMBERS} zahrnutých v základnej cene, pri tarife Business počet členov organizácie, najmenej ${BUSINESS_MIN_SEATS}. Počet sa mení s tímom: ak pridáte člena (počíta sa od pozvania), cena stúpne, ak ho odoberiete, klesne. Pri mesačnom predplatnom sa rozdiel za zvyšok obdobia prejaví na ďalšej faktúre. Pri ročnom sa pridaní členovia doúčtujú hneď a za odobratých vznikne kredit na ďalšie platby.` },
         {
             h: 'Zmena tarifu',
             p: 'Tarif aj obdobie (mesačne, alebo ročne) zmeníte v aplikácii na stránke Predplatné. Pred potvrdením uvidíte novú cenu a či platíte hneď, alebo dostanete kredit.',
@@ -1038,7 +1038,7 @@ const TERMS_SK: LegalContent = {
                 'Prechod na vyšší tarif (Team → Business) alebo z mesačného na ročné: pomerný rozdiel za zvyšok obdobia zaplatíte hneď.',
                 'Prechod na nižší tarif (Business → Team): nevyčerpaná časť ceny sa odpočíta z ďalšej faktúry ako kredit.',
                 'Zmenou obdobia sa hneď začne nové zúčtovacie obdobie. Pri prechode z ročného na mesačné zostane nevyčerpaná časť roka ako kredit na ďalšie platby.',
-                `Na Team možno prejsť, len keď organizácia spĺňa jeho limity (${TEAM.members} ľudí, ${TEAM.locations} aktívne pobočky).`,
+                `Na Team možno prejsť, len keď organizácia spĺňa jeho limit pobočiek (najviac ${TEAM.locations} aktívne pobočky).`,
             ],
             note: 'Pomerné sumy počíta Stripe podľa času, ktorý z obdobia zostáva. Počas skúšobnej doby sa pri zmene nič neplatí.',
         },
@@ -1075,8 +1075,8 @@ const TERMS_UK: LegalContent = {
             h: 'Тарифи',
             p: 'Shiftella має три тарифи. Що входить до кожного, вказано в прайсі на сайті (shiftella.app, розділ «Ціни») і в застосунку на сторінці «Підписка».',
             items: [
-                `Free: безкоштовно, до ${FREE.members} людей і ${FREE.locations} активна філія, основні функції (облік часу, графік, запити, оголошення, доступність).`,
-                `Team: одна фіксована ціна за всю організацію, до ${TEAM.members} людей і ${TEAM.locations} активні філії.`,
+                `Free: безкоштовно, до ${FREE.members} людей і ${FREE.locations} активна філія, основні функції (облік часу, графік, огляд відпрацьованих годин, запити, оголошення, доступність, push-сповіщення).`,
+                `Team: базова ціна за всю організацію охоплює до ${TEAM_INCLUDED_MEMBERS} людей, за кожного наступного учасника сплачується доплата. Щонайбільше ${TEAM.locations} активні філії.`,
                 `Business: ціна за кожного учасника організації, без обмежень на кількість людей і філій. Оплачується щонайменше ${BUSINESS_MIN_SEATS} учасників.`,
             ],
             note: 'Підписка завжди стосується однієї організації. Купувати її і керувати нею може лише головний адміністратор організації, і лише на сайті. У мобільних застосунках підписка не продається.',
@@ -1084,7 +1084,7 @@ const TERMS_UK: LegalContent = {
         { h: 'Пробний період', p: `Кожна нова організація отримує ${TRIAL_DAYS} днів тарифу Business безкоштовно, без картки. Після його завершення вона автоматично переходить на Free, і нічого не списується. Нічого не видаляється: те, що перевищує ліміти Free (люди, філії, дані платних функцій), залишається, але лише для перегляду, доки ви не оформите платний тариф. Якщо ви оформите платний тариф, коли до кінця пробного періоду лишається понад 2 дні, решта пробного періоду збережеться, а платити ви почнете лише після його завершення.` },
         { h: 'Ціни та ПДВ', p: 'Актуальні ціни вказано в прайсі на сайті і в застосунку на сторінці «Підписка», де ви завжди бачите їх перед оформленням. Діє ціна, показана під час оформлення. Ціни вказано в чеських кронах; клієнтам за межами Чехії ми можемо запропонувати їх у євро. Постачальник не є платником ПДВ, тому ціни остаточні і ПДВ до них не додається.' },
         { h: 'Оплата та автоматичне продовження', p: 'Підписка оплачується за організацію наперед, щомісяця або щороку, банківською карткою через Stripe (Stripe Payments Europe, Ltd.). Дані картки ви вводите безпосередньо в Stripe, ми їх не бачимо. Наприкінці кожного періоду підписка продовжується автоматично, і Stripe списує оплату за наступний період, доки ви її не скасуєте. Річна підписка оплачується за весь рік одразу.' },
-        { h: 'Business: кількість учасників', p: `У тарифі Business оплачується кількість учасників організації, щонайменше ${BUSINESS_MIN_SEATS}. Кількість змінюється разом з командою: якщо ви додаєте учасника (рахується від запрошення), ціна зростає, якщо вилучаєте — зменшується. У щомісячній підписці різниця за решту періоду з’являється в наступному рахунку. У річній доданих учасників оплачують одразу, а за вилучених нараховується кредит на наступні платежі.` },
+        { h: 'Team і Business: кількість учасників', p: `У тарифі Team оплачується кожен учасник понад ${TEAM_INCLUDED_MEMBERS}, що входять до базової ціни, у тарифі Business — кількість учасників організації, щонайменше ${BUSINESS_MIN_SEATS}. Кількість змінюється разом з командою: якщо ви додаєте учасника (рахується від запрошення), ціна зростає, якщо вилучаєте — зменшується. У щомісячній підписці різниця за решту періоду з’являється в наступному рахунку. У річній доданих учасників оплачують одразу, а за вилучених нараховується кредит на наступні платежі.` },
         {
             h: 'Зміна тарифу',
             p: 'Тариф і період (щомісяця чи щороку) змінюються в застосунку на сторінці «Підписка». Перед підтвердженням ви бачите нову ціну і те, чи платите одразу, чи отримуєте кредит.',
@@ -1092,7 +1092,7 @@ const TERMS_UK: LegalContent = {
                 'Перехід на вищий тариф (Team → Business) або з щомісячної на річну: пропорційну різницю за решту періоду ви сплачуєте одразу.',
                 'Перехід на нижчий тариф (Business → Team): невикористана частина ціни зараховується як кредит у наступний рахунок.',
                 'Зміна періоду одразу починає новий розрахунковий період. Під час переходу з річної на щомісячну невикористана частина року залишається кредитом на наступні платежі.',
-                `Перейти на Team можна, лише якщо організація вкладається в його ліміти (${TEAM.members} людей, ${TEAM.locations} активні філії).`,
+                `Перейти на Team можна, лише якщо організація вкладається в його ліміт філій (щонайбільше ${TEAM.locations} активні філії).`,
             ],
             note: 'Пропорційні суми розраховує Stripe за часом, що залишився до кінця періоду. Під час пробного періоду зміна нічого не коштує.',
         },

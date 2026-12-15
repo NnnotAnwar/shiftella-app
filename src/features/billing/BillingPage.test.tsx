@@ -189,13 +189,21 @@ describe('BillingPage — switching a live subscription in place', () => {
         expect(screen.queryByText(/billing\.switchToYearly|billing\.switchToMonthly/)).toBeNull();
     });
 
-    it('Team confirm: flat price (quantity 1), credited as a downgrade', async () => {
+    it('Team confirm with 23 people: 449 Kč for 15 + 8 × 35 Kč, credited as a downgrade', async () => {
         row = live('business', 'month');
         renderPage();
         fireEvent.click(await screen.findByRole('button', { name: 'billing.switchTo:billing.plan.team' }));
         expect(screen.getByText('billing.switchTitle:billing.plan.team,billing.monthly')).toBeInTheDocument();
-        expect(screen.getByText('billing.switchPriceFlat:449 Kč,billing.perMonthShort')).toBeInTheDocument();
+        expect(screen.getByText('billing.switchPriceTeam:449 Kč,15,8,35 Kč,729 Kč,billing.perMonthShort')).toBeInTheDocument();
         expect(screen.getByText('billing.switchCredit')).toBeInTheDocument();
+    });
+
+    it('Team confirm with up to 15 people: the base price for the whole team', async () => {
+        row = live('business', 'month');
+        usage = { members: 12, locations: 2 };
+        renderPage();
+        fireEvent.click(await screen.findByRole('button', { name: 'billing.switchTo:billing.plan.team' }));
+        expect(screen.getByText('billing.switchPriceFlat:449 Kč,billing.perMonthShort')).toBeInTheDocument();
     });
 
     it('Business confirm: billed for at least 10 people, charged now as an upgrade', async () => {
@@ -255,7 +263,8 @@ describe('BillingPage — switching a live subscription in place', () => {
         await screen.findByRole('button', { name: 'billing.switchTo:billing.plan.business' });
         fireEvent.click(screen.getByRole('button', { name: /billing\.yearly/ }));
         fireEvent.click(screen.getByRole('button', { name: 'billing.switchToYearly' }));
-        expect(screen.getByText('billing.switchPriceFlat:4,308 Kč,billing.perYearShort')).toBeInTheDocument();
+        // 23 people: 4,308 Kč for the first 15 + 8 × 336 Kč a year.
+        expect(screen.getByText('billing.switchPriceTeam:4,308 Kč,15,8,336 Kč,6,996 Kč,billing.perYearShort')).toBeInTheDocument();
         expect(await screen.findByText('billing.switchChargeNow')).toBeInTheDocument();
 
         const fetches = vi.mocked(billingService.getSubscription).mock.calls.length;
@@ -267,18 +276,36 @@ describe('BillingPage — switching a live subscription in place', () => {
         expect(screen.getByRole('button', { name: 'billing.switchToYearly' })).not.toHaveAttribute('aria-busy');
     });
 
-    it('a Team that would not fit: the limit message, no stuck spinner', async () => {
+    it('a Team that would not fit (too many locations): the limit message, no stuck spinner', async () => {
         row = live('business', 'month');
         vi.mocked(billingService.changePlan).mockRejectedValue(
-            new BillingError('Team allows up to 15 people', { code: 'PLAN_LIMIT_MEMBERS', limit: 15, count: 23 }),
+            new BillingError('Team allows up to 3 active locations', { code: 'PLAN_LIMIT_LOCATIONS', limit: 3, count: 4 }),
         );
         renderPage();
         const team = await screen.findByRole('button', { name: 'billing.switchTo:billing.plan.team' });
         fireEvent.click(team);
         await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'billing.switchConfirm' })));
-        expect(toast).toHaveBeenCalledWith('billing.switchLimit.members:15,23', 'error');
+        expect(toast).toHaveBeenCalledWith('billing.switchLimit.locations:3,4', 'error');
         expect(team).not.toHaveAttribute('aria-busy');
         expect(team).toBeEnabled();
+    });
+
+    it('Business org: the setup-help button opens the feedback dialog prefilled', async () => {
+        row = live('business', 'month');
+        const opened: unknown[] = [];
+        const { subscribeOpenFeedback } = await import('@features/feedback/feedbackSignal');
+        const off = subscribeOpenFeedback((o) => opened.push(o));
+        renderPage();
+        fireEvent.click(await screen.findByRole('button', { name: 'billing.onboardingCta' }));
+        expect(opened).toEqual([{ kind: 'question', message: 'billing.onboardingMessage', mayContact: true }]);
+        off();
+    });
+
+    it('no setup-help button on Team', async () => {
+        row = live('team', 'month');
+        renderPage();
+        await screen.findByRole('button', { name: 'billing.switchTo:billing.plan.business' });
+        expect(screen.queryByRole('button', { name: 'billing.onboardingCta' })).toBeNull();
     });
 
     it('locations over the Team limit and other errors show their message', async () => {

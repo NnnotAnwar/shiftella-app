@@ -135,7 +135,7 @@ Deno.serve(async (req) => {
             return json({ error: 'You cannot invite someone at or above your own role level.', code: 'ROLE_TOO_HIGH' }, 403);
         }
 
-        //    Plan member limit (Free 5, Team 15). The database refuses the
+        //    Plan member limit (Free 5; Team and Business have none). The database refuses the
         //    profile too (plan_member_limit trigger); this gives a clear message.
         //    A Superadmin may invite past it (the invite is marked bypass_limits).
         if (!isSuperadmin) {

@@ -147,7 +147,7 @@ What users see under **Settings → Notifications → Telegram**:
   - Account & profile
   - Requests to review (reviewers only)
   - Announcements
-- **Free plan, not linked:** the upgrade prompt (Telegram is part of push, which is Team+). An existing link can still be disconnected.
+- **Free plan, not linked:** the upgrade prompt (the Telegram bot is Team+ — the `telegram` feature; device push is free since 2026-12-15). An existing link can still be disconnected.
 
 ## 7. What the bot does
 

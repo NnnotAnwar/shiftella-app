@@ -2,15 +2,17 @@
 // SHARED: billing helpers for the Edge Functions (Stripe + subscriptions).
 // -----------------------------------------------------------------------------
 // Used by billing-checkout, billing-change-plan, billing-portal, stripe-webhook
-// and — for keeping the
-// Business seat count in step — invite-employee, delete-employee and
-// delete-account. Stripe is loaded lazily (dynamic import) so the member
-// functions don't pay its cold-start cost unless an org actually has a paid
-// Business subscription.
+// and — for keeping the seat count (Team and Business) in step with the
+// members — invite-employee, delete-employee and delete-account. Stripe is
+// loaded lazily (dynamic import) so the member functions don't pay its
+// cold-start cost unless an org actually has a paid subscription.
 //
-// Secrets: STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, STRIPE_PRICE_TEAM_MONTH,
-// STRIPE_PRICE_TEAM_YEAR, STRIPE_PRICE_BUSINESS_MONTH,
-// STRIPE_PRICE_BUSINESS_YEAR, APP_URL (+ optional STRIPE_AUTOMATIC_TAX=false).
+// Secrets: STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET,
+// STRIPE_PRICE_TEAM_TIERED_MONTH, STRIPE_PRICE_TEAM_TIERED_YEAR (graduated:
+// 15 people included, then per person — see docs/billing.md),
+// STRIPE_PRICE_BUSINESS_MONTH, STRIPE_PRICE_BUSINESS_YEAR, APP_URL
+// (+ optional STRIPE_AUTOMATIC_TAX=false). The legacy flat Team prices
+// (STRIPE_PRICE_TEAM_MONTH / _YEAR, quantity 1) are still understood.
 // =============================================================================
 
 import { createClient, type SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
@@ -21,11 +23,16 @@ export type PaidPlan = 'team' | 'business';
 export type Interval = 'month' | 'year';
 export type SubStatus = 'trialing' | 'active' | 'past_due' | 'canceled' | 'incomplete';
 
-/** Business bills per member with this minimum; Team is a flat price (quantity 1). */
+/** Business bills per member with this minimum. */
 export const BUSINESS_MIN_SEATS = 10;
 
-/** Team's hard limits (mirrors LIMITS.team in src/features/billing/plans.ts and plan_*_limit in SQL). */
-export const TEAM_MAX_MEMBERS = 15;
+/**
+ * Team: the base price covers this many people, each one above is billed
+ * extra (one graduated Stripe price, quantity = members). Mirrors
+ * TEAM_INCLUDED_MEMBERS in src/features/billing/plans.ts. No member cap.
+ */
+export const TEAM_INCLUDED_MEMBERS = 15;
+/** Team's hard location limit (mirrors LIMITS.team in plans.ts and plan_location_limit in SQL). */
 export const TEAM_MAX_LOCATIONS = 3;
 
 /** Stripe statuses that still bill (and so can be changed in place). */
@@ -73,32 +80,59 @@ export async function subtleCryptoProvider() {
     return StripeCtor.createSubtleCryptoProvider();
 }
 
-const PRICE_ENV: Record<PaidPlan, Record<Interval, string>> = {
-    team: { month: 'STRIPE_PRICE_TEAM_MONTH', year: 'STRIPE_PRICE_TEAM_YEAR' },
-    business: { month: 'STRIPE_PRICE_BUSINESS_MONTH', year: 'STRIPE_PRICE_BUSINESS_YEAR' },
+type EnvReader = (name: string) => string | undefined;
+const denoEnv: EnvReader = (name) => Deno.env.get(name);
+
+/** The price secrets, newest first: Team prefers the graduated price and falls back to the legacy flat one. */
+const PRICE_ENV: Record<PaidPlan, Record<Interval, readonly string[]>> = {
+    team: {
+        month: ['STRIPE_PRICE_TEAM_TIERED_MONTH', 'STRIPE_PRICE_TEAM_MONTH'],
+        year: ['STRIPE_PRICE_TEAM_TIERED_YEAR', 'STRIPE_PRICE_TEAM_YEAR'],
+    },
+    business: { month: ['STRIPE_PRICE_BUSINESS_MONTH'], year: ['STRIPE_PRICE_BUSINESS_YEAR'] },
 };
 
-/** The Stripe price id for a plan + interval (from the secrets). */
-export function priceFor(plan: PaidPlan, interval: Interval): string {
-    const id = Deno.env.get(PRICE_ENV[plan][interval]);
-    if (!id) throw new Error(`Billing is not configured yet (${PRICE_ENV[plan][interval]} is missing).`);
-    return id;
+/** The legacy flat Team prices (quantity 1, 15-member cap) — still recognised for old subscriptions. */
+const LEGACY_FLAT_TEAM_ENV: readonly string[] = ['STRIPE_PRICE_TEAM_MONTH', 'STRIPE_PRICE_TEAM_YEAR'];
+
+/** The Stripe price id for a plan + interval (from the secrets). `env` is swappable for tests. */
+export function priceFor(plan: PaidPlan, interval: Interval, env: EnvReader = denoEnv): string {
+    for (const name of PRICE_ENV[plan][interval]) {
+        const id = env(name);
+        if (id) return id;
+    }
+    throw new Error(`Billing is not configured yet (${PRICE_ENV[plan][interval][0]} is missing).`);
 }
 
 /** Which plan + interval a Stripe price id stands for (null = not one of ours). */
-export function planForPrice(priceId: string | null | undefined): { plan: PaidPlan; interval: Interval } | null {
+export function planForPrice(priceId: string | null | undefined, env: EnvReader = denoEnv): { plan: PaidPlan; interval: Interval } | null {
     if (!priceId) return null;
     for (const plan of ['team', 'business'] as const) {
         for (const interval of ['month', 'year'] as const) {
-            if (Deno.env.get(PRICE_ENV[plan][interval]) === priceId) return { plan, interval };
+            if (PRICE_ENV[plan][interval].some((name) => env(name) === priceId)) return { plan, interval };
         }
     }
     return null;
 }
 
-/** Quantity Stripe bills: Team is flat (1), Business is members with a minimum of 10. */
-export function quantityFor(plan: PaidPlan, members: number): number {
-    return plan === 'business' ? Math.max(BUSINESS_MIN_SEATS, members) : 1;
+/**
+ * Is this one of the legacy flat Team prices (billed with quantity 1)? Only
+ * when it is not also configured as a graduated price.
+ */
+export function isFlatTeamPrice(priceId: string | null | undefined, env: EnvReader = denoEnv): boolean {
+    if (!priceId) return false;
+    if (env('STRIPE_PRICE_TEAM_TIERED_MONTH') === priceId || env('STRIPE_PRICE_TEAM_TIERED_YEAR') === priceId) return false;
+    return LEGACY_FLAT_TEAM_ENV.some((name) => env(name) === priceId);
+}
+
+/**
+ * Quantity Stripe bills. Business: members, minimum 10. Team: members (the
+ * graduated price makes the first 15 one flat amount and bills each person
+ * above), or 1 on a legacy flat Team price (`flatTeam`).
+ */
+export function quantityFor(plan: PaidPlan, members: number, flatTeam = false): number {
+    if (plan === 'business') return Math.max(BUSINESS_MIN_SEATS, members);
+    return flatTeam ? 1 : Math.max(1, members);
 }
 
 /**
@@ -438,11 +472,10 @@ export async function syncFromStripe(admin: SupabaseClient, subscriptionId: stri
 }
 
 /**
- * Keep a Business subscription's quantity equal to the member count (min. 10).
- * Team is flat: its quantity is held at 1 (a safety net — plan switches go
- * through billing-change-plan, which already sets the right quantity).
- * Orgs without a live Stripe subscription (trial, grandfathered, gifts) are
- * skipped. Best effort: never throws.
+ * Keep a subscription's quantity equal to the member count: Business min. 10,
+ * Team = members (graduated price: 15 included, then per person). A legacy
+ * flat Team price is held at 1. Orgs without a live Stripe subscription
+ * (trial, grandfathered, gifts) are skipped. Best effort: never throws.
  */
 export async function syncSeats(admin: SupabaseClient, orgId: string | null | undefined, opts: { prorate?: boolean } = {}): Promise<void> {
     if (!orgId) return;
@@ -450,21 +483,19 @@ export async function syncSeats(admin: SupabaseClient, orgId: string | null | un
         const row = await loadSubscription(admin, orgId);
         if (!row?.stripe_subscription_id || (row.plan !== 'business' && row.plan !== 'team')) return;
         if (row.status === 'canceled' || row.status === 'incomplete') return;
-        if (row.plan === 'team' && row.seats === 1) return; // flat — nothing to do
         if (!Deno.env.get('STRIPE_SECRET_KEY')) return;
 
-        let members = 0;
-        if (row.plan === 'business') {
-            const { data } = await admin.rpc('org_member_count', { p_org: orgId });
-            members = Number(data ?? 0);
-        }
-        const qty = quantityFor(row.plan, members);
+        const { data } = await admin.rpc('org_member_count', { p_org: orgId });
+        const members = Number(data ?? 0);
         const stripe = await stripeClient();
         const sub = await stripe.subscriptions.retrieve(row.stripe_subscription_id);
         const item = sub.items.data[0];
         if (!item) return;
+        const qty = quantityFor(row.plan, members, isFlatTeamPrice(item.price?.id));
         if (item.quantity !== qty) {
             // Monthly: prorations ride on the next invoice (at most a month away).
+            // (Team up to 15 people: the graduated price's first tier is flat,
+            // so a quantity change there costs nothing.)
             // Yearly: extra seats are invoiced right away (the next invoice could
             // be months off); fewer seats leave a credit for the next invoice.
             // At renewal (prorate: false) the count is simply corrected.
@@ -488,8 +519,9 @@ let portalConfigId: string | null = null;
 /**
  * The Customer Portal configuration billing-portal opens: card, invoices,
  * billing details and cancel (at period end) — but **no plan switching**.
- * Stripe would carry the Business quantity over to Team (10 × 449 Kč); plan and
- * interval changes go through billing-change-plan instead. Found by
+ * Stripe would carry the quantity over on a switch (e.g. the Business minimum
+ * of 10 onto a legacy flat Team price: 10 × 449 Kč); plan and interval changes
+ * go through billing-change-plan instead, which always sets the right quantity. Found by
  * `metadata.shiftella = 'v2'` (created on first use, so live mode configures
  * itself) and cached per instance.
  */

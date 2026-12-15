@@ -165,7 +165,7 @@ function describe(entry: ShiftAuditLog, t: Translate): { Icon: Icon; tint: strin
                 Icon: ChatCircleTextIcon,
                 tint: 'text-emerald-500',
                 title: t('notif.feedbackNew'),
-                detail: [kind, who, d.note].filter(Boolean).join(' · ') || undefined,
+                detail: [d.priority ? t('billing.plan.business') : null, kind, who, d.note].filter(Boolean).join(' · ') || undefined,
             };
         }
         case 'document_expiring': {

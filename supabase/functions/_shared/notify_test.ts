@@ -96,3 +96,14 @@ Deno.test('feedback_new: the Superadmin gets type, sender, organization and an e
     deepStrictEqual(render(msgs[0], 'en'), { title: '💬 Feedback · Bug', body: 'Jana Nová (Café U Mostu) — Export crashes' });
     deepStrictEqual(feedbackCopy({ kind: 'nope' }, 'en'), { title: '💬 Feedback', body: 'A user' });
 });
+
+Deno.test('feedback_new from a Business organization: marked as priority', async () => {
+    const msgs = await messagesFromWebhook({} as never, 'shift_audit_log', {
+        target_user_id: 'sa',
+        action: 'feedback_new',
+        details: { kind: 'question', priority: true, target_name: 'Jana Nová', subject_name: 'Síť kaváren', note: 'Setup call?' },
+    });
+    strictEqual(msgs[0].vars?.priority, 1);
+    deepStrictEqual(render(msgs[0], 'cs'), { title: '⚡ Business · Zpětná vazba · Dotaz', body: 'Jana Nová (Síť kaváren) — Setup call?' });
+    deepStrictEqual(render(msgs[0], 'en'), { title: '⚡ Business · Feedback · Question', body: 'Jana Nová (Síť kaváren) — Setup call?' });
+});

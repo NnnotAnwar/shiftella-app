@@ -14,8 +14,8 @@
 //                                          + a "payment failed" email to the org's
 //                                          billing managers, once per invoice
 //                                          (_shared/billingEmailSend.ts)
-//   invoice.upcoming                    → safety net: re-sync the Business seat
-//                                          count before the renewal invoice
+//   invoice.upcoming                    → safety net: re-sync the seat count
+//                                          (Team and Business) before the renewal invoice
 //
 // Every handler re-reads the subscription from Stripe (events can arrive out of
 // order). The manual_* grant columns are never written here, so an active
@@ -65,8 +65,9 @@ Deno.serve(async (req) => {
             case 'customer.subscription.deleted': {
                 const sub = event.data.object as Stripe.Subscription;
                 const orgId = await syncFromStripe(admin, sub.id, sub.metadata?.organization_id ?? null);
-                // A plan switch in the Portal keeps the old quantity: Team must
-                // bill 1, Business the member count (min. 10).
+                // A plan switch in the Portal keeps the old quantity: Team bills
+                // the member count (15 included in its base), Business the
+                // member count (min. 10); a legacy flat Team price bills 1.
                 if (event.type !== 'customer.subscription.deleted') await syncSeats(admin, orgId);
                 break;
             }

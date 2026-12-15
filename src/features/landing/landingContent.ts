@@ -30,6 +30,8 @@ export interface LandingCopy {
         billedYearlyFlat: string;
         billedYearlyPerson: string;
         members: string;
+        /** Team: "{included} people included, +{extra} Kč for each one above". */
+        teamPeople: string;
         locations: { one: string; few: string; other: string };
         unlimited: string;
         minSeats: string;
@@ -46,7 +48,26 @@ export interface LandingCopy {
         betaTitle: string;
         betaText: string;
         betaNote: string;
+        /** {locations} = Team's location limit, {from} = the first location count that needs Business. */
         blurb: Record<'free' | 'team' | 'business', string>;
+        calc: {
+            title: string;
+            sub: string;
+            people: string;
+            locations: string;
+            less: string;
+            more: string;
+            perPerson: string;
+            yearTotal: string;
+            cheapest: string;
+            notFit: string;
+            /** Free's limits: {members} people, {locations} location. */
+            freeLimit: string;
+            /** Business from {from} locations. */
+            businessFrom: string;
+            /** Business: billed for at least {n} people. */
+            minSeats: string;
+        };
     };
     faq: { eyebrow: string; title: string; items: { q: string; a: string }[] };
     final: { title: string; sub: string; cta: string };
@@ -128,11 +149,12 @@ const cs: LandingCopy = {
         billedYearlyFlat: 'Účtováno ročně: {total} Kč',
         billedYearlyPerson: 'Účtováno ročně: {total} Kč za osobu',
         members: 'Až {n} lidí',
+        teamPeople: '{included} lidí v ceně, každý další +{extra} Kč',
         locations: { one: '{n} pobočka', few: '{n} pobočky', other: '{n} poboček' },
         unlimited: 'Neomezeně lidí i poboček',
         minSeats: 'Účtuje se od {n} osob',
         recommended: 'Doporučujeme',
-        freeCore: ['Docházka a živá nástěnka', 'Rozpis směn a zveřejnění', 'Žádosti o volno', 'Oznámení pro tým'],
+        freeCore: ['Docházka a živá nástěnka', 'Rozpis směn a zveřejnění', 'Přehled odpracovaných hodin', 'Žádosti o volno', 'Oznámení pro tým', 'Push notifikace v telefonu'],
         everythingInFree: 'Vše z Free, navíc:',
         everythingInTeam: 'Vše z Team, navíc:',
         startFree: 'Začít zdarma',
@@ -145,8 +167,23 @@ const cs: LandingCopy = {
         betaNote: 'Zdarma během bety, bez karty',
         blurb: {
             free: 'Pro začátek a nejmenší týmy.',
-            team: 'Jedna cena za celý tým.',
-            business: 'Pro větší a rostoucí provozy.',
+            team: 'Pro jeden podnik až se {locations} pobočkami.',
+            business: 'Pro sítě provozoven — neomezeně poboček a lidí.',
+        },
+        calc: {
+            title: 'Spočítejte si cenu',
+            sub: 'Zadejte, kolik vás je a kolik máte poboček.',
+            people: 'Počet lidí',
+            locations: 'Počet poboček',
+            less: 'Ubrat',
+            more: 'Přidat',
+            perPerson: '{price} Kč za osobu',
+            yearTotal: 'Ročně {total} Kč',
+            cheapest: 'Nejvýhodnější',
+            notFit: 'Nestačí',
+            freeLimit: 'Free stačí do {members} lidí a {locations} pobočky.',
+            businessFrom: 'Od {from} poboček potřebujete Business, tarif pro sítě provozoven.',
+            minSeats: 'Účtuje se od {n} osob',
         },
     },
     faq: {
@@ -156,7 +193,7 @@ const cs: LandingCopy = {
             { q: 'Potřebuji na zkušební dobu kartu?', a: 'Ne. Každá nová organizace dostane {days} dní tarifu Business zdarma a nemusíte zadávat platební kartu.' },
             { q: 'Co se stane po skončení zkušební doby?', a: 'Organizace automaticky přejde na tarif Free. Nic se nesmaže — co přesahuje limity Free, zůstane jen pro čtení, dokud si nevyberete placený tarif.' },
             { q: 'Jsou naše data v bezpečí?', a: 'Data ukládáme v databázi u Supabase na serverech v EU, přenos je šifrovaný. Organizace jsou od sebe oddělené přímo v databázi a každý vidí jen to, co mu dovoluje jeho role.' },
-            { q: 'Hlídá Shiftella limity DPP a DPČ?', a: 'Ano, upozorní na ně. U každého člověka nastavíte typ smlouvy (HPP, DPP nebo DPČ). V tarifu Business vás rozpis upozorní, když se DPP blíží 300 hodinám za rok nebo DPČ přesáhne v průměru 20 hodin týdně; hlídá i přesčasy a lhůty pro zveřejnění rozpisu. Dovolenou na dohody spočítá z odpracovaných hodin. Shiftella jen upozorní, nic nezakáže — rozhodnutí je vždy na vás.' },
+            { q: 'Hlídá Shiftella limity DPP a DPČ?', a: 'Ano, upozorní na ně. U každého člověka nastavíte typ smlouvy (HPP, DPP nebo DPČ). Od tarifu Team vás rozpis upozorní, když se DPP blíží 300 hodinám za rok nebo DPČ přesáhne v průměru 20 hodin týdně; hlídá i přesčasy a lhůty pro zveřejnění rozpisu. Dovolenou na dohody spočítá z odpracovaných hodin. Shiftella jen upozorní, nic nezakáže — rozhodnutí je vždy na vás.' },
             { q: 'Dá se zabránit zápisu docházky z domova?', a: 'Ano. Pobočka může přijímat příchody jen z Wi-Fi podniku a vybraným lidem můžete povolit výjimku. Na sdíleném tabletu u vchodu se lidé zapisují svým PINem. Obojí je v tarifu Team.' },
             { q: 'Můžu předplatné kdykoli zrušit?', a: 'Ano, bez závazků. Zrušíte ho v aplikaci; platí do konce zaplaceného období a pak přejdete na Free.' },
             { q: 'Je i mobilní aplikace?', a: 'Ano. Shiftella běží v prohlížeči na počítači i v telefonu a jako aplikace pro Android a iPhone, včetně push notifikací.' },
@@ -256,11 +293,12 @@ const en: LandingCopy = {
         billedYearlyFlat: 'Billed yearly: {total} CZK',
         billedYearlyPerson: 'Billed yearly: {total} CZK per person',
         members: 'Up to {n} people',
+        teamPeople: '{included} people included, +{extra} CZK for each one above',
         locations: { one: '{n} location', few: '{n} locations', other: '{n} locations' },
         unlimited: 'Unlimited people and locations',
         minSeats: 'Billed from {n} people',
         recommended: 'Recommended',
-        freeCore: ['Clock in/out and live board', 'Rota planning and publishing', 'Time-off requests', 'Team announcements'],
+        freeCore: ['Clock in/out and live board', 'Rota planning and publishing', 'Hours overview', 'Time-off requests', 'Team announcements', 'Push notifications on the phone'],
         everythingInFree: 'Everything in Free, plus:',
         everythingInTeam: 'Everything in Team, plus:',
         startFree: 'Start free',
@@ -273,8 +311,23 @@ const en: LandingCopy = {
         betaNote: 'Free during the beta, no card',
         blurb: {
             free: 'To get started, and for the smallest teams.',
-            team: 'One price for the whole team.',
-            business: 'For larger and growing businesses.',
+            team: 'For one business with up to {locations} locations.',
+            business: 'For chains — unlimited locations and people.',
+        },
+        calc: {
+            title: 'Work out your price',
+            sub: 'Enter how many people and locations you have.',
+            people: 'People',
+            locations: 'Locations',
+            less: 'Fewer',
+            more: 'More',
+            perPerson: '{price} CZK per person',
+            yearTotal: '{total} CZK a year',
+            cheapest: 'Best value',
+            notFit: 'Too small',
+            freeLimit: 'Free covers up to {members} people and {locations} location.',
+            businessFrom: 'From {from} locations you need Business, the plan for chains.',
+            minSeats: 'Billed from {n} people',
         },
     },
     faq: {
@@ -284,7 +337,7 @@ const en: LandingCopy = {
             { q: 'Do I need a card for the trial?', a: 'No. Every new organization gets {days} days of Business for free, without entering a payment card.' },
             { q: 'What happens when the trial ends?', a: 'Your organization moves to the Free plan automatically. Nothing is deleted — anything above the Free limits becomes read-only until you pick a paid plan.' },
             { q: 'Is our data safe?', a: 'Data is stored in a Supabase database on servers in the EU, and every connection is encrypted. Organizations are separated in the database itself, and everyone sees only what their role allows.' },
-            { q: 'Does Shiftella track DPP and DPČ limits?', a: 'It warns you about them. You set each person’s contract type (HPP, DPP or DPČ). On Business the rota warns when a DPP nears 300 hours a year or a DPČ goes over 20 hours a week on average, and it also watches overtime and the notice for publishing the rota. Vacation on agreements is worked out from hours worked. Shiftella only warns and never blocks — the decision is always yours.' },
+            { q: 'Does Shiftella track DPP and DPČ limits?', a: 'It warns you about them. You set each person’s contract type (HPP, DPP or DPČ). From Team up, the rota warns when a DPP nears 300 hours a year or a DPČ goes over 20 hours a week on average, and it also watches overtime and the notice for publishing the rota. Vacation on agreements is worked out from hours worked. Shiftella only warns and never blocks — the decision is always yours.' },
             { q: 'Can I stop people clocking in from home?', a: 'Yes. A location can accept clock-ins only from the venue’s Wi-Fi, with exceptions for the people you choose. On a shared tablet by the door, people clock in with their own PIN. Both are on the Team plan.' },
             { q: 'Can I cancel any time?', a: 'Yes, with no commitment. Cancel in the app; your plan runs to the end of the paid period, then you move to Free.' },
             { q: 'Is there a mobile app?', a: 'Yes. Shiftella runs in the browser on desktop and phone, and as an app for Android and iPhone, with push notifications.' },
@@ -385,11 +438,12 @@ const sk: LandingCopy = {
         billedYearlyFlat: 'Účtované ročne: {total} Kč',
         billedYearlyPerson: 'Účtované ročne: {total} Kč za osobu',
         members: 'Až {n} ľudí',
+        teamPeople: '{included} ľudí v cene, každý ďalší +{extra} Kč',
         locations: { one: '{n} pobočka', few: '{n} pobočky', other: '{n} pobočiek' },
         unlimited: 'Neobmedzene ľudí aj pobočiek',
         minSeats: 'Účtuje sa od {n} osôb',
         recommended: 'Odporúčame',
-        freeCore: ['Dochádzka a živá nástenka', 'Rozpis zmien a zverejnenie', 'Žiadosti o voľno', 'Oznámenia pre tím'],
+        freeCore: ['Dochádzka a živá nástenka', 'Rozpis zmien a zverejnenie', 'Prehľad odpracovaných hodín', 'Žiadosti o voľno', 'Oznámenia pre tím', 'Push notifikácie v telefóne'],
         everythingInFree: 'Všetko z Free, navyše:',
         everythingInTeam: 'Všetko z Team, navyše:',
         startFree: 'Začať zadarmo',
@@ -402,8 +456,23 @@ const sk: LandingCopy = {
         betaNote: 'Zadarmo počas bety, bez karty',
         blurb: {
             free: 'Na začiatok a pre najmenšie tímy.',
-            team: 'Jedna cena za celý tím.',
-            business: 'Pre väčšie a rastúce prevádzky.',
+            team: 'Pre jeden podnik až s {locations} pobočkami.',
+            business: 'Pre siete prevádzok — neobmedzene pobočiek a ľudí.',
+        },
+        calc: {
+            title: 'Vypočítajte si cenu',
+            sub: 'Zadajte, koľko vás je a koľko máte pobočiek.',
+            people: 'Počet ľudí',
+            locations: 'Počet pobočiek',
+            less: 'Ubrať',
+            more: 'Pridať',
+            perPerson: '{price} Kč za osobu',
+            yearTotal: 'Ročne {total} Kč',
+            cheapest: 'Najvýhodnejší',
+            notFit: 'Nestačí',
+            freeLimit: 'Free stačí do {members} ľudí a {locations} pobočky.',
+            businessFrom: 'Od {from} pobočiek potrebujete Business, tarif pre siete prevádzok.',
+            minSeats: 'Účtuje sa od {n} osôb',
         },
     },
     faq: {
@@ -413,7 +482,7 @@ const sk: LandingCopy = {
             { q: 'Potrebujem na skúšobnú dobu kartu?', a: 'Nie. Každá nová organizácia dostane {days} dní tarifu Business zadarmo a nemusíte zadávať platobnú kartu.' },
             { q: 'Čo sa stane po skončení skúšobnej doby?', a: 'Organizácia automaticky prejde na tarif Free. Nič sa nezmaže — čo presahuje limity Free, zostane len na čítanie, kým si nevyberiete platený tarif.' },
             { q: 'Sú naše dáta v bezpečí?', a: 'Dáta ukladáme v databáze Supabase na serveroch v EÚ, prenos je šifrovaný. Organizácie sú od seba oddelené priamo v databáze a každý vidí len to, čo mu dovoľuje jeho rola.' },
-            { q: 'Stráži Shiftella limity DPP a DPČ?', a: 'Áno, upozorní na ne. Pri každom človeku nastavíte typ zmluvy (HPP, DPP alebo DPČ). V tarife Business vás rozpis upozorní, keď sa DPP blíži k 300 hodinám za rok alebo DPČ prekročí v priemere 20 hodín týždenne; stráži aj nadčasy a lehoty na zverejnenie rozpisu. Dovolenku na dohody vypočíta z odpracovaných hodín. Shiftella len upozorní, nič nezakáže — rozhodnutie je vždy na vás.' },
+            { q: 'Stráži Shiftella limity DPP a DPČ?', a: 'Áno, upozorní na ne. Pri každom človeku nastavíte typ zmluvy (HPP, DPP alebo DPČ). Od tarifu Team vás rozpis upozorní, keď sa DPP blíži k 300 hodinám za rok alebo DPČ prekročí v priemere 20 hodín týždenne; stráži aj nadčasy a lehoty na zverejnenie rozpisu. Dovolenku na dohody vypočíta z odpracovaných hodín. Shiftella len upozorní, nič nezakáže — rozhodnutie je vždy na vás.' },
             { q: 'Dá sa zabrániť zápisu dochádzky z domu?', a: 'Áno. Pobočka môže prijímať príchody len z Wi-Fi prevádzky a vybraným ľuďom môžete povoliť výnimku. Na zdieľanom tablete pri vchode sa ľudia zapisujú svojím PINom. Oboje je v tarife Team.' },
             { q: 'Môžem predplatné kedykoľvek zrušiť?', a: 'Áno, bez záväzkov. Zrušíte ho v aplikácii; platí do konca zaplateného obdobia a potom prejdete na Free.' },
             { q: 'Je aj mobilná aplikácia?', a: 'Áno. Shiftella beží v prehliadači na počítači aj v telefóne a ako aplikácia pre Android a iPhone, vrátane push notifikácií.' },
@@ -513,11 +582,12 @@ const uk: LandingCopy = {
         billedYearlyFlat: 'Оплата за рік: {total} Kč',
         billedYearlyPerson: 'Оплата за рік: {total} Kč за особу',
         members: 'До {n} осіб',
+        teamPeople: '{included} осіб у ціні, кожна наступна +{extra} Kč',
         locations: { one: '{n} філія', few: '{n} філії', other: '{n} філій' },
         unlimited: 'Без обмежень на людей і філії',
         minSeats: 'Оплата від {n} осіб',
         recommended: 'Рекомендуємо',
-        freeCore: ['Облік часу й жива панель', 'Планування й публікація графіка', 'Заявки на відпустку', 'Оголошення для команди'],
+        freeCore: ['Облік часу й жива панель', 'Планування й публікація графіка', 'Огляд відпрацьованих годин', 'Заявки на відпустку', 'Оголошення для команди', 'Push-сповіщення в телефоні'],
         everythingInFree: 'Усе з Free, а також:',
         everythingInTeam: 'Усе з Team, а також:',
         startFree: 'Почати безкоштовно',
@@ -530,8 +600,23 @@ const uk: LandingCopy = {
         betaNote: 'Безкоштовно під час бети, без картки',
         blurb: {
             free: 'Для початку й найменших команд.',
-            team: 'Одна ціна за всю команду.',
-            business: 'Для більших закладів, що зростають.',
+            team: 'Для одного закладу з до {locations} філіями.',
+            business: 'Для мереж закладів — без обмежень на філії й людей.',
+        },
+        calc: {
+            title: 'Розрахуйте ціну',
+            sub: 'Вкажіть, скільки у вас людей і філій.',
+            people: 'Кількість людей',
+            locations: 'Кількість філій',
+            less: 'Менше',
+            more: 'Більше',
+            perPerson: '{price} Kč за особу',
+            yearTotal: 'За рік {total} Kč',
+            cheapest: 'Найвигідніше',
+            notFit: 'Не підходить',
+            freeLimit: 'Free підходить до {members} людей і {locations} філії.',
+            businessFrom: 'Від {from} філій потрібен Business — тариф для мереж закладів.',
+            minSeats: 'Оплата від {n} осіб',
         },
     },
     faq: {
@@ -541,7 +626,7 @@ const uk: LandingCopy = {
             { q: 'Чи потрібна картка для пробного періоду?', a: 'Ні. Кожна нова організація отримує {days} днів тарифу Business безкоштовно, без введення платіжної картки.' },
             { q: 'Що буде після закінчення пробного періоду?', a: 'Організація автоматично перейде на тариф Free. Нічого не видаляється — те, що перевищує ліміти Free, буде доступне лише для перегляду, доки ви не оберете платний тариф.' },
             { q: 'Чи безпечні наші дані?', a: 'Дані зберігаються в базі даних Supabase на серверах у ЄС, з’єднання шифрується. Організації відокремлені одна від одної прямо в базі, і кожен бачить лише те, що дозволяє його роль.' },
-            { q: 'Чи стежить Shiftella за лімітами DPP і DPČ?', a: 'Так, вона про них попереджає. Для кожного ви задаєте тип договору (HPP, DPP або DPČ). На тарифі Business графік попередить, коли DPP наближається до 300 годин на рік або DPČ у середньому перевищує 20 годин на тиждень; він також стежить за понаднормовими й строками оприлюднення графіка. Відпустку за угодами рахує з відпрацьованих годин. Shiftella лише попереджає й нічого не забороняє — рішення завжди за вами.' },
+            { q: 'Чи стежить Shiftella за лімітами DPP і DPČ?', a: 'Так, вона про них попереджає. Для кожного ви задаєте тип договору (HPP, DPP або DPČ). Починаючи з тарифу Team, графік попередить, коли DPP наближається до 300 годин на рік або DPČ у середньому перевищує 20 годин на тиждень; він також стежить за понаднормовими й строками оприлюднення графіка. Відпустку за угодами рахує з відпрацьованих годин. Shiftella лише попереджає й нічого не забороняє — рішення завжди за вами.' },
             { q: 'Чи можна заборонити відмічатися з дому?', a: 'Так. Філія може приймати відмітки приходу лише з Wi-Fi закладу, з винятками для вибраних людей. На спільному планшеті біля входу люди відмічаються власним PIN-кодом. Обидві функції — на тарифі Team.' },
             { q: 'Чи можна скасувати підписку будь-коли?', a: 'Так, без зобов’язань. Скасуйте її в застосунку: вона діє до кінця оплаченого періоду, а потім ви перейдете на Free.' },
             { q: 'Чи є мобільний застосунок?', a: 'Так. Shiftella працює в браузері на комп’ютері й телефоні, а також як застосунок для Android та iPhone, з push-сповіщеннями.' },

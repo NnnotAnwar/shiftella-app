@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildEntitlements, effectivePlan, effectiveSource, fitsLimit, hasActiveGrant, isTrialActive, subscriptionEnded, trialDaysLeft, trialExpired, type Subscription } from './entitlements';
+import { buildEntitlements, effectivePlan, effectiveSource, fitsLimit, hasActiveGrant, hasPrioritySupport, isTrialActive, subscriptionEnded, trialDaysLeft, trialExpired, type Subscription } from './entitlements';
 import { BUSINESS_MIN_SEATS, LIMITS, TRIAL_DAYS, billedQuantity, monthlyEstimateCzk, requiredPlan, yearlySavingPct } from './plans';
 
 const NOW = new Date('2026-11-22T12:00:00Z').getTime();
@@ -146,9 +146,9 @@ describe('a paid subscription ended (planEnded)', () => {
 });
 
 describe('limits by plan', () => {
-    it('Free: 5 members, 1 location; Team: 15 members, 3 locations; Business unlimited', () => {
+    it('Free: 5 members, 1 location; Team: no member cap, 3 locations; Business unlimited', () => {
         expect(LIMITS.free).toEqual({ members: 5, locations: 1 });
-        expect(LIMITS.team).toEqual({ members: 15, locations: 3 });
+        expect(LIMITS.team).toEqual({ members: null, locations: 3 });
         expect(LIMITS.business).toEqual({ members: null, locations: null });
     });
 
@@ -159,9 +159,9 @@ describe('limits by plan', () => {
         expect(fitsLimit('free', 'locations', 1)).toBe(false);
     });
 
-    it('blocks the 16th member and the 4th location on Team', () => {
-        expect(fitsLimit('team', 'members', 14)).toBe(true);
-        expect(fitsLimit('team', 'members', 15)).toBe(false);
+    it('Team: the 16th member is fine (billed extra), the 4th location is blocked', () => {
+        expect(fitsLimit('team', 'members', 15)).toBe(true);
+        expect(fitsLimit('team', 'members', 80)).toBe(true);
         expect(fitsLimit('team', 'locations', 2)).toBe(true);
         expect(fitsLimit('team', 'locations', 3)).toBe(false);
     });
@@ -195,22 +195,28 @@ describe('features by plan', () => {
 
     it('Free has only the core', () => {
         const e = at('free');
-        for (const f of ['timesheets', 'exports', 'customRoles', 'push', 'activityLog'] as const) expect(e.can(f), f).toBe(false);
+        for (const f of ['exports', 'timesheetEdits', 'attendanceControl', 'customRoles', 'telegram', 'restRules', 'activityLog'] as const) {
+            expect(e.can(f), f).toBe(false);
+        }
     });
 
-    it('Team unlocks timesheets, exports, swaps, templates, push, wages, custom roles — not Business extras', () => {
+    it('Team unlocks exports, corrections, kiosk + Wi-Fi, swaps, templates, wages, roles, Telegram, rest rules — not Business extras', () => {
         const e = at('team');
-        for (const f of ['timesheets', 'exports', 'swaps', 'openShifts', 'templates', 'push', 'wages', 'customRoles'] as const) expect(e.can(f), f).toBe(true);
-        for (const f of ['activityLog', 'analytics', 'coverage', 'restRules'] as const) expect(e.can(f), f).toBe(false);
+        const team = ['exports', 'timesheetEdits', 'attendanceControl', 'swaps', 'openShifts', 'templates', 'wages', 'customRoles', 'telegram', 'restRules'] as const;
+        for (const f of team) expect(e.can(f), f).toBe(true);
+        for (const f of ['activityLog', 'analytics', 'coverage', 'prioritySupport', 'onboardingHelp'] as const) expect(e.can(f), f).toBe(false);
     });
 
     it('Business unlocks everything', () => {
         const e = at('business');
-        for (const f of ['timesheets', 'activityLog', 'analytics', 'coverage', 'restRules', 'prioritySupport', 'earlyAccess'] as const) expect(e.can(f), f).toBe(true);
+        for (const f of ['exports', 'activityLog', 'analytics', 'coverage', 'restRules', 'prioritySupport', 'onboardingHelp'] as const) expect(e.can(f), f).toBe(true);
     });
 
     it('names the cheapest plan for a feature', () => {
-        expect(requiredPlan('timesheets')).toBe('team');
+        expect(requiredPlan('exports')).toBe('team');
+        expect(requiredPlan('restRules')).toBe('team');
+        expect(requiredPlan('attendanceControl')).toBe('team');
+        expect(requiredPlan('onboardingHelp')).toBe('business');
         expect(requiredPlan('activityLog')).toBe('business');
         expect(requiredPlan('analytics')).toBe('business');
     });
@@ -252,6 +258,21 @@ describe('features by plan', () => {
         expect([off.freeBeta, off.plan, off.trialExpired]).toEqual([false, 'free', true]);
     });
 
+    it('priority support: only a real Business subscription — not the beta, the no-card trial or grandfathered', () => {
+        const stripe = sub({ plan: 'business', status: 'active', source: 'stripe', stripe_subscription_id: 'sub_1', trial_ends_at: null });
+        expect(hasPrioritySupport(stripe, NOW)).toBe(true);
+        expect(hasPrioritySupport({ ...stripe, status: 'trialing' }, NOW)).toBe(true); // a Stripe trial of a chosen Business plan
+        expect(hasPrioritySupport({ ...stripe, plan: 'team' }, NOW)).toBe(false);
+        expect(hasPrioritySupport({ ...stripe, status: 'canceled' }, NOW)).toBe(false);
+        expect(hasPrioritySupport(sub(), NOW)).toBe(false); // our no-card trial
+        expect(hasPrioritySupport(sub({ source: 'grandfathered', status: 'active', trial_ends_at: null }), NOW)).toBe(false);
+        expect(hasPrioritySupport(sub({ manual_plan: 'business', manual_until: null }), NOW)).toBe(true); // a Business gift
+        expect(hasPrioritySupport(sub({ manual_plan: 'team', manual_until: null }), NOW)).toBe(false);
+        // The free beta gives everyone Business, but not priority support.
+        expect(buildEntitlements({ subscription: sub({ trial_ends_at: at(NOW - DAY) }), freeBeta: true, now: NOW }).prioritySupport).toBe(false);
+        expect(buildEntitlements({ subscription: stripe, freeBeta: true, now: NOW }).prioritySupport).toBe(true);
+    });
+
     it('Superadmin bypasses every gate and limit', () => {
         const e = buildEntitlements({ subscription: null, usage: { members: 99, locations: 9 }, superadmin: true, now: NOW });
         expect(e.can('activityLog')).toBe(true);
@@ -261,11 +282,16 @@ describe('features by plan', () => {
 });
 
 describe('billing quantities and prices', () => {
-    it('Team is flat (quantity 1) whatever the member count', () => {
+    it('Team: 449 Kč for up to 15 people, +35 Kč each above (yearly 359 + 28); quantity = members', () => {
         expect(billedQuantity('team', 1)).toBe(1);
-        expect(billedQuantity('team', 15)).toBe(1);
+        expect(billedQuantity('team', 15)).toBe(15);
+        expect(billedQuantity('team', 23)).toBe(23);
         expect(monthlyEstimateCzk('team', 'month', 12)).toBe(449);
+        expect(monthlyEstimateCzk('team', 'month', 15)).toBe(449);
+        expect(monthlyEstimateCzk('team', 'month', 16)).toBe(484);
+        expect(monthlyEstimateCzk('team', 'month', 23)).toBe(729);
         expect(monthlyEstimateCzk('team', 'year', 12)).toBe(359);
+        expect(monthlyEstimateCzk('team', 'year', 20)).toBe(499);
     });
 
     it('Business bills members with a minimum of 10', () => {

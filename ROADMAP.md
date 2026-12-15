@@ -23,11 +23,20 @@ _Last updated: December 15, 2026 · current version 1.15.9 “Gruna”._
     worked in the year, shown in the balances and the request form.
   - ✅ **Rota warnings** — shifts over 12 h, DPP 300 h a year, DPČ 20 h a week on
     average, overtime over 8 h a week / 150 h a year, and the 14 / 7 / 3-day
-    publish notice (Business plan, like the rest rules).
+    publish notice (Team plan, like the rest rules).
   - ✅ **Rota read log** — who read the published rota and when, “changed after
     reading”, reminders and a CSV as evidence for § 84 (Team plan).
   - ✅ **Payroll export breakdown** — contract type, HPP overtime, DPP / DPČ hours
     since 1 January and the insurance thresholds in Podklady pro mzdy.
+- ✅ **Pricing update** (2026-12-15, docs/billing.md): **Team has no member cap** —
+  449 Kč / month includes 15 people, every further person +35 Kč (yearly 359 Kč
+  + 28 Kč), one graduated Stripe price with quantity = members, so no jump at
+  the 16th person; **rest-rule and labour-law warnings move to Team**; **push
+  notifications and the hours overview (Timesheets, read-only) are free** —
+  exports, payroll data, corrections, the kiosk and the venue Wi-Fi check stay
+  Team; **Business is for chains** (from 4 locations) and adds a **reply within
+  1 working day** (priority feedback inbox) and a **30-min setup call** instead of
+  “early access”; a **price calculator** on the landing page.
 
 ## ✅ Shipped (recent highlights)
 

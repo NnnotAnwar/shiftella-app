@@ -48,7 +48,7 @@ import { useNotesForShifts } from '@features/shiftNotes/useShiftNotes';
 import { RoleFilter, matchesRole } from '@features/roles/RoleFilter';
 import { Modal } from '@features/admin/components/Modal';
 import { KioskDevicesPanel } from '@features/kiosk/KioskDevicesPanel';
-import { useEntitlements } from '@features/billing/useBilling';
+import { useEntitlements, useUpgradeNudge } from '@features/billing/useBilling';
 
 const EXPORT_FORMATS = [
     { fmt: 'pdf' as const, label: 'PDF', Icon: FilePdfIcon },
@@ -101,6 +101,7 @@ function ExportMenu({
     title,
     Icon: TriggerIcon,
     busy,
+    onLocked,
 }: {
     open: boolean;
     setOpen: (v: boolean) => void;
@@ -109,6 +110,8 @@ function ExportMenu({
     title: string;
     Icon: Icon;
     busy?: boolean;
+    /** Exports aren't in the plan: the button shows the upgrade nudge instead of the menu. */
+    onLocked?: () => void;
 }) {
     const wrapRef = useRef<HTMLDivElement>(null);
     const [side, setSide] = useState<'left' | 'right'>('right');
@@ -116,11 +119,13 @@ function ExportMenu({
         <div className="relative" ref={wrapRef}>
             <button
                 onClick={() => {
+                    if (onLocked) return onLocked();
                     if (!open) setSide(dropdownSide(wrapRef.current, 176));
                     setOpen(!open);
                 }}
                 disabled={disabled}
                 title={title}
+                aria-label={title}
                 aria-busy={busy}
                 className="glass flex items-center justify-center w-9 h-9 rounded-xl text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 active:scale-90 transition-all disabled:opacity-40"
             >
@@ -196,8 +201,12 @@ function TimesheetsInner() {
     const [payrollOpen, setPayrollOpen] = useState(false);
     const [kioskOpen, setKioskOpen] = useState(false);
     const ent = useEntitlements();
-    // Kiosk tablets: Locations "change" (the server checks it too); the page itself is already plan-gated.
-    const canKiosk = !!user && can(user, 'locations.manage') && ent.can('timesheets');
+    const nudge = useUpgradeNudge();
+    // Hours are on every plan; exports (incl. payroll data) and corrections are Team.
+    const canExport = ent.can('exports');
+    const lockedExport = canExport ? undefined : () => nudge('exports');
+    // Kiosk tablets: Locations "change" + the Team plan (the server checks both).
+    const canKiosk = !!user && can(user, 'locations.manage') && ent.can('attendanceControl');
     const kioskLocationsQ = useQuery({
         queryKey: ['timesheets', 'kiosk-locations'],
         queryFn: () => timesheetService.getAllLocations(),
@@ -255,7 +264,8 @@ function TimesheetsInner() {
         return { gross, net, brk: gross - net, count: shifts.length, offSite };
     }, [shifts]);
 
-    const canEdit = !!(user && selected && canEditTimesheetOf(user, selected));
+    // Corrections (add / edit / delete) are Team; on Free the timesheet is read-only.
+    const canEdit = !!(user && selected && canEditTimesheetOf(user, selected)) && ent.can('timesheetEdits');
     // Period for the exported document — `YYYY-MM`, or all-time.
     const periodLabel = month ?? t('overview.allTime');
 
@@ -486,6 +496,7 @@ function TimesheetsInner() {
                                     busy={exporting}
                                     title={t('ts.exportThis')}
                                     Icon={DownloadSimpleIcon}
+                                    onLocked={lockedExport}
                                 />
                             ) : (
                                 <ExportMenu
@@ -496,11 +507,12 @@ function TimesheetsInner() {
                                     title={t('ts.exportAll')}
                                     Icon={UsersThreeIcon}
                                     busy={exportingAll}
+                                    onLocked={lockedExport}
                                 />
                             )}
                             {!selected && (
                                 <button
-                                    onClick={() => setPayrollOpen(true)}
+                                    onClick={() => (canExport ? setPayrollOpen(true) : nudge('exports'))}
                                     disabled={!month || members.length === 0}
                                     title={month ? t('payroll.button') : t('payroll.pickMonth')}
                                     aria-label={t('payroll.button')}

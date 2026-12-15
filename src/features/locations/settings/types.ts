@@ -8,6 +8,8 @@ export const LocationSettingsSchema = z.object({
   close_time: z.string().nullable().optional(),
   timezone: z.string().default('Europe/Prague'),
   break_minutes: z.number().int().min(0).default(0),
+  // Clock-ins only on the venue network (changed via location_network_set_check).
+  network_check: z.boolean().default(false),
   updated_at: z.string(),
 });
 

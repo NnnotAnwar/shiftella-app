@@ -39,6 +39,7 @@ import { useOrgLabel } from '@features/orgView/useOrgList';
 import { RoleFilter, matchesRole } from '@features/roles/RoleFilter';
 import { useSwitchOrg } from '@features/orgView/useSwitchOrg';
 import { homeOrgId } from '@shared/types';
+import { useContractTypes } from '@features/leave/contractTypes';
 
 type TabType = 'employees' | 'locations' | 'organizations' | 'roles';
 
@@ -83,6 +84,8 @@ function AdminPanel() {
     const canManageLoc = user ? canManageLocations(user) : false;
     // Head Admin (and Superadmin) define the organization's roles.
     const canManageRoles = can(user, 'roles.view');
+    // DPP / DPČ badges in the member list.
+    const contractTypes = useContractTypes();
 
     // `?tab=locations` (e.g. from the Home setup checklist) opens that tab;
     // `&new=1` also opens the new-location form (first-location prompts).
@@ -368,6 +371,7 @@ function AdminPanel() {
                                     isLoading={isLoading}
                                     currentUser={user}
                                     showOrganization={false}
+                                    contractTypes={contractTypes}
                                     onView={(emp) => setModal({ kind: 'emp-profile', emp })}
                                     onEdit={(emp) => setModal({ kind: 'emp-form', emp })}
                                     onDelete={(emp) =>

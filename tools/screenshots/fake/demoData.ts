@@ -323,8 +323,15 @@ export function buildDemoData(): Tables {
             started_at: at(d, s, jitter(seed, 9, 4)),
             ended_at: at(d, e, jitter(seed + 1, 5, 40)),
             role: 'Head Admin',
+            // Malá Strana checks clock-ins against the venue network (see location_networks).
+            clock_in_on_site: true,
+            clock_out_on_site: true,
         });
     }
+    // One clock-out from outside the venue Wi-Fi → the amber marker in Timesheets.
+    const petraEnded = shifts.filter((x) => x.user_id === P.petra && x.ended_at);
+    const offSite = petraEnded.at(-2) ?? petraEnded.at(-1);
+    if (offSite) offSite.clock_out_on_site = false;
     // Live now: whoever's planned shift has started (+ a location switch).
     for (const plan of PLANS) {
         const kind = kindOn(plan, today);
@@ -419,8 +426,18 @@ export function buildDemoData(): Tables {
         close_time: `${HOURS[l.id as string][1]}:00`,
         timezone: 'Europe/Prague',
         break_minutes: 30,
+        // Clock-in only on the venue Wi-Fi at Malá Strana.
+        network_check: l.id === L.mala,
         updated_at: created,
     }));
+    // Venue networks (documentation-range addresses) + one exception.
+    const location_networks: Row[] = [
+        { id: id(21, 1), organization_id: ORG, location_id: L.mala, network: '203.0.113.24', label: tx('Wi-Fi kavárna', 'Café Wi-Fi'), created_by: P.petra, created_at: created },
+        { id: id(21, 2), organization_id: ORG, location_id: L.mala, network: '2001:db8:4c2:7::/64', label: tx('Záložní linka', 'Backup line'), created_by: P.petra, created_at: created },
+    ];
+    const location_network_exemptions: Row[] = [
+        { location_id: L.mala, user_id: P.tomas, organization_id: ORG, created_by: P.petra, created_at: created },
+    ];
 
     const y = today.getFullYear();
     const public_holidays: Row[] = [
@@ -465,10 +482,16 @@ export function buildDemoData(): Tables {
         doc(5, P.petra, 'contract', tx('Smlouva jednatelky', "Director's contract"), null, P.petra),
     ];
     // Leave / contract settings: a 40 h week, Lukáš part-time at 30 h (shows overtime in the rota).
+    // Contracts: Klára and Ondřej are students on DPP, Veronika on DPČ; everyone else HPP (no row).
     const org_leave_settings: Row[] = [
-        { organization_id: ORG, enabled_kinds: ['vacation', 'sick', 'ocr', 'comp_time', 'unpaid', 'doctor', 'other'], weekly_hours: 40, vacation_weeks: 4, holiday_comp_time: true, updated_at: created },
+        { organization_id: ORG, enabled_kinds: ['vacation', 'sick', 'ocr', 'comp_time', 'unpaid', 'doctor', 'other'], weekly_hours: 40, vacation_weeks: 4, holiday_comp_time: true, working_time_account: false, updated_at: created },
     ];
-    const member_leave: Row[] = [{ user_id: P.lukas, organization_id: ORG, weekly_hours: 30, vacation_hours: null, updated_at: created }];
+    const member_leave: Row[] = [
+        { user_id: P.lukas, organization_id: ORG, weekly_hours: 30, vacation_hours: null, contract_type: 'hpp', updated_at: created },
+        { user_id: P.klara, organization_id: ORG, weekly_hours: null, vacation_hours: null, contract_type: 'dpp', updated_at: created },
+        { user_id: P.ondrej, organization_id: ORG, weekly_hours: null, vacation_hours: null, contract_type: 'dpp', updated_at: created },
+        { user_id: P.veronika, organization_id: ORG, weekly_hours: null, vacation_hours: null, contract_type: 'dpc', updated_at: created },
+    ];
 
     const shift_confirmations: Row[] = scheduled_shifts
         .filter((s) => s.user_id !== P.ondrej && Date.parse(s.starts_at as string) < now.getTime() + 4 * 86400000)
@@ -574,6 +597,8 @@ export function buildDemoData(): Tables {
         shift_templates,
         coverage_requirements,
         location_settings,
+        location_networks,
+        location_network_exemptions,
         public_holidays,
         availability,
         member_wages,

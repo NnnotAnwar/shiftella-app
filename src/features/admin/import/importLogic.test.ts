@@ -6,6 +6,7 @@ import {
     detectMapping,
     limitFit,
     normalizeHeader,
+    parseContractType,
     parseCsv,
     splitFullName,
     templateCsv,
@@ -27,7 +28,7 @@ describe('header detection', () => {
     it('finds Czech headers', () => {
         const { mapping, hasHeader } = detectMapping([['Příjmení', 'Jméno', 'E-mail', 'Pozice']]);
         expect(hasHeader).toBe(true);
-        expect(mapping).toEqual({ email: 2, firstName: 1, lastName: 0, fullName: -1, role: 3 });
+        expect(mapping).toEqual({ email: 2, firstName: 1, lastName: 0, fullName: -1, role: 3, contractType: -1 });
     });
 
     it('finds English headers and a full-name column', () => {
@@ -74,8 +75,10 @@ describe('CSV parsing', () => {
             const rows = parseCsv(templateCsv(lang));
             const { mapping, hasHeader } = detectMapping(rows);
             expect(hasHeader).toBe(true);
-            expect(mapping).toMatchObject({ email: 0, firstName: 1, lastName: 2, role: 3 });
+            expect(mapping).toMatchObject({ email: 0, firstName: 1, lastName: 2, role: 3, contractType: 4 });
             expect(rows).toHaveLength(3);
+            const built = buildRows(rows, mapping, hasHeader, new Set(), ROLES);
+            expect(built.map((r) => r.contractType)).toEqual(['hpp', 'dpp']);
         }
     });
 });
@@ -121,6 +124,54 @@ describe('row validation', () => {
         const lone = [['Jméno', 'E-mail'], ['Petr Svoboda', 'p@x.cz']];
         const m2 = detectMapping(lone);
         expect(buildRows(lone, m2.mapping, m2.hasHeader, new Set(), ROLES)[0]).toMatchObject({ firstName: 'Petr', lastName: 'Svoboda' });
+    });
+});
+
+describe('contract type', () => {
+    it('finds the contract column by Czech and English headers', () => {
+        for (const head of ['Typ smlouvy', 'Pracovní poměr', 'Smlouva', 'Contract', 'Contract type']) {
+            expect(detectMapping([['E-mail', head]]).mapping.contractType, head).toBe(1);
+        }
+    });
+
+    it('reads the usual spellings', () => {
+        const cases: [string, string][] = [
+            ['HPP', 'hpp'],
+            ['pracovní smlouva', 'hpp'],
+            ['Plný úvazek', 'hpp'],
+            ['hlavní pracovní poměr', 'hpp'],
+            ['Full-time', 'hpp'],
+            ['DPP', 'dpp'],
+            ['dpp ', 'dpp'],
+            ['Dohoda o provedení práce', 'dpp'],
+            ['Agreement to complete a job', 'dpp'],
+            ['DPČ', 'dpc'],
+            ['DPC', 'dpc'],
+            ['dohoda o pracovní činnosti', 'dpc'],
+            ['Agreement to perform work activity', 'dpc'],
+        ];
+        for (const [text, type] of cases) expect(parseContractType(text), text).toEqual({ type, unknown: false });
+    });
+
+    it('blank means HPP; anything else is HPP with a warning', () => {
+        expect(parseContractType('')).toEqual({ type: 'hpp', unknown: false });
+        expect(parseContractType('brigáda')).toEqual({ type: 'hpp', unknown: true });
+    });
+
+    it('a row with an unreadable contract still imports, with the text kept for the warning', () => {
+        const sheet = [
+            ['E-mail', 'Typ smlouvy'],
+            ['a@x.cz', 'DPČ'],
+            ['b@x.cz', 'brigáda'],
+            ['c@x.cz', ''],
+        ];
+        const m = detectMapping(sheet);
+        const rows = buildRows(sheet, m.mapping, m.hasHeader, new Set(), ROLES);
+        expect(rows.map((r) => [r.contractType, r.contractUnknown, r.issue])).toEqual([
+            ['dpc', null, null],
+            ['hpp', 'brigáda', null],
+            ['hpp', null, null],
+        ]);
     });
 });
 

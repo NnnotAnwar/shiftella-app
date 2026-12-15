@@ -7,6 +7,7 @@ import { useAuthContext } from '@/features/auth/AuthContext';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
 import { useLocationSettings } from '@features/locations/settings/useLocationSettings';
 import { KioskDevicesPanel } from '@features/kiosk/KioskDevicesPanel';
+import { VenueNetworkSettings } from '@features/locations/venueNetwork/VenueNetworkSettings';
 import { useEntitlements } from '@features/billing/useBilling';
 import { can } from '@shared/auth/permissions';
 
@@ -31,8 +32,8 @@ export function LocationForm({ location, onClose, defaultOrgId }: { location?: L
     const { adminData, isSuperAdmin, createLocation, updateLocation } = useAdminContext();
     const { user } = useAuthContext();
     const t = useTranslation();
-    const isEdit = Boolean(location);
     const ent = useEntitlements();
+    const isEdit = Boolean(location);
     // Kiosk tablets for this location: Locations "change" + a plan with timesheets (Team+).
     const showKiosk = isEdit && !!user && can(user, 'locations.manage') && ent.can('timesheets') && location?.organization_id === user.organization_id;
 
@@ -141,6 +142,15 @@ export function LocationForm({ location, onClose, defaultOrgId }: { location?: L
                         </div>
                         <p className="text-caption text-ink-soft dark:text-slate-400">{t('locset.hint')}</p>
                     </div>
+                )}
+
+                {/* Venue network (clock-in on the venue Wi-Fi) — attendance is a Team feature. */}
+                {isEdit && location && user && can(user, 'locations.manage') && ent.can('timesheets') && (
+                    <VenueNetworkSettings
+                        locationId={location.id}
+                        organizationId={location.organization_id}
+                        checkOn={!!current?.network_check}
+                    />
                 )}
 
                 {showKiosk && location && <KioskDevicesPanel locationId={location.id} />}

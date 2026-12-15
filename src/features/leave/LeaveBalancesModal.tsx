@@ -353,6 +353,18 @@ function LeaveSettingsForm() {
                     <span className="block text-caption text-ink-soft dark:text-slate-400">{t('leave.holidayCompHint')}</span>
                 </span>
             </label>
+            <label className="flex cursor-pointer items-start gap-2 rounded-xl bg-ink/3 px-3 py-2 dark:bg-white/4">
+                <input
+                    type="checkbox"
+                    checked={draft.working_time_account}
+                    onChange={(e) => setDraft({ ...draft, working_time_account: e.target.checked })}
+                    className="mt-0.5 size-4 accent-emerald-600"
+                />
+                <span className="min-w-0">
+                    <span className="block text-meta font-semibold text-ink dark:text-white">{t('leave.workingTimeAccount')}</span>
+                    <span className="block text-caption text-ink-soft dark:text-slate-400">{t('leave.workingTimeAccountHint')}</span>
+                </span>
+            </label>
             <FormError message={error} />
             <Button size="sm" variant="primary" loading={save.isPending} onClick={submit}>
                 {t('common.save')}

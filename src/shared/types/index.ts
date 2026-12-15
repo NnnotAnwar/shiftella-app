@@ -101,6 +101,10 @@ export const ShiftSchema = z.object({
   role: z.string(), // The role they worked during this shift
   // How it was started: own phone, the shared kiosk tablet, or created by a manager.
   clock_source: z.enum(['app', 'kiosk', 'manager']).nullable().optional(),
+  // Venue network check (set by the server): true = on the venue network,
+  // false = off it (flagged in Timesheets), null/absent = not checked.
+  clock_in_on_site: z.boolean().nullable().optional(),
+  clock_out_on_site: z.boolean().nullable().optional(),
   // Optional profile info that we often "join" in the query (own active shift omits it).
   profiles: ShiftProfileSchema.optional().nullable()
 });
@@ -302,8 +306,13 @@ export const ShiftAuditLogSchema = z.object({
       valid_until: z.string().nullable().optional(),
       days_left: z.number().nullable().optional(),
       stage: z.number().nullable().optional(),
+      // Venue network (venue_network_added / removed): address + its name.
+      network: z.string().nullable().optional(),
+      network_label: z.string().nullable().optional(),
       // Osobní číslo (personal_number_changed).
       personal_number: z.string().nullable().optional(),
+      // Contract type (contract_changed): hpp / dpp / dpc, with `previous` below.
+      contract_type: z.string().nullable().optional(),
       previous: z.string().nullable().optional(),
       // Leave balances (leave_adjusted / leave_settings_changed).
       bucket: z.string().nullable().optional(),

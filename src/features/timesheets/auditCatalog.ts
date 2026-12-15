@@ -25,11 +25,16 @@ export const AUDIT_GROUPS = {
         'member_invited', 'members_imported', 'member_removed', 'member_left', 'profile_updated', 'username_change',
         'wage_changed', 'wage_removed', 'roster_added', 'roster_removed', 'calendar_link_reset', 'telegram_linked',
         'telegram_unlinked', 'document_uploaded', 'document_deleted', 'document_expiring', 'personal_number_changed',
-        'kiosk_pin_reset',
+        'contract_changed', 'kiosk_pin_reset',
     ],
     roles: ['role_created', 'role_updated', 'role_moved', 'role_deleted', 'role_permissions'],
     announcements: ['announcement_posted', 'announcement_edited', 'announcement_deleted'],
-    places: ['location_created', 'location_updated', 'location_archived', 'location_restored', 'location_hours', 'org_created', 'org_updated', 'kiosk_paired', 'kiosk_revoked'],
+    places: [
+        'location_created', 'location_updated', 'location_archived', 'location_restored', 'location_hours',
+        'venue_network_added', 'venue_network_removed', 'venue_check_on', 'venue_check_off', 'venue_exemptions_changed',
+        'kiosk_paired', 'kiosk_revoked',
+        'org_created', 'org_updated',
+    ],
     billing: ['plan_changed', 'plan_granted', 'plan_grant_removed'],
 } as const;
 

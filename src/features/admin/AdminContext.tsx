@@ -131,7 +131,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
 
     // Employees -----------------------------------------------------
     const inviteEmployee = useCallback(
-        (payload: EmployeeInvite) => run(() => adminService.inviteEmployee(payload)),
+        (payload: EmployeeInvite) => run(async () => void (await adminService.inviteEmployee(payload))),
         [run],
     );
     const updateEmployee = useCallback(

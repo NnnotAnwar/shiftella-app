@@ -296,6 +296,7 @@ export function buildDemoData(): Tables {
                 // The month's last days (and next month) are still a draft — rota cost labels
                 // the draft part — but the coming week is always published.
                 published: (d < nextMonthStart && d.getDate() < 28) || d < publishedUntil,
+                published_at: null,
                 note: null,
                 created_by: P.petra,
                 created_at: daysAgo(18, '20:00'),
@@ -354,6 +355,38 @@ export function buildDemoData(): Tables {
     const petraEnded = shifts.filter((x) => x.user_id === P.petra && x.ended_at);
     const offSite = petraEnded.at(-2) ?? petraEnded.at(-1);
     if (offSite) offSite.clock_out_on_site = false;
+    // For "Podklady pro mzdy" (Timesheets → payroll): three people's worked history, so the
+    // export's checks show something real — Lukáš (HPP, 30 h week) works his 5-day rota → overtime;
+    // Veronika (DPČ) her morning shifts → ~20 h a week and over the 4 500 Kč insurance threshold.
+    const workedShift = (uid: string, loc: string, start: string, end: string) =>
+        shifts.push({
+            id: id(7, ++sn), user_id: uid, location_id: loc, previous_location_id: null, organization_id: ORG, started_at: start, ended_at: end, role: baseRole(uid),
+            // Malá Strana checks the venue network; these were clocked on site (no amber marker).
+            ...(loc === L.mala ? { clock_in_on_site: true, clock_out_on_site: true } : {}),
+        });
+    for (const plan of PLANS.filter((p) => p.user === P.lukas || p.user === P.veronika)) {
+        for (let d = new Date(histStart); d < today; d = addDays(d, 1)) {
+            const kind = kindOn(plan, d);
+            if (kind === '.' || onLeave(plan.user, ymd(d))) continue;
+            const [s, e] = timesFor(plan, kind);
+            const seed = d.getTime() / 86400000 + plan.user.length;
+            workedShift(plan.user, plan.loc, at(d, s, jitter(seed, 6, 3)), at(d, e, jitter(seed + 2, 3, 12)));
+        }
+    }
+    // Klára (DPP): a Saturday shift at Vinohrady since 1 January, sized so the year so far ends
+    // near 285 h (≥ 270 h already at the end of last month) — the export flags DPP ≥ 90 % of 300 h.
+    // (Early in a year she stays lower: at most 10 h a shift.)
+    {
+        const saturdays: Date[] = [];
+        for (let d = new Date(today.getFullYear(), 0, 1); d < today; d = addDays(d, 1)) if (d.getDay() === 6) saturdays.push(d);
+        let left = 285 * 60; // net minutes
+        saturdays.forEach((d, i) => {
+            const net = Math.min(600, Math.max(240, Math.round(left / (saturdays.length - i) / 15) * 15));
+            left -= net;
+            const gross = net > 360 ? net + 30 : net; // the app's break: 30 min once over 6 h
+            workedShift(P.klara, L.vino, at(d, '09:00'), at(d, '09:00', gross));
+        });
+    }
     // Live now: whoever's planned shift has started (+ a location switch).
     for (const plan of PLANS) {
         const kind = kindOn(plan, today);
@@ -514,6 +547,32 @@ export function buildDemoData(): Tables {
         { user_id: P.ondrej, organization_id: ORG, weekly_hours: null, vacation_hours: null, contract_type: 'dpp', updated_at: created },
         { user_id: P.veronika, organization_id: ORG, weekly_hours: null, vacation_hours: null, contract_type: 'dpc', updated_at: created },
     ];
+    // Hours worked earlier this year that the demo has no clock records for (the
+    // fake leave_balances adds them to the clocked shifts). DPP / DPČ vacation
+    // needs 80 h: Klára (146 h) and Veronika (212 h) have earned some, Ondřej
+    // (46 h) is 34 h short — so the balances show both states.
+    const demo_worked_hours: Row[] = [
+        { user_id: P.klara, hours: 146 },
+        { user_id: P.ondrej, hours: 46 },
+        { user_id: P.veronika, hours: 212 },
+    ];
+
+    // Rota read log (§ 84 ZP): the month was published four days ago; most of the
+    // team confirmed reading it, Lukáš read it before his sick-leave change
+    // (stale), Ondřej and Tereza haven't yet → "Přečetlo 9 / 12" with one stale.
+    const publishedAt = daysAgo(4, '18:00');
+    for (const s of scheduled_shifts) if (s.published) s.published_at = publishedAt;
+    const thisMonth = md(1);
+    const rota_changes: Row[] = [{ organization_id: ORG, user_id: P.lukas, month_start: thisMonth, changed_at: daysAgo(2, '07:20') }];
+    const rota_acknowledgements: Row[] = PLANS.map((p) => p.user)
+        .filter((uid) => uid !== P.ondrej && uid !== P.tereza)
+        .map((uid, i) => ({
+            organization_id: ORG,
+            user_id: uid,
+            month_start: thisMonth,
+            acknowledged_at: daysAgo(uid === P.lukas ? 4 : 3, `${String(19 + (i % 4)).padStart(2, '0')}:${String((i * 7) % 60).padStart(2, '0')}`),
+            published_version: publishedAt,
+        }));
 
     const shift_confirmations: Row[] = scheduled_shifts
         .filter((s) => s.user_id !== P.ondrej && Date.parse(s.starts_at as string) < now.getTime() + 4 * 86400000)
@@ -627,7 +686,10 @@ export function buildDemoData(): Tables {
         member_documents,
         org_leave_settings,
         member_leave,
+        demo_worked_hours,
         shift_confirmations,
+        rota_acknowledgements,
+        rota_changes,
         shift_audit_log,
         subscriptions,
         notification_preferences,

@@ -1,6 +1,15 @@
 import type { Shift, TimeOff } from '@shared/types';
 import { calculateNetHours, shiftGrossHours } from '@features/shifts/shiftStats';
 import { LEAVE_KINDS, type LeaveKind } from '@features/schedule/timeOffShared';
+import {
+    DEFAULT_CONTRACT_TYPE,
+    DPC_MAX_AVG_WEEKLY_HOURS,
+    DPP_MAX_HOURS_PER_YEAR,
+    STATUTORY_WEEKLY_HOURS,
+    isAgreement,
+    thresholdsFor,
+    type ContractType,
+} from '@shared/labourLaw';
 
 /**
  * --- PAYROLL AGGREGATION ("Podklady pro mzdy") ---
@@ -23,6 +32,20 @@ import { LEAVE_KINDS, type LeaveKind } from '@features/schedule/timeOffShared';
  *  • Absences: approved only. An absence crossing the month edge is clipped to
  *    the month; its hours are split by the working days (Mon–Fri, not a public
  *    holiday) on each side, or by calendar days when it has none.
+ *  • Contract type (HPP / DPP / DPČ, @shared/labourLaw): rows are grouped HPP →
+ *    DPP → DPČ, then by name, so the agreements stand out.
+ *  • Overtime (HPP only) — an ESTIMATE: per week Monday–Sunday, worked net hours
+ *    above the person's weekly hours, the limit lowered by approved absence
+ *    hours in that week. A week belongs to the month its SUNDAY falls in (the
+ *    week is complete there), so a week from 28 Dec to 3 Jan counts in January
+ *    and the days after a month's last Sunday count in the next month.
+ *  • Agreements: hours this calendar year up to the month's end (DPP vs the
+ *    300 h limit, § 75) and, for DPČ, the month's average per week (20 h, § 76).
+ *  • Insurance (DPP / DPČ, only with a rate in CZK): base pay = worked hours ×
+ *    hourly rate — no surcharges, no paid absences — against the year's monthly
+ *    participation threshold. The export is always one calendar month, which is
+ *    the period the threshold is defined on.
+ *  • Everything here only FLAGS (owner's rule); nothing blocks the export.
  */
 
 export type PayrollShift = Pick<Shift, 'user_id' | 'started_at' | 'ended_at'>;
@@ -50,6 +73,25 @@ export interface PayrollInput {
     holidays: ReadonlySet<string>;
     /** Hourly rates by person id — only when the viewer may see pay. */
     wages?: ReadonlyMap<string, PayrollWage> | null;
+    /** Contract type by person id; a missing entry is HPP. */
+    contracts?: ReadonlyMap<string, ContractType> | null;
+    /** A person's weekly hours (member_leave → org default → 40). */
+    weeklyHours?: (personId: string) => number;
+}
+
+/** DPP / DPČ hours flag: at or over 90 % of the limit, or over it. */
+export type LimitFlag = 'near' | 'over' | null;
+
+/** Share of a limit from which the "near" flag shows. */
+export const NEAR_LIMIT_SHARE = 0.9;
+
+export interface OvertimeWeek {
+    /** Monday of the week, `YYYY-MM-DD`. */
+    monday: string;
+    worked: number;
+    /** Weekly hours minus approved absence hours in that week. */
+    limit: number;
+    over: number;
 }
 
 export interface PayrollAbsence {
@@ -93,6 +135,22 @@ export interface PayrollRow {
     absenceTotalHours: number;
     rate: number | null;
     currency: string | null;
+    contractType: ContractType;
+    /** HPP: worked hours above the weekly hours, over the weeks ending this month; null for DPP / DPČ. */
+    overtimeHours: number | null;
+    overtimeWeeks: OvertimeWeek[];
+    /** DPP / DPČ: net hours from 1 January to the month's end; null for HPP. */
+    ytdHours: number | null;
+    /** DPČ: the month's worked hours per week (hours × 7 / days in the month); null otherwise. */
+    avgWeeklyHours: number | null;
+    /** DPP vs 300 h a year, DPČ vs 20 h a week on average. */
+    limitFlag: LimitFlag;
+    /** Worked hours × rate (base pay only) — when a rate is known. */
+    estimatedGross: number | null;
+    /** DPP / DPČ with a CZK rate: the month's participation threshold, else null. */
+    insuranceThreshold: number | null;
+    /** True when the estimate reaches the threshold (the person takes part in insurance). */
+    insured: boolean | null;
 }
 
 export interface PayrollReport {
@@ -189,17 +247,32 @@ export function countDays(from: string, to: string, holidays: ReadonlySet<string
     return { calendar, work, holidayWork };
 }
 
-/** One approved absence's share of the month, or null when it doesn't touch it. */
-export function clipAbsence(t: PayrollTimeOff, month: string, holidays: ReadonlySet<string>): PayrollAbsence | null {
-    const { first, last } = monthRange(month);
+/**
+ * The part of an absence inside [first, last] (inclusive days): its days and
+ * its hours, split by working days (or calendar days when it has none). Null
+ * when it doesn't touch the range.
+ */
+function absenceShare(
+    t: PayrollTimeOff,
+    first: string,
+    last: string,
+    holidays: ReadonlySet<string>,
+): { from: string; to: string; days: ReturnType<typeof countDays>; hours: number } | null {
     const from = t.starts_on > first ? t.starts_on : first;
     const to = t.ends_on < last ? t.ends_on : last;
     if (from > to) return null;
-    const inMonth = countDays(from, to, holidays);
+    const days = countDays(from, to, holidays);
     const whole = countDays(t.starts_on, t.ends_on, holidays);
-    const total = Number(t.hours ?? 0);
-    const share =
-        whole.work > 0 ? inMonth.work / whole.work : whole.calendar > 0 ? inMonth.calendar / whole.calendar : 0;
+    const share = whole.work > 0 ? days.work / whole.work : whole.calendar > 0 ? days.calendar / whole.calendar : 0;
+    return { from, to, days, hours: Number(t.hours ?? 0) * share };
+}
+
+/** One approved absence's share of the month, or null when it doesn't touch it. */
+export function clipAbsence(t: PayrollTimeOff, month: string, holidays: ReadonlySet<string>): PayrollAbsence | null {
+    const { first, last } = monthRange(month);
+    const part = absenceShare(t, first, last, holidays);
+    if (!part) return null;
+    const { from, to, days: inMonth } = part;
     return {
         kind: t.kind,
         startsOn: t.starts_on,
@@ -209,13 +282,94 @@ export function clipAbsence(t: PayrollTimeOff, month: string, holidays: Readonly
         calendarDays: inMonth.calendar,
         workDays: inMonth.work,
         holidayWorkDays: inMonth.holidayWork,
-        hours: round2(total * share),
+        hours: round2(part.hours),
     };
 }
+
+/** Monday (local) of the week holding `d`. */
+function mondayOf(d: Date): Date {
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7));
+}
+
+/**
+ * The weeks (Monday–Sunday) whose Sunday falls in the month — the weeks the
+ * month's overtime is counted on — and their first Monday / last Sunday (the
+ * range shifts and absences must be loaded for).
+ */
+export function overtimeWeeksOf(month: string): { mondays: string[]; from: string; to: string } {
+    const [y, m] = month.split('-').map(Number);
+    const first = new Date(y, m - 1, 1);
+    const mondays: string[] = [];
+    let sunday = new Date(y, m - 1, 1 + ((7 - first.getDay()) % 7));
+    let lastSunday = sunday;
+    while (sunday.getMonth() === m - 1) {
+        mondays.push(localDate(mondayOf(sunday)));
+        lastSunday = sunday;
+        sunday = new Date(sunday.getFullYear(), sunday.getMonth(), sunday.getDate() + 7);
+    }
+    return { mondays, from: mondays[0], to: localDate(lastSunday) };
+}
+
+/**
+ * The first day of data the report needs: shifts and absences from
+ * `weeksFrom` (the first overtime week, may be in the month before), and for
+ * DPP / DPČ people shifts from `yearFrom` (1 January).
+ */
+export function payrollDataFrom(month: string): { weeksFrom: string; yearFrom: string } {
+    return { weeksFrom: overtimeWeeksOf(month).from, yearFrom: `${month.slice(0, 4)}-01-01` };
+}
+
+function addDaysStr(day: string, n: number): string {
+    const d = parseDay(day);
+    return localDate(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n));
+}
+
+/** Net hours of finished shifts whose local start day is in [from, to]. */
+function netHoursBetween(shifts: PayrollShift[], from: string, to: string): number {
+    let sum = 0;
+    for (const s of shifts) {
+        if (!s.ended_at) continue;
+        const day = localDate(new Date(s.started_at));
+        if (day < from || day > to) continue;
+        sum += calculateNetHours(shiftGrossHours(s));
+    }
+    return sum;
+}
+
+/**
+ * HPP overtime, week by week, for the weeks ending in the month: worked net
+ * hours (shift counted on its start day) above the weekly hours less the
+ * approved absence hours in that week. Pass one person's shifts and approved
+ * absences covering at least `overtimeWeeksOf(month).from` … the month's end.
+ */
+export function overtimeFor(
+    month: string,
+    shifts: PayrollShift[],
+    timeOff: PayrollTimeOff[],
+    weeklyHours: number,
+    holidays: ReadonlySet<string>,
+): OvertimeWeek[] {
+    const out: OvertimeWeek[] = [];
+    for (const monday of overtimeWeeksOf(month).mondays) {
+        const sunday = addDaysStr(monday, 6);
+        const worked = netHoursBetween(shifts, monday, sunday);
+        const absent = timeOff.reduce((a, t) => a + (absenceShare(t, monday, sunday, holidays)?.hours ?? 0), 0);
+        const limit = Math.max(0, weeklyHours - absent);
+        const over = worked - limit;
+        if (over > 0.005) out.push({ monday, worked: round2(worked), limit: round2(limit), over: round2(over) });
+    }
+    return out;
+}
+
+const CONTRACT_ORDER: Record<ContractType, number> = { hpp: 0, dpp: 1, dpc: 2 };
 
 /** Build the month's payroll rows: one per person with a finished shift or an approved absence. */
 export function buildPayrollReport(input: PayrollInput): PayrollReport {
     const { month, holidays } = input;
+    const { last } = monthRange(month);
+    const year = Number(month.slice(0, 4));
+    const thresholds = thresholdsFor(year);
+    const weeksInMonth = Number(last.slice(8)) / 7;
     const kindsSeen = new Set<LeaveKind>();
     const rows: PayrollRow[] = [];
 
@@ -246,13 +400,21 @@ export function buildPayrollReport(input: PayrollInput): PayrollReport {
             for (const [d, h] of split.holidayWorkday) holidayWorkday.set(d, (holidayWorkday.get(d) ?? 0) + h * ratio);
         }
 
-        const absences = input.timeOff
-            .filter((t) => t.user_id === person.id && t.status === 'approved')
+        const approved = input.timeOff.filter((t) => t.user_id === person.id && t.status === 'approved');
+        const absences = approved
             .map((t) => clipAbsence(t, month, holidays))
             .filter((a): a is PayrollAbsence => a !== null)
             .sort((a, b) => a.from.localeCompare(b.from));
 
-        if (finished.length === 0 && mine.length === 0 && absences.length === 0) continue;
+        const contractType = input.contracts?.get(person.id) ?? DEFAULT_CONTRACT_TYPE;
+        const agreement = isAgreement(contractType);
+        const allMine = input.shifts.filter((s) => s.user_id === person.id);
+        // A week ending this month may hold only last month's shifts — its overtime still shows here.
+        const overtimeWeeks = agreement
+            ? []
+            : overtimeFor(month, allMine, approved, input.weeklyHours?.(person.id) ?? STATUTORY_WEEKLY_HOURS, holidays);
+
+        if (finished.length === 0 && mine.length === 0 && absences.length === 0 && overtimeWeeks.length === 0) continue;
 
         const absenceHours: Partial<Record<LeaveKind, number>> = {};
         for (const a of absences) {
@@ -260,6 +422,16 @@ export function buildPayrollReport(input: PayrollInput): PayrollReport {
             kindsSeen.add(a.kind);
         }
         const wage = input.wages?.get(person.id) ?? null;
+        const workedHours = round2(net);
+        const ytdHours = agreement ? round2(netHoursBetween(allMine, `${year}-01-01`, last)) : null;
+        const avgWeeklyHours = contractType === 'dpc' ? round2(net / weeksInMonth) : null;
+        const flagOf = (value: number | null, limit: number): LimitFlag =>
+            value === null ? null : value > limit + 0.005 ? 'over' : value >= limit * NEAR_LIMIT_SHARE ? 'near' : null;
+        const limitFlag =
+            contractType === 'dpp' ? flagOf(ytdHours, DPP_MAX_HOURS_PER_YEAR) : contractType === 'dpc' ? flagOf(avgWeeklyHours, DPC_MAX_AVG_WEEKLY_HOURS) : null;
+        const estimatedGross = wage ? round2(workedHours * wage.rate) : null;
+        const insuranceThreshold =
+            agreement && wage && wage.currency.toUpperCase() === 'CZK' ? (contractType === 'dpp' ? thresholds.dppMonthly : thresholds.dpcMonthly) : null;
 
         rows.push({
             personId: person.id,
@@ -270,7 +442,7 @@ export function buildPayrollReport(input: PayrollInput): PayrollReport {
             regularDays: [...days].filter((d) => !(holidays.has(d) && !isWeekendDay(parseDay(d)))).length,
             grossHours: round2(gross),
             breakHours: round2(gross - net),
-            workedHours: round2(net),
+            workedHours,
             holidayHours: round2(holiday),
             weekendHours: round2(weekend),
             nightHours: round2(night),
@@ -282,9 +454,18 @@ export function buildPayrollReport(input: PayrollInput): PayrollReport {
             absenceTotalHours: round2(absences.reduce((a, b) => a + b.hours, 0)),
             rate: wage ? wage.rate : null,
             currency: wage ? wage.currency : null,
+            contractType,
+            overtimeHours: agreement ? null : round2(overtimeWeeks.reduce((a, w) => a + w.over, 0)),
+            overtimeWeeks,
+            ytdHours,
+            avgWeeklyHours,
+            limitFlag,
+            estimatedGross,
+            insuranceThreshold,
+            insured: insuranceThreshold !== null && estimatedGross !== null ? estimatedGross >= insuranceThreshold : null,
         });
     }
 
-    rows.sort((a, b) => a.name.localeCompare(b.name, 'cs'));
+    rows.sort((a, b) => CONTRACT_ORDER[a.contractType] - CONTRACT_ORDER[b.contractType] || a.name.localeCompare(b.name, 'cs'));
     return { month, rows, kinds: LEAVE_KINDS.filter((k) => kindsSeen.has(k)) };
 }

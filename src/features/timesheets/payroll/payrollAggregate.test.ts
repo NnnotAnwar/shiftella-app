@@ -1,14 +1,18 @@
 import { describe, it, expect } from 'vitest';
+import { thresholdsFor, type ContractType } from '@shared/labourLaw';
 import {
     buildPayrollReport,
     clipAbsence,
     countDays,
+    overtimeWeeksOf,
+    payrollDataFrom,
     splitShiftHours,
     type PayrollShift,
     type PayrollTimeOff,
+    type PayrollWage,
 } from './payrollAggregate';
 import { buildMoneyS3Xml } from './moneyS3Xml';
-import { payrollCsv } from './payrollExport';
+import { buildPayrollFile, payrollCsv, rowNotes } from './payrollExport';
 
 // Local-time helpers so the tests hold in any runner timezone.
 const at = (y: number, m: number, d: number, h = 0, min = 0) => new Date(y, m - 1, d, h, min).toISOString();
@@ -208,7 +212,232 @@ describe('Money S3 XML', () => {
         const t = (k: string) => k;
         const csv = payrollCsv(rep, t as never, false, true);
         expect(csv.startsWith('﻿')).toBe(true);
-        expect(csv).toContain('0001;Anna Nováková;2;11,5;4;0;0;0,5');
+        // personal no.; name; contract; days; worked; overtime; holiday; Sat/Sun; night; breaks
+        expect(csv).toContain('0001;Anna Nováková;contract.short.hpp;2;11,5;0;4;0;0;0,5');
         expect(csv).toContain(';Bob <&>;');
+    });
+
+    it('never sends overtime as PrescasHodin — only as a comment; names carry the contract type', () => {
+        const ot = buildPayrollReport({
+            month: '2026-11',
+            people: PEOPLE,
+            // Mon 2 – Fri 6 Nov, 9 h a day → 42.5 h net, 2.5 h over 40.
+            shifts: [2, 3, 4, 5, 6].map((d) => shift(at(2026, 11, d, 8), at(2026, 11, d, 17))),
+            timeOff: [],
+            holidays: HOLIDAYS,
+        });
+        const out = buildMoneyS3Xml(ot).xml;
+        expect(out).not.toContain('Prescas');
+        expect(out).toContain('<!-- Anna Nováková (HPP) -->');
+        expect(out).toContain('Shiftella: overtime estimate 2.5 h (weeks from Monday: 2026-11-02 2.5 h)');
+        // The schema's element order is unchanged.
+        expect(out).toMatch(/<\/OsobniCislo>[\s\S]*<Odpracovano>[\s\S]*<MzdovePriplatky>[\s\S]*<\/Zamestnanec>/);
+    });
+});
+
+// ---------------------------------------------------------------------------
+// Contract types, overtime, agreements, insurance thresholds
+// ---------------------------------------------------------------------------
+
+const weekdays = (y: number, m: number, days: number[], from = 8, to = 17, user = 'u1') => days.map((d) => shift(at(y, m, d, from), at(y, m, d, to), user));
+
+describe('overtime weeks (Mon–Sun, counted in the month of the Sunday)', () => {
+    it('November 2026: five weeks, from Mon 26 Oct to Sun 29 Nov (30 Nov counts in December)', () => {
+        expect(overtimeWeeksOf('2026-11')).toEqual({
+            mondays: ['2026-10-26', '2026-11-02', '2026-11-09', '2026-11-16', '2026-11-23'],
+            from: '2026-10-26',
+            to: '2026-11-29',
+        });
+    });
+
+    it('December 2026: from Mon 30 Nov to Sun 27 Dec; 28–31 Dec go to January', () => {
+        const w = overtimeWeeksOf('2026-12');
+        expect(w.mondays).toEqual(['2026-11-30', '2026-12-07', '2026-12-14', '2026-12-21']);
+        expect(w.to).toBe('2026-12-27');
+        expect(overtimeWeeksOf('2027-01').mondays[0]).toBe('2026-12-28');
+        expect(payrollDataFrom('2027-01')).toEqual({ weeksFrom: '2026-12-28', yearFrom: '2027-01-01' });
+    });
+
+    it('HPP: worked net hours above the weekly hours', () => {
+        // 5 × 9 h → 5 × 8.5 net = 42.5 h in the week of 2 Nov.
+        const [r] = report(weekdays(2026, 11, [2, 3, 4, 5, 6])).rows;
+        expect(r.overtimeHours).toBe(2.5);
+        expect(r.overtimeWeeks).toEqual([{ monday: '2026-11-02', worked: 42.5, limit: 40, over: 2.5 }]);
+    });
+
+    it("uses the person's weekly hours and flags a week over 8 h (§ 93)", () => {
+        const r = buildPayrollReport({
+            month: '2026-11',
+            people: PEOPLE,
+            shifts: weekdays(2026, 11, [2, 3, 4, 5, 6]),
+            timeOff: [],
+            holidays: HOLIDAYS,
+            weeklyHours: () => 30,
+        }).rows[0];
+        expect(r.overtimeHours).toBe(12.5);
+        expect(rowNotes(r, (k, p) => `${k} ${JSON.stringify(p)}`)).toEqual(['payroll.flagOvertimeWeek {"limit":8,"weeks":"2026-11-02"}']);
+    });
+
+    it('approved absences in the week lower its limit; pending ones do not', () => {
+        // Vacation Mon 2 Nov (8 h) + Tue–Fri 9 h shifts = 34 h worked vs 40 − 8 = 32.
+        const shifts = weekdays(2026, 11, [3, 4, 5, 6]);
+        expect(report(shifts, [leave({ starts_on: '2026-11-02', ends_on: '2026-11-02', hours: 8 })]).rows[0].overtimeHours).toBe(2);
+        expect(report(shifts, [leave({ starts_on: '2026-11-02', ends_on: '2026-11-02', hours: 8, status: 'pending' })]).rows[0].overtimeHours).toBe(0);
+    });
+
+    it('a week straddling two months counts in the month its Sunday is in', () => {
+        // Mon 26 – Fri 30 Oct, 42.5 h: the week ends Sun 1 Nov → November's overtime, not October's.
+        const october = weekdays(2026, 10, [26, 27, 28, 29, 30]);
+        expect(report(october, [], '2026-10').rows[0].overtimeHours).toBe(0);
+        const nov = report(october).rows;
+        expect(nov).toHaveLength(1); // no November shift, but the week's overtime shows
+        expect(nov[0]).toMatchObject({ workedHours: 0, overtimeHours: 2.5 });
+        // Mon 30 Nov – Fri 4 Dec ends Sun 6 Dec → December.
+        const late = weekdays(2026, 11, [30]).concat(weekdays(2026, 12, [1, 2, 3, 4]));
+        expect(report(late).rows[0].overtimeHours).toBe(0);
+        expect(report(late, [], '2026-12').rows[0].overtimeHours).toBe(2.5);
+    });
+
+    it('open shifts are not overtime', () => {
+        const shifts = [...weekdays(2026, 11, [2, 3, 4, 5]), shift(at(2026, 11, 6, 8), null)];
+        expect(report(shifts).rows[0].overtimeHours).toBe(0);
+    });
+});
+
+describe('contract types and agreements', () => {
+    const people = [
+        { id: 'h', name: 'Zdeněk HPP' },
+        { id: 'p', name: 'Adam DPP' },
+        { id: 'c', name: 'Bára DPČ' },
+    ];
+    const contracts = new Map<string, ContractType>([
+        ['p', 'dpp'],
+        ['c', 'dpc'],
+    ]);
+    const build = (shifts: PayrollShift[], extra: Partial<Parameters<typeof buildPayrollReport>[0]> = {}) =>
+        buildPayrollReport({ month: '2026-11', people, shifts, timeOff: [], holidays: HOLIDAYS, contracts, ...extra });
+    /** `n` 8-hour (7.5 h net) shifts on weekdays from 5 Jan 2026 on, one a day. */
+    const year = (n: number, user: string) => {
+        const out: PayrollShift[] = [];
+        for (let d = new Date(2026, 0, 5); out.length < n; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) {
+            if (d.getDay() === 0 || d.getDay() === 6) continue;
+            out.push(shift(at(d.getFullYear(), d.getMonth() + 1, d.getDate(), 8), at(d.getFullYear(), d.getMonth() + 1, d.getDate(), 16), user));
+        }
+        return out;
+    };
+
+    it('groups HPP → DPP → DPČ and fills the type; no overtime for agreements', () => {
+        const r = build([shift(at(2026, 11, 4, 8), at(2026, 11, 4, 18), 'h'), ...weekdays(2026, 11, [2, 3, 4, 5, 6], 8, 18, 'p'), shift(at(2026, 11, 4, 8), at(2026, 11, 4, 12), 'c')]);
+        expect(r.rows.map((x) => [x.name, x.contractType])).toEqual([
+            ['Zdeněk HPP', 'hpp'],
+            ['Adam DPP', 'dpp'],
+            ['Bára DPČ', 'dpc'],
+        ]);
+        expect(r.rows[0]).toMatchObject({ overtimeHours: 0, ytdHours: null, avgWeeklyHours: null, limitFlag: null });
+        expect(r.rows[1]).toMatchObject({ overtimeHours: null, overtimeWeeks: [] });
+    });
+
+    it('DPP: hours since 1 January up to the month end; ≥ 90 % of 300 h is "near", over 300 "over"', () => {
+        // 36 × 7.5 = 270 h (Jan–Mar) + one November shift; a December and a 2025 shift don't count.
+        const base = [
+            ...year(36, 'p'),
+            shift(at(2026, 11, 4, 8), at(2026, 11, 4, 16), 'p'),
+            shift(at(2026, 12, 2, 8), at(2026, 12, 2, 16), 'p'),
+            shift(at(2025, 12, 1, 8), at(2025, 12, 1, 16), 'p'),
+        ];
+        const near = build(base).rows.find((x) => x.personId === 'p')!;
+        expect(near).toMatchObject({ ytdHours: 277.5, limitFlag: 'near', workedHours: 7.5 });
+        expect(build([...year(4, 'p'), shift(at(2026, 11, 4, 8), at(2026, 11, 4, 16), 'p')]).rows[0].limitFlag).toBeNull();
+        const over = build([...year(40, 'p'), shift(at(2026, 11, 4, 8), at(2026, 11, 4, 16), 'p')]).rows[0];
+        expect(over).toMatchObject({ ytdHours: 307.5, limitFlag: 'over' });
+        const t = (k: string, p?: Record<string, string | number>) => `${k} ${JSON.stringify(p)}`;
+        expect(rowNotes(over, t, (n) => String(n).replace('.', ','))).toEqual(['payroll.flagDppOver {"hours":"307,5","limit":300}']);
+    });
+
+    it("DPČ: the month's average per week (hours × 7 / days) against 20 h", () => {
+        // November has 30 days → 30 / 7 weeks. 12 shifts × 7.5 = 90 h → 21 h a week → over.
+        const days = [2, 3, 4, 5, 6, 9, 10, 11, 12, 13, 16, 18];
+        const over = build(weekdays(2026, 11, days, 8, 16, 'c')).rows[0];
+        expect(over).toMatchObject({ workedHours: 90, avgWeeklyHours: 21, limitFlag: 'over' });
+        expect(over.ytdHours).toBe(90);
+        // 11 × 7.5 = 82.5 h → 19.25 h a week → near (≥ 18).
+        expect(build(weekdays(2026, 11, days.slice(1), 8, 16, 'c')).rows[0]).toMatchObject({ avgWeeklyHours: 19.25, limitFlag: 'near' });
+        // 8 × 7.5 = 60 h → 14 h a week → fine.
+        expect(build(weekdays(2026, 11, days.slice(4), 8, 16, 'c')).rows[0].limitFlag).toBeNull();
+    });
+});
+
+describe('insurance thresholds (estimated base pay vs the month threshold)', () => {
+    const people = [
+        { id: 'h', name: 'A HPP' },
+        { id: 'p', name: 'B DPP' },
+        { id: 'c', name: 'C DPČ' },
+    ];
+    const contracts = new Map<string, ContractType>([
+        ['p', 'dpp'],
+        ['c', 'dpc'],
+    ]);
+    const rates = (rate: number, currency = 'CZK') =>
+        new Map<string, PayrollWage>([
+            ['h', { rate, currency }],
+            ['p', { rate, currency }],
+            ['c', { rate, currency }],
+        ]);
+    /** `n` 8 h shifts (7.5 h net) for everyone in November. */
+    const month = (n: number) => ['h', 'p', 'c'].flatMap((u) => weekdays(2026, 11, [2, 3, 4, 5, 6, 9, 10, 11, 12, 13].slice(0, n), 8, 16, u));
+    const build = (n: number, wages: ReadonlyMap<string, PayrollWage> | null, m = '2026-11') =>
+        buildPayrollReport({ month: m, people, shifts: month(n), timeOff: [], holidays: HOLIDAYS, contracts, wages });
+
+    it('2026: DPP from 12 000 Kč, DPČ from 4 500 Kč (reaching the threshold counts)', () => {
+        // 8 shifts × 7.5 h × 200 Kč = 12 000 Kč.
+        const [h, p, c] = build(8, rates(200)).rows;
+        expect(h).toMatchObject({ estimatedGross: 12000, insuranceThreshold: null, insured: null });
+        expect(p).toMatchObject({ estimatedGross: 12000, insuranceThreshold: 12000, insured: true });
+        expect(c).toMatchObject({ insuranceThreshold: 4500, insured: true });
+        // 7 shifts → 10 500 Kč: DPP under, DPČ over.
+        const [, p2, c2] = build(7, rates(200)).rows;
+        expect([p2.insured, c2.insured]).toEqual([false, true]);
+        // 3 shifts × 7.5 × 200 = 4 500 → DPČ exactly at the threshold.
+        expect(build(3, rates(200)).rows[2]).toMatchObject({ estimatedGross: 4500, insured: true });
+        expect(build(2, rates(200)).rows[2].insured).toBe(false);
+    });
+
+    it('skips the check without a rate or for another currency', () => {
+        expect(build(8, null).rows[1]).toMatchObject({ estimatedGross: null, insuranceThreshold: null, insured: null });
+        expect(build(8, rates(10, 'EUR')).rows[1]).toMatchObject({ estimatedGross: 600, insured: null });
+    });
+
+    it('a year missing from the table uses the latest known one', () => {
+        const shifts = weekdays(2027, 3, [1, 2, 3, 4, 5, 8, 9, 10], 8, 16, 'p');
+        const r = buildPayrollReport({ month: '2027-03', people, shifts, timeOff: [], holidays: HOLIDAYS, contracts, wages: rates(200) });
+        expect(r.rows[0]).toMatchObject({ insuranceThreshold: thresholdsFor(2026).dppMonthly, insured: true });
+    });
+
+    it('the CSV shows gross pay and the insurance answer only with wages', () => {
+        const rep = build(8, rates(200));
+        const t = (k: string, p?: Record<string, string | number>) => (p ? `${k}(${Object.values(p).join('|')})` : k);
+        const withPay = payrollCsv(rep, t as never, true, true).split('\r\n');
+        expect(withPay[0]).toContain('payroll.colNotes;payroll.colRate;payroll.colCurrency;payroll.colGross;payroll.colInsurance');
+        const dpp = withPay.find((l) => l.includes('B DPP'))!;
+        expect(dpp).toContain(';contract.short.dpp;');
+        expect(dpp).toContain(';payroll.flagInsured(12\u00a0000);200;CZK;12000;payroll.insuredYes(12\u00a0000)');
+        expect(withPay.find((l) => l.includes('overview.total'))).toMatch(/;CZK;36000;$/);
+        const noPay = payrollCsv(rep, t as never, false, true);
+        expect(noPay).not.toContain('colGross');
+        expect(noPay).not.toContain('insuredYes');
+    });
+
+    it('the Excel has the notes, the contract column and the insurance column', async () => {
+        const XLSX = await import('xlsx');
+        const t = (k: string) => k;
+        const { file } = await buildPayrollFile('excel', build(8, rates(200)), t as never, { showWages: true, czech: true });
+        const ws = XLSX.read(file.base64!, { type: 'base64' }).Sheets['payroll.sheetSummary'];
+        const rows = XLSX.utils.sheet_to_json<string[]>(ws, { header: 1 });
+        expect(rows.slice(1, 5).map((r) => r[0])).toEqual(['payroll.legend', 'payroll.noteOvertime', 'payroll.noteAgreements', 'payroll.noteGross']);
+        const header = rows.find((r) => r[0] === 'payroll.colPersonalNumber')!;
+        const dpp = rows.find((r) => r[1] === 'B DPP')!;
+        expect(dpp[header.indexOf('payroll.colContract')]).toBe('contract.short.dpp');
+        expect(dpp[header.indexOf('payroll.colInsurance')]).toBe('payroll.insuredYes');
+        expect(dpp[header.indexOf('payroll.colGross')]).toBe(12000);
     });
 });

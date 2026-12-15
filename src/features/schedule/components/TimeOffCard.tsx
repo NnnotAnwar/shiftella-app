@@ -19,6 +19,7 @@ import { can } from '@shared/auth/permissions';
 import { useInvalidateLeave, useLeaveBalances, useLeaveSettings } from '@features/leave/useLeave';
 import { LeaveBalancesModal } from '@features/leave/LeaveBalancesModal';
 import type { LeaveBalance } from '@features/leave/leaveService';
+import { ownVacationText } from '@features/leave/vacationText';
 import { HelpLink } from '@features/help/HelpLink';
 
 /**
@@ -34,10 +35,8 @@ import { HelpLink } from '@features/help/HelpLink';
 function balanceLine(kind: LeaveKind, b: LeaveBalance | undefined, t: ReturnType<typeof useTranslation>): { text: string; left: number } | null {
     if (!b || !BALANCE_KINDS.has(kind)) return null;
     if (kind === 'vacation') {
-        return {
-            text: t('timeoff.balanceVacation', { left: fmtLeaveHours(b.vacation_left), total: fmtLeaveHours(b.vacation_entitlement + b.vacation_adjust) }),
-            left: b.vacation_left,
-        };
+        // DPP / DPČ under 80 h worked this year: "earned after 80 h (34 h to go)".
+        return { text: ownVacationText(b, t), left: b.vacation_left };
     }
     return { text: t('timeoff.balanceComp', { left: fmtLeaveHours(b.comp_left) }), left: b.comp_left };
 }
@@ -280,7 +279,7 @@ export function TimeOffCard({
 
             {own && (
                 <p className="flex flex-wrap gap-x-3 gap-y-0.5 text-caption text-ink-soft tabular-nums dark:text-slate-400" data-testid="own-balance">
-                    <span>{t('timeoff.balanceVacation', { left: fmtLeaveHours(own.vacation_left), total: fmtLeaveHours(own.vacation_entitlement + own.vacation_adjust) })}</span>
+                    <span>{ownVacationText(own, t)}</span>
                     {(own.comp_left !== 0 || own.comp_earned > 0) && <span>{t('timeoff.balanceComp', { left: fmtLeaveHours(own.comp_left) })}</span>}
                 </p>
             )}

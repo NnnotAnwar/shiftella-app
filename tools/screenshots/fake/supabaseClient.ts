@@ -11,6 +11,7 @@ import { buildDemoData, DEMO_USER_ID, type Row, type Tables } from './demoData';
 import { E2E_AUTH_KEY, E2E_DB_KEY, E2E_INVITES_KEY, E2E_PASSWORD } from './e2eConstants';
 import { fakeOrgAnalytics } from './analytics';
 import { fakeHoursYtd } from './hoursYtd';
+import { agreementHoursMissing, agreementVacationHours, AGREEMENT_VACATION_MIN_WORKED_HOURS, AGREEMENT_VACATION_WEEKLY_HOURS } from '../../../src/shared/labourLaw';
 import { venueNetworkOf } from '../../../src/features/locations/venueNetwork/ipMatch';
 
 // --- E2E mode -----------------------------------------------------------------------
@@ -449,6 +450,43 @@ function done<T>(v: T): T {
     return v;
 }
 
+/** Rota read status of a local month (YYYY-MM), mirroring rota_read_status(). */
+function rotaStatus(month: string): Row[] {
+    const byUser = new Map<string, { count: number; first: string | null; last: string | null }>();
+    for (const s of db.scheduled_shifts) {
+        if (!s.published) continue;
+        const d = new Date(String(s.starts_at));
+        if (`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` !== month) continue;
+        const e = byUser.get(String(s.user_id)) ?? { count: 0, first: null, last: null };
+        const p = (s.published_at as string | null) ?? null;
+        e.count++;
+        if (p && (!e.first || p < e.first)) e.first = p;
+        if (p && (!e.last || p > e.last)) e.last = p;
+        byUser.set(String(s.user_id), e);
+    }
+    return [...byUser].map(([uid, e]) => {
+        const change = (db.rota_changes ?? []).find((c) => c.user_id === uid && c.month_start === `${month}-01`)?.changed_at as string | undefined;
+        const last = [e.last, change].filter(Boolean).sort().pop() ?? null;
+        const ack = (db.rota_acknowledgements ?? []).find((a) => a.user_id === uid && a.month_start === `${month}-01`);
+        const version = (ack?.published_version as string | null) ?? null;
+        return {
+            user_id: uid,
+            member_name: nameOf(uid),
+            shift_count: e.count,
+            first_published_at: e.first,
+            last_change_at: last,
+            acknowledged_at: (ack?.acknowledged_at as string | undefined) ?? null,
+            stale: !!ack && !!last && (!version || Date.parse(version) < Date.parse(last)),
+        };
+    });
+}
+/** Rota readers (rota.view) get the whole team; others their own row. */
+function rotaReader(): boolean {
+    const me = currentProfile();
+    if (!me) return false;
+    if (me.role === 'Superadmin' || me.role === 'Head Admin') return true;
+    return (db.org_role_permissions ?? []).some((p) => p.role_id === me.org_role_id && p.area === 'rota' && p.can_read);
+}
 
 // --- Kiosk (shared tablet) ------------------------------------------------------------
 // Mirrors 20261215120000_kiosk_clock_in.sql closely enough for the demo / e2e. Demo
@@ -589,10 +627,29 @@ const rpcs: Record<string, (args: Row) => unknown> = {
         const to = Date.parse(String(args.p_to));
         for (const s of db.scheduled_shifts) {
             const t = Date.parse(String(s.starts_at));
-            if (!s.published && t >= from && t < to) s.published = true;
+            if (!s.published && t >= from && t < to) Object.assign(s, { published: true, published_at: nowIso() });
         }
         return done(null);
     },
+    // Rota read log (§ 84 ZP): who confirmed reading a month's published rota.
+    rota_read_status: (args) => {
+        const month = String(args.p_month).slice(0, 7);
+        const onlyMe = !!args.p_only_me || !rotaReader();
+        return rotaStatus(month)
+            .filter((r) => !onlyMe || r.user_id === meId())
+            .sort((a, b) => String(a.member_name).localeCompare(String(b.member_name), 'cs'));
+    },
+    acknowledge_rota: (args) => {
+        const month = String(args.p_month).slice(0, 7);
+        const mine = rotaStatus(month).find((r) => r.user_id === meId());
+        if (!mine) throw new Error('ROTA_NOTHING_TO_ACKNOWLEDGE');
+        if (!db.rota_acknowledgements) db.rota_acknowledgements = [];
+        db.rota_acknowledgements = db.rota_acknowledgements.filter((a) => !(a.user_id === meId() && a.month_start === `${month}-01`));
+        const at = nowIso();
+        db.rota_acknowledgements.push({ organization_id: currentProfile()?.organization_id, user_id: meId(), month_start: `${month}-01`, acknowledged_at: at, published_version: mine.last_change_at });
+        return done(at);
+    },
+    remind_rota_ack: (args) => rotaStatus(String(args.p_month).slice(0, 7)).filter((r) => r.user_id !== meId() && (!r.acknowledged_at || r.stale)).length,
     // Timesheets: manager edits of clock records.
     admin_create_shift: (args) => {
         const p = db.profiles.find((x) => x.id === args.p_user_id);
@@ -871,15 +928,35 @@ const rpcs: Record<string, (args: Row) => unknown> = {
         return loc ? new Set(db.location_roster.filter((r) => r.location_id === loc).map((r) => r.user_id)).size : db.profiles.length - 1;
     },
     // Leave balances: entitlement from weekly hours, used = approved vacation (+ a demo history), náhradní volno for holiday work.
-    leave_balances: () =>
+    // DPP / DPČ: the real formula (agreementVacationHours, mirrors the SQL) over the hours worked this
+    // year — clocked shifts + demo_worked_hours — on the fictitious 20 h week (migration 20261215140000).
+    leave_balances: (args: Row) =>
         db.profiles
             .filter((p) => p.role !== 'Superadmin')
             .map((p, i) => {
                 const mine = (kind: string, status: string) =>
                     db.time_off.filter((t) => t.user_id === p.id && t.kind === kind && t.status === status).reduce((a, t) => a + Number(t.hours ?? 0), 0);
-                const weekly = i % 4 === 3 ? 30 : 40;
-                const entitlement = weekly * 4;
-                const used = mine('vacation', 'approved') + [24, 0, 56, 16, 8, 40, 0, 32][i % 8];
+                const ml = (db.member_leave ?? []).find((m) => m.user_id === p.id);
+                const contract = String(ml?.contract_type ?? 'hpp');
+                const agreement = contract === 'dpp' || contract === 'dpc';
+                const year = Number(args.p_year) || new Date().getFullYear();
+                const clocked = db.shifts
+                    .filter((s) => s.user_id === p.id && s.ended_at && new Date(String(s.started_at)).getFullYear() === year)
+                    .reduce((a, s) => {
+                        const gross = (Date.parse(String(s.ended_at)) - Date.parse(String(s.started_at))) / 3_600_000;
+                        return a + Math.max(0, gross - Math.floor((gross - 0.0001) / 6) * 0.5);
+                    }, 0);
+                const history = year === new Date().getFullYear() ? Number((db.demo_worked_hours ?? []).find((w) => w.user_id === p.id)?.hours ?? 0) : 0;
+                const worked = Math.round((clocked + history) * 100) / 100;
+                const weeks = Number(db.org_leave_settings?.[0]?.vacation_weeks ?? 4);
+                const custom = ml?.vacation_hours != null ? Number(ml.vacation_hours) : null;
+                const weekly = ml?.weekly_hours != null ? Number(ml.weekly_hours) : agreement ? AGREEMENT_VACATION_WEEKLY_HOURS : i % 4 === 3 ? 30 : 40;
+                const entitlement = custom ?? (agreement ? agreementVacationHours(worked, weeks) : weekly * weeks);
+                const notYet = custom == null && agreement && worked < AGREEMENT_VACATION_MIN_WORKED_HOURS;
+                // Agreement people get a small history only once they have vacation to take.
+                const history_used = agreement ? (entitlement >= 8 ? 4 : 0) : [24, 0, 56, 16, 8, 40, 0, 32][i % 8];
+                const used = mine('vacation', 'approved') + history_used;
+                const adjust = !agreement && i === 2 ? 16 : 0;
                 const earned = [8, 16, 0, 8, 0, 11.5, 0, 8][i % 8];
                 const compUsed = mine('comp_time', 'approved');
                 return {
@@ -887,16 +964,20 @@ const rpcs: Record<string, (args: Row) => unknown> = {
                     name: [p.first_name, p.last_name].filter(Boolean).join(' ') || p.username,
                     weekly_hours: weekly,
                     vacation_entitlement: entitlement,
-                    vacation_custom: false,
-                    vacation_adjust: i === 2 ? 16 : 0,
+                    vacation_custom: custom != null,
+                    vacation_adjust: adjust,
                     vacation_used: used,
                     vacation_pending: mine('vacation', 'pending'),
-                    vacation_left: entitlement + (i === 2 ? 16 : 0) - used,
+                    vacation_left: entitlement + adjust - used,
                     comp_earned: earned,
                     comp_adjust: 0,
                     comp_used: compUsed,
                     comp_pending: mine('comp_time', 'pending'),
                     comp_left: earned - compUsed,
+                    contract_type: contract,
+                    worked_hours_ytd: worked,
+                    vacation_status: custom != null ? 'custom' : notYet ? 'agreement_not_yet_eligible' : agreement ? 'agreement' : 'standard',
+                    vacation_hours_missing: notYet ? agreementHoursMissing(worked) : 0,
                 };
             })
             .sort((a, b) => String(a.name).localeCompare(String(b.name), 'cs')),

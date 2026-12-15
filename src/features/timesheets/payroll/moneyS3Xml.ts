@@ -23,6 +23,11 @@ import type { PayrollReport, PayrollRow } from './payrollAggregate';
  * 12 Sick days. Kinds with no faithful code (náhradní volno, služební cesta,
  * home office, mateřská/rodičovská, jiné volno) are not sent; they are listed
  * in an XML comment per employee and stay in the Excel/CSV for manual entry.
+ *
+ * Overtime: Dochazka.xsd has `PrescasHodin`, but Shiftella's overtime is an
+ * estimate (weekly hours, no contractual fund or rozvrh) — sending it would
+ * make Money pay it unchecked. So it goes in an XML comment per employee (and
+ * the Excel/CSV column) for the accountant to confirm and enter.
  */
 
 export const MONEY_ABSENCE_CODE: Partial<Record<LeaveKind, { typ: number; nazev?: string }>> = {
@@ -50,7 +55,7 @@ function employeeXml(r: PayrollRow, indent: string): string {
     const i3 = i2 + '  ';
     const out: string[] = [];
     out.push(`${indent}<Zamestnanec>`);
-    out.push(`${i1}${comment(r.name)}`);
+    out.push(`${i1}${comment(`${r.name} (${r.contractType.toUpperCase()})`)}`);
     out.push(`${i1}<OsobniCislo>${esc(r.personalNumber ?? '')}</OsobniCislo>`);
 
     const mapped = r.absences.filter((a) => MONEY_ABSENCE_CODE[a.kind]);
@@ -76,6 +81,10 @@ function employeeXml(r: PayrollRow, indent: string): string {
     if (skipped.length > 0) {
         const list = skipped.map((a) => `${a.kind} ${a.from}..${a.to} ${num(a.hours)} h`).join('; ');
         out.push(`${i1}${comment(`Shiftella: not imported, enter by hand: ${list}`)}`);
+    }
+    if (r.overtimeHours) {
+        const weeks = r.overtimeWeeks.map((w) => `${w.monday} ${num(w.over)} h`).join('; ');
+        out.push(`${i1}${comment(`Shiftella: overtime estimate ${num(r.overtimeHours)} h (weeks from Monday: ${weeks}) - not imported, check against the rozvrh and enter by hand`)}`);
     }
 
     out.push(`${i1}<Odpracovano>`);

@@ -12,7 +12,9 @@ import { Skeleton } from '@shared/components/Skeleton';
 import { toast } from '@shared/toast/toastStore';
 import { formatDateShort } from '@shared/utils/date';
 import { KIND_KEYS, LEAVE_KINDS, fmtLeaveHours, type LeaveKind } from '@features/schedule/timeOffShared';
+import { agreementVacationHours, AGREEMENT_VACATION_MIN_WORKED_HOURS, AGREEMENT_VACATION_WEEKLY_HOURS } from '@shared/labourLaw';
 import { leaveService, type LeaveBalance, type LeaveSettings } from './leaveService';
+import { agreementNotYetShort, isAgreementRow, vacationNotYet, vacationOnlyThreshold, vacationTotal } from './vacationText';
 import { currentYear, leaveKeys, useLeaveBalances, useLeaveSettings, useSaveLeaveSettings } from './useLeave';
 
 /**
@@ -21,6 +23,8 @@ import { currentYear, leaveKeys, useLeaveBalances, useLeaveSettings, useSaveLeav
  * náhradní volno bank. Deciders also edit a person (hours per week, yearly
  * entitlement, +/− adjustments) and the organization's absence settings.
  * Nobody edits their own balance (the database refuses it too).
+ * DPP / DPČ people carry a badge; their vacation grows with the hours worked
+ * (from 80 h a year, see agreementVacationHours) unless a yearly override is set.
  */
 export function LeaveBalancesModal({ selfId, canDecide, onClose }: { selfId: string; canDecide: boolean; onClose: () => void }) {
     const t = useTranslation();
@@ -72,8 +76,11 @@ export function LeaveBalancesModal({ selfId, canDecide, onClose }: { selfId: str
                             <p className="py-6 text-center text-meta text-ink-soft dark:text-slate-400">{t('leave.empty')}</p>
                         ) : (
                             <div className="overflow-hidden rounded-xl ring-1 ring-ink/5 dark:ring-white/8">
-                                <div className="grid grid-cols-[minmax(0,1fr)_auto_auto_2rem] items-center gap-x-3 bg-ink/3 px-3 py-1.5 text-micro font-semibold text-ink-soft uppercase dark:bg-white/4 dark:text-slate-400">
-                                    <span>{t('leave.colPerson')}</span>
+                                {/* Narrow phones (360 px): the name column keeps 5.5rem, the value
+                                    headers wrap onto two lines instead of running into "Člověk",
+                                    and the values themselves never break or get cut. */}
+                                <div className={`${GRID} items-end bg-ink/3 py-1.5 text-micro leading-tight font-semibold text-ink-soft uppercase dark:bg-white/4 dark:text-slate-400`}>
+                                    <span className="min-w-0 break-words">{t('leave.colPerson')}</span>
                                     <span className="text-right">{t('leave.colVacation')}</span>
                                     <span className="text-right">{t('leave.colComp')}</span>
                                     <span />
@@ -92,22 +99,47 @@ export function LeaveBalancesModal({ selfId, canDecide, onClose }: { selfId: str
     );
 }
 
+/** Shared by the header and the rows so the columns line up. */
+const GRID = 'grid grid-cols-[minmax(5.5rem,1fr)_auto_auto_2rem] gap-x-2 px-3 sm:gap-x-3';
+
+/** DPP / DPČ only — HPP is the default and would add noise to every row (same as the Team list). */
+function ContractBadge({ b }: { b: LeaveBalance }) {
+    const t = useTranslation();
+    if (b.contract_type !== 'dpp' && b.contract_type !== 'dpc') return null;
+    return (
+        <span className="shrink-0 rounded bg-sky-100 px-1.5 py-0.5 text-micro text-sky-700 dark:bg-sky-900/40 dark:text-sky-300" title={t(`contract.long.${b.contract_type}`)}>
+            {t(`contract.short.${b.contract_type}`)}
+        </span>
+    );
+}
+
 function BalanceRow({ b, editable, onEdit }: { b: LeaveBalance; editable: boolean; onEdit: () => void }) {
     const t = useTranslation();
-    const total = b.vacation_entitlement + b.vacation_adjust;
+    const total = vacationTotal(b);
+    const onlyThreshold = vacationOnlyThreshold(b);
     return (
-        <li className="grid grid-cols-[minmax(0,1fr)_auto_auto_2rem] items-center gap-x-3 px-3 py-2 text-meta">
-            <span className="truncate font-semibold text-ink dark:text-white">{b.name}</span>
-            <span className="text-right tabular-nums">
-                <span className={b.vacation_left < 0 ? 'font-semibold text-rose-600 dark:text-rose-400' : 'text-ink dark:text-white'}>
-                    {t('leave.ofTotal', { left: fmtLeaveHours(b.vacation_left), total: fmtLeaveHours(total) })}
-                </span>
+        <li className={`${GRID} items-center py-2 text-meta`}>
+            <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                <span className="min-w-0 font-semibold break-words text-ink dark:text-white">{b.name}</span>
+                <ContractBadge b={b} />
+            </span>
+            <span className="text-right tabular-nums" title={isAgreementRow(b) ? t('leave.workedYear', { n: fmtLeaveHours(b.worked_hours_ytd) }) : undefined}>
+                {onlyThreshold ? (
+                    <span className="block max-w-[8.5rem] text-caption text-ink-soft dark:text-slate-400">{agreementNotYetShort(b, t)}</span>
+                ) : (
+                    <span className={`whitespace-nowrap ${b.vacation_left < 0 ? 'font-semibold text-rose-600 dark:text-rose-400' : 'text-ink dark:text-white'}`}>
+                        {t('leave.ofTotal', { left: fmtLeaveHours(b.vacation_left), total: fmtLeaveHours(total) })}
+                    </span>
+                )}
+                {!onlyThreshold && vacationNotYet(b) && (
+                    <span className="block max-w-[8.5rem] text-caption text-ink-soft dark:text-slate-400">{agreementNotYetShort(b, t)}</span>
+                )}
                 {b.vacation_pending > 0 && (
                     <span className="block text-caption text-amber-600 dark:text-amber-400">{t('leave.pending', { n: fmtLeaveHours(b.vacation_pending) })}</span>
                 )}
             </span>
             <span className="text-right tabular-nums">
-                <span className={b.comp_left < 0 ? 'font-semibold text-rose-600 dark:text-rose-400' : 'text-ink dark:text-white'}>{fmtLeaveHours(b.comp_left)}</span>
+                <span className={`whitespace-nowrap ${b.comp_left < 0 ? 'font-semibold text-rose-600 dark:text-rose-400' : 'text-ink dark:text-white'}`}>{fmtLeaveHours(b.comp_left)}</span>
                 {b.comp_pending > 0 && (
                     <span className="block text-caption text-amber-600 dark:text-amber-400">{t('leave.pending', { n: fmtLeaveHours(b.comp_pending) })}</span>
                 )}
@@ -172,8 +204,11 @@ function MemberEditor({ row, year, onBack }: { row: LeaveBalance; year: number; 
     });
     const delM = useMutation({ mutationFn: (id: string) => leaveService.deleteAdjustment(id), onSuccess: refresh, onError: () => setError(t('common.actionFailed')) });
 
-    const orgWeekly = settings.data?.weekly_hours ?? 40;
-    const defaultVacation = (numOrNull(weekly) ?? orgWeekly) * (settings.data?.vacation_weeks ?? 4);
+    const agreement = isAgreementRow(row);
+    const vacationWeeks = settings.data?.vacation_weeks ?? 4;
+    // DPP / DPČ: the fictitious 20 h week (§ 77(5) ZP) unless their own weekly hours are set.
+    const orgWeekly = agreement ? AGREEMENT_VACATION_WEEKLY_HOURS : (settings.data?.weekly_hours ?? 40);
+    const defaultVacation = agreement ? agreementVacationHours(row.worked_hours_ytd, vacationWeeks) : (numOrNull(weekly) ?? orgWeekly) * vacationWeeks;
     const adjHours = numOrNull(hours);
     const bal = row;
 
@@ -188,16 +223,20 @@ function MemberEditor({ row, year, onBack }: { row: LeaveBalance; year: number; 
                 >
                     <ArrowLeftIcon weight="bold" className="size-4" />
                 </button>
-                <p className="text-body-strong text-ink dark:text-white">{row.name}</p>
+                <p className="min-w-0 text-body-strong break-words text-ink dark:text-white">{row.name}</p>
+                <ContractBadge b={row} />
             </div>
 
             <dl className="grid grid-cols-2 gap-2 text-meta">
                 <div className="rounded-xl bg-ink/3 px-3 py-2 dark:bg-white/4">
                     <dt className="text-caption text-ink-soft dark:text-slate-400">{t('leave.bucket.vacation')} · {year}</dt>
                     <dd className="font-semibold tabular-nums text-ink dark:text-white">
-                        {t('leave.ofTotal', { left: fmtLeaveHours(bal.vacation_left), total: fmtLeaveHours(bal.vacation_entitlement + bal.vacation_adjust) })}
+                        {vacationOnlyThreshold(bal)
+                            ? agreementNotYetShort(bal, t)
+                            : t('leave.ofTotal', { left: fmtLeaveHours(bal.vacation_left), total: fmtLeaveHours(vacationTotal(bal)) })}
                     </dd>
                     <dd className="text-caption text-ink-soft dark:text-slate-400">{t('leave.used', { n: fmtLeaveHours(bal.vacation_used) })}</dd>
+                    {agreement && <dd className="text-caption text-ink-soft dark:text-slate-400">{t('leave.workedYear', { n: fmtLeaveHours(bal.worked_hours_ytd) })}</dd>}
                 </div>
                 <div className="rounded-xl bg-ink/3 px-3 py-2 dark:bg-white/4">
                     <dt className="text-caption text-ink-soft dark:text-slate-400">{t('leave.bucket.comp_time')}</dt>
@@ -208,16 +247,28 @@ function MemberEditor({ row, year, onBack }: { row: LeaveBalance; year: number; 
                 </div>
             </dl>
 
+            {agreement && (
+                <p className="rounded-xl bg-sky-50 px-3 py-2 text-caption text-sky-800 dark:bg-sky-900/20 dark:text-sky-200" data-testid="agreement-hint">
+                    {t('leave.agreementHint', {
+                        week: fmtLeaveHours(AGREEMENT_VACATION_WEEKLY_HOURS),
+                        min: fmtLeaveHours(AGREEMENT_VACATION_MIN_WORKED_HOURS),
+                    })}
+                </p>
+            )}
             <div className="grid grid-cols-2 gap-3">
                 <label className="space-y-1">
                     <span className="text-label text-gray-400">{t('leave.weeklyHours')}</span>
                     <Input inputMode="decimal" value={weekly} onChange={(e) => setWeekly(e.target.value)} placeholder={String(orgWeekly)} />
-                    <span className="block text-caption text-ink-soft dark:text-slate-400">{t('leave.orgDefault', { n: orgWeekly })}</span>
+                    <span className="block text-caption text-ink-soft dark:text-slate-400">
+                        {agreement ? t('leave.agreementWeekDefault', { n: orgWeekly }) : t('leave.orgDefault', { n: orgWeekly })}
+                    </span>
                 </label>
                 <label className="space-y-1">
                     <span className="text-label text-gray-400">{t('leave.vacationHours')}</span>
                     <Input inputMode="decimal" value={vacation} onChange={(e) => setVacation(e.target.value)} placeholder={String(defaultVacation)} />
-                    <span className="block text-caption text-ink-soft dark:text-slate-400">{t('leave.orgDefault', { n: defaultVacation })}</span>
+                    <span className="block text-caption text-ink-soft dark:text-slate-400">
+                        {agreement ? t('leave.agreementFromWorked', { n: defaultVacation }) : t('leave.orgDefault', { n: defaultVacation })}
+                    </span>
                 </label>
             </div>
             <Button size="sm" variant="secondary" loading={saveM.isPending} onClick={() => saveM.mutate()}>

@@ -53,7 +53,7 @@ import { useAuthContext } from '@features/auth/AuthContext';
 import { can } from '@shared/auth/permissions';
 import { UserProfileModal } from '@features/profile/components/UserProfileModal';
 import { type ShiftAuditLog, type ShiftSnapshot, type Profile } from '@shared/types';
-import { formatClock, formatDateTime, formatDayNumeric, monthShort } from '@shared/utils/date';
+import { formatClock, formatDateTime, formatDayNumeric, monthLong, monthShort } from '@shared/utils/date';
 import { docTypeKey } from '@features/documents/documentTypes';
 import { timesheetService, type AuditLogQuery } from './timesheetService';
 import { AUDIT_GROUPS, AUDIT_GROUP_KEYS, dedupeFanout, groupLabel, type AuditGroup } from './auditCatalog';
@@ -155,6 +155,8 @@ const ACTION: Record<string, ActionMeta> = {
     leave_settings_changed: { labelKey: 'audit.a.leave_settings_changed', Icon: SunHorizonIcon, badge: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-400' },
     personal_number_changed: { labelKey: 'audit.a.personal_number_changed', Icon: IdentificationCardIcon, badge: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-400' },
     contract_changed: { labelKey: 'audit.a.contract_changed', Icon: IdentificationCardIcon, badge: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-400' },
+    rota_acknowledged: { labelKey: 'audit.a.rota_acknowledged', Icon: SealCheckIcon, badge: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400' },
+    rota_ack_reminder: { labelKey: 'audit.a.rota_ack_reminder', Icon: ClockCounterClockwiseIcon, badge: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-400' },
     document_uploaded: { labelKey: 'audit.a.document_uploaded', Icon: FileArrowUpIcon, badge: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400' },
     document_deleted: { labelKey: 'audit.a.document_deleted', Icon: TrashIcon, badge: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400' },
     document_expiring: { labelKey: 'audit.a.document_expiring', Icon: HourglassMediumIcon, badge: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-400' },
@@ -505,6 +507,11 @@ function GenericBody({ entry }: { entry: ShiftAuditLog }) {
     if (entry.action === 'contract_changed' && isContractType(d.contract_type)) {
         const short = (c: unknown) => (isContractType(c) ? t(`contract.short.${c}`) : '—');
         parts.push(`${t('contract.type')}: ${short(d.previous)} → ${short(d.contract_type)}`);
+    }
+    if ((entry.action === 'rota_acknowledged' || entry.action === 'rota_ack_reminder') && d.month_start) {
+        const m = new Date(`${d.month_start.slice(0, 10)}T00:00`);
+        parts.push(`${monthLong(m)} ${m.getFullYear()}`);
+        if (entry.action === 'rota_ack_reminder' && d.target_name) parts.push(d.target_name);
     }
     if (entry.action === 'personal_number_changed') parts.push(`${t('profile.field.personalNumber')}: ${d.previous ?? '—'} → ${d.personal_number ?? '—'}`);
     if (d.kind) parts.push(t((entry.action.startsWith('request_') ? `mreq.kind.${d.kind}` : `timeoff.${d.kind}`) as TranslationKey));

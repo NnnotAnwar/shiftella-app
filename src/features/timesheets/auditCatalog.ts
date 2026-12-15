@@ -12,7 +12,7 @@ export const AUDIT_GROUPS = {
         'schedule_created', 'schedule_updated', 'schedule_removed', 'schedule_published', 'shift_confirmed',
         'open_shift_posted', 'open_shift_edited', 'open_shift_claimed', 'open_shift_released', 'open_shift_removed',
         'template_created', 'template_updated', 'template_deleted', 'coverage_updated',
-        'availability_updated', 'availability_removed',
+        'availability_updated', 'availability_removed', 'rota_acknowledged', 'rota_ack_reminder',
     ],
     requests: [
         'timeoff_requested', 'timeoff_approved', 'timeoff_declined', 'timeoff_cancelled',

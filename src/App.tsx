@@ -84,6 +84,9 @@ const BillingPage = lazy(() => import('./features/billing/BillingPage').then((m)
 const HelpPage = lazy(() => import('./features/help/HelpPage').then((m) => ({ default: m.HelpPage })));
 // Shared kiosk tablet: public, full screen, its own device token — never the signed-in session.
 const KioskPage = lazy(() => import('./features/kiosk/KioskPage').then((m) => ({ default: m.KioskPage })));
+// What's new: public at /updates (visitors), inside the shell at /whats-new (signed in).
+const UpdatesPage = lazy(() => import('./features/updates/UpdatesPage').then((m) => ({ default: m.UpdatesPage })));
+const WhatsNewPage = lazy(() => import('./features/updates/WhatsNewPage').then((m) => ({ default: m.WhatsNewPage })));
 const FeedbackInboxPage = lazy(() => import('./features/feedback/FeedbackInboxPage').then((m) => ({ default: m.FeedbackInboxPage })));
 
 /**
@@ -204,6 +207,8 @@ export default function App() {
                       <Route path="/terms" element={<LegalPage doc="terms" />} />
                       <Route path="/dpa" element={<LegalPage doc="dpa" />} />
                       <Route path="/delete-account" element={<LegalPage doc="deleteAccount" />} />
+                      {/* PUBLIC: the changelog for visitors (signed in → /whats-new). */}
+                      <Route path="/updates" element={<UpdatesPage />} />
 
                       {/* LOGGED-OUT ONLY: redirects to "/" if already authenticated. */}
                       <Route element={<PublicRoute />}>
@@ -240,6 +245,8 @@ export default function App() {
                           <Route path="billing" element={<BillingPage />} />
                           {/* Help centre: everyone; articles are role-aware (managers' ones flagged, not hidden). */}
                           <Route path="help" element={<HelpPage />} />
+                          {/* What's new: the changelog, for everyone. */}
+                          <Route path="whats-new" element={<WhatsNewPage />} />
                           {/* Feedback inbox: the platform Superadmin only (page self-guards; RLS too). */}
                           <Route path="feedback" element={<FeedbackInboxPage />} />
                           <Route path="profile" element={<ProfilePage />} />

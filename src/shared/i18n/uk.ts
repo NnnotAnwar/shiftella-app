@@ -1599,6 +1599,13 @@ export const uk: PartialDictionary = {
     'notes.emptyDayHint': 'Нотатки додають із картки зміни на головній.',
     // In-app feedback (dialog, Superadmin inbox).
     'nav.feedback': 'Відгуки',
+    'nav.updates': 'Що нового',
+    'updates.eyebrow': 'Журнал змін',
+    'updates.description': 'Усі оновлення Shiftella простими словами, від найновішого.',
+    'updates.new': 'Нове',
+    'updates.improved': 'Покращено',
+    'updates.fixed': 'Виправлено',
+    'updates.version': 'Версія {version}',
     'feedback.open': 'Надіслати відгук',
     'feedback.title': 'Відгук',
     'feedback.type': 'Тип',

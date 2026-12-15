@@ -14,6 +14,7 @@ import {
     CreditCardIcon,
     QuestionIcon,
     ChatCircleTextIcon,
+    SparkleIcon,
     type Icon,
 } from '@phosphor-icons/react';
 
@@ -25,6 +26,7 @@ import { useRequestsBadge } from '@features/requests/useRequests';
 import { useUnreadAnnouncementCount } from '@features/announcements/useUnreadAnnouncementCount';
 import { useNewFeedbackCount } from '@features/feedback/useFeedback';
 import { isSuperAdmin } from '@shared/auth/permissions';
+import { useUnseenUpdates } from '@features/updates/updatesSeen';
 import type { TranslationKey } from '@shared/i18n/translations';
 
 /**
@@ -57,7 +59,7 @@ export interface NavCaps {
 }
 
 /** Named live-badge sources, resolved by `useNavItems`. */
-type BadgeSource = 'pendingRequests' | 'unreadAnnouncements' | 'newFeedback';
+type BadgeSource = 'pendingRequests' | 'unreadAnnouncements' | 'newFeedback' | 'unseenUpdates';
 
 /** Named status-pill sources, resolved by `useNavItems`. */
 type PillSource = 'billing';
@@ -106,6 +108,8 @@ export const NAV_ITEMS: readonly NavItemDef[] = [
     { id: 'settings', labelKey: 'nav.settings', icon: GearIcon, route: '/settings', section: 'system' },
     // Platform owner only: what users sent from "Send feedback".
     { id: 'feedback', labelKey: 'nav.feedback', icon: ChatCircleTextIcon, route: '/feedback', section: 'system', visible: (c) => c.superadmin, badge: 'newFeedback' },
+    // The changelog; badged with releases this device hasn't seen yet.
+    { id: 'updates', labelKey: 'nav.updates', icon: SparkleIcon, route: '/whats-new', section: 'system', badge: 'unseenUpdates' },
     // Help centre — last in System; on phones it lives in the "More" sheet.
     { id: 'help', labelKey: 'nav.help', icon: QuestionIcon, route: '/help', section: 'system' },
 ];
@@ -141,6 +145,7 @@ export function useNavItems(): ResolvedNavItem[] {
     const pendingRequests = useRequestsBadge();
     const unreadAnnouncements = useUnreadAnnouncementCount();
     const newFeedback = useNewFeedbackCount();
+    const unseenUpdates = useUnseenUpdates();
     const superadmin = !!user && isSuperAdmin(user);
     const ent = useEntitlements();
     const t = useTranslation();
@@ -148,7 +153,7 @@ export function useNavItems(): ResolvedNavItem[] {
     return useMemo(() => {
         const caps: NavCaps = { team, timesheets, activity, analytics, billing, superadmin };
         const audience: MobileAudience = observer ? 'manager' : 'staff';
-        const badges: Record<BadgeSource, number> = { pendingRequests, unreadAnnouncements, newFeedback };
+        const badges: Record<BadgeSource, number> = { pendingRequests, unreadAnnouncements, newFeedback, unseenUpdates };
         const pills: Record<PillSource, NavPill | null> = { billing: billing ? billingNavPill(ent, { t, native: isNativeApp() }) : null };
         return NAV_ITEMS.filter((i) => !i.visible || i.visible(caps)).map((i) => ({
             id: i.id,
@@ -161,5 +166,5 @@ export function useNavItems(): ResolvedNavItem[] {
             badgeCount: i.badge ? badges[i.badge] : 0,
             pill: i.pill ? pills[i.pill] : null,
         }));
-    }, [team, timesheets, activity, analytics, billing, superadmin, observer, pendingRequests, unreadAnnouncements, newFeedback, ent, t]);
+    }, [team, timesheets, activity, analytics, billing, superadmin, observer, pendingRequests, unreadAnnouncements, newFeedback, unseenUpdates, ent, t]);
 }

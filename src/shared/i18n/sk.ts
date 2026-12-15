@@ -1600,6 +1600,13 @@ export const sk: PartialDictionary = {
     'notes.emptyDayHint': 'Ľudia pridávajú poznámky z karty zmeny na nástenke.',
     // In-app feedback (dialog, Superadmin inbox).
     'nav.feedback': 'Spätná väzba',
+    'nav.updates': 'Novinky',
+    'updates.eyebrow': 'História zmien',
+    'updates.description': 'Všetky aktualizácie Shiftelly zrozumiteľne, od najnovšej.',
+    'updates.new': 'Nové',
+    'updates.improved': 'Vylepšené',
+    'updates.fixed': 'Opravené',
+    'updates.version': 'Verzia {version}',
     'feedback.open': 'Poslať spätnú väzbu',
     'feedback.title': 'Spätná väzba',
     'feedback.type': 'Typ',

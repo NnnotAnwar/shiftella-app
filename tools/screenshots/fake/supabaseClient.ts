@@ -161,6 +161,8 @@ function parseSelect(s: string): SelectItem[] {
         if (head.includes(':')) [alias, rest] = head.split(':').map((x) => x.trim());
         const [target, hint] = rest.includes('!') ? rest.split('!') : [rest, null];
         const cleanHint = hint ? hint.replace(/^inner$/, '') || null : null;
+        // Like PostgREST: `locations!some_fkey(...)` without an alias keys the result as `locations`.
+        if (!head.includes(':')) alias = target;
         return { kind: 'embed', alias: alias.trim(), target: target.trim(), hint: cleanHint, inner };
     });
 }

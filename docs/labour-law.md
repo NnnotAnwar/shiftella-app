@@ -135,6 +135,24 @@ Examples with 4 weeks: 46 h → 0 (34 h to go); 80 h → 4 × 80 / 52 = 6.15 →
 `thresholdsFor(year)` falls back to the latest known year, so add the new row
 every January.
 
+## Rota read log (proof for § 84)
+
+Migration `20261215130000_rota_read_log.sql`, UI in
+`src/features/schedule/readLog/`.
+
+- `scheduled_shifts.published_at`: set by a trigger when a row becomes
+  published (any path). Rows published before the migration stay NULL.
+- `rota_changes`: per member and Prague month, the last time their published
+  rota changed (published, moved, re-timed, handed over, removed). Trigger-kept.
+- `rota_acknowledgements`: one row per member and month. `acknowledge_rota(month)`
+  writes it with `published_version` = the member's last change at that moment.
+  A later change makes it **stale** (shown as "changed after reading"); the row
+  is never deleted. Only the RPC writes, so the times can't be back-dated.
+- `rota_read_status(month)`: rota readers see the org, others their own row.
+  `remind_rota_ack(month)` notifies who hasn't read it (once per 12 h each).
+- Managers: chip "Přečetlo 7 / 9" by the month picker → sheet + CSV for SÚIP.
+  Members: a one-tap line on Home and in "My shifts". Team plan (`exports`).
+
 ## Built on this (next steps)
 
 - Rota warnings: DPP over 300 h a year, DPČ over 20 h a week on average, shifts

@@ -37,6 +37,17 @@ Deno.test('webhook rows → messages for the targeted person', async () => {
     deepStrictEqual(digest, [{ userId: 'a1', key: 'daily_digest', vars: { shifts: 3, people: 3, open: 0, requests: 1 }, route: '/', category: 'shifts' }]);
 });
 
+Deno.test('rota_ack_reminder: month name in both languages, routed to the schedule', async () => {
+    const [msg] = await messagesFromWebhook({} as never, 'shift_audit_log', {
+        target_user_id: 'm1',
+        action: 'rota_ack_reminder',
+        details: { actor_name: 'Petra', month_start: '2027-01-01' },
+    });
+    deepStrictEqual({ userId: msg.userId, route: msg.route, category: msg.category }, { userId: 'm1', route: '/schedule', category: 'shifts' });
+    deepStrictEqual(render(msg, 'cs'), { title: 'Potvrďte rozpis', body: 'Petra vás prosí o potvrzení, že jste přečetl(a) rozpis na leden.' });
+    deepStrictEqual(render(msg, 'en'), { title: 'Confirm your rota', body: 'Petra asks you to confirm you have read the January rota.' });
+});
+
 Deno.test('announcements: only the audience the database returns, never the author', async () => {
     const admin = {
         rpc: (fn: string, args: { p_id: string }) => {

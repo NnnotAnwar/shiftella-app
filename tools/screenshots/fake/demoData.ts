@@ -296,6 +296,7 @@ export function buildDemoData(): Tables {
                 // The month's last days (and next month) are still a draft — rota cost labels
                 // the draft part — but the coming week is always published.
                 published: (d < nextMonthStart && d.getDate() < 28) || d < publishedUntil,
+                published_at: null,
                 note: null,
                 created_by: P.petra,
                 created_at: daysAgo(18, '20:00'),
@@ -502,6 +503,23 @@ export function buildDemoData(): Tables {
         { user_id: P.veronika, hours: 212 },
     ];
 
+    // Rota read log (§ 84 ZP): the month was published four days ago; most of the
+    // team confirmed reading it, Lukáš read it before his sick-leave change
+    // (stale), Ondřej and Tereza haven't yet → "Přečetlo 9 / 12" with one stale.
+    const publishedAt = daysAgo(4, '18:00');
+    for (const s of scheduled_shifts) if (s.published) s.published_at = publishedAt;
+    const thisMonth = md(1);
+    const rota_changes: Row[] = [{ organization_id: ORG, user_id: P.lukas, month_start: thisMonth, changed_at: daysAgo(2, '07:20') }];
+    const rota_acknowledgements: Row[] = PLANS.map((p) => p.user)
+        .filter((uid) => uid !== P.ondrej && uid !== P.tereza)
+        .map((uid, i) => ({
+            organization_id: ORG,
+            user_id: uid,
+            month_start: thisMonth,
+            acknowledged_at: daysAgo(uid === P.lukas ? 4 : 3, `${String(19 + (i % 4)).padStart(2, '0')}:${String((i * 7) % 60).padStart(2, '0')}`),
+            published_version: publishedAt,
+        }));
+
     const shift_confirmations: Row[] = scheduled_shifts
         .filter((s) => s.user_id !== P.ondrej && Date.parse(s.starts_at as string) < now.getTime() + 4 * 86400000)
         .map((s) => ({ scheduled_shift_id: s.id, user_id: s.user_id, organization_id: ORG, confirmed_at: daysAgo(10) }));
@@ -616,6 +634,8 @@ export function buildDemoData(): Tables {
         member_leave,
         demo_worked_hours,
         shift_confirmations,
+        rota_acknowledgements,
+        rota_changes,
         shift_audit_log,
         subscriptions,
         notification_preferences,

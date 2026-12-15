@@ -449,6 +449,43 @@ function done<T>(v: T): T {
     return v;
 }
 
+/** Rota read status of a local month (YYYY-MM), mirroring rota_read_status(). */
+function rotaStatus(month: string): Row[] {
+    const byUser = new Map<string, { count: number; first: string | null; last: string | null }>();
+    for (const s of db.scheduled_shifts) {
+        if (!s.published) continue;
+        const d = new Date(String(s.starts_at));
+        if (`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` !== month) continue;
+        const e = byUser.get(String(s.user_id)) ?? { count: 0, first: null, last: null };
+        const p = (s.published_at as string | null) ?? null;
+        e.count++;
+        if (p && (!e.first || p < e.first)) e.first = p;
+        if (p && (!e.last || p > e.last)) e.last = p;
+        byUser.set(String(s.user_id), e);
+    }
+    return [...byUser].map(([uid, e]) => {
+        const change = (db.rota_changes ?? []).find((c) => c.user_id === uid && c.month_start === `${month}-01`)?.changed_at as string | undefined;
+        const last = [e.last, change].filter(Boolean).sort().pop() ?? null;
+        const ack = (db.rota_acknowledgements ?? []).find((a) => a.user_id === uid && a.month_start === `${month}-01`);
+        const version = (ack?.published_version as string | null) ?? null;
+        return {
+            user_id: uid,
+            member_name: nameOf(uid),
+            shift_count: e.count,
+            first_published_at: e.first,
+            last_change_at: last,
+            acknowledged_at: (ack?.acknowledged_at as string | undefined) ?? null,
+            stale: !!ack && !!last && (!version || Date.parse(version) < Date.parse(last)),
+        };
+    });
+}
+/** Rota readers (rota.view) get the whole team; others their own row. */
+function rotaReader(): boolean {
+    const me = currentProfile();
+    if (!me) return false;
+    if (me.role === 'Superadmin' || me.role === 'Head Admin') return true;
+    return (db.org_role_permissions ?? []).some((p) => p.role_id === me.org_role_id && p.area === 'rota' && p.can_read);
+}
 
 // --- Kiosk (shared tablet) ------------------------------------------------------------
 // Mirrors 20261215120000_kiosk_clock_in.sql closely enough for the demo / e2e. Demo
@@ -589,10 +626,29 @@ const rpcs: Record<string, (args: Row) => unknown> = {
         const to = Date.parse(String(args.p_to));
         for (const s of db.scheduled_shifts) {
             const t = Date.parse(String(s.starts_at));
-            if (!s.published && t >= from && t < to) s.published = true;
+            if (!s.published && t >= from && t < to) Object.assign(s, { published: true, published_at: nowIso() });
         }
         return done(null);
     },
+    // Rota read log (§ 84 ZP): who confirmed reading a month's published rota.
+    rota_read_status: (args) => {
+        const month = String(args.p_month).slice(0, 7);
+        const onlyMe = !!args.p_only_me || !rotaReader();
+        return rotaStatus(month)
+            .filter((r) => !onlyMe || r.user_id === meId())
+            .sort((a, b) => String(a.member_name).localeCompare(String(b.member_name), 'cs'));
+    },
+    acknowledge_rota: (args) => {
+        const month = String(args.p_month).slice(0, 7);
+        const mine = rotaStatus(month).find((r) => r.user_id === meId());
+        if (!mine) throw new Error('ROTA_NOTHING_TO_ACKNOWLEDGE');
+        if (!db.rota_acknowledgements) db.rota_acknowledgements = [];
+        db.rota_acknowledgements = db.rota_acknowledgements.filter((a) => !(a.user_id === meId() && a.month_start === `${month}-01`));
+        const at = nowIso();
+        db.rota_acknowledgements.push({ organization_id: currentProfile()?.organization_id, user_id: meId(), month_start: `${month}-01`, acknowledged_at: at, published_version: mine.last_change_at });
+        return done(at);
+    },
+    remind_rota_ack: (args) => rotaStatus(String(args.p_month).slice(0, 7)).filter((r) => r.user_id !== meId() && (!r.acknowledged_at || r.stale)).length,
     // Timesheets: manager edits of clock records.
     admin_create_shift: (args) => {
         const p = db.profiles.find((x) => x.id === args.p_user_id);

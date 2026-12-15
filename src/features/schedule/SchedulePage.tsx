@@ -54,6 +54,8 @@ import { openingHours, isOutsideHours, isHoursShift, fullDayShift, type OpeningH
 import { buildShiftDates } from '@features/timesheets/shiftTimes';
 import { useEntitlements, useUpgradeNudge } from '@features/billing/useBilling';
 import { HelpLink } from '@features/help/HelpLink';
+import { RotaReadChip } from './readLog/RotaReadChip';
+import { RotaAckBanner } from './readLog/RotaAckBanner';
 
 /**
  * --- SCHEDULE PAGE (rota) ---
@@ -673,6 +675,7 @@ export default function SchedulePage() {
                 help={<HelpLink article={canManage ? 'rota-plan' : 'my-schedule'} />}
                 actions={
                     <>
+                        {teamView && <RotaReadChip monthKey={selectedMonth} shifts={shifts} />}
                         <div className="flex items-center gap-2 shrink-0">
                             <div className="relative" ref={exportWrapRef}>
                                 <button
@@ -828,6 +831,9 @@ export default function SchedulePage() {
                     )}
                 </div>
             )}
+
+            {/* Confirm reading the published rota (§ 84 ZP proof) — member's own view. */}
+            {!teamView && <RotaAckBanner className="" />}
 
             {/* MY TEAM — self-service: take free members / release your own. */}
             {teamView && canManage && user && (

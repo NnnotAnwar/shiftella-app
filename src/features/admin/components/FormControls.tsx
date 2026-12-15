@@ -14,7 +14,7 @@ export { FormError } from '@shared/components/FormError';
 
 export function Field({ label, children }: { label: string; children: ReactNode }) {
     return (
-        <label className="block space-y-1.5">
+        <label className="block min-w-0 space-y-1.5">
             <span className="text-micro text-gray-400">{label}</span>
             {children}
         </label>

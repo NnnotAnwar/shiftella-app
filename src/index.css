@@ -319,3 +319,19 @@ body {
     animation-iteration-count: infinite !important;
   }
 }
+
+/* iOS Safari gives date/time inputs a native minimum width, so in a narrow
+   grid column they overflow into the next one (Edit Location → opening hours).
+   Let them shrink like any other field and keep the value left-aligned. */
+@layer base {
+    input[type='time'],
+    input[type='date'],
+    input[type='datetime-local'] {
+        min-width: 0;
+        -webkit-appearance: none;
+        appearance: none;
+    }
+    input::-webkit-date-and-time-value {
+        text-align: left;
+    }
+}

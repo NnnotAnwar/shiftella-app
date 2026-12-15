@@ -1,5 +1,5 @@
-import { lazy, Suspense, useEffect } from 'react';
-import { Route, Routes, Navigate, useNavigate } from 'react-router-dom';
+import { lazy, Suspense, useEffect, useState } from 'react';
+import { Route, Routes, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor, type PluginListenerHandle } from '@capacitor/core';
@@ -28,6 +28,7 @@ import { GatedPage } from './features/billing/UpgradeGate';
 import { DEMO_PATH } from '@shared/demoBuild';
 import { AppOpenTracker } from './features/usage/AppOpenTracker';
 import { MotionConfig } from 'framer-motion';
+import { kioskToken } from './features/kiosk/kioskToken';
 
 /** Full page load into the separate demo build (see src/shared/demoBuild.ts). */
 function ToDemo() {
@@ -79,7 +80,30 @@ const ProfilePage = lazy(() => import('./features/profile/ProfilePage'));
 const LegalPage = lazy(() => import('./features/legal/LegalPage').then((m) => ({ default: m.LegalPage })));
 const BillingPage = lazy(() => import('./features/billing/BillingPage').then((m) => ({ default: m.BillingPage })));
 const HelpPage = lazy(() => import('./features/help/HelpPage').then((m) => ({ default: m.HelpPage })));
+// Shared kiosk tablet: public, full screen, its own device token — never the signed-in session.
+const KioskPage = lazy(() => import('./features/kiosk/KioskPage').then((m) => ({ default: m.KioskPage })));
 const FeedbackInboxPage = lazy(() => import('./features/feedback/FeedbackInboxPage').then((m) => ({ default: m.FeedbackInboxPage })));
+
+/**
+ * A paired kiosk tablet running the native app opens straight into the kiosk
+ * (the web build is opened at /kiosk directly, e.g. from a home-screen shortcut).
+ */
+function KioskBoot() {
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const [start] = useState(pathname);
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform() || start !== '/') return;
+    let alive = true;
+    kioskToken.get().then((token) => {
+      if (alive && token) navigate('/kiosk', { replace: true });
+    });
+    return () => {
+      alive = false;
+    };
+  }, [navigate, start]);
+  return null;
+}
 
 /** Handles Android hardware back button: go back in history or exit app. */
 function BackButtonHandler() {
@@ -119,6 +143,7 @@ export default function App() {
               <PreferencesProvider>
                 <ShiftProvider>
                   <BackButtonHandler />
+                  <KioskBoot />
                   <AppOpenTracker />
                   <Suspense fallback={<PageLoader />}>
                     <Routes>
@@ -126,6 +151,8 @@ export default function App() {
                       <Route path="/accept-invite" element={<AcceptInvitePage />} />
                       {/* PUBLIC: the reset email's recovery session must not bounce it to "/". */}
                       <Route path="/reset-password" element={<ResetPasswordPage />} />
+                      {/* PUBLIC: the shared kiosk tablet (device token, no sign-in; a session here is ignored). */}
+                      <Route path="/kiosk" element={<KioskPage />} />
 
                       {/* PUBLIC: legal pages, linkable from anywhere (incl. app stores). */}
                       {/* /demo/ typed by hand reaches the real app (SPA fallback) — hand over to the demo build. */}

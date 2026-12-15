@@ -447,6 +447,44 @@ function done<T>(v: T): T {
     return v;
 }
 
+
+// --- Kiosk (shared tablet) ------------------------------------------------------------
+// Mirrors 20261215120000_kiosk_clock_in.sql closely enough for the demo / e2e. Demo
+// members all have the kiosk PIN 1234 except the last one (shows the "no PIN" note).
+// The public demo keeps each tab's data to itself, so a code opened in another tab
+// (the QR link) is unknown there: any well-formed code pairs the demo's first location.
+export const DEMO_KIOSK_PIN = '1234';
+const hex = (n: number) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => b.toString(16).padStart(2, '0')).join('');
+const kioskTable = () => (db.kiosk_devices ??= []);
+function kioskPins(): Row[] {
+    if (!db.member_kiosk_pin) {
+        const members = db.profiles.filter((p) => p.role !== 'Superadmin');
+        db.member_kiosk_pin = members.slice(0, -1).map((p) => ({ user_id: p.id, pin: DEMO_KIOSK_PIN }));
+    }
+    return db.member_kiosk_pin;
+}
+const kioskName = (p: Row) => {
+    const first = String(p.first_name ?? '').trim();
+    const last = String(p.last_name ?? '').trim();
+    return first ? `${first}${last ? ` ${last[0].toUpperCase()}.` : ''}` : last || String(p.username ?? '?');
+};
+const pairCode = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[b % 31]).join('');
+function kioskDevice(token: unknown): Row | null {
+    if (typeof token !== 'string' || !/^[a-f0-9]{64}$/.test(token)) return null;
+    let d = kioskTable().find((x) => x.token === token);
+    if (d?.revoked_at) return null;
+    if (!d) {
+        // A token from another tab / an earlier visit: the demo adopts it.
+        const loc = db.locations.find((l) => !l.archived_at);
+        if (!loc) return null;
+        d = { id: crypto.randomUUID(), organization_id: loc.organization_id, location_id: loc.id, label: 'Demo', token, paired_at: nowIso(), last_seen_at: nowIso(), show_board: true, revoked_at: null, created_at: nowIso(), fails: {} };
+        kioskTable().push(d);
+    }
+    d.last_seen_at = nowIso();
+    return d;
+}
+const kioskRows = (orgId: unknown) => kioskTable().filter((d) => d.organization_id === orgId && !d.revoked_at);
+
 const rpcs: Record<string, (args: Row) => unknown> = {
     // Superadmin org switcher (the real server refuses anyone else).
     superadmin_org_list: () =>
@@ -599,6 +637,155 @@ const rpcs: Record<string, (args: Row) => unknown> = {
     // Demo data: the harness already is demo data — adding / removing is a no-op.
     seed_demo_data: () => ({ batch: 'demo-batch-0001', people: 8, locations: 2 }),
     clear_demo_data: () => ({ people: 8, locations_kept: 0 }),
+    // --- Kiosk: managers ---
+    kiosk_create: (args) => {
+        const loc = mustFind('locations', args.p_location);
+        const code = pairCode();
+        const expires = new Date(Date.now() + 10 * 60_000).toISOString();
+        const d: Row = {
+            id: crypto.randomUUID(), organization_id: loc.organization_id, location_id: loc.id,
+            label: String(args.p_label ?? '').trim() || loc.name, code, code_expires_at: expires, token: null, paired_at: null,
+            last_seen_at: null, show_board: true, revoked_at: null, created_at: nowIso(), created_by: meId(), fails: {},
+        };
+        kioskTable().push(d);
+        return done({ id: d.id, code, expires_at: expires });
+    },
+    kiosk_new_code: (args) => {
+        const d = kioskTable().find((x) => x.id === args.p_device && !x.paired_at && !x.revoked_at);
+        if (!d) throw new Error('Device not found.');
+        d.code = pairCode();
+        d.code_expires_at = new Date(Date.now() + 10 * 60_000).toISOString();
+        return done({ id: d.id, code: d.code, expires_at: d.code_expires_at });
+    },
+    kiosk_devices_list: (args) =>
+        kioskRows(currentProfile()?.organization_id)
+            .filter((d) => !args.p_location || d.location_id === args.p_location)
+            .map((d) => ({
+                id: d.id, location_id: d.location_id, location_name: db.locations.find((l) => l.id === d.location_id)?.name ?? '',
+                label: d.label, created_at: d.created_at, created_by_name: nameOf(d.created_by), paired_at: d.paired_at,
+                last_seen_at: d.last_seen_at, code_expires_at: d.paired_at ? null : d.code_expires_at, show_board: d.show_board !== false,
+                last_seen_on_site: null, last_off_site_at: null, // the demo has no venue network
+            }))
+            .reverse(),
+    kiosk_set_show_board: (args) => {
+        const d = kioskTable().find((x) => x.id === args.p_device);
+        if (!d) throw new Error('Device not found.');
+        d.show_board = args.p_on !== false;
+        return done(null);
+    },
+    kiosk_revoke: (args) => {
+        const d = kioskTable().find((x) => x.id === args.p_device);
+        if (d) Object.assign(d, { revoked_at: nowIso(), code: null });
+        return done(null);
+    },
+    // --- Kiosk: members' PIN ---
+    kiosk_pin_status: (args) => kioskPins().some((r) => r.user_id === args.p_user),
+    set_kiosk_pin: (args) => {
+        if (!/^[0-9]{4,6}$/.test(String(args.p_pin ?? ''))) throw new Error('The PIN must be 4 to 6 digits.');
+        db.member_kiosk_pin = kioskPins().filter((r) => r.user_id !== meId());
+        db.member_kiosk_pin.push({ user_id: meId(), pin: String(args.p_pin) });
+        return done(null);
+    },
+    clear_kiosk_pin: (args) => {
+        db.member_kiosk_pin = kioskPins().filter((r) => r.user_id !== args.p_user);
+        return done(null);
+    },
+    // --- Kiosk: the tablet (anon) ---
+    kiosk_pair: (args) => {
+        const code = String(args.p_code ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+        if (code.length !== 8) return { ok: false, error: 'invalid' };
+        let d = kioskTable().find((x) => x.code === code && !x.revoked_at && !x.paired_at);
+        if (!d) {
+            const loc = db.locations.find((l) => !l.archived_at);
+            if (!loc) return { ok: false, error: 'invalid' };
+            d = { id: crypto.randomUUID(), organization_id: loc.organization_id, location_id: loc.id, label: 'Demo', show_board: true, revoked_at: null, created_at: nowIso(), fails: {} };
+            kioskTable().push(d);
+        }
+        const token = hex(32);
+        Object.assign(d, { token, paired_at: nowIso(), last_seen_at: nowIso(), code: null, code_expires_at: null });
+        return done({ ok: true, token, label: d.label, location: db.locations.find((l) => l.id === d!.location_id)?.name ?? null });
+    },
+    kiosk_info: (args) => {
+        const d = kioskDevice(args.p_token);
+        if (!d) return { ok: false, error: 'unpaired' };
+        const loc = db.locations.find((l) => l.id === d.location_id);
+        const pins = new Set(kioskPins().map((r) => r.user_id));
+        const roster = new Set(db.location_roster.filter((r) => r.location_id === d.location_id).map((r) => r.user_id));
+        const members = db.profiles
+            .filter((p) => p.organization_id === d.organization_id && p.role !== 'Superadmin' && (roster.size === 0 || roster.has(p.id)))
+            .map((p) => ({ id: p.id, name: kioskName(p), has_pin: pins.has(p.id) }))
+            .sort((a, b) => a.name.localeCompare(b.name, 'cs'));
+        return done({
+            ok: true,
+            device: { id: d.id, label: d.label, show_board: d.show_board !== false },
+            location: { id: loc?.id, name: loc?.name ?? '' },
+            organization: db.organizations.find((o) => o.id === d.organization_id)?.name ?? null,
+            members,
+        });
+    },
+    kiosk_board: (args) => {
+        const d = kioskDevice(args.p_token);
+        if (!d) return { ok: false, error: 'unpaired' };
+        if (d.show_board === false) return { ok: true, show_board: false };
+        const dayStart = new Date();
+        dayStart.setHours(0, 0, 0, 0);
+        const dayEnd = dayStart.getTime() + 86_400_000;
+        const present = db.shifts
+            .filter((s) => s.location_id === d.location_id && !s.ended_at)
+            .map((s) => ({ id: s.user_id, since: s.started_at }));
+        const today = db.scheduled_shifts
+            .filter((ss) => ss.location_id === d.location_id && ss.published && Date.parse(String(ss.starts_at)) >= dayStart.getTime() && Date.parse(String(ss.starts_at)) < dayEnd)
+            .map((ss) => {
+                const p = db.profiles.find((x) => x.id === ss.user_id);
+                const start = Date.parse(String(ss.starts_at));
+                const arrived = db.shifts.find(
+                    (s) => s.user_id === ss.user_id && Date.parse(String(s.started_at)) >= start - 3 * 3_600_000 && Date.parse(String(s.started_at)) < Date.parse(String(ss.ends_at)),
+                );
+                return {
+                    user_id: ss.user_id, name: p ? kioskName(p) : '?', starts_at: ss.starts_at, ends_at: ss.ends_at,
+                    arrived_at: arrived?.started_at ?? null,
+                    status: arrived ? 'arrived' : Date.now() >= start + 5 * 60_000 ? 'late' : 'upcoming',
+                };
+            })
+            .sort((a, b) => String(a.starts_at).localeCompare(String(b.starts_at)));
+        return { ok: true, show_board: true, present, today };
+    },
+    kiosk_clock: (args) => {
+        const d = kioskDevice(args.p_token);
+        if (!d) return { ok: false, error: 'unpaired' };
+        const p = db.profiles.find((x) => x.id === args.p_user && x.organization_id === d.organization_id);
+        if (!p) return { ok: false, error: 'not_member' };
+        const fails = (d.fails ??= {}) as Record<string, { n: number; until?: number }>;
+        const f = (fails[String(p.id)] ??= { n: 0 });
+        if (f.until && f.until > Date.now()) return { ok: false, error: 'locked', locked_until: new Date(f.until).toISOString() };
+        const pin = kioskPins().find((r) => r.user_id === p.id)?.pin;
+        if (!pin || pin !== args.p_pin) {
+            f.n += 1;
+            if (f.n >= 5) {
+                f.until = Date.now() + 15 * 60_000;
+                f.n = 0;
+                return done({ ok: false, error: 'locked', locked_until: new Date(f.until).toISOString() });
+            }
+            return done({ ok: false, error: 'wrong_pin' });
+        }
+        f.n = 0;
+        const now = nowIso();
+        const first = String(p.first_name ?? '').trim() || kioskName(p);
+        const open = db.shifts.find((s) => s.user_id === p.id && !s.ended_at);
+        if (open && Date.parse(String(open.started_at)) > Date.now() - 2 * 60_000) {
+            return { ok: false, error: 'too_soon', started_at: open.started_at, name: first };
+        }
+        if (open) {
+            open.ended_at = now;
+            const worked = Math.floor((Date.parse(now) - Date.parse(String(open.started_at))) / 60_000);
+            return done({ ok: true, action: 'out', name: first, at: now, started_at: open.started_at, worked_minutes: worked });
+        }
+        db.shifts.unshift({
+            id: crypto.randomUUID(), user_id: p.id, organization_id: d.organization_id, location_id: d.location_id, started_at: now, ended_at: null,
+            role: p.role ?? null, previous_location_id: null, created_at: now, clock_source: 'kiosk', kiosk_device_id: d.id,
+        });
+        return done({ ok: true, action: 'in', name: first, at: now, started_at: now, worked_minutes: null });
+    },
     // Owner analytics: derived from the demo rota (see ./analytics.ts).
     org_analytics: (args: Row) => fakeOrgAnalytics(db, args),
     // Announcements: audience size while composing, reach per card, who read it.
@@ -884,3 +1071,6 @@ export const supabase: any = {
         }),
     },
 };
+
+/** The kiosk's session-less client (see src/shared/api/supabaseClient.ts) — here the same fake. */
+export const kioskClient = () => supabase;

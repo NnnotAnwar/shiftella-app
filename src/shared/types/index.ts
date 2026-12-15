@@ -99,6 +99,8 @@ export const ShiftSchema = z.object({
   started_at: z.string(), // ISO date string of when it started
   ended_at: z.string().nullable(), // ISO date string or null if still working
   role: z.string(), // The role they worked during this shift
+  // How it was started: own phone, the shared kiosk tablet, or created by a manager.
+  clock_source: z.enum(['app', 'kiosk', 'manager']).nullable().optional(),
   // Optional profile info that we often "join" in the query (own active shift omits it).
   profiles: ShiftProfileSchema.optional().nullable()
 });
@@ -346,6 +348,8 @@ export const ShiftAuditLogSchema = z.object({
       to_name: z.string().nullable().optional(),
       auto: z.boolean().nullable().optional(),
       pinned: z.boolean().nullable().optional(),
+      kiosk: z.string().nullable().optional(), // label of the kiosk tablet used (clock in/out, PIN lock, pairing)
+      fails: z.number().nullable().optional(),
       email: z.string().nullable().optional(),
       anonymous: z.boolean().nullable().optional(),
       // members_imported: how many invites went out / failed.

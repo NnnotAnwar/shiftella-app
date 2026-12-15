@@ -18,6 +18,7 @@ import {
     CalculatorIcon,
     NotePencilIcon,
     HandshakeIcon,
+    DeviceTabletIcon,
     type Icon,
 } from '@phosphor-icons/react';
 
@@ -44,6 +45,9 @@ import { PayrollExportModal } from './payroll/PayrollExportModal';
 import { HelpLink } from '@features/help/HelpLink';
 import { useNotesForShifts } from '@features/shiftNotes/useShiftNotes';
 import { RoleFilter, matchesRole } from '@features/roles/RoleFilter';
+import { Modal } from '@features/admin/components/Modal';
+import { KioskDevicesPanel } from '@features/kiosk/KioskDevicesPanel';
+import { useEntitlements } from '@features/billing/useBilling';
 
 const EXPORT_FORMATS = [
     { fmt: 'pdf' as const, label: 'PDF', Icon: FilePdfIcon },
@@ -164,6 +168,15 @@ function TimesheetsInner() {
     const [exportingAll, setExportingAll] = useState(false);
     const [profileOpen, setProfileOpen] = useState(false);
     const [payrollOpen, setPayrollOpen] = useState(false);
+    const [kioskOpen, setKioskOpen] = useState(false);
+    const ent = useEntitlements();
+    // Kiosk tablets: Locations "change" (the server checks it too); the page itself is already plan-gated.
+    const canKiosk = !!user && can(user, 'locations.manage') && ent.can('timesheets');
+    const kioskLocationsQ = useQuery({
+        queryKey: ['timesheets', 'kiosk-locations'],
+        queryFn: () => timesheetService.getAllLocations(),
+        enabled: kioskOpen,
+    });
 
     const backToList = () => {
         setSelectedId(null);
@@ -332,7 +345,15 @@ function TimesheetsInner() {
                 return (
                     <div className="flex flex-col min-w-0">
                         <span className="text-small-strong text-gray-700 dark:text-gray-200 break-words">{locationName(s.location_id)}</span>
-                        <span className="text-caption text-gray-400 tabular-nums">{fmtTimeRange(s)}</span>
+                        <span className="text-caption text-gray-400 tabular-nums">
+                            {fmtTimeRange(s)}
+                            {s.clock_source === 'kiosk' && (
+                                <span className="ml-1.5 inline-flex items-center gap-0.5 align-middle text-ink-soft dark:text-slate-400" title={t('kiosk.viaKioskBadge')}>
+                                    <DeviceTabletIcon weight="bold" className="size-3" aria-hidden />
+                                    {t('kiosk.viaKioskBadge')}
+                                </span>
+                            )}
+                        </span>
                         <span className="sm:hidden text-caption text-gray-400 tabular-nums">
                             {t('overview.colGross')} {fmtDuration(gross)}{brk > 0 ? ` · −${fmtDuration(brk)}` : ''}
                         </span>
@@ -450,6 +471,16 @@ function TimesheetsInner() {
                                     className="glass flex items-center justify-center w-9 h-9 rounded-xl text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 active:scale-90 transition-all disabled:opacity-40"
                                 >
                                     <CalculatorIcon weight="bold" className="w-4 h-4" />
+                                </button>
+                            )}
+                            {!selected && canKiosk && (
+                                <button
+                                    onClick={() => setKioskOpen(true)}
+                                    title={t('kiosk.manageTitle')}
+                                    aria-label={t('kiosk.manageTitle')}
+                                    className="glass flex items-center justify-center w-9 h-9 rounded-xl text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 active:scale-90 transition-all"
+                                >
+                                    <DeviceTabletIcon weight="bold" className="w-4 h-4" />
                                 </button>
                             )}
                             <Link
@@ -641,6 +672,15 @@ function TimesheetsInner() {
                 )}
                 {payrollOpen && month && (
                     <PayrollExportModal month={month} members={members} onClose={() => setPayrollOpen(false)} />
+                )}
+                {kioskOpen && (
+                    <Modal title={t('kiosk.manageTitle')} subtitle={t('nav.timesheets')} onClose={() => setKioskOpen(false)}>
+                        {kioskLocationsQ.data ? (
+                            <KioskDevicesPanel locations={kioskLocationsQ.data.filter((l) => !l.archived_at).map((l) => ({ id: l.id, name: l.name }))} />
+                        ) : (
+                            <p className="text-caption text-ink-soft dark:text-slate-400">{t('common.loading')}</p>
+                        )}
+                    </Modal>
                 )}
             </AnimatePresence>
         </div>

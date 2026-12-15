@@ -1,13 +1,14 @@
-import { useSyncExternalStore } from 'react';
-import { UPDATE_LIST, LATEST_UPDATE, type UpdateMeta } from './updatesMeta';
+import { useEffect, useSyncExternalStore } from 'react';
+import { usePublishedVersions } from './useUpdates';
+import { unseenCount } from './types';
 
 /**
  * --- WHAT'S NEW: SEEN STATE ---
- * The newest release this device has seen on the What's new page, kept in
- * localStorage (no server round trip, nothing personal). The nav badge counts
- * the posts above it. A device that has never opened the page starts "seen"
- * at the current release — a new user gets no badge for history, only for
- * what ships after they joined.
+ * The newest release this device has seen on the What's new tab, kept in
+ * localStorage (no server round trip, nothing personal). The menu badge counts
+ * the published posts above it. A device that has never opened the tab starts
+ * "seen" at the current release — a new user gets no badge for history, only
+ * for what ships after they joined.
  */
 
 const KEY = 'shiftella.updatesSeen';
@@ -30,13 +31,6 @@ function write(version: string) {
     listeners.forEach((l) => l());
 }
 
-/** Posts newer than `seen` (all of them if `seen` is no longer in the list). */
-export function unseenCount(posts: readonly UpdateMeta[], seen: string | null): number {
-    if (!seen) return 0;
-    const at = posts.findIndex((p) => p.version === seen);
-    return at === -1 ? posts.length : at;
-}
-
 function subscribe(listener: () => void) {
     listeners.add(listener);
     const onStorage = (e: StorageEvent) => e.key === KEY && listener();
@@ -47,28 +41,21 @@ function subscribe(listener: () => void) {
     };
 }
 
-function snapshot(): string | null {
-    const seen = read();
-    // First run on this device: start at the current release (see above).
-    // Stored without notifying — this runs during render, and nothing changes.
-    if (seen === null) {
-        try {
-            localStorage.setItem(KEY, LATEST_UPDATE.version);
-        } catch {
-            /* ignore */
-        }
-        return LATEST_UPDATE.version;
-    }
-    return seen;
-}
-
-/** How many releases this device hasn't seen yet (nav badge). */
+/** How many published releases this device hasn't seen yet (menu badge). */
 export function useUnseenUpdates(): number {
-    const seen = useSyncExternalStore(subscribe, snapshot, () => LATEST_UPDATE.version);
-    return unseenCount(UPDATE_LIST, seen);
+    const versions = usePublishedVersions().data;
+    const seen = useSyncExternalStore(subscribe, read, () => null);
+    const latest = versions?.[0];
+
+    // First run on this device: start at the current release (see above).
+    useEffect(() => {
+        if (latest && seen === null) write(latest);
+    }, [latest, seen]);
+
+    return versions ? unseenCount(versions, seen) : 0;
 }
 
-/** Mark every current post as seen (on opening the page). */
-export function markUpdatesSeen() {
-    if (read() !== LATEST_UPDATE.version) write(LATEST_UPDATE.version);
+/** Mark everything up to `latest` as seen (on opening the tab). */
+export function markUpdatesSeen(latest: string) {
+    if (read() !== latest) write(latest);
 }

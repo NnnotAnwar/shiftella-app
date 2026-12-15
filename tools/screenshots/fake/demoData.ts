@@ -10,6 +10,8 @@
  * people on shift.
  */
 
+import { DEMO_APP_UPDATES } from './appUpdates';
+
 export type Row = Record<string, unknown>;
 export type Tables = Record<string, Row[]>;
 
@@ -718,5 +720,7 @@ export function buildDemoData(): Tables {
         ],
         notification_preferences,
         device_tokens: [],
+        // What's new: the newest few release posts (published).
+        app_updates: DEMO_APP_UPDATES.map((r) => ({ ...r })),
     };
 }

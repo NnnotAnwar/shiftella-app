@@ -1,90 +1,70 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { LANGUAGES as LANGS, type Language } from '@shared/i18n/translations';
-import { UPDATE_LIST, updateAnchor } from './updatesMeta';
-import { unseenCount } from './updatesSeen';
-import { loadUpdateTexts } from './useUpdateTexts';
 import { renderChangelog } from './changelog';
-import type { UpdateTexts } from './posts/types';
+import { AppUpdateSchema, compareVersionsDesc, textFor, unseenCount, updateAnchor, type AppUpdate } from './types';
 
-const LANGUAGES: Language[] = LANGS.map((l) => l.code);
-const load = async () => Object.fromEntries(await Promise.all(LANGUAGES.map(async (l) => [l, await loadUpdateTexts(l)] as const))) as Record<Language, UpdateTexts>;
+const post = (version: string, texts: AppUpdate['texts'], extra: Partial<AppUpdate> = {}): AppUpdate => ({
+    id: version,
+    version,
+    released_on: '2026-12-15',
+    codename: null,
+    published: true,
+    texts,
+    ...extra,
+});
+const cz = { title: 'Kiosk', summary: 'Shrnutí', items: [{ kind: 'new' as const, text: 'Nový odkaz' }] };
+const en = { title: 'Kiosk polish', summary: 'Summary', items: [{ kind: 'fixed' as const, text: 'A fix' }, { kind: 'new' as const, text: 'A link' }] };
 
-describe("what's new: release list", () => {
-    it('has unique versions, newest first', () => {
-        const versions = UPDATE_LIST.map((p) => p.version);
-        expect(new Set(versions).size).toBe(versions.length);
-        const key = (v: string) => v.split('.').map((x) => x.padStart(4, '0')).join('.');
-        expect([...versions].sort((a, b) => key(b).localeCompare(key(a)))).toEqual(versions);
-        const dates = UPDATE_LIST.map((p) => p.date);
-        for (const d of dates) expect(d).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-        expect([...dates].sort().reverse()).toEqual(dates);
+describe("what's new: versions", () => {
+    it('sorts newest first, by number not by text', () => {
+        expect(['1.9.0', '1.16.1', '1.16.0', '1.10.2', '2.0.0'].sort(compareVersionsDesc)).toEqual(['2.0.0', '1.16.1', '1.16.0', '1.10.2', '1.9.0']);
     });
-
-    it('has a post for the current minor release', () => {
-        const minor = (v: string) => v.split('.').slice(0, 2).join('.');
-        expect(minor(UPDATE_LIST[0].version)).toBe(minor(__APP_VERSION__));
-    });
-
-    it('gives town names to minor releases only', () => {
-        for (const p of UPDATE_LIST) if (p.codename) expect(p.version, p.version).toMatch(/^\d+\.\d+\.0$/);
-    });
-
     it('builds anchors from versions', () => {
         expect(updateAnchor('1.16.1')).toBe('v1-16-1');
     });
 });
 
-describe("what's new: texts", () => {
-    it('has every release, and only those, in every language', async () => {
-        const texts = await load();
-        const versions = UPDATE_LIST.map((p) => p.version).sort();
-        for (const lang of LANGUAGES) expect(Object.keys(texts[lang]).sort(), lang).toEqual(versions);
+describe("what's new: language fallback", () => {
+    it('shows the reader’s language when the post has it', () => {
+        expect(textFor(post('1.0.0', { cs: cz, en }), 'en')).toEqual({ text: en, fallback: false });
     });
-
-    it('says the same thing in every language (same items, same order)', async () => {
-        const texts = await load();
-        for (const { version } of UPDATE_LIST) {
-            const kinds = (lang: Language) => texts[lang][version].items.map((i) => i.kind).join();
-            for (const lang of LANGUAGES) {
-                const c = texts[lang][version];
-                expect(c.title.trim(), `${version} ${lang}`).not.toBe('');
-                expect(c.summary.trim(), `${version} ${lang}`).not.toBe('');
-                expect(c.items.length, `${version} ${lang}`).toBeGreaterThan(0);
-                expect(kinds(lang), `${version} ${lang}`).toBe(kinds('en'));
-                for (const i of c.items) expect(i.text.trim(), `${version} ${lang}`).not.toBe('');
-            }
-        }
+    it('shows Czech to Slovak, Ukrainian and English readers when their language is missing', () => {
+        for (const lang of ['sk', 'uk', 'en'] as const) expect(textFor(post('1.0.0', { cs: cz }), lang)).toEqual({ text: cz, fallback: true });
     });
+    it('treats an empty title as missing', () => {
+        expect(textFor(post('1.0.0', { cs: cz, uk: { title: ' ', summary: '', items: [] } }), 'uk')?.text).toBe(cz);
+    });
+    it('has nothing to show for an empty draft', () => {
+        expect(textFor(post('1.0.0', {}), 'cs')).toBeNull();
+    });
+});
 
-    it('shows no prices (the native apps show this page too)', async () => {
-        const texts = await load();
-        for (const lang of LANGUAGES)
-            for (const [version, c] of Object.entries(texts[lang]))
-                for (const s of [c.title, c.summary, ...c.items.map((i) => i.text)]) expect(s, `${version} ${lang}`).not.toMatch(/\d\s*(Kč|CZK|€|EUR)|\$\s*\d/);
+describe("what's new: rows from the database", () => {
+    it('keeps good languages and drops broken ones', () => {
+        const row = AppUpdateSchema.parse({ ...post('1.0.0', {}), texts: { cs: cz, xx: { title: 'x' }, en: { title: 'Only a title' } } });
+        expect(Object.keys(row.texts).sort()).toEqual(['cs', 'en']);
+        expect(row.texts.en).toEqual({ title: 'Only a title', summary: '', items: [] });
     });
 });
 
 describe('CHANGELOG.md', () => {
-    // Regenerate after adding a post: UPDATE_CHANGELOG=1 npx vitest run src/features/updates
-    it('matches the English posts', async () => {
-        const file = resolve(process.cwd(), 'CHANGELOG.md');
-        const md = renderChangelog(UPDATE_LIST, await loadUpdateTexts('en'));
-        if (process.env.UPDATE_CHANGELOG) writeFileSync(file, md);
-        expect(existsSync(file) ? readFileSync(file, 'utf8') : '').toBe(md);
+    it('renders published posts in English, Czech where English is missing, items grouped by kind', () => {
+        const md = renderChangelog([post('1.16.1', { cs: cz, en }), post('1.16.0', { cs: cz }, { codename: 'Hradec' }), post('1.15.0', { cs: cz }, { published: false })]);
+        expect(md).toContain('## 1.16.1 — 2026-12-15\n\n**Kiosk polish.** Summary\n\n### New\n\n- A link\n\n### Fixed\n\n- A fix');
+        expect(md).toContain('## 1.16.0 “Hradec” — 2026-12-15\n\n**Kiosk.** Shrnutí');
+        expect(md).not.toContain('1.15.0');
     });
 });
 
 describe('unseenCount', () => {
+    const versions = ['1.16.1', '1.16.0', '1.15.9'];
     it('is 0 for a first visit and for the latest release', () => {
-        expect(unseenCount(UPDATE_LIST, null)).toBe(0);
-        expect(unseenCount(UPDATE_LIST, UPDATE_LIST[0].version)).toBe(0);
+        expect(unseenCount(versions, null)).toBe(0);
+        expect(unseenCount(versions, '1.16.1')).toBe(0);
     });
-    it('counts the posts above the last seen one', () => {
-        expect(unseenCount(UPDATE_LIST, UPDATE_LIST[2].version)).toBe(2);
+    it('counts the releases above the last seen one', () => {
+        expect(unseenCount(versions, '1.15.9')).toBe(2);
     });
     it('counts everything when the seen version is gone', () => {
-        expect(unseenCount(UPDATE_LIST, '0.0.1')).toBe(UPDATE_LIST.length);
+        expect(unseenCount(versions, '0.0.1')).toBe(3);
     });
 });

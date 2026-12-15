@@ -280,7 +280,7 @@ What changed in Shiftella for its users, newest first. The same notes, in Czech,
 
 ## 1.12.0 “Děčín” — 2026-11-22
 
-**Hello, Shiftella.** Planuj Směny is now Shiftella, at shiftella.app.
+**Hello, Shiftella.** A new name, a new home and plans.
 
 ### New
 

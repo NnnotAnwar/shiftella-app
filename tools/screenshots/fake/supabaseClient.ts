@@ -10,6 +10,7 @@
 import { buildDemoData, DEMO_USER_ID, type Row, type Tables } from './demoData';
 import { E2E_AUTH_KEY, E2E_DB_KEY, E2E_INVITES_KEY, E2E_PASSWORD } from './e2eConstants';
 import { fakeOrgAnalytics } from './analytics';
+import { venueNetworkOf } from '../../../src/features/locations/venueNetwork/ipMatch';
 
 // --- E2E mode -----------------------------------------------------------------------
 // `localStorage['demo-auth']` set (by the Playwright tests) turns on the fake auth
@@ -571,6 +572,57 @@ const rpcs: Record<string, (args: Row) => unknown> = {
         db.shifts = db.shifts.filter((x) => x.id !== args.p_shift_id);
         return done(null);
     },
+    // Venue network (clock-in on the venue Wi-Fi). The browser has no "request IP",
+    // so "the network I'm on now" is a made-up documentation-range address; the
+    // clock-in check itself isn't simulated (status = not checked).
+    location_network_add: (args) => {
+        const nets = (db.location_networks ??= []).filter((n) => n.location_id === args.p_location_id);
+        const network = venueNetworkOf(`198.51.100.${10 + nets.length}`)!;
+        const same = nets.find((n) => n.network === network);
+        if (same) return done(same);
+        if (nets.length >= 3) throw new Error('VENUE_NETWORK_LIMIT: A location can have at most 3 networks.');
+        const loc = mustFind('locations', args.p_location_id);
+        const label = String(args.p_label ?? '').trim().slice(0, 40) || null;
+        const row: Row = { id: crypto.randomUUID(), organization_id: loc.organization_id, location_id: loc.id, network, label, created_by: meId(), created_at: nowIso() };
+        db.location_networks.push(row);
+        return done(row);
+    },
+    location_network_remove: (args) => {
+        const row = (db.location_networks ?? []).find((n) => n.id === args.p_id);
+        if (!row) return null;
+        db.location_networks = db.location_networks.filter((n) => n.id !== args.p_id);
+        if (!db.location_networks.some((n) => n.location_id === row.location_id)) {
+            const s = db.location_settings.find((x) => x.location_id === row.location_id);
+            if (s) s.network_check = false;
+        }
+        return done(null);
+    },
+    location_network_set_check: (args) => {
+        const on = !!args.p_enabled;
+        if (on && !(db.location_networks ?? []).some((n) => n.location_id === args.p_location_id)) {
+            throw new Error('VENUE_NETWORK_NONE: Save the venue network first.');
+        }
+        const loc = mustFind('locations', args.p_location_id);
+        const s = db.location_settings.find((x) => x.location_id === loc.id);
+        if (s) Object.assign(s, { network_check: on, updated_at: nowIso() });
+        else db.location_settings.push({ location_id: loc.id, organization_id: loc.organization_id, open_time: null, close_time: null, timezone: 'Europe/Prague', break_minutes: 0, network_check: on, updated_at: nowIso() });
+        return done(null);
+    },
+    location_network_set_exemptions: (args) => {
+        const loc = mustFind('locations', args.p_location_id);
+        const ids = new Set((args.p_user_ids as string[] | null) ?? []);
+        const keep = (db.location_network_exemptions ??= []).filter((e) => e.location_id !== loc.id || ids.has(e.user_id as string));
+        const have = new Set(keep.filter((e) => e.location_id === loc.id).map((e) => e.user_id));
+        for (const uid of ids) {
+            const p = db.profiles.find((x) => x.id === uid);
+            if (p && p.organization_id === loc.organization_id && !have.has(uid)) {
+                keep.push({ location_id: loc.id, user_id: uid, organization_id: loc.organization_id, created_by: meId(), created_at: nowIso() });
+            }
+        }
+        db.location_network_exemptions = keep;
+        return done(null);
+    },
+    venue_network_status: () => null,
     org_usage: () => ({
         members: db.profiles.length,
         locations: db.locations.filter((l) => !l.archived_at).length,

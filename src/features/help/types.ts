@@ -56,6 +56,7 @@ export type HelpArticleId =
     | 'my-schedule'
     | 'availability'
     | 'clock-in'
+    | 'venue-network'
     | 'my-hours'
     | 'request-time-off'
     | 'absence-types'

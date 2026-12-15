@@ -323,13 +323,24 @@ export function buildDemoData(): Tables {
             started_at: at(d, s, jitter(seed, 9, 4)),
             ended_at: at(d, e, jitter(seed + 1, 5, 40)),
             role: 'Head Admin',
+            // Malá Strana checks clock-ins against the venue network (see location_networks).
+            clock_in_on_site: true,
+            clock_out_on_site: true,
         });
     }
+    // One clock-out from outside the venue Wi-Fi → the amber marker in Timesheets.
+    const petraEnded = shifts.filter((x) => x.user_id === P.petra && x.ended_at);
+    const offSite = petraEnded.at(-2) ?? petraEnded.at(-1);
+    if (offSite) offSite.clock_out_on_site = false;
     // For "Podklady pro mzdy" (Timesheets → payroll): three people's worked history, so the
     // export's checks show something real — Lukáš (HPP, 30 h week) works his 5-day rota → overtime;
     // Veronika (DPČ) her morning shifts → ~20 h a week and over the 4 500 Kč insurance threshold.
     const workedShift = (uid: string, loc: string, start: string, end: string) =>
-        shifts.push({ id: id(7, ++sn), user_id: uid, location_id: loc, previous_location_id: null, organization_id: ORG, started_at: start, ended_at: end, role: baseRole(uid) });
+        shifts.push({
+            id: id(7, ++sn), user_id: uid, location_id: loc, previous_location_id: null, organization_id: ORG, started_at: start, ended_at: end, role: baseRole(uid),
+            // Malá Strana checks the venue network; these were clocked on site (no amber marker).
+            ...(loc === L.mala ? { clock_in_on_site: true, clock_out_on_site: true } : {}),
+        });
     for (const plan of PLANS.filter((p) => p.user === P.lukas || p.user === P.veronika)) {
         for (let d = new Date(histStart); d < today; d = addDays(d, 1)) {
             const kind = kindOn(plan, d);
@@ -447,8 +458,18 @@ export function buildDemoData(): Tables {
         close_time: `${HOURS[l.id as string][1]}:00`,
         timezone: 'Europe/Prague',
         break_minutes: 30,
+        // Clock-in only on the venue Wi-Fi at Malá Strana.
+        network_check: l.id === L.mala,
         updated_at: created,
     }));
+    // Venue networks (documentation-range addresses) + one exception.
+    const location_networks: Row[] = [
+        { id: id(21, 1), organization_id: ORG, location_id: L.mala, network: '203.0.113.24', label: tx('Wi-Fi kavárna', 'Café Wi-Fi'), created_by: P.petra, created_at: created },
+        { id: id(21, 2), organization_id: ORG, location_id: L.mala, network: '2001:db8:4c2:7::/64', label: tx('Záložní linka', 'Backup line'), created_by: P.petra, created_at: created },
+    ];
+    const location_network_exemptions: Row[] = [
+        { location_id: L.mala, user_id: P.tomas, organization_id: ORG, created_by: P.petra, created_at: created },
+    ];
 
     const y = today.getFullYear();
     const public_holidays: Row[] = [
@@ -608,6 +629,8 @@ export function buildDemoData(): Tables {
         shift_templates,
         coverage_requirements,
         location_settings,
+        location_networks,
+        location_network_exemptions,
         public_holidays,
         availability,
         member_wages,

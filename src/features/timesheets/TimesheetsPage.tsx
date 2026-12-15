@@ -18,6 +18,7 @@ import {
     CalculatorIcon,
     NotePencilIcon,
     HandshakeIcon,
+    WifiSlashIcon,
     type Icon,
 } from '@phosphor-icons/react';
 
@@ -54,6 +55,31 @@ const EXPORT_FORMATS = [
 
 function memberName(m: Profile): string {
     return [m.first_name, m.last_name].filter(Boolean).join(' ') || m.username;
+}
+
+/** Clocked in or out off the venue network (server flag; warning only). */
+function isOffSite(s: Shift): boolean {
+    return s.clock_in_on_site === false || s.clock_out_on_site === false;
+}
+
+/** Small amber chip: "Clock-out off the venue network" (or clock-in, or both); the tooltip explains it's only a note. */
+function OffSiteMarker({ shift }: { shift: Shift }) {
+    const t = useTranslation();
+    const detail = [
+        shift.clock_in_on_site === false ? t('venueNet.offSiteIn') : null,
+        shift.clock_out_on_site === false ? t('venueNet.offSiteOut') : null,
+    ]
+        .filter(Boolean)
+        .join(' · ');
+    return (
+        <span
+            title={t('venueNet.offSiteTooltip')}
+            className="mt-0.5 inline-flex w-fit max-w-full items-start gap-1 rounded-md bg-amber-500/12 px-1.5 py-px text-caption text-amber-700 dark:text-amber-300"
+        >
+            <WifiSlashIcon weight="bold" className="mt-px size-3 shrink-0" aria-hidden />
+            <span className="break-words">{detail}</span>
+        </span>
+    );
 }
 
 function fmtTimeRange(s: Shift): string {
@@ -212,7 +238,8 @@ function TimesheetsInner() {
             gross += shiftGrossHours(s);
             net += shiftHours(s);
         }
-        return { gross, net, brk: gross - net, count: shifts.length };
+        const offSite = shifts.filter(isOffSite).length;
+        return { gross, net, brk: gross - net, count: shifts.length, offSite };
     }, [shifts]);
 
     const canEdit = !!(user && selected && canEditTimesheetOf(user, selected));
@@ -322,9 +349,17 @@ function TimesheetsInner() {
             header: t('overview.colLocationTime'),
             className: 'w-full',
             footer: (
-                <span className="sm:hidden text-caption text-gray-500 dark:text-gray-400 tabular-nums">
-                    {fmtHours(totals.gross)} · −{fmtHours(totals.brk)}
-                </span>
+                <div className="flex flex-col">
+                    <span className="sm:hidden text-caption text-gray-500 dark:text-gray-400 tabular-nums">
+                        {fmtHours(totals.gross)} · −{fmtHours(totals.brk)}
+                    </span>
+                    {totals.offSite > 0 && (
+                        <span className="flex items-center gap-1 text-caption text-amber-700 dark:text-amber-300">
+                            <WifiSlashIcon weight="bold" className="size-3 shrink-0" aria-hidden />
+                            {t('venueNet.offSiteCount', { n: totals.offSite })}
+                        </span>
+                    )}
+                </div>
             ),
             render: (s) => {
                 const gross = shiftGrossHours(s);
@@ -336,6 +371,7 @@ function TimesheetsInner() {
                         <span className="sm:hidden text-caption text-gray-400 tabular-nums">
                             {t('overview.colGross')} {fmtDuration(gross)}{brk > 0 ? ` · −${fmtDuration(brk)}` : ''}
                         </span>
+                        {isOffSite(s) && <OffSiteMarker shift={s} />}
                         {(notesByShift.get(s.id) ?? []).map((n) => (
                             <span key={n.id} title={n.body} className="mt-0.5 flex items-start gap-1 text-caption text-ink-soft dark:text-slate-400">
                                 {n.handover ? (

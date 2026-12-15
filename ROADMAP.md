@@ -363,7 +363,9 @@ Opinionated guidance for where to invest next (updated after v1.14).
 
 - **Issues** — one per concrete task, labelled by `area:*` and `priority:*`.
 - **Milestones** — group issues into shippable chunks.
-- **Releases** — semver tags (`vX.Y.Z`) + GitHub Releases with changelogs; notable
-  releases carry a Czech-town codename A→Z (v1.9.0 = _Adamov_, v1.10.0 = _Beroun_, v1.11.0 = _Cheb_, v1.12.0 = _Děčín_, v1.13.0 = _Ejpovice_, v1.14.0 = _Frýdlant_, v1.15.0 = _Gruna_; next = _H_).
+- **Releases** — semver tags (`vX.Y.Z`) + GitHub Releases with changelogs; 1.x
+  minors carry a Czech-town codename (… v1.15.0 = _Gruna_, v1.16.0 = _Hradec_;
+  next = _Ch_, then I … up to 1.31 = _Z_, no letters with diacritics); 2.0.0 gets
+  a marketing title and 2.x.0 a short feature title; patch releases are untitled.
 
 Have an idea or found a bug? Open an issue.

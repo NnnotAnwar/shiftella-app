@@ -670,10 +670,14 @@ run it against **preprod** (SQL editor, or `psql -f`).
 - **Database:** two Supabase projects — **prod** and **preprod** — kept in sync
   via the migrations in `supabase/migrations/`. CI (`verify`) runs lint, tests
   and the build on every PR.
-- **Versioning:** semver tags (`vX.Y.Z`) + GitHub Releases per release. Notable
-  releases also carry a **codename** — a Czech town, advancing A→Z
-  (v1.9.0 = _Adamov_, v1.10.0 = _Beroun_, v1.11.0 = _Cheb_, v1.12.0 = _Děčín_, v1.13.0 = _Ejpovice_,
-  v1.14.0 = _Frýdlant_); patch releases keep the minor's codename.
+- **Versioning:** semver tags (`vX.Y.Z`) + GitHub Releases per release.
+  - **1.x minors** carry a Czech-town **codename** in alphabet order
+    (v1.9.0 = _Adamov_ … v1.15.0 = _Gruna_, v1.16.0 = _Hradec_), skipping letters
+    with diacritics and Q/W/X/Y but keeping _Ch_: 1.17 Ch → I → J → K → L → M → N
+    → O → P → R → S → T → U → V → 1.31 Z closes the 1.x line.
+  - **2.0.0** gets a marketing title; **2.x.0** minors a short title of what
+    changed (e.g. “Check-in Update”).
+  - **Patch releases** (x.y.Z, from 1.16.1 on) have no title — just the version.
 - **Scheduled jobs (pg_cron):** auto-end open shifts at Europe/Prague midnight;
   shift reminders and late-for-shift alerts every 5 minutes; the managers'
   morning digest; document-expiry reminders.

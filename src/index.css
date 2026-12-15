@@ -334,4 +334,9 @@ body {
     input::-webkit-date-and-time-value {
         text-align: left;
     }
+    /* The native clock / calendar icon is black by default — white on the dark theme. */
+    :where(.dark) input::-webkit-calendar-picker-indicator {
+        filter: invert(1);
+        opacity: 0.85;
+    }
 }

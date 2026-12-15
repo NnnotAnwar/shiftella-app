@@ -304,6 +304,9 @@ export const ShiftAuditLogSchema = z.object({
       valid_until: z.string().nullable().optional(),
       days_left: z.number().nullable().optional(),
       stage: z.number().nullable().optional(),
+      // Venue network (venue_network_added / removed): address + its name.
+      network: z.string().nullable().optional(),
+      network_label: z.string().nullable().optional(),
       // Osobní číslo (personal_number_changed).
       personal_number: z.string().nullable().optional(),
       previous: z.string().nullable().optional(),

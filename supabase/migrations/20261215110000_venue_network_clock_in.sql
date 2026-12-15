@@ -43,6 +43,9 @@
 --
 -- Plan: same as timesheets (Team). Permissions: has_permission('locations',
 -- 'write') — the role area "Locations → change", like location_settings.
+--
+-- Activity Log (_audit, group "places"): venue_network_added / _removed,
+-- venue_check_on / _off, venue_exemptions_changed.
 -- =============================================================================
 
 -- ── 1. Schema ────────────────────────────────────────────────────────────────
@@ -308,6 +311,8 @@ BEGIN
   INSERT INTO public.location_networks (organization_id, location_id, network, label, created_by)
   VALUES (v_org, p_location_id, v_net, v_label, auth.uid())
   RETURNING * INTO v_row;
+  PERFORM public._audit(v_org, 'venue_network_added', NULL, jsonb_build_object(
+    'subject_name', public._loc_name(p_location_id), 'network', abbrev(v_net), 'network_label', v_label));
   RETURN v_row;
 END;
 $$;
@@ -316,16 +321,24 @@ $$;
 CREATE OR REPLACE FUNCTION public.location_network_remove(p_id uuid)
 RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
-DECLARE v_loc uuid;
+DECLARE
+  v_row public.location_networks;
+  v_org uuid;
 BEGIN
-  SELECT location_id INTO v_loc FROM public.location_networks WHERE id = p_id;
-  IF v_loc IS NULL THEN RETURN; END IF;
-  PERFORM public._venue_network_location(v_loc);
+  SELECT * INTO v_row FROM public.location_networks WHERE id = p_id;
+  IF NOT FOUND THEN RETURN; END IF;
+  v_org := public._venue_network_location(v_row.location_id);
 
   DELETE FROM public.location_networks WHERE id = p_id;
-  IF NOT EXISTS (SELECT 1 FROM public.location_networks WHERE location_id = v_loc) THEN
+  PERFORM public._audit(v_org, 'venue_network_removed', NULL, jsonb_build_object(
+    'subject_name', public._loc_name(v_row.location_id), 'network', abbrev(v_row.network), 'network_label', v_row.label));
+  IF NOT EXISTS (SELECT 1 FROM public.location_networks WHERE location_id = v_row.location_id) THEN
     UPDATE public.location_settings SET network_check = false, updated_at = now()
-     WHERE location_id = v_loc AND network_check;
+     WHERE location_id = v_row.location_id AND network_check;
+    IF FOUND THEN
+      PERFORM public._audit(v_org, 'venue_check_off', NULL,
+        jsonb_build_object('subject_name', public._loc_name(v_row.location_id)));
+    END IF;
   END IF;
 END;
 $$;
@@ -334,8 +347,11 @@ $$;
 CREATE OR REPLACE FUNCTION public.location_network_set_check(p_location_id uuid, p_enabled boolean)
 RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
-DECLARE v_org uuid := public._venue_network_location(p_location_id);
+DECLARE
+  v_org uuid := public._venue_network_location(p_location_id);
+  v_was boolean;
 BEGIN
+  SELECT network_check INTO v_was FROM public.location_settings WHERE location_id = p_location_id;
   IF coalesce(p_enabled, false) THEN
     PERFORM public.require_plan_feature(v_org, 'timesheets');
     IF NOT EXISTS (SELECT 1 FROM public.location_networks WHERE location_id = p_location_id) THEN
@@ -347,6 +363,10 @@ BEGIN
   VALUES (p_location_id, v_org, coalesce(p_enabled, false), now())
   ON CONFLICT (location_id) DO UPDATE
     SET network_check = EXCLUDED.network_check, updated_at = now();
+  IF coalesce(v_was, false) IS DISTINCT FROM coalesce(p_enabled, false) THEN
+    PERFORM public._audit(v_org, CASE WHEN p_enabled THEN 'venue_check_on' ELSE 'venue_check_off' END, NULL,
+      jsonb_build_object('subject_name', public._loc_name(p_location_id)));
+  END IF;
 END;
 $$;
 
@@ -355,17 +375,39 @@ $$;
 CREATE OR REPLACE FUNCTION public.location_network_set_exemptions(p_location_id uuid, p_user_ids uuid[])
 RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
-DECLARE v_org uuid := public._venue_network_location(p_location_id);
+DECLARE
+  v_org     uuid := public._venue_network_location(p_location_id);
+  v_removed text;
+  v_added   text;
 BEGIN
-  DELETE FROM public.location_network_exemptions
-   WHERE location_id = p_location_id
-     AND NOT (user_id = ANY (coalesce(p_user_ids, '{}')));
-  INSERT INTO public.location_network_exemptions (location_id, user_id, organization_id, created_by)
-  SELECT p_location_id, p.id, v_org, auth.uid()
-    FROM public.profiles p
-   WHERE p.id = ANY (coalesce(p_user_ids, '{}'))
-     AND p.organization_id = v_org
-  ON CONFLICT (location_id, user_id) DO NOTHING;
+  WITH gone AS (
+    DELETE FROM public.location_network_exemptions
+     WHERE location_id = p_location_id
+       AND NOT (user_id = ANY (coalesce(p_user_ids, '{}')))
+    RETURNING user_id
+  )
+  SELECT string_agg(public._display_name(user_id), ', ') INTO v_removed FROM gone;
+
+  WITH added AS (
+    INSERT INTO public.location_network_exemptions (location_id, user_id, organization_id, created_by)
+    SELECT p_location_id, p.id, v_org, auth.uid()
+      FROM public.profiles p
+     WHERE p.id = ANY (coalesce(p_user_ids, '{}'))
+       AND p.organization_id = v_org
+    ON CONFLICT (location_id, user_id) DO NOTHING
+    RETURNING user_id
+  )
+  SELECT string_agg(public._display_name(user_id), ', ') INTO v_added FROM added;
+
+  IF v_added IS NOT NULL OR v_removed IS NOT NULL THEN
+    PERFORM public._audit(v_org, 'venue_exemptions_changed', NULL, jsonb_build_object(
+      'subject_name', public._loc_name(p_location_id),
+      'changes',
+        CASE WHEN v_added IS NULL THEN '[]'::jsonb
+             ELSE jsonb_build_array(jsonb_build_object('field', 'exempt_added', 'new', v_added)) END
+        || CASE WHEN v_removed IS NULL THEN '[]'::jsonb
+             ELSE jsonb_build_array(jsonb_build_object('field', 'exempt_removed', 'new', v_removed)) END));
+  END IF;
 END;
 $$;
 

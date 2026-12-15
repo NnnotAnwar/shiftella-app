@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeftIcon, CalendarCheckIcon, DeviceTabletIcon, MagnifyingGlassIcon, QrCodeIcon, UsersThreeIcon, WifiSlashIcon, XIcon } from '@phosphor-icons/react';
+import { ArrowClockwiseIcon, ArrowLeftIcon, CalendarCheckIcon, DeviceTabletIcon, MagnifyingGlassIcon, QrCodeIcon, UsersThreeIcon, WifiSlashIcon, XIcon } from '@phosphor-icons/react';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
 import { formatClock } from '@shared/utils/date';
 import { PinPad } from './PinPad';
@@ -100,7 +100,8 @@ export function KioskPage() {
         queryFn: () => kioskService.info(token!),
         enabled: !!token,
         // Off the venue network: look again soon, the tablet may just have rejoined the Wi-Fi.
-        refetchInterval: (q) => (q.state.data && !q.state.data.ok && q.state.data.error === 'network_required' ? 30_000 : 5 * 60_000),
+        // Every minute, so a PIN set in the app (or a new colleague) shows up without a refresh.
+        refetchInterval: (q) => (q.state.data && !q.state.data.ok && q.state.data.error === 'network_required' ? 30_000 : 60_000),
         retry: false,
     });
     const showBoard = !!(info.data?.ok && info.data.device.show_board);
@@ -164,7 +165,18 @@ export function KioskPage() {
 
     const clockFmt = (iso: string) => formatClock(iso);
 
-    const tapMember = (m: KioskMember) => setView(m.has_pin ? { kind: 'pin', member: m } : { kind: 'noPin', member: m });
+    // No PIN in the list we have? They may have set it in the app a moment ago — ask the server again.
+    const tapMember = async (m: KioskMember) => {
+        if (m.has_pin) return setView({ kind: 'pin', member: m });
+        const fresh = await info.refetch();
+        const now = fresh.data?.ok ? fresh.data.members.find((x) => x.id === m.id) : undefined;
+        setView(now?.has_pin ? { kind: 'pin', member: now } : { kind: 'noPin', member: now ?? m });
+    };
+
+    const refreshAll = () => {
+        void info.refetch();
+        if (showBoard) void board.refetch();
+    };
 
     const submitPin = async (member: KioskMember, pin: string) => {
         if (!token) return;
@@ -223,6 +235,18 @@ export function KioskPage() {
             <time className="font-display text-4xl sm:text-5xl font-bold tabular-nums" dateTime={now.toISOString()}>
                 {formatClock(now.toISOString())}
             </time>
+            {data?.ok && (
+                <button
+                    type="button"
+                    onClick={refreshAll}
+                    disabled={info.isFetching}
+                    aria-label={t('common.refresh')}
+                    title={t('common.refresh')}
+                    className="glass grid size-12 shrink-0 place-items-center rounded-2xl text-ink-soft disabled:opacity-60 dark:text-slate-300"
+                >
+                    <ArrowClockwiseIcon weight="bold" className={`size-6 ${info.isFetching ? 'animate-spin' : ''}`} />
+                </button>
+            )}
         </header>
     );
 
@@ -331,7 +355,7 @@ export function KioskPage() {
                             <li key={m.id}>
                                 <button
                                     type="button"
-                                    onClick={() => tapMember(m)}
+                                    onClick={() => void tapMember(m)}
                                     className="glass flex h-full min-h-24 w-full flex-col items-start justify-center gap-1 rounded-2xl px-4 py-3 text-left transition-transform active:scale-[0.97]"
                                 >
                                     <span className="font-display text-xl sm:text-2xl font-bold leading-tight break-words">{m.name}</span>

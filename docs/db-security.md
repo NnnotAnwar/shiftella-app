@@ -32,7 +32,8 @@ kiosk RPCs below is a bug.
 
 The shared kiosk tablet has no signed-in user, so these run as `anon`
 (`20261215120000_kiosk_clock_in.sql`). Each one proves itself with a secret
-instead of a session:
+instead of a session (how a tablet gets to the kiosk and pairs — sign-in link,
+QR scan, App Links: [kiosk.md](kiosk.md)):
 
 | Function | Needs | Reveals / does |
 | --- | --- | --- |

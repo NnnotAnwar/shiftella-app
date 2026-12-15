@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.shiftella.app",
+      "sha256_cert_fingerprints": ["C1:B9:8F:24:57:FE:E5:E5:80:6B:09:2C:51:6E:5E:10:E9:E1:CA:5C:05:2C:A3:97:8B:63:FB:49:CA:74:03:3E"]
+    }
+  }
+]

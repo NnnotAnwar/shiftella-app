@@ -1,6 +1,6 @@
 import { useState, type SyntheticEvent } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { AtIcon, EnvelopeSimpleIcon, FlaskIcon } from '@phosphor-icons/react';
+import { AtIcon, DeviceTabletIcon, EnvelopeSimpleIcon, FlaskIcon } from '@phosphor-icons/react';
 import { DEMO_URL, openDemoInApp } from '@shared/demoBuild';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
 import { Button } from '@shared/components/Button';
@@ -91,6 +91,16 @@ export function LoginPage() {
               <FlaskIcon weight="bold" aria-hidden="true" className="size-3.5" />
               {t('demo.try')}
             </a>
+          </p>
+          {/* A shared tablet at the entrance: pairs with a manager's code, nobody signs in (also the only way to the kiosk in the native app). */}
+          <p>
+            <Link
+              to="/kiosk"
+              className="inline-flex items-center gap-1 font-semibold text-emerald-700 hover:underline dark:text-emerald-300"
+            >
+              <DeviceTabletIcon weight="bold" aria-hidden="true" className="size-3.5" />
+              {t('kiosk.useTablet')}
+            </Link>
           </p>
         </div>
       }

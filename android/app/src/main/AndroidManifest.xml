@@ -21,6 +21,16 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Android App Links: the kiosk pairing QR (https://shiftella.app/kiosk?code=…)
+                 opens the app instead of the browser. Verified against
+                 https://shiftella.app/.well-known/assetlinks.json (public/.well-known/);
+                 routed by AppLinkHandler in src/App.tsx. See docs/kiosk.md. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="shiftella.app" android:pathPrefix="/kiosk" />
+            </intent-filter>
         </activity>
 
         <provider
@@ -35,6 +45,11 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Camera: scanning the kiosk pairing QR (@capacitor/barcode-scanner); asked
+         only when "Scan QR code" is tapped. Not required: a tablet without a
+         camera still installs and types the code. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
     <!-- No ads and no advertising ID (Play Console: "Advertising ID: No"). Drop it
          in case a Google library ever merges it in. -->
     <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />

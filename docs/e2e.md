@@ -25,6 +25,7 @@ What it covers:
 - **invite.spec** — the owner invites an employee from Admin → the invite "email" link → the invitee sets a username + password → lands in the app as an Employee; an invalid link.
 - **billing.spec** — free beta on: "Free beta", everything included, no plans to buy; beta off after the trial: the plans show.
 - **feedback.spec** — Send feedback from Settings (type, message, "may contact") → "Thanks, sent"; the context (route, version, language) reaches the insert, the sender doesn't (the database sets it); opening it from the ⌘K palette on a phone.
+- **kiosk.spec** — the sign-in screen's "Use this tablet as a kiosk" link → pairing screen (no scan button on the web) → a typed code pairs; a QR link pairs by itself; `/.well-known/assetlinks.json` is served as JSON, not the SPA.
 - **csp.spec** — the server sends the CSP line of `deploy/hetzner/shiftella.caddy`; a violation really fails a test; every main screen and every public page render; PDF and Excel exports download.
 
 Every test also fails on **any CSP violation** (console or `securitypolicyviolation` event) or uncaught page error (`e2e/local/fixtures.ts`).

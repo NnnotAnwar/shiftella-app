@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeftIcon, CalendarCheckIcon, DeviceTabletIcon, MagnifyingGlassIcon, UsersThreeIcon, WifiSlashIcon, XIcon } from '@phosphor-icons/react';
+import { ArrowLeftIcon, CalendarCheckIcon, DeviceTabletIcon, MagnifyingGlassIcon, QrCodeIcon, UsersThreeIcon, WifiSlashIcon, XIcon } from '@phosphor-icons/react';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
 import { formatClock } from '@shared/utils/date';
 import { PinPad } from './PinPad';
 import { kioskToken } from './kioskToken';
+import { canScanPairQr, scanPairQr } from './kioskScan';
 import { KioskOfflineError, kioskService, type KioskBoardShift, type KioskMember } from './kioskService';
 import {
     KIOSK_RESET_SECONDS,
@@ -78,6 +79,10 @@ export function KioskPage() {
     const navigate = useNavigate();
     const location = useLocation();
     const codeFromLink = useMemo(() => pairCodeFromSearch(location.search), [location.search]);
+    // Opened from an App Link (the app's appUrlOpen handler): fill the code in, one
+    // tap pairs — a manager's own phone that opens a shared link must not silently
+    // turn into a kiosk (it would then open as one on every launch).
+    const fromAppLink = (location.state as { fromAppLink?: boolean } | null)?.fromAppLink === true;
     const now = useNow();
     useWakeLock();
 
@@ -194,8 +199,11 @@ export function KioskPage() {
     if (unpaired) {
         return shell(
             <PairScreen
+                // A new link (another App Link while this screen is open) starts it afresh with its code.
+                key={codeFromLink ?? ''}
                 revoked={!!token}
                 initialCode={codeFromLink}
+                autoPair={!fromAppLink}
                 onPaired={async (newToken) => {
                     await kioskToken.set(newToken);
                     setToken(newToken);
@@ -408,23 +416,28 @@ function Message({
 
 /**
  * Not a kiosk yet (or not any more): type the one-time code a manager made in
- * the app (Location → Kiosk → Add tablet), or open the QR link — it carries the
- * code and pairs straight away. No sign-in on the tablet.
+ * the app (Location → Kiosk → Add tablet), scan its QR code with the camera
+ * (native app), or open the QR link — it carries the code and pairs straight
+ * away (an App Link into the native app only fills it in). No sign-in on the tablet.
  */
 function PairScreen({
     revoked,
     initialCode,
+    autoPair,
     onPaired,
     onLeave,
 }: {
     revoked: boolean;
     initialCode: string | null;
+    autoPair: boolean;
     onPaired: (token: string) => Promise<void>;
     onLeave: () => void;
 }) {
     const t = useTranslation();
     const [code, setCode] = useState(initialCode ?? '');
     const [busy, setBusy] = useState(false);
+    const [scanning, setScanning] = useState(false);
+    const [canScan] = useState(canScanPairQr);
     const [error, setError] = useState<string | null>(null);
     const tried = useRef(false);
 
@@ -449,11 +462,31 @@ function PairScreen({
 
     // A QR link pairs by itself, once.
     useEffect(() => {
-        if (initialCode && !tried.current) {
+        if (initialCode && autoPair && !tried.current) {
             tried.current = true;
             void pair(initialCode);
         }
-    }, [initialCode, pair]);
+    }, [initialCode, autoPair, pair]);
+
+    // Native camera scan: a pairing QR pairs at once; cancel says nothing; the
+    // typed code always still works.
+    const scan = async () => {
+        setError(null);
+        setScanning(true);
+        try {
+            const res = await scanPairQr({ instructions: t('kiosk.scanHint'), cancel: t('common.cancel') });
+            if (res.kind === 'code') {
+                setCode(res.code);
+                await pair(res.code);
+            } else if (res.kind === 'denied') setError(t('kiosk.scanDenied'));
+            else if (res.kind === 'notPairing') setError(t('kiosk.scanNotPairing'));
+            else if (res.kind === 'error') setError(t('kiosk.scanFailed'));
+        } catch {
+            setError(t('kiosk.scanFailed'));
+        } finally {
+            setScanning(false);
+        }
+    };
 
     return (
         <div className="flex-1 flex flex-col items-center justify-center gap-5 p-6 text-center">
@@ -485,6 +518,17 @@ function PairScreen({
                 >
                     {busy ? t('common.loading') : t('kiosk.pairButton')}
                 </button>
+                {canScan && (
+                    <button
+                        type="button"
+                        onClick={() => void scan()}
+                        disabled={busy || scanning}
+                        className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl border border-ink/10 bg-white/70 text-base font-semibold text-ink disabled:opacity-40 dark:border-white/10 dark:bg-white/5 dark:text-white"
+                    >
+                        <QrCodeIcon weight="bold" aria-hidden="true" className="size-5" />
+                        {t('kiosk.scanQr')}
+                    </button>
+                )}
                 {error && (
                     <p role="alert" className="text-base font-semibold text-red-600 dark:text-red-400">
                         {error}

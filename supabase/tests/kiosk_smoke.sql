@@ -1,6 +1,6 @@
 -- =============================================================================
 -- KIOSK SMOKE TEST — pairing code, device token, PIN, clock in/out, lockouts,
--- revoke, clock_source (incl. forging), venue-network binding. Everything runs in one transaction that is rolled back.
+-- revoke, clock_source (incl. forging), venue-network binding, the PIN nudge. Everything runs in one transaction that is rolled back.
 -- Run against a local or preprod database (never prod):
 --   psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/kiosk_smoke.sql
 -- Read the NOTICE lines; a broken rule raises "KIOSK FAIL: …".
@@ -118,8 +118,36 @@ BEGIN
   RAISE NOTICE 'board hidden %', r;
   IF r ? 'present' THEN RAISE EXCEPTION 'KIOSK FAIL: board shown while hidden'; END IF;
   RAISE NOTICE 'status after reset %', public.kiosk_pin_status(v_emp);
+
+  -- "Set your kiosk PIN" nudge (20261215190000): only our tablet counts here.
+  UPDATE public.kiosk_devices SET revoked_at = now()
+   WHERE organization_id = v_org AND revoked_at IS NULL AND token_hash IS DISTINCT FROM public._kiosk_token_hash(tok);
+  IF EXISTS (SELECT 1 FROM public.location_roster WHERE location_id = v_loc) THEN
+    INSERT INTO public.location_roster (location_id, user_id, organization_id) VALUES (v_loc, v_emp, v_org) ON CONFLICT DO NOTHING;
+  END IF;
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_emp, 'role', 'authenticated')::text, true);
+  IF public.kiosk_pin_needed() IS DISTINCT FROM public.plan_has_feature(public.org_plan(v_org), 'attendanceControl') THEN
+    RAISE EXCEPTION 'KIOSK FAIL: nudge % without a PIN next to a paired tablet (plan %)', public.kiosk_pin_needed(), public.org_plan(v_org);
+  END IF;
+  PERFORM public.set_kiosk_pin('2580');
+  IF public.kiosk_pin_needed() THEN RAISE EXCEPTION 'KIOSK FAIL: nudge with a PIN set'; END IF;
+  PERFORM public.clear_kiosk_pin(v_emp);
+  -- A roster at the tablet's location without the member: they're not on that tablet.
+  INSERT INTO public.location_roster (location_id, user_id, organization_id) VALUES (v_loc, v_head, v_org) ON CONFLICT DO NOTHING;
+  DELETE FROM public.location_roster WHERE location_id = v_loc AND user_id = v_emp;
+  IF public.kiosk_pin_needed() THEN RAISE EXCEPTION 'KIOSK FAIL: nudge for a member off the location roster'; END IF;
+  INSERT INTO public.location_roster (location_id, user_id, organization_id) VALUES (v_loc, v_emp, v_org);
+  PERFORM set_config('request.jwt.claims', '{"role":"anon"}', true);
+  IF public.kiosk_pin_needed() THEN RAISE EXCEPTION 'KIOSK FAIL: nudge without a session'; END IF;
+  IF has_function_privilege('anon', 'public.kiosk_pin_needed()', 'execute') THEN RAISE EXCEPTION 'KIOSK FAIL: anon may call kiosk_pin_needed'; END IF;
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_head, 'role', 'authenticated')::text, true);
+  RAISE NOTICE 'ok: pin nudge';
+
   PERFORM public.kiosk_revoke((SELECT id FROM public.kiosk_devices WHERE location_id = v_loc ORDER BY created_at DESC LIMIT 1));
   RAISE NOTICE 'after revoke %', public.kiosk_info(tok);
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_emp, 'role', 'authenticated')::text, true);
+  IF public.kiosk_pin_needed() THEN RAISE EXCEPTION 'KIOSK FAIL: nudge with every tablet revoked'; END IF;
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_head, 'role', 'authenticated')::text, true);
 
   -- admin_create_shift → manager
   PERFORM public.admin_create_shift(v_emp, v_loc, now() - interval '400 days', now() - interval '399 days 20 hours', NULL);

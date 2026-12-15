@@ -28,7 +28,7 @@ export function isValidPin(pin: string): boolean {
     return new RegExp(`^[0-9]{${PIN_MIN},${PIN_MAX}}$`).test(pin);
 }
 
-/** Easy to guess (1111, 1234, 9876…) — the profile warns, never blocks. */
+/** Easy to guess (1111, 1234, 9876…) — the PIN card warns, never blocks. */
 export function isWeakPin(pin: string): boolean {
     if (!isValidPin(pin)) return false;
     const d = [...pin].map(Number);
@@ -226,3 +226,9 @@ export function todaySections(
         .filter((s) => s.own || s.rows.length > 0 || s.alsoAtWork.length > 0)
         .sort((a, b) => Number(b.own) - Number(a.own));
 }
+
+/** Every "does the member still need a PIN?" answer (Home line); saving a PIN invalidates it. */
+export const kioskPinNeededKey = ['kiosk-pin-needed'] as const;
+
+/** Router state for /settings that opens the PIN form (Home line → KioskPinCard). */
+export const KIOSK_PIN_FOCUS = { kioskPin: true } as const;

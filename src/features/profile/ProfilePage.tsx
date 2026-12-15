@@ -96,8 +96,8 @@ export default function ProfilePage() {
       {/* Own documents, or a managed member's (renders nothing otherwise). */}
       {!isEditing && <MemberDocuments member={profile} />}
 
-      {/* Kiosk PIN for the shared tablet (own, or a managed member's — reset only). */}
-      {!isEditing && <KioskPinCard member={profile} />}
+      {/* A managed member's kiosk PIN: "set" / "not set" + reset. Your own PIN is in Settings. */}
+      {!isEditing && !isSelf && <KioskPinCard member={profile} />}
 
       {!isEditing && !isSelf && currentUser && canViewAdminPanel(currentUser) && (
         <Link

@@ -8,6 +8,7 @@ import { type AppOutletContext } from './AppShell';
 import { ActiveShift } from '@features/shifts/components/ActiveShift';
 import { NextShiftCard } from '@features/schedule/components/NextShiftCard';
 import { RotaAckBanner } from '@features/schedule/readLog/RotaAckBanner';
+import { KioskPinNudge } from '@features/kiosk/KioskPinNudge';
 import { CheckIn } from '@features/shifts/components/CheckIn';
 import { ShiftCards } from '@features/shifts/components/ShiftCards';
 import { boardRole } from '@features/shifts/boardRole';
@@ -157,6 +158,9 @@ export function HomePage() {
 
       {/* Published rota waiting for "I have read it" (or changed since). */}
       <RotaAckBanner />
+
+      {/* No kiosk PIN yet, but a tablet at work lists you: one tap → Settings. */}
+      <KioskPinNudge />
 
       {/* NEXT ROSTERED SHIFT — quick glance + link to the schedule. */}
       <NextShiftCard />

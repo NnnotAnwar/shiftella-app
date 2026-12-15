@@ -827,6 +827,19 @@ const rpcs: Record<string, (args: Row) => unknown> = {
     },
     // --- Kiosk: members' PIN ---
     kiosk_pin_status: (args) => kioskPins().some((r) => r.user_id === args.p_user),
+    // Home's "Set your kiosk PIN" line (20261215190000): no PIN + a paired tablet at a
+    // live location where I'd appear (its roster, or everybody when it has none). The
+    // demo is always on a plan with the kiosk; the app gates Free itself.
+    kiosk_pin_needed: () => {
+        const me = currentProfile();
+        if (!me || me.role === 'Superadmin' || kioskPins().some((r) => r.user_id === me.id)) return false;
+        return kioskRows(me.organization_id).some((d) => {
+            const loc = db.locations.find((l) => l.id === d.location_id);
+            if (!d.paired_at || !loc || loc.archived_at) return false;
+            const roster = db.location_roster.filter((r) => r.location_id === d.location_id);
+            return roster.length === 0 || roster.some((r) => r.user_id === me.id);
+        });
+    },
     set_kiosk_pin: (args) => {
         if (!/^[0-9]{4,6}$/.test(String(args.p_pin ?? ''))) throw new Error('The PIN must be 4 to 6 digits.');
         db.member_kiosk_pin = kioskPins().filter((r) => r.user_id !== meId());

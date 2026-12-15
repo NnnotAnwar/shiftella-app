@@ -188,6 +188,15 @@ export const kioskService = {
         if (error) throw error;
         return data === true;
     },
+    /**
+     * Should the signed-in member set a PIN now? (no PIN, a paired tablet where
+     * they'd appear, a plan with the kiosk; never a Superadmin — 20261215190000).
+     */
+    async pinNeeded(): Promise<boolean> {
+        const { data, error } = await supabase.rpc('kiosk_pin_needed');
+        if (error) throw error;
+        return data === true;
+    },
     async setPin(pin: string): Promise<void> {
         const { error } = await supabase.rpc('set_kiosk_pin', { p_pin: pin });
         if (error) throw error;

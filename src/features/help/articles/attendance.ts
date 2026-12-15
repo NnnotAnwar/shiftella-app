@@ -67,7 +67,7 @@ export const attendanceArticles: HelpArticle[] = [
                 title: 'Kiosk on a tablet',
                 summary: 'A shared tablet at the entrance: tap your name, type your PIN.',
                 steps: [
-                    'Everyone: set your PIN in your profile ({{kioskPin.title}}, 4–6 digits). Without it your name on the tablet only says to set one.',
+                    'Everyone: open {{nav.settings}} → {{kioskPin.title}} and set your PIN (4–6 digits). Once a tablet at work lists you, {{nav.home}} reminds you until it is set. Without it your name on the tablet only says to set one.',
                     'Manager, on your own phone or computer: open the location (or the tablet icon in {{nav.timesheets}}) → {{kiosk.manageTitle}} → {{kiosk.addTablet}}. You get a one-time code and a QR code, valid 10 minutes.',
                     'On the tablet open shiftella.app/kiosk (or the app) and type the code or scan the QR. Nobody signs in on the tablet.',
                     'At work: tap your name, type your PIN — the first time clocks you in, the next time out. Five wrong PINs lock your name for 15 minutes.',
@@ -81,7 +81,7 @@ export const attendanceArticles: HelpArticle[] = [
                 title: 'Kiosk na tabletu',
                 summary: 'Sdílený tablet u vchodu: klepněte na své jméno a zadejte PIN.',
                 steps: [
-                    'Všichni: nastavte si PIN v profilu ({{kioskPin.title}}, 4–6 číslic). Bez něj tablet u vašeho jména jen připomene, ať si ho nastavíte.',
+                    'Všichni: otevřete {{nav.settings}} → {{kioskPin.title}} a nastavte si PIN (4–6 číslic). Jakmile vás tablet v práci uvádí, sekce {{nav.home}} vám to připomíná, dokud ho nemáte. Bez něj tablet u vašeho jména jen připomene, ať si ho nastavíte.',
                     'Vedoucí, na svém telefonu nebo počítači: otevřete místo (nebo ikonu tabletu v sekci {{nav.timesheets}}) → {{kiosk.manageTitle}} → {{kiosk.addTablet}}. Dostanete jednorázový kód a QR kód platné 10 minut.',
                     'Na tabletu otevřete shiftella.app/kiosk (nebo aplikaci) a opište kód, nebo naskenujte QR. Na tabletu se nikdo nepřihlašuje.',
                     'V práci: klepněte na své jméno a zadejte PIN — poprvé se zapíše příchod, podruhé odchod. Pět chybných PINů zamkne jméno na 15 minut.',
@@ -95,7 +95,7 @@ export const attendanceArticles: HelpArticle[] = [
                 title: 'Kiosk na tablete',
                 summary: 'Zdieľaný tablet pri vchode: ťuknite na svoje meno a zadajte PIN.',
                 steps: [
-                    'Všetci: nastavte si PIN v profile ({{kioskPin.title}}, 4–6 číslic). Bez neho tablet pri vašom mene len pripomenie, aby ste si ho nastavili.',
+                    'Všetci: otvorte {{nav.settings}} → {{kioskPin.title}} a nastavte si PIN (4–6 číslic). Keď vás tablet v práci uvádza, sekcia {{nav.home}} vám to pripomína, kým ho nemáte. Bez neho tablet pri vašom mene len pripomenie, aby ste si ho nastavili.',
                     'Vedúci, na svojom telefóne alebo počítači: otvorte miesto (alebo ikonu tabletu v sekcii {{nav.timesheets}}) → {{kiosk.manageTitle}} → {{kiosk.addTablet}}. Dostanete jednorazový kód a QR kód platné 10 minút.',
                     'Na tablete otvorte shiftella.app/kiosk (alebo aplikáciu) a odpíšte kód, alebo naskenujte QR. Na tablete sa nikto neprihlasuje.',
                     'V práci: ťuknite na svoje meno a zadajte PIN — prvýkrát sa zapíše príchod, druhýkrát odchod. Päť chybných PINov zamkne meno na 15 minút.',
@@ -109,7 +109,7 @@ export const attendanceArticles: HelpArticle[] = [
                 title: 'Кіоск на планшеті',
                 summary: 'Спільний планшет біля входу: натисніть своє ім’я та введіть PIN.',
                 steps: [
-                    'Усі: задайте PIN у профілі ({{kioskPin.title}}, 4–6 цифр). Без нього планшет біля вашого імені лише нагадає його задати.',
+                    'Усі: відкрийте {{nav.settings}} → {{kioskPin.title}} і задайте PIN (4–6 цифр). Щойно планшет на роботі показує вас, розділ {{nav.home}} нагадує, доки PIN не задано. Без нього планшет біля вашого імені лише нагадає його задати.',
                     'Керівник, на своєму телефоні чи комп’ютері: відкрийте локацію (або значок планшета в розділі {{nav.timesheets}}) → {{kiosk.manageTitle}} → {{kiosk.addTablet}}. Ви отримаєте одноразовий код і QR-код, дійсні 10 хвилин.',
                     'На планшеті відкрийте shiftella.app/kiosk (або застосунок) і введіть код чи відскануйте QR. На планшеті ніхто не входить в акаунт.',
                     'На роботі: натисніть своє ім’я та введіть PIN — уперше відмічається прихід, удруге відхід. П’ять неправильних PIN блокують ім’я на 15 хвилин.',

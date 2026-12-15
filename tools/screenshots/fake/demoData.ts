@@ -304,6 +304,28 @@ export function buildDemoData(): Tables {
         }
     }
 
+    // One over-long day (07:00–21:00 = 13 h net) on Jakub's next free day at least three
+    // days out — the rota flags shifts over 12 h (labour code § 83).
+    const jakubPlan = PLANS.find((p) => p.user === P.jakub)!;
+    for (let d = addDays(today, 3); d < rotaEnd; d = addDays(d, 1)) {
+        if (kindOn(jakubPlan, d) !== '.' || onLeave(P.jakub, ymd(d))) continue;
+        scheduled_shifts.push({
+            id: id(6, ++n),
+            user_id: P.jakub,
+            organization_id: ORG,
+            location_id: jakubPlan.loc,
+            starts_at: at(d, '07:00'),
+            ends_at: at(d, '21:00'),
+            all_day: false,
+            published: (d < nextMonthStart && d.getDate() < 28) || d < publishedUntil,
+            note: tx('Inventura + večerní degustace', 'Stocktake + evening tasting'),
+            created_by: P.petra,
+            created_at: daysAgo(2, '19:30'),
+            updated_at: daysAgo(2, '19:30'),
+        });
+        break;
+    }
+
     // --- Worked shifts: the owner's last three months + today's live board ------------
     const shifts: Row[] = [];
     let sn = 0;

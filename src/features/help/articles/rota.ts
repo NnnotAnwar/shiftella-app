@@ -230,6 +230,63 @@ export const rotaArticles: HelpArticle[] = [
         },
     },
     {
+        id: 'rota-labour-law',
+        topic: 'rota',
+        audience: 'rota.view',
+        route: '/schedule',
+        routeLabel: 'nav.schedule',
+        content: {
+            en: {
+                title: 'Labour-law warnings in the rota',
+                summary: 'Shift length, DPP and DPČ hours, overtime and rota notice under the Czech Labour Code.',
+                steps: [
+                    'On the Business plan the rota checks the Czech Labour Code as you plan. These are warnings only — nothing is blocked, the employer decides. Set each person’s {{contract.type}} in {{nav.team}}.',
+                    'Red ring: a shift over 12 hours (breaks deducted), or a DPP shift that takes the person past 300 hours in the calendar year (hours clocked so far + shifts planned to 31 December).',
+                    'A badge by the name sums up the person: DPP from 270 of 300 hours, DPČ over 20 hours a week on average (this year, from their first week), and on employment contracts overtime over 8 hours in a week or 150 hours in the year.',
+                    'The warning chip above the grid lists everything for the month — tap it to read the full text, also on a phone.',
+                    'Publishing shifts that start sooner than the notice period (14 days, 7 with a working-time account, 3 for DPP and DPČ) asks first, and changing a published shift inside it shows a note: the employee has to agree.',
+                ],
+                keywords: 'labour code zakonik prace law dpp dpc 300 hours 20 hours average overtime 8 hours 150 hours 12 hour shift notice 14 days publish late',
+            },
+            cs: {
+                title: 'Upozornění podle zákoníku práce',
+                summary: 'Délka směny, hodiny na DPP a DPČ, přesčasy a lhůta pro oznámení rozvrhu.',
+                steps: [
+                    'S tarifem Business rozpis při plánování hlídá zákoník práce. Jsou to jen upozornění — nic se neblokuje, rozhoduje zaměstnavatel. {{contract.type}} každého člověka nastavíte v sekci {{nav.team}}.',
+                    'Červený rámeček: směna delší než 12 hodin (bez přestávek) nebo směna na DPP, se kterou člověk přesáhne 300 hodin za kalendářní rok (dosud odpracované hodiny + směny naplánované do 31. 12.).',
+                    'Odznak u jména shrnuje celého člověka: DPP od 270 z 300 hodin, DPČ nad 20 hodin týdně v průměru (letos, od jeho prvního týdne) a u pracovní smlouvy přesčas nad 8 hodin za týden nebo 150 hodin za rok.',
+                    'Štítek s upozorněním nad tabulkou vypíše všechno za měsíc — klepnutím zobrazíte celý text, i na telefonu.',
+                    'Zveřejnění směn, které začínají dřív než za oznamovací lhůtu (14 dní, s kontem pracovní doby 7, na DPP a DPČ 3 dny), se nejdřív zeptá; změna už zveřejněné směny v této lhůtě ukáže poznámku: zaměstnanec musí souhlasit.',
+                ],
+                keywords: 'zakonik prace zakon dpp dpc 300 hodin 20 hodin prumer prescas 8 hodin 150 hodin 12 hodin smena lhuta 14 dni rozvrh zverejneni pozde konto pracovni doby',
+            },
+            sk: {
+                title: 'Upozornenia podľa zákonníka práce',
+                summary: 'Dĺžka zmeny, hodiny na DPP a DPČ, nadčasy a lehota na oznámenie rozpisu.',
+                steps: [
+                    'S tarifom Business rozpis pri plánovaní stráži český zákonník práce. Sú to len upozornenia — nič sa neblokuje, rozhoduje zamestnávateľ. {{contract.type}} každého človeka nastavíte v sekcii {{nav.team}}.',
+                    'Červený rámik: zmena dlhšia ako 12 hodín (bez prestávok) alebo zmena na DPP, s ktorou človek prekročí 300 hodín za kalendárny rok (doteraz odpracované hodiny + zmeny naplánované do 31. 12.).',
+                    'Odznak pri mene zhŕňa celého človeka: DPP od 270 z 300 hodín, DPČ nad 20 hodín týždenne v priemere (tento rok, od jeho prvého týždňa) a pri pracovnej zmluve nadčas nad 8 hodín za týždeň alebo 150 hodín za rok.',
+                    'Štítok s upozornením nad tabuľkou vypíše všetko za mesiac — ťuknutím zobrazíte celý text, aj na telefóne.',
+                    'Zverejnenie zmien, ktoré začínajú skôr ako za oznamovaciu lehotu (14 dní, s kontom pracovného času 7, na DPP a DPČ 3 dni), sa najprv opýta; zmena už zverejnenej zmeny v tejto lehote ukáže poznámku: zamestnanec musí súhlasiť.',
+                ],
+                keywords: 'zakonnik prace zakon dpp dpc 300 hodin 20 hodin priemer nadcas 8 hodin 150 hodin 12 hodin zmena lehota 14 dni rozpis zverejnenie neskoro',
+            },
+            uk: {
+                title: 'Попередження за трудовим кодексом',
+                summary: 'Тривалість зміни, години на DPP і DPČ, понаднормові та строк оголошення графіка.',
+                steps: [
+                    'На тарифі Business графік під час планування перевіряє чеський трудовий кодекс. Це лише попередження — нічого не блокується, вирішує роботодавець. {{contract.type}} кожної людини задається в розділі {{nav.team}}.',
+                    'Червона рамка: зміна довша за 12 годин (без перерв) або зміна на DPP, з якою людина перевищить 300 годин за календарний рік (уже відпрацьовані години + зміни, заплановані до 31 грудня).',
+                    'Значок біля імені підсумовує людину: DPP від 270 з 300 годин, DPČ понад 20 годин на тиждень у середньому (цього року, від її першого тижня), а для трудового договору понаднормові понад 8 годин за тиждень або 150 годин за рік.',
+                    'Позначка з попередженнями над таблицею показує все за місяць — торкніться її, щоб прочитати повний текст, і на телефоні теж.',
+                    'Оприлюднення змін, що починаються раніше за строк оголошення (14 днів, з рахунком робочого часу 7, на DPP і DPČ 3 дні), спершу перепитує; зміна вже оприлюдненої зміни в цей строк показує примітку: працівник має погодитися.',
+                ],
+                keywords: 'трудовий кодекс закон dpp dpc 300 годин 20 годин середнє понаднормові 8 годин 150 годин 12 годин зміна строк 14 днів графік оприлюднення пізно',
+            },
+        },
+    },
+    {
         id: 'my-schedule',
         topic: 'rota',
         route: '/schedule',

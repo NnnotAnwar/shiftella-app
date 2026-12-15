@@ -60,11 +60,47 @@ more reason to warn and not block.
 `thresholdsFor(year)` falls back to the latest known year, so add the new row
 every January.
 
+## Rota warnings
+
+On the Business plan (the `restRules` feature, the same gate as the rest rules)
+the team rota warns while you plan. The rules are pure functions in
+`src/features/schedule/labourRules.ts` (tests next to it), loaded by
+`useLabourRules.ts` and shown by `SchedulePage` / `RosterGrid` /
+`ScheduledShiftEditor`. Below Business nothing is shown.
+
+Hours are **net** everywhere: 30 min break per started 6 h
+(`calculateNetHours`, SQL `_net_hours`), an all-day mark counts weekly hours / 5
+(the rota-cost rule). "Worked" hours come from clocked `shifts` via the RPC
+`member_hours_ytd(p_year)` (migration `20261215150000`): net hours per member
+and ISO week (Monday, Europe/Prague) of the year, for rota readers and
+Superadmins, active org only. Planned shifts count from **now** on, so nothing
+is counted twice.
+
+| Rule | Formula | Shown as |
+| --- | --- | --- |
+| § 83 shift length | a timed shift's net hours > 12 (all contract types) | rose ring on the cell |
+| § 75 DPP year | `worked this year + planned from now to 31 Dec` ≥ 270 h (90 %) | amber row badge "DPP: 276 h z 300 h za rok" |
+| | … > 300 h | rose row badge "překročeno o 12 h"; rose ring on every shift from the one that crosses 300 h |
+| § 76 DPČ average | `(worked this year + planned from now to the end of the visible month) / weeks` > 20, where weeks = from the Monday of the person's first worked (or planned) week this year — not 1 Jan, so a newcomer isn't diluted — to the end of the visible month (at least 1 week) | amber row badge "DPČ: průměr 23 h/týden" |
+| § 93 overtime week (HPP) | planned net hours in an ISO week of the visible month − the member's weekly hours > 8 | amber row badge + amber ring on the shifts past the 8 h |
+| § 93 overtime year (HPP) | Σ over the ISO weeks of the year of max(0, worked + planned-from-now − weekly hours) > 150 | amber row badge |
+| § 84 / § 74(2) notice | publishing drafts that start in less than 14 / 7 (konto) / 3 (DPP, DPČ) days | a confirm before publishing ("Přesto zveřejnit" / Cancel) listing who and how many |
+| | changing or removing a **published** shift that starts inside that period | amber note in the day editor (drafts never warn) |
+
+Why the DPČ average works this way: § 76(3) averages over the whole agreement,
+at most 52 weeks. Shiftella doesn't store when an agreement started, so the
+calendar year to date is the stand-in; a calendar year is ≈ 52 weeks, so it
+stays inside the cap.
+
+Known simplifications: weekly hours come from `member_leave` (which rota
+planners without Requests access may not read — then the org default counts,
+as in the rota cost); work beyond a part-timer's shorter week counts as
+overtime, as in the rota cost; only hours in Shiftella count (§ 75 counts all
+DPPs with the employer). The chip "Zákoník práce: N" above the grid lists every
+warning for the people on screen (with the rest-rule ones) — tap for the full
+text on phones. Help: article `rota-labour-law`.
+
 ## Built on this (next steps)
 
-- Rota warnings: DPP over 300 h a year, DPČ over 20 h a week on average, shifts
-  over 12 h, overtime over 8 h a week or 150 h a year.
-- Publish notice: a warning when a published period starts sooner than 14, 7 or
-  3 days away, depending on the contract and the konto setting.
 - DPP / DPČ vacation entitlement in leave balances.
 - Payroll export broken down by contract type, with the insurance thresholds.

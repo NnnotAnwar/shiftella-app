@@ -53,6 +53,7 @@ export type HelpArticleId =
     | 'rota-templates'
     | 'rota-publish'
     | 'rota-warnings'
+    | 'rota-labour-law'
     | 'my-schedule'
     | 'availability'
     | 'clock-in'

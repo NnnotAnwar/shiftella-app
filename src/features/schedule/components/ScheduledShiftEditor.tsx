@@ -65,6 +65,14 @@ interface RowState {
     end: string;
 }
 
+/** A labour-law warning in a member's row: rose when `serious`, amber otherwise. */
+export interface EditorWarning {
+    text: string;
+    serious: boolean;
+}
+
+type ShiftTimes = { starts_at: string; ends_at: string; all_day: boolean };
+
 /** What a given day+location already holds: assignments here + who's busy elsewhere. */
 export interface DayContext {
     existing: ScheduledShift[];
@@ -99,7 +107,8 @@ export function ScheduledShiftEditor({
     availabilityFor,
     templates,
     hoursFor,
-    restFor,
+    warningsFor,
+    noticeFor,
     onSaveTemplate,
     onRemoveTemplate,
 }: {
@@ -121,8 +130,10 @@ export function ScheduledShiftEditor({
     templates?: ShiftTemplate[];
     /** A location's opening hours — offered as a time chip, and shifts outside them are flagged. */
     hoursFor?: (locationId: string | null) => OpeningHours | null;
-    /** Rest-rule warnings a shift would have for a member (text), ignoring the shift it replaces. */
-    restFor?: (memberId: string, shift: { starts_at: string; ends_at: string; all_day: boolean }, replacingId?: string) => string[];
+    /** Labour-law warnings a shift would have for a member (rest rules, 12 h, DPP, overtime), ignoring the shift it replaces. */
+    warningsFor?: (memberId: string, shift: ShiftTimes, replacingId?: string) => EditorWarning[];
+    /** Changing (`next`) or removing (`next` = null) an existing shift inside the rota notice period — the amber note, if any. */
+    noticeFor?: (shift: ScheduledShift, next: ShiftTimes | null) => string | undefined;
     onSaveTemplate?: (input: ShiftTemplateInput) => Promise<unknown>;
     onRemoveTemplate?: (id: string) => void;
 }) {
@@ -359,13 +370,27 @@ export function ScheduledShiftEditor({
                                                         </span>
                                                     );
                                                 })()}
-                                                {r.selected && !busyText && restFor &&
-                                                    restFor(m.id, toISO(r), existingByUser.get(m.id)?.id).map((msg) => (
-                                                        <span key={msg} className="flex items-center gap-1 text-caption font-medium text-rose-600 dark:text-rose-300">
-                                                            <WarningIcon weight="fill" className="size-3 shrink-0" />
-                                                            <span className="truncate">{msg}</span>
-                                                        </span>
-                                                    ))}
+                                                {!busyText &&
+                                                    (() => {
+                                                        const prev = existingByUser.get(m.id);
+                                                        const next = r.selected ? toISO(r) : null;
+                                                        const changed = !!prev && (!next || next.starts_at !== prev.starts_at || next.ends_at !== prev.ends_at || next.all_day !== prev.all_day);
+                                                        const notice = changed && noticeFor ? noticeFor(prev!, next) : undefined;
+                                                        const list: EditorWarning[] = [
+                                                            ...(next && warningsFor ? warningsFor(m.id, next, prev?.id) : []),
+                                                            ...(notice ? [{ text: notice, serious: false }] : []),
+                                                        ];
+                                                        // Full text, wrapped — a cut-off legal warning is no warning.
+                                                        return list.map((w) => (
+                                                            <span
+                                                                key={w.text}
+                                                                className={`flex items-start gap-1 text-caption font-medium ${w.serious ? 'text-rose-600 dark:text-rose-300' : 'text-amber-600 dark:text-amber-400'}`}
+                                                            >
+                                                                <WarningIcon weight="fill" className="size-3 shrink-0 mt-0.5" />
+                                                                <span className="min-w-0 break-words">{w.text}</span>
+                                                            </span>
+                                                        ));
+                                                    })()}
                                                 {busyText && (
                                                     <span className="flex items-center gap-1 text-micro normal-case tracking-normal text-amber-600 dark:text-amber-400">
                                                         <WarningIcon weight="fill" className="w-3 h-3 shrink-0" />

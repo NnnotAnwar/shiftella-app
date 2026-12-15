@@ -43,13 +43,13 @@ const otherShift: ShiftWithProfile = {
     role: 'Employee', profiles: { username: 'bob', first_name: 'Bob', last_name: 'B' },
 };
 
-function setup(seed: (qc: QueryClient) => void) {
+function setup(seed: (qc: QueryClient) => void, t?: (key: string) => string) {
     const qc = new QueryClient({ defaultOptions: { mutations: { retry: false }, queries: { retry: false } } });
     seed(qc);
     const wrapper = ({ children }: { children: ReactNode }) => (
         <QueryClientProvider client={qc}>{children}</QueryClientProvider>
     );
-    const { result } = renderHook(() => useShiftMutations(user), { wrapper });
+    const { result } = renderHook(() => useShiftMutations(user, t), { wrapper });
     return { qc, result };
 }
 
@@ -112,5 +112,48 @@ describe('useShiftMutations', () => {
         expect(qc.getQueryData<Shift>(activeKey)).toEqual(ownShift);
         expect((qc.getQueryData<ShiftWithProfile[]>(boardKey))![0].location_id).toBe('loc1');
         expect(toast).toHaveBeenCalledWith('nope');
+    });
+
+    // Venue network: the server refuses an off-network clock-in with a code.
+    const t = (key: string) => `t:${key}`;
+
+    it('a refused clock-in (off the venue network) leaves no optimistic trace and shows the translated reason', async () => {
+        const { qc, result } = setup(() => {}, t); // board not cached yet
+        vi.mocked(shiftService.startShift).mockRejectedValue({ message: 'VENUE_NETWORK_REQUIRED: Clock-in at this location is only possible on its network.' });
+
+        await act(async () => {
+            await result.current.startShift.mutateAsync('loc1').catch(() => {});
+        });
+
+        expect(qc.getQueryData<ShiftWithProfile[]>(boardKey) ?? []).toEqual([]);
+        expect(qc.getQueryData(['shift-status', 'u1'])).toBeNull();
+        expect(toast).toHaveBeenCalledWith('t:venueNet.err.required');
+    });
+
+    it('an exception clocking in off-network gets a gentle note', async () => {
+        const { result } = setup((c) => c.setQueryData(boardKey, []), t);
+        vi.mocked(shiftService.startShift).mockResolvedValue({ ...ownShift, clock_in_on_site: false } as Shift);
+
+        await act(async () => {
+            await result.current.startShift.mutateAsync('loc1');
+        });
+
+        expect(toast).toHaveBeenCalledWith('t:venueNet.offSiteToast', 'info');
+    });
+
+    it('a clock-out off the venue network goes through with a note; on site stays quiet', async () => {
+        const { result } = setup((c) => c.setQueryData(boardKey, [ownShift]), t);
+        vi.mocked(shiftService.endShift).mockResolvedValueOnce({ ...ownShift, ended_at: '2026-01-01T16:00:00Z', clock_out_on_site: false } as Shift);
+        await act(async () => {
+            await result.current.endShift.mutateAsync('s-own');
+        });
+        expect(toast).toHaveBeenCalledWith('t:venueNet.offSiteToast', 'info');
+
+        vi.mocked(toast).mockClear();
+        vi.mocked(shiftService.endShift).mockResolvedValueOnce({ ...ownShift, ended_at: '2026-01-01T16:00:00Z', clock_out_on_site: true } as Shift);
+        await act(async () => {
+            await result.current.endShift.mutateAsync('s-own');
+        });
+        expect(toast).not.toHaveBeenCalled();
     });
 });

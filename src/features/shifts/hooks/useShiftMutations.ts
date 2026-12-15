@@ -4,6 +4,10 @@ import { toast } from '@shared/toast/toastStore';
 import { type Shift, type ShiftWithProfile, type User, type Location } from '@shared/types';
 import { shiftKeys } from '../shiftKeys';
 import type { ActiveShiftStatus } from '../shiftService';
+import type { TranslationKey } from '@shared/i18n/translations';
+import { venueNetworkErrorKey } from '@features/locations/venueNetwork/venueNetworkErrors';
+
+type Translate = (key: TranslationKey) => string;
 
 /**
  * --- useShiftMutations ---
@@ -13,8 +17,20 @@ import type { ActiveShiftStatus } from '../shiftService';
  * the cache back to the pre-action snapshot and surfaces a toast, and
  * `onSettled` reconciles with the server.
  */
-export function useShiftMutations(user: User | null) {
+export function useShiftMutations(user: User | null, t?: Translate) {
     const qc = useQueryClient();
+    // A server refusal with a known code (e.g. clock-in off the venue network)
+    // in the user's language; anything else keeps the server's message.
+    const errorText = (err: unknown, fallback: string) => {
+        const key = venueNetworkErrorKey(err);
+        if (key && t) return t(key);
+        return err instanceof Error ? err.message : fallback;
+    };
+    // Clocked in/out off the venue network but let through (an exception, or a
+    // clock-out): a gentle heads-up, never blocking.
+    const noteOffSite = (onSite: boolean | null | undefined) => {
+        if (onSite === false && t) toast(t('venueNet.offSiteToast'), 'info');
+    };
     const boardKey = shiftKeys.board(user?.organization_id ?? 'anon');
     const activeKey = shiftKeys.active(user?.id ?? 'anon');
     const historyKey = shiftKeys.history(user?.id ?? 'anon');
@@ -72,14 +88,18 @@ export function useShiftMutations(user: User | null) {
             return { prevBoard, prevStatus };
         },
         onError: (err, _vars, ctx) => {
+            // A refused clock-in (e.g. off the venue network) must leave no
+            // trace: drop the optimistic row even if the board wasn't cached.
             if (ctx?.prevBoard) qc.setQueryData(boardKey, ctx.prevBoard);
-            if (ctx?.prevStatus !== undefined && user) {
-                qc.setQueryData(['shift-status', user.id], ctx.prevStatus);
+            else qc.setQueryData<ShiftWithProfile[]>(boardKey, (b) => b?.filter((s) => !s.id.startsWith('optimistic-')));
+            if (ctx && user) {
+                qc.setQueryData(['shift-status', user.id], ctx.prevStatus ?? null);
             }
-            toast(err instanceof Error ? err.message : 'Could not start your shift. Please try again.');
+            toast(errorText(err, 'Could not start your shift. Please try again.'));
         },
         onSuccess: (shift) => {
             qc.setQueryData<Shift | null>(activeKey, shift);
+            noteOffSite(shift.clock_in_on_site);
             if (user) qc.invalidateQueries({ queryKey: ['shift-status', user.id] });
         },
         onSettled: reconcileActiveBoard,
@@ -106,8 +126,9 @@ export function useShiftMutations(user: User | null) {
             if (ctx?.prevStatus !== undefined && user) {
                 qc.setQueryData(['shift-status', user.id], ctx.prevStatus);
             }
-            toast(err instanceof Error ? err.message : 'Could not end your shift. Please try again.');
+            toast(errorText(err, 'Could not end your shift. Please try again.'));
         },
+        onSuccess: (shift) => noteOffSite(shift.clock_out_on_site),
         onSettled: () => {
             reconcileActiveBoard();
             qc.invalidateQueries({ queryKey: historyKey });

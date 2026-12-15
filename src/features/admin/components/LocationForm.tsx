@@ -6,6 +6,9 @@ import { adminService } from '../adminService';
 import { useAuthContext } from '@/features/auth/AuthContext';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
 import { useLocationSettings } from '@features/locations/settings/useLocationSettings';
+import { VenueNetworkSettings } from '@features/locations/venueNetwork/VenueNetworkSettings';
+import { useEntitlements } from '@features/billing/useBilling';
+import { can } from '@shared/auth/permissions';
 
 export interface LocationEditTarget {
     id: string;
@@ -28,6 +31,7 @@ export function LocationForm({ location, onClose, defaultOrgId }: { location?: L
     const { adminData, isSuperAdmin, createLocation, updateLocation } = useAdminContext();
     const { user } = useAuthContext();
     const t = useTranslation();
+    const ent = useEntitlements();
     const isEdit = Boolean(location);
 
     const [name, setName] = useState(location?.name ?? '');
@@ -135,6 +139,15 @@ export function LocationForm({ location, onClose, defaultOrgId }: { location?: L
                         </div>
                         <p className="text-caption text-ink-soft dark:text-slate-400">{t('locset.hint')}</p>
                     </div>
+                )}
+
+                {/* Venue network (clock-in on the venue Wi-Fi) — attendance is a Team feature. */}
+                {isEdit && location && user && can(user, 'locations.manage') && ent.can('timesheets') && (
+                    <VenueNetworkSettings
+                        locationId={location.id}
+                        organizationId={location.organization_id}
+                        checkOn={!!current?.network_check}
+                    />
                 )}
 
                 {showOrgSelect && (

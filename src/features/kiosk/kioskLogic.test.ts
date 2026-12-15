@@ -12,6 +12,7 @@ import {
     normalizePairCode,
     pairCodeFromSearch,
     pressPinKey,
+    todaySections,
 } from './kioskLogic';
 import { qrPath } from './qrPath';
 
@@ -128,5 +129,54 @@ describe('QR drawing', () => {
             [true, false],
             [false, true],
         ])).toBe('M0 0h1v1h-1zM1 1h1v1h-1z');
+    });
+});
+
+describe('Today sections', () => {
+    const row = (user_id: string, status: 'arrived' | 'late' | 'upcoming' = 'upcoming') => ({
+        user_id, name: user_id, starts_at: '2026-12-15T08:00:00Z', ends_at: '2026-12-15T16:00:00Z', arrived_at: null, status,
+    });
+    const own = { id: 'own', name: 'Vinohrady' };
+
+    it('an older server (no locations) gives one own section', () => {
+        const s = todaySections({ today: [row('jana')] }, own);
+        expect(s).toEqual([{ id: 'own', name: 'Vinohrady', own: true, rows: [row('jana')], alsoAtWork: [], atWork: 0 }]);
+    });
+
+    it('puts the own location first, keeps it even when empty, drops other empty ones', () => {
+        const s = todaySections(
+            {
+                today: [],
+                locations: [
+                    { id: 'a', name: 'Anděl', own: false, present: [], today: [row('petr', 'late')] },
+                    { id: 'own', name: 'Vinohrady', own: true, present: [], today: [] },
+                    { id: 'b', name: 'Brno', own: false, present: [], today: [] },
+                ],
+            },
+            own,
+        );
+        expect(s.map((x) => x.id)).toEqual(['own', 'a']);
+        expect(s[0].rows).toEqual([]);
+    });
+
+    it('lists people at work without a rota row there, and counts everyone at work', () => {
+        const s = todaySections(
+            {
+                today: [],
+                locations: [
+                    {
+                        id: 'own', name: 'Vinohrady', own: true,
+                        present: [{ id: 'jana', name: 'Jana N.', since: '2026-12-15T07:58:00Z' }, { id: 'eva', name: 'Eva K.', since: '2026-12-15T09:00:00Z' }],
+                        today: [row('jana', 'arrived')],
+                    },
+                    { id: 'c', name: 'Cheb', own: false, present: [{ id: 'ota', name: 'Ota B.', since: '2026-12-15T10:00:00Z' }], today: [] },
+                ],
+            },
+            own,
+        );
+        expect(s[0].alsoAtWork.map((p) => p.id)).toEqual(['eva']);
+        expect(s[0].atWork).toBe(2);
+        expect(s[1]).toMatchObject({ id: 'c', rows: [], atWork: 1 });
+        expect(s[1].alsoAtWork.map((p) => p.id)).toEqual(['ota']);
     });
 });

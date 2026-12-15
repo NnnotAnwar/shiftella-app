@@ -16,7 +16,9 @@ import {
     kioskGreeting,
     normalizePairCode,
     pairCodeFromSearch,
+    todaySections,
     type KioskGreeting,
+    type TodaySection,
 } from './kioskLogic';
 
 type View =
@@ -291,7 +293,7 @@ export function KioskPage() {
         body = (
             <div className="flex-1 flex flex-col gap-4 px-5 pb-5 sm:px-8">
                 <Tabs tab={tab} setTab={setTab} t={t} />
-                <TodayList shifts={boardData.today} clock={clockFmt} t={t} />
+                <TodayList sections={todaySections(boardData, data.location)} clock={clockFmt} t={t} />
             </div>
         );
     } else {
@@ -525,12 +527,56 @@ const STATUS_CHIP: Record<KioskBoardShift['status'], string> = {
     upcoming: 'bg-ink/5 text-ink-soft dark:bg-white/10 dark:text-slate-300',
 };
 
-/** Today's published rota at this location: who, when, arrived or late. */
-function TodayList({ shifts, clock, t }: { shifts: KioskBoardShift[]; clock: (iso: string) => string; t: TFn }) {
-    if (shifts.length === 0) return <p className="py-10 text-center text-lg text-ink-soft dark:text-slate-400">{t('kiosk.todayEmpty')}</p>;
+/**
+ * Today's published rota — this location, or (board scope "organization") every
+ * location with people today, own first and highlighted, like the home screen.
+ */
+function TodayList({ sections, clock, t }: { sections: TodaySection[]; clock: (iso: string) => string; t: TFn }) {
+    const many = sections.length > 1;
+    return (
+        <div className={`grid grid-cols-1 gap-4 ${many ? 'lg:grid-cols-2' : ''}`}>
+            {sections.map((sec) => (
+                <section
+                    key={sec.id}
+                    aria-label={sec.name}
+                    className={`flex flex-col gap-2 ${many && sec.own ? 'rounded-3xl p-2 ring-2 ring-emerald-500/60 bg-emerald-500/5' : ''}`}
+                >
+                    {many && (
+                        <header className="flex flex-wrap items-center gap-x-3 gap-y-1 px-2">
+                            <h2 className="font-display text-xl font-bold break-words">{sec.name}</h2>
+                            {sec.own && (
+                                <span className="rounded-full bg-emerald-600 px-2.5 py-0.5 text-sm font-semibold text-white">{t('kiosk.here')}</span>
+                            )}
+                            {sec.atWork > 0 && (
+                                <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700 dark:text-emerald-400">
+                                    <span className="size-2 rounded-full bg-emerald-500" />
+                                    {t('kiosk.atWorkCount', { n: sec.atWork })}
+                                </span>
+                            )}
+                        </header>
+                    )}
+                    <SectionRows sec={sec} clock={clock} t={t} />
+                </section>
+            ))}
+        </div>
+    );
+}
+
+function SectionRows({ sec, clock, t }: { sec: TodaySection; clock: (iso: string) => string; t: TFn }) {
+    if (sec.rows.length === 0 && sec.alsoAtWork.length === 0) {
+        return <p className="py-10 text-center text-lg text-ink-soft dark:text-slate-400">{t('kiosk.todayEmpty')}</p>;
+    }
     return (
         <ul className="glass divide-y divide-ink/5 overflow-hidden rounded-2xl dark:divide-white/5">
-            {shifts.map((s) => (
+            {sec.alsoAtWork.map((p) => (
+                <li key={`p-${p.id}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3">
+                    <span className="min-w-0 flex-1 font-display text-xl font-bold break-words">{p.name}</span>
+                    <span className={`rounded-full px-3 py-1 text-sm font-semibold tabular-nums ${STATUS_CHIP.arrived}`}>
+                        {t('kiosk.atWorkSince', { time: clock(p.since) })}
+                    </span>
+                </li>
+            ))}
+            {sec.rows.map((s) => (
                 <li key={`${s.user_id}-${s.starts_at}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3">
                     <span className="min-w-0 flex-1 font-display text-xl font-bold break-words">{s.name}</span>
                     <span className="text-lg font-semibold tabular-nums">

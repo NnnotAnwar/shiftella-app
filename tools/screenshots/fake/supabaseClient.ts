@@ -453,7 +453,8 @@ function done<T>(v: T): T {
 // Mirrors 20261215120000_kiosk_clock_in.sql closely enough for the demo / e2e. Demo
 // members all have the kiosk PIN 1234 except the last one (shows the "no PIN" note).
 // The public demo keeps each tab's data to itself, so a code opened in another tab
-// (the QR link) is unknown there: any well-formed code pairs the demo's first location.
+// (the QR link) is unknown there: any well-formed code pairs the demo's first location,
+// with the Today tab showing every location (board_scope 'organization', 20261215170000).
 export const DEMO_KIOSK_PIN = '1234';
 const hex = (n: number) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => b.toString(16).padStart(2, '0')).join('');
 const kioskTable = () => (db.kiosk_devices ??= []);
@@ -478,7 +479,7 @@ function kioskDevice(token: unknown): Row | null {
         // A token from another tab / an earlier visit: the demo adopts it.
         const loc = db.locations.find((l) => !l.archived_at);
         if (!loc) return null;
-        d = { id: crypto.randomUUID(), organization_id: loc.organization_id, location_id: loc.id, label: 'Demo', token, paired_at: nowIso(), last_seen_at: nowIso(), show_board: true, revoked_at: null, created_at: nowIso(), fails: {} };
+        d = { id: crypto.randomUUID(), organization_id: loc.organization_id, location_id: loc.id, label: 'Demo', token, paired_at: nowIso(), last_seen_at: nowIso(), show_board: true, board_scope: 'organization', revoked_at: null, created_at: nowIso(), fails: {} };
         kioskTable().push(d);
     }
     d.last_seen_at = nowIso();
@@ -739,8 +740,16 @@ const rpcs: Record<string, (args: Row) => unknown> = {
                 label: d.label, created_at: d.created_at, created_by_name: nameOf(d.created_by), paired_at: d.paired_at,
                 last_seen_at: d.last_seen_at, code_expires_at: d.paired_at ? null : d.code_expires_at, show_board: d.show_board !== false,
                 last_seen_on_site: null, last_off_site_at: null, // the demo has no venue network
+                board_scope: d.board_scope === 'organization' ? 'organization' : 'location',
             }))
             .reverse(),
+    kiosk_set_board_scope: (args) => {
+        const d = kioskTable().find((x) => x.id === args.p_device);
+        if (!d) throw new Error('Device not found.');
+        if (args.p_scope !== 'location' && args.p_scope !== 'organization') throw new Error('Unknown board scope.');
+        d.board_scope = args.p_scope;
+        return done(null);
+    },
     kiosk_set_show_board: (args) => {
         const d = kioskTable().find((x) => x.id === args.p_device);
         if (!d) throw new Error('Device not found.');
@@ -772,7 +781,7 @@ const rpcs: Record<string, (args: Row) => unknown> = {
         if (!d) {
             const loc = db.locations.find((l) => !l.archived_at);
             if (!loc) return { ok: false, error: 'invalid' };
-            d = { id: crypto.randomUUID(), organization_id: loc.organization_id, location_id: loc.id, label: 'Demo', show_board: true, revoked_at: null, created_at: nowIso(), fails: {} };
+            d = { id: crypto.randomUUID(), organization_id: loc.organization_id, location_id: loc.id, label: 'Demo', show_board: true, board_scope: 'organization', revoked_at: null, created_at: nowIso(), fails: {} };
             kioskTable().push(d);
         }
         const token = hex(32);
@@ -804,25 +813,42 @@ const rpcs: Record<string, (args: Row) => unknown> = {
         const dayStart = new Date();
         dayStart.setHours(0, 0, 0, 0);
         const dayEnd = dayStart.getTime() + 86_400_000;
-        const present = db.shifts
-            .filter((s) => s.location_id === d.location_id && !s.ended_at)
-            .map((s) => ({ id: s.user_id, since: s.started_at }));
-        const today = db.scheduled_shifts
-            .filter((ss) => ss.location_id === d.location_id && ss.published && Date.parse(String(ss.starts_at)) >= dayStart.getTime() && Date.parse(String(ss.starts_at)) < dayEnd)
-            .map((ss) => {
-                const p = db.profiles.find((x) => x.id === ss.user_id);
-                const start = Date.parse(String(ss.starts_at));
-                const arrived = db.shifts.find(
-                    (s) => s.user_id === ss.user_id && Date.parse(String(s.started_at)) >= start - 3 * 3_600_000 && Date.parse(String(s.started_at)) < Date.parse(String(ss.ends_at)),
-                );
-                return {
-                    user_id: ss.user_id, name: p ? kioskName(p) : '?', starts_at: ss.starts_at, ends_at: ss.ends_at,
-                    arrived_at: arrived?.started_at ?? null,
-                    status: arrived ? 'arrived' : Date.now() >= start + 5 * 60_000 ? 'late' : 'upcoming',
-                };
-            })
-            .sort((a, b) => String(a.starts_at).localeCompare(String(b.starts_at)));
-        return { ok: true, show_board: true, present, today };
+        const scope = d.board_scope === 'organization' ? 'organization' : 'location';
+        const section = (loc: Row) => {
+            const present = db.shifts
+                .filter((s) => s.location_id === loc.id && !s.ended_at)
+                .map((s) => {
+                    const p = db.profiles.find((x) => x.id === s.user_id);
+                    return { id: s.user_id, name: p ? kioskName(p) : '?', since: s.started_at };
+                });
+            const today = db.scheduled_shifts
+                .filter((ss) => ss.location_id === loc.id && ss.published && Date.parse(String(ss.starts_at)) >= dayStart.getTime() && Date.parse(String(ss.starts_at)) < dayEnd)
+                .map((ss) => {
+                    const p = db.profiles.find((x) => x.id === ss.user_id);
+                    const start = Date.parse(String(ss.starts_at));
+                    const arrived = db.shifts.find(
+                        (s) => s.user_id === ss.user_id && Date.parse(String(s.started_at)) >= start - 3 * 3_600_000 && Date.parse(String(s.started_at)) < Date.parse(String(ss.ends_at)),
+                    );
+                    return {
+                        user_id: ss.user_id, name: p ? kioskName(p) : '?', starts_at: ss.starts_at, ends_at: ss.ends_at,
+                        arrived_at: arrived?.started_at ?? null,
+                        status: arrived ? 'arrived' : Date.now() >= start + 5 * 60_000 ? 'late' : 'upcoming',
+                    };
+                })
+                .sort((a, b) => String(a.starts_at).localeCompare(String(b.starts_at)));
+            return { id: loc.id, name: loc.name, own: loc.id === d.location_id, present, today };
+        };
+        const locations = db.locations
+            .filter((l) => l.organization_id === d.organization_id && (l.id === d.location_id || (scope === 'organization' && !l.archived_at)))
+            .map(section)
+            .sort((a, b) => Number(b.own) - Number(a.own) || String(a.name).localeCompare(String(b.name), 'cs'));
+        const own = locations.find((l) => l.own);
+        return {
+            ok: true, show_board: true, scope,
+            present: (own?.present ?? []).map((x) => ({ id: x.id, since: x.since })),
+            today: own?.today ?? [],
+            locations,
+        };
     },
     kiosk_clock: (args) => {
         const d = kioskDevice(args.p_token);

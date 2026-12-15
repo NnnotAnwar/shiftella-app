@@ -1,5 +1,5 @@
 import type { TranslationKey } from '@shared/i18n/translations';
-import type { KioskClockResult, KioskError, KioskMember } from './kioskService';
+import type { KioskBoardSection, KioskBoardShift, KioskClockResult, KioskError, KioskMember } from './kioskService';
 
 /**
  * --- KIOSK LOGIC (pure) ---
@@ -141,4 +141,44 @@ export function pairCodeFromSearch(search: string): string | null {
 /** The link the QR carries: <origin>/kiosk?code=ABCD2345. */
 export function kioskPairLink(origin: string, code: string): string {
     return `${origin.replace(/\/$/, '')}/kiosk?code=${normalizePairCode(code)}`;
+}
+
+// --- Today tab ----------------------------------------------------------------------------
+export interface TodaySection {
+    id: string;
+    name: string;
+    own: boolean;
+    /** Today's published rota here, by start time. */
+    rows: KioskBoardShift[];
+    /** At work here without a rota row here today (walk-ins, swaps). */
+    alsoAtWork: { id: string; name: string; since: string }[];
+    /** Everybody clocked in here right now. */
+    atWork: number;
+}
+
+/**
+ * The Today tab's sections, like the app's home screen: the tablet's own
+ * location first (always shown), then every other location that has a rota
+ * or somebody at work today. An older server sends only the own location's
+ * `today` (no `locations`) — that becomes the single own section.
+ */
+export function todaySections(
+    board: { today: KioskBoardShift[]; locations?: KioskBoardSection[] },
+    own: { id: string; name: string },
+): TodaySection[] {
+    const sections: KioskBoardSection[] = board.locations ?? [{ id: own.id, name: own.name, own: true, present: [], today: board.today }];
+    return sections
+        .map((s) => {
+            const planned = new Set(s.today.map((r) => r.user_id));
+            return {
+                id: s.id,
+                name: s.name,
+                own: s.own,
+                rows: s.today,
+                alsoAtWork: s.present.filter((p) => !planned.has(p.id)),
+                atWork: s.present.length,
+            };
+        })
+        .filter((s) => s.own || s.rows.length > 0 || s.alsoAtWork.length > 0)
+        .sort((a, b) => Number(b.own) - Number(a.own));
 }

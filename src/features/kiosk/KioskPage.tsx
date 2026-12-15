@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeftIcon, CalendarCheckIcon, DeviceTabletIcon, MagnifyingGlassIcon, UsersThreeIcon, WifiSlashIcon, XIcon } from '@phosphor-icons/react';
+import { ArrowClockwiseIcon, ArrowLeftIcon, CalendarCheckIcon, DeviceTabletIcon, MagnifyingGlassIcon, QrCodeIcon, UsersThreeIcon, WifiSlashIcon, XIcon } from '@phosphor-icons/react';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
 import { formatClock } from '@shared/utils/date';
 import { PinPad } from './PinPad';
 import { kioskToken } from './kioskToken';
+import { canScanPairQr, scanPairQr } from './kioskScan';
 import { KioskOfflineError, kioskService, type KioskBoardShift, type KioskMember } from './kioskService';
 import {
     KIOSK_RESET_SECONDS,
@@ -78,6 +79,10 @@ export function KioskPage() {
     const navigate = useNavigate();
     const location = useLocation();
     const codeFromLink = useMemo(() => pairCodeFromSearch(location.search), [location.search]);
+    // Opened from an App Link (the app's appUrlOpen handler): fill the code in, one
+    // tap pairs — a manager's own phone that opens a shared link must not silently
+    // turn into a kiosk (it would then open as one on every launch).
+    const fromAppLink = (location.state as { fromAppLink?: boolean } | null)?.fromAppLink === true;
     const now = useNow();
     useWakeLock();
 
@@ -95,7 +100,8 @@ export function KioskPage() {
         queryFn: () => kioskService.info(token!),
         enabled: !!token,
         // Off the venue network: look again soon, the tablet may just have rejoined the Wi-Fi.
-        refetchInterval: (q) => (q.state.data && !q.state.data.ok && q.state.data.error === 'network_required' ? 30_000 : 5 * 60_000),
+        // Every minute, so a PIN set in the app (or a new colleague) shows up without a refresh.
+        refetchInterval: (q) => (q.state.data && !q.state.data.ok && q.state.data.error === 'network_required' ? 30_000 : 60_000),
         retry: false,
     });
     const showBoard = !!(info.data?.ok && info.data.device.show_board);
@@ -159,7 +165,18 @@ export function KioskPage() {
 
     const clockFmt = (iso: string) => formatClock(iso);
 
-    const tapMember = (m: KioskMember) => setView(m.has_pin ? { kind: 'pin', member: m } : { kind: 'noPin', member: m });
+    // No PIN in the list we have? They may have set it in the app a moment ago — ask the server again.
+    const tapMember = async (m: KioskMember) => {
+        if (m.has_pin) return setView({ kind: 'pin', member: m });
+        const fresh = await info.refetch();
+        const now = fresh.data?.ok ? fresh.data.members.find((x) => x.id === m.id) : undefined;
+        setView(now?.has_pin ? { kind: 'pin', member: now } : { kind: 'noPin', member: now ?? m });
+    };
+
+    const refreshAll = () => {
+        void info.refetch();
+        if (showBoard) void board.refetch();
+    };
 
     const submitPin = async (member: KioskMember, pin: string) => {
         if (!token) return;
@@ -194,8 +211,11 @@ export function KioskPage() {
     if (unpaired) {
         return shell(
             <PairScreen
+                // A new link (another App Link while this screen is open) starts it afresh with its code.
+                key={codeFromLink ?? ''}
                 revoked={!!token}
                 initialCode={codeFromLink}
+                autoPair={!fromAppLink}
                 onPaired={async (newToken) => {
                     await kioskToken.set(newToken);
                     setToken(newToken);
@@ -215,6 +235,18 @@ export function KioskPage() {
             <time className="font-display text-4xl sm:text-5xl font-bold tabular-nums" dateTime={now.toISOString()}>
                 {formatClock(now.toISOString())}
             </time>
+            {data?.ok && (
+                <button
+                    type="button"
+                    onClick={refreshAll}
+                    disabled={info.isFetching}
+                    aria-label={t('common.refresh')}
+                    title={t('common.refresh')}
+                    className="glass grid size-12 shrink-0 place-items-center rounded-2xl text-ink-soft disabled:opacity-60 dark:text-slate-300"
+                >
+                    <ArrowClockwiseIcon weight="bold" className={`size-6 ${info.isFetching ? 'animate-spin' : ''}`} />
+                </button>
+            )}
         </header>
     );
 
@@ -323,7 +355,7 @@ export function KioskPage() {
                             <li key={m.id}>
                                 <button
                                     type="button"
-                                    onClick={() => tapMember(m)}
+                                    onClick={() => void tapMember(m)}
                                     className="glass flex h-full min-h-24 w-full flex-col items-start justify-center gap-1 rounded-2xl px-4 py-3 text-left transition-transform active:scale-[0.97]"
                                 >
                                     <span className="font-display text-xl sm:text-2xl font-bold leading-tight break-words">{m.name}</span>
@@ -408,23 +440,28 @@ function Message({
 
 /**
  * Not a kiosk yet (or not any more): type the one-time code a manager made in
- * the app (Location → Kiosk → Add tablet), or open the QR link — it carries the
- * code and pairs straight away. No sign-in on the tablet.
+ * the app (Location → Kiosk → Add tablet), scan its QR code with the camera
+ * (native app), or open the QR link — it carries the code and pairs straight
+ * away (an App Link into the native app only fills it in). No sign-in on the tablet.
  */
 function PairScreen({
     revoked,
     initialCode,
+    autoPair,
     onPaired,
     onLeave,
 }: {
     revoked: boolean;
     initialCode: string | null;
+    autoPair: boolean;
     onPaired: (token: string) => Promise<void>;
     onLeave: () => void;
 }) {
     const t = useTranslation();
     const [code, setCode] = useState(initialCode ?? '');
     const [busy, setBusy] = useState(false);
+    const [scanning, setScanning] = useState(false);
+    const [canScan] = useState(canScanPairQr);
     const [error, setError] = useState<string | null>(null);
     const tried = useRef(false);
 
@@ -449,11 +486,31 @@ function PairScreen({
 
     // A QR link pairs by itself, once.
     useEffect(() => {
-        if (initialCode && !tried.current) {
+        if (initialCode && autoPair && !tried.current) {
             tried.current = true;
             void pair(initialCode);
         }
-    }, [initialCode, pair]);
+    }, [initialCode, autoPair, pair]);
+
+    // Native camera scan: a pairing QR pairs at once; cancel says nothing; the
+    // typed code always still works.
+    const scan = async () => {
+        setError(null);
+        setScanning(true);
+        try {
+            const res = await scanPairQr({ instructions: t('kiosk.scanHint'), cancel: t('common.cancel') });
+            if (res.kind === 'code') {
+                setCode(res.code);
+                await pair(res.code);
+            } else if (res.kind === 'denied') setError(t('kiosk.scanDenied'));
+            else if (res.kind === 'notPairing') setError(t('kiosk.scanNotPairing'));
+            else if (res.kind === 'error') setError(t('kiosk.scanFailed'));
+        } catch {
+            setError(t('kiosk.scanFailed'));
+        } finally {
+            setScanning(false);
+        }
+    };
 
     return (
         <div className="flex-1 flex flex-col items-center justify-center gap-5 p-6 text-center">
@@ -485,6 +542,17 @@ function PairScreen({
                 >
                     {busy ? t('common.loading') : t('kiosk.pairButton')}
                 </button>
+                {canScan && (
+                    <button
+                        type="button"
+                        onClick={() => void scan()}
+                        disabled={busy || scanning}
+                        className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl border border-ink/10 bg-white/70 text-base font-semibold text-ink disabled:opacity-40 dark:border-white/10 dark:bg-white/5 dark:text-white"
+                    >
+                        <QrCodeIcon weight="bold" aria-hidden="true" className="size-5" />
+                        {t('kiosk.scanQr')}
+                    </button>
+                )}
                 {error && (
                     <p role="alert" className="text-base font-semibold text-red-600 dark:text-red-400">
                         {error}

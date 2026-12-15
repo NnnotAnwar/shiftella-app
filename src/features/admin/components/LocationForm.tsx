@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ClockIcon } from '@phosphor-icons/react';
 import { Modal } from './Modal';
 import { Field, TextInput, SelectInput, FormError, FormActions } from './FormControls';
 import { useAdminContext } from '../AdminContext';
@@ -132,12 +133,15 @@ export function LocationForm({ location, onClose, defaultOrgId }: { location?: L
                 {isEdit && (
                     <div className="space-y-2 rounded-xl bg-white/55 p-3 ring-1 ring-ink/5 dark:bg-white/4 dark:ring-white/6">
                         <p className="text-eyebrow text-ink-soft dark:text-slate-400">{t('locset.hours')}</p>
-                        <div className="grid grid-cols-2 gap-2">
+                        {/* iOS Safari gives time inputs a wide built-in minimum (~190 px) that CSS can't
+                            shrink, so two of them side by side overlapped on phones. Each column is at
+                            least 12.5rem: side by side where that fits, one under the other on phones. */}
+                        <div className="grid grid-cols-[repeat(auto-fit,minmax(12.5rem,1fr))] gap-2">
                             <Field label={t('locset.open')}>
-                                <TextInput type="time" value={openTime} onChange={(e) => setOpenTime(e.target.value)} />
+                                <TimeField value={openTime} onChange={setOpenTime} />
                             </Field>
                             <Field label={t('locset.close')}>
-                                <TextInput type="time" value={closeTime} onChange={(e) => setCloseTime(e.target.value)} />
+                                <TimeField value={closeTime} onChange={setCloseTime} />
                             </Field>
                         </div>
                         <p className="text-caption text-ink-soft dark:text-slate-400">{t('locset.hint')}</p>
@@ -171,5 +175,27 @@ export function LocationForm({ location, onClose, defaultOrgId }: { location?: L
                 <FormActions onCancel={onClose} isBusy={isBusy} submitLabel={isEdit ? t('common.save') : t('common.create')} />
             </form>
         </Modal>
+    );
+}
+
+// iPhone / iPad Safari (and the iOS app): an empty time field is drawn blank — no "--:--" and no clock
+// icon like other browsers — so it looked broken. There we draw both ourselves.
+const IS_IOS =
+    typeof navigator !== 'undefined' &&
+    (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+
+function TimeField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+    const input = <TextInput type="time" value={value} onChange={(e) => onChange(e.target.value)} className={IS_IOS ? 'pr-9' : ''} />;
+    if (!IS_IOS) return input;
+    return (
+        <div className="relative">
+            {input}
+            {!value && (
+                <span aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-medium tabular-nums text-ink-soft/70 dark:text-slate-500">
+                    --:--
+                </span>
+            )}
+            <ClockIcon aria-hidden weight="bold" className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-ink-soft/70 dark:text-slate-400" />
+        </div>
     );
 }

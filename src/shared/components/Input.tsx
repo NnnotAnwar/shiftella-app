@@ -14,7 +14,7 @@ import type { Icon } from '@phosphor-icons/react';
  */
 
 const BASE =
-    'w-full bg-white/70 dark:bg-white/5 border rounded-xl text-sm font-medium text-ink dark:text-white ' +
+    'w-full min-w-0 bg-white/70 dark:bg-white/5 border rounded-xl text-sm font-medium text-ink dark:text-white ' +
     'outline-none transition-all placeholder:font-normal placeholder:text-ink-soft/70 dark:placeholder:text-slate-500 ' +
     'disabled:opacity-60 disabled:cursor-not-allowed focus:bg-white dark:focus:bg-white/8 focus:ring-2 focus:ring-emerald-500/20';
 

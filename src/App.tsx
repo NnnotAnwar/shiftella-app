@@ -29,6 +29,8 @@ import { DEMO_PATH } from '@shared/demoBuild';
 import { AppOpenTracker } from './features/usage/AppOpenTracker';
 import { MotionConfig } from 'framer-motion';
 import { kioskToken } from './features/kiosk/kioskToken';
+import { kioskRouteFromLink } from './features/kiosk/kioskLogic';
+import { APP_URL } from '@shared/brand';
 
 /** Full page load into the separate demo build (see src/shared/demoBuild.ts). */
 function ToDemo() {
@@ -96,12 +98,52 @@ function KioskBoot() {
     if (!Capacitor.isNativePlatform() || start !== '/') return;
     let alive = true;
     kioskToken.get().then((token) => {
-      if (alive && token) navigate('/kiosk', { replace: true });
+      // Still on "/" — an App Link may have opened the app somewhere else meanwhile.
+      if (alive && token && window.location.pathname === '/') navigate('/kiosk', { replace: true });
     });
     return () => {
       alive = false;
     };
   }, [navigate, start]);
+  return null;
+}
+
+/**
+ * Android App Links: https://shiftella.app/kiosk?code=… (the pairing QR, scanned
+ * with the tablet's own camera) opens the installed app instead of the browser —
+ * see android/app/src/main/AndroidManifest.xml + public/.well-known/assetlinks.json.
+ * Cold start: the launch URL; app already running: the appUrlOpen event. Only
+ * kiosk links are routed; the code is filled in, not auto-paired (see KioskPage).
+ */
+function AppLinkHandler() {
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    const host = new URL(APP_URL).hostname;
+    const open = (url: string | undefined) => {
+      const route = url ? kioskRouteFromLink(url, host) : null;
+      if (route) navigate(route, { state: { fromAppLink: true } });
+    };
+
+    let alive = true;
+    let listener: PluginListenerHandle | undefined;
+    CapacitorApp.getLaunchUrl()
+      .then((launch) => {
+        if (alive) open(launch?.url);
+      })
+      .catch(() => {});
+    CapacitorApp.addListener('appUrlOpen', ({ url }) => open(url)).then((l) => {
+      if (alive) listener = l;
+      else void l.remove();
+    });
+
+    return () => {
+      alive = false;
+      void listener?.remove();
+    };
+  }, [navigate]);
+
   return null;
 }
 
@@ -144,6 +186,7 @@ export default function App() {
                 <ShiftProvider>
                   <BackButtonHandler />
                   <KioskBoot />
+                  <AppLinkHandler />
                   <AppOpenTracker />
                   <Suspense fallback={<PageLoader />}>
                     <Routes>

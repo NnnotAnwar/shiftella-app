@@ -335,6 +335,17 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@capacitor/barcode-scanner@npm:3.1.6":
+  version: 3.1.6
+  resolution: "@capacitor/barcode-scanner@npm:3.1.6"
+  dependencies:
+    html5-qrcode: "npm:2.3.8"
+  peerDependencies:
+    "@capacitor/core": ">=8.0.0"
+  checksum: 10c0/19518b0db7d14cf3d46f9b0689a71a4f0c83b85fc57b6003583ed3a66426cda2c1955deb09cadcec74384f3acb352bcc17e1aa0defe54530b261d5280a3e0c4b
+  languageName: node
+  linkType: hard
+
 "@capacitor/browser@npm:^8.0.5":
   version: 8.0.5
   resolution: "@capacitor/browser@npm:8.0.5"
@@ -5553,6 +5564,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"html5-qrcode@npm:2.3.8":
+  version: 2.3.8
+  resolution: "html5-qrcode@npm:2.3.8"
+  checksum: 10c0/3d7d0b3687e41a6fc0a06345f67e89ad3c7c00a3d0d8846d6fd31985e1ed2ac1c310e625f0b650dbc689f6b83469e3378417e7431ae5a9194178f1172bf6a93a
+  languageName: node
+  linkType: hard
+
 "human-signals@npm:^5.0.0":
   version: 5.0.0
   resolution: "human-signals@npm:5.0.0"
@@ -8395,6 +8413,7 @@ __metadata:
     "@capacitor/android": "npm:^8.1.0"
     "@capacitor/app": "npm:^8.0.1"
     "@capacitor/assets": "npm:^3.0.5"
+    "@capacitor/barcode-scanner": "npm:3.1.6"
     "@capacitor/browser": "npm:^8.0.5"
     "@capacitor/cli": "npm:^8.1.0"
     "@capacitor/core": "npm:^8.1.0"

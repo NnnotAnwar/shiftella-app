@@ -7,7 +7,7 @@ import type { TranslationKey } from '@shared/i18n/translations';
  * a new one — `auditCatalog.test.ts` checks every action has a group + label.
  */
 export const AUDIT_GROUPS = {
-    shifts: ['create', 'update', 'delete', 'clock_in', 'clock_out', 'clock_switched', 'late_15', 'late_60'],
+    shifts: ['create', 'update', 'delete', 'clock_in', 'clock_out', 'clock_switched', 'late_15', 'late_60', 'kiosk_pin_locked'],
     schedule: [
         'schedule_created', 'schedule_updated', 'schedule_removed', 'schedule_published', 'shift_confirmed',
         'open_shift_posted', 'open_shift_edited', 'open_shift_claimed', 'open_shift_released', 'open_shift_removed',
@@ -25,13 +25,14 @@ export const AUDIT_GROUPS = {
         'member_invited', 'members_imported', 'member_removed', 'member_left', 'profile_updated', 'username_change',
         'wage_changed', 'wage_removed', 'roster_added', 'roster_removed', 'calendar_link_reset', 'telegram_linked',
         'telegram_unlinked', 'document_uploaded', 'document_deleted', 'document_expiring', 'personal_number_changed',
-        'contract_changed',
+        'contract_changed', 'kiosk_pin_reset',
     ],
     roles: ['role_created', 'role_updated', 'role_moved', 'role_deleted', 'role_permissions'],
     announcements: ['announcement_posted', 'announcement_edited', 'announcement_deleted'],
     places: [
         'location_created', 'location_updated', 'location_archived', 'location_restored', 'location_hours',
         'venue_network_added', 'venue_network_removed', 'venue_check_on', 'venue_check_off', 'venue_exemptions_changed',
+        'kiosk_paired', 'kiosk_revoked',
         'org_created', 'org_updated',
     ],
     billing: ['plan_changed', 'plan_granted', 'plan_grant_removed'],

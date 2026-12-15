@@ -45,6 +45,8 @@ import {
     FileArrowUpIcon,
     HourglassMediumIcon,
     IdentificationCardIcon,
+    DeviceTabletIcon,
+    LockKeyIcon,
 } from '@phosphor-icons/react';
 
 import { useAuthContext } from '@features/auth/AuthContext';
@@ -92,6 +94,10 @@ const ACTION: Record<string, ActionMeta> = {
     role_deleted: { labelKey: 'audit.roleDeleted', Icon: TrashIcon, badge: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400' },
     clock_in: { labelKey: 'audit.a.clock_in', Icon: SignInIcon, badge: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400' },
     clock_out: { labelKey: 'audit.a.clock_out', Icon: SignOutIcon, badge: 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300' },
+    kiosk_pin_locked: { labelKey: 'audit.a.kiosk_pin_locked', Icon: LockKeyIcon, badge: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-400' },
+    kiosk_pin_reset: { labelKey: 'audit.a.kiosk_pin_reset', Icon: LockKeyIcon, badge: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-400' },
+    kiosk_paired: { labelKey: 'audit.a.kiosk_paired', Icon: DeviceTabletIcon, badge: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400' },
+    kiosk_revoked: { labelKey: 'audit.a.kiosk_revoked', Icon: DeviceTabletIcon, badge: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400' },
     clock_switched: { labelKey: 'audit.a.clock_switched', Icon: MapPinIcon, badge: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-400' },
     shift_confirmed: { labelKey: 'audit.a.shift_confirmed', Icon: SealCheckIcon, badge: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400' },
     open_shift_posted: { labelKey: 'audit.a.open_shift_posted', Icon: HandIcon, badge: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400' },
@@ -514,6 +520,8 @@ function GenericBody({ entry }: { entry: ShiftAuditLog }) {
     if (entry.action === 'members_imported') parts.push(t('audit.importCounts', { sent: d.invited ?? 0, failed: d.failed ?? 0 }));
     if (d.to_name) parts.push(t('audit.offeredTo', { name: d.to_name }));
     if (d.auto) parts.push(t('audit.autoClosed'));
+    if (d.kiosk) parts.push(t('audit.viaKiosk', { name: d.kiosk }));
+    if (entry.action === 'kiosk_pin_locked' && d.fails) parts.push(t('audit.kioskFails', { n: d.fails }));
     if (d.pinned) parts.push(t('audit.pinned'));
     const rows = (d.changes ?? []).filter((c) => !!c.field);
     const yesNo = (v?: string | null) => (v === 'true' ? t('audit.yes') : v === 'false' ? t('audit.no') : v || '—');

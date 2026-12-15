@@ -6,6 +6,7 @@ import { adminService } from '../adminService';
 import { useAuthContext } from '@/features/auth/AuthContext';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
 import { useLocationSettings } from '@features/locations/settings/useLocationSettings';
+import { KioskDevicesPanel } from '@features/kiosk/KioskDevicesPanel';
 import { VenueNetworkSettings } from '@features/locations/venueNetwork/VenueNetworkSettings';
 import { useEntitlements } from '@features/billing/useBilling';
 import { can } from '@shared/auth/permissions';
@@ -33,6 +34,8 @@ export function LocationForm({ location, onClose, defaultOrgId }: { location?: L
     const t = useTranslation();
     const ent = useEntitlements();
     const isEdit = Boolean(location);
+    // Kiosk tablets for this location: Locations "change" + a plan with timesheets (Team+).
+    const showKiosk = isEdit && !!user && can(user, 'locations.manage') && ent.can('timesheets') && location?.organization_id === user.organization_id;
 
     const [name, setName] = useState(location?.name ?? '');
     const [code, setCode] = useState(location?.code ?? '');
@@ -149,6 +152,8 @@ export function LocationForm({ location, onClose, defaultOrgId }: { location?: L
                         checkOn={!!current?.network_check}
                     />
                 )}
+
+                {showKiosk && location && <KioskDevicesPanel locationId={location.id} />}
 
                 {showOrgSelect && (
                     <Field label={t('profile.field.organization')}>

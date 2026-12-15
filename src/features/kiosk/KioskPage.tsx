@@ -1,0 +1,548 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { ArrowLeftIcon, CalendarCheckIcon, DeviceTabletIcon, MagnifyingGlassIcon, UsersThreeIcon, WifiSlashIcon, XIcon } from '@phosphor-icons/react';
+import { useTranslation } from '@shared/preferences/PreferencesContext';
+import { formatClock } from '@shared/utils/date';
+import { PinPad } from './PinPad';
+import { kioskToken } from './kioskToken';
+import { KioskOfflineError, kioskService, type KioskBoardShift, type KioskMember } from './kioskService';
+import {
+    KIOSK_RESET_SECONDS,
+    PAIR_CODE_LENGTH,
+    filterKioskMembers,
+    formatPairCode,
+    kioskErrorText,
+    kioskGreeting,
+    normalizePairCode,
+    pairCodeFromSearch,
+    type KioskGreeting,
+} from './kioskLogic';
+
+type View =
+    | { kind: 'grid' }
+    | { kind: 'pin'; member: KioskMember }
+    | { kind: 'noPin'; member: KioskMember }
+    | { kind: 'result'; greeting: KioskGreeting }
+    | { kind: 'error'; text: string; member?: KioskMember };
+
+/** Seconds of no touch on the PIN pad before it gives up. */
+const PIN_IDLE_SECONDS = 30;
+/** Seconds of no touch on the name grid before the screen dims. */
+const DIM_AFTER_SECONDS = 90;
+
+/** Keeps the tablet's screen on while the kiosk is open (where supported). */
+function useWakeLock() {
+    useEffect(() => {
+        type Sentinel = { release: () => Promise<void> };
+        const nav = navigator as Navigator & { wakeLock?: { request: (type: 'screen') => Promise<Sentinel> } };
+        if (!nav.wakeLock) return;
+        let lock: Sentinel | null = null;
+        const acquire = () => {
+            if (document.visibilityState !== 'visible') return;
+            nav.wakeLock?.request('screen').then((l) => (lock = l)).catch(() => {});
+        };
+        acquire();
+        document.addEventListener('visibilitychange', acquire);
+        return () => {
+            document.removeEventListener('visibilitychange', acquire);
+            lock?.release().catch(() => {});
+        };
+    }, []);
+}
+
+function useNow(intervalMs = 10_000) {
+    const [now, setNow] = useState(() => new Date());
+    useEffect(() => {
+        const id = window.setInterval(() => setNow(new Date()), intervalMs);
+        return () => window.clearInterval(id);
+    }, [intervalMs]);
+    return now;
+}
+
+/**
+ * --- KIOSK (shared tablet at the entrance) ---
+ * Full screen, no signed-in user: the device token (kioskToken) is the only
+ * credential and every call goes out anonymously (kioskClient) — a session that
+ * happens to exist in this browser is ignored, never mixed in. Tap your name →
+ * PIN → clocked in or out; after a few seconds the name grid is back.
+ * Unless the device hides it (show_board), tiles show who is at work and a
+ * "Today" tab lists today's published rota here. No links into the rest of the
+ * app: the tablet is shared and unauthenticated; a manager removes it from
+ * their own app (Location → Kiosk). Offline: a clear error, nothing is queued.
+ */
+export function KioskPage() {
+    const t = useTranslation();
+    const navigate = useNavigate();
+    const location = useLocation();
+    const codeFromLink = useMemo(() => pairCodeFromSearch(location.search), [location.search]);
+    const now = useNow();
+    useWakeLock();
+
+    const [token, setToken] = useState<string | null | undefined>(undefined);
+    useEffect(() => {
+        let alive = true;
+        kioskToken.get().then((v) => alive && setToken(v));
+        return () => {
+            alive = false;
+        };
+    }, []);
+
+    const info = useQuery({
+        queryKey: ['kiosk', 'info', token],
+        queryFn: () => kioskService.info(token!),
+        enabled: !!token,
+        // Off the venue network: look again soon, the tablet may just have rejoined the Wi-Fi.
+        refetchInterval: (q) => (q.state.data && !q.state.data.ok && q.state.data.error === 'network_required' ? 30_000 : 5 * 60_000),
+        retry: false,
+    });
+    const showBoard = !!(info.data?.ok && info.data.device.show_board);
+    const board = useQuery({
+        queryKey: ['kiosk', 'board', token],
+        queryFn: () => kioskService.board(token!),
+        enabled: !!token && showBoard,
+        refetchInterval: 30_000,
+        retry: false,
+    });
+    const boardData = board.data?.ok && board.data.show_board ? board.data : null;
+    const presentSince = useMemo(() => new Map((boardData?.present ?? []).map((p) => [p.id, p.since])), [boardData]);
+    const [tab, setTab] = useState<'names' | 'today'>('names');
+
+    const [view, setView] = useState<View>({ kind: 'grid' });
+    const [busy, setBusy] = useState(false);
+    const [search, setSearch] = useState('');
+    const [dim, setDim] = useState(false);
+    const lastTouch = useRef(0);
+
+    const backToGrid = useCallback(() => {
+        setView({ kind: 'grid' });
+        setSearch('');
+        setTab('names');
+    }, []);
+
+    // Result / error / "no PIN" screens go back by themselves; the PIN pad after a longer idle.
+    useEffect(() => {
+        if (view.kind === 'grid') return;
+        const secs = view.kind === 'pin' ? PIN_IDLE_SECONDS : KIOSK_RESET_SECONDS;
+        const id = window.setTimeout(backToGrid, secs * 1000);
+        return () => window.clearTimeout(id);
+    }, [view, backToGrid]);
+
+    // Idle dimming on the name grid; any touch wakes it.
+    useEffect(() => {
+        lastTouch.current = Date.now();
+        const touch = () => {
+            lastTouch.current = Date.now();
+            setDim(false);
+        };
+        const id = window.setInterval(() => {
+            if (Date.now() - lastTouch.current > DIM_AFTER_SECONDS * 1000) setDim(true);
+        }, 5_000);
+        window.addEventListener('pointerdown', touch, true);
+        window.addEventListener('keydown', touch, true);
+        return () => {
+            window.clearInterval(id);
+            window.removeEventListener('pointerdown', touch, true);
+            window.removeEventListener('keydown', touch, true);
+        };
+    }, []);
+
+    const data = info.data;
+    const unpaired = token === null || (data && !data.ok && data.error === 'unpaired');
+
+    // The server forgot this device (revoked): forget the token here too.
+    useEffect(() => {
+        if (token && data && !data.ok && data.error === 'unpaired') void kioskToken.clear();
+    }, [token, data]);
+
+    const clockFmt = (iso: string) => formatClock(iso);
+
+    const tapMember = (m: KioskMember) => setView(m.has_pin ? { kind: 'pin', member: m } : { kind: 'noPin', member: m });
+
+    const submitPin = async (member: KioskMember, pin: string) => {
+        if (!token) return;
+        setBusy(true);
+        try {
+            const res = await kioskService.clock(token, member.id, pin);
+            if (res.ok) {
+                setView({ kind: 'result', greeting: kioskGreeting(res, t, clockFmt) });
+                if (showBoard) void board.refetch();
+            } else {
+                const until = res.locked_until ? clockFmt(res.locked_until) : null;
+                const started = res.started_at ? clockFmt(res.started_at) : null;
+                setView({ kind: 'error', text: kioskErrorText(res.error, t, { until, started }), member });
+                if (res.error === 'unpaired' || res.error === 'plan' || res.error === 'network_required') void info.refetch();
+            }
+        } catch (e) {
+            setView({ kind: 'error', text: kioskErrorText(e instanceof KioskOfflineError ? 'offline' : 'generic', t), member });
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    const shell = (children: React.ReactNode) => (
+        <div className="relative min-h-dvh flex flex-col bg-(--grad-from) text-ink dark:text-white select-none">
+            {children}
+            {dim && <div className="pointer-events-none fixed inset-0 bg-black/45 transition-opacity" aria-hidden />}
+        </div>
+    );
+
+    // --- Not paired / revoked ------------------------------------------------------------------
+    if (token === undefined) return shell(null);
+    if (unpaired) {
+        return shell(
+            <PairScreen
+                revoked={!!token}
+                initialCode={codeFromLink}
+                onPaired={async (newToken) => {
+                    await kioskToken.set(newToken);
+                    setToken(newToken);
+                    if (location.search) navigate('/kiosk', { replace: true });
+                }}
+                onLeave={() => navigate('/', { replace: true })}
+            />,
+        );
+    }
+
+    const header = (
+        <header className="flex items-center gap-4 px-5 pt-5 pb-3 sm:px-8 sm:pt-7">
+            <div className="min-w-0 flex-1">
+                <p className="text-eyebrow text-ink-soft dark:text-slate-400 truncate">{data?.ok ? (data.organization ?? '') : ''}</p>
+                <h1 className="font-display text-2xl sm:text-3xl font-bold break-words">{data?.ok ? data.location.name : t('kiosk.title')}</h1>
+            </div>
+            <time className="font-display text-4xl sm:text-5xl font-bold tabular-nums" dateTime={now.toISOString()}>
+                {formatClock(now.toISOString())}
+            </time>
+        </header>
+    );
+
+    // --- Loading / offline / plan -------------------------------------------------------------------
+    if (!data) {
+        return shell(
+            <>
+                {header}
+                <div className="flex-1 flex flex-col items-center justify-center gap-4 p-8 text-center">
+                    {info.isError ? (
+                        <>
+                            <WifiSlashIcon weight="duotone" className="size-14 text-red-500" />
+                            <p className="text-xl font-semibold">{kioskErrorText(info.error instanceof KioskOfflineError ? 'offline' : 'generic', t)}</p>
+                            <button type="button" onClick={() => info.refetch()} className="rounded-2xl bg-emerald-600 px-6 h-14 text-lg font-bold text-white">
+                                {t('kiosk.retry')}
+                            </button>
+                        </>
+                    ) : (
+                        <div className="size-14 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin" aria-label={t('common.loading')} />
+                    )}
+                </div>
+            </>,
+        );
+    }
+    if (!data.ok) {
+        return shell(
+            <>
+                {header}
+                <div className="flex-1 flex items-center justify-center p-8 text-center">
+                    <div className="flex flex-col items-center gap-5">
+                        {data.error === 'network_required' && <WifiSlashIcon weight="bold" className="size-12 text-amber-500" />}
+                        <p className="max-w-md text-xl font-semibold">{kioskErrorText(data.error, t)}</p>
+                        {data.error === 'network_required' && (
+                            <button type="button" onClick={() => void info.refetch()} className="glass rounded-2xl px-6 h-14 text-lg font-semibold">
+                                {t('kiosk.retry')}
+                            </button>
+                        )}
+                    </div>
+                </div>
+            </>,
+        );
+    }
+
+    // --- Screens -----------------------------------------------------------------------------------------
+    let body: React.ReactNode;
+    if (view.kind === 'pin') {
+        body = (
+            <div className="flex-1 flex flex-col items-center justify-center gap-5 p-5">
+                <BackButton onClick={backToGrid} label={t('kiosk.back')} />
+                <h2 className="font-display text-3xl font-bold text-center break-words">{view.member.name}</h2>
+                <p className="text-base text-ink-soft dark:text-slate-300">
+                    {t(!boardData ? 'kiosk.enterPin' : presentSince.has(view.member.id) ? 'kiosk.enterPinOut' : 'kiosk.enterPinIn')}
+                </p>
+                <PinPad busy={busy} onSubmit={(pin) => void submitPin(view.member, pin)} onCancel={backToGrid} />
+            </div>
+        );
+    } else if (view.kind === 'noPin') {
+        body = (
+            <Message tone="warn" title={view.member.name} detail={t('kiosk.noPinHelp')} onClose={backToGrid} closeLabel={t('kiosk.back')} />
+        );
+    } else if (view.kind === 'result') {
+        body = <Message tone={view.greeting.tone} title={view.greeting.title} detail={view.greeting.detail} onClose={backToGrid} closeLabel={t('kiosk.done')} />;
+    } else if (view.kind === 'error') {
+        body = (
+            <Message
+                tone="error"
+                title={view.member?.name ?? t('kiosk.title')}
+                detail={view.text}
+                onClose={backToGrid}
+                closeLabel={t('kiosk.back')}
+                retry={view.member?.has_pin ? () => setView({ kind: 'pin', member: view.member! }) : undefined}
+                retryLabel={t('kiosk.tryAgain')}
+            />
+        );
+    } else if (tab === 'today' && boardData) {
+        body = (
+            <div className="flex-1 flex flex-col gap-4 px-5 pb-5 sm:px-8">
+                <Tabs tab={tab} setTab={setTab} t={t} />
+                <TodayList shifts={boardData.today} clock={clockFmt} t={t} />
+            </div>
+        );
+    } else {
+        const list = filterKioskMembers(data.members, search);
+        body = (
+            <div className="flex-1 flex flex-col gap-4 px-5 pb-5 sm:px-8">
+                {boardData ? <Tabs tab={tab} setTab={setTab} t={t} /> : null}
+                <p className="text-lg font-semibold">{t('kiosk.tapName')}</p>
+                {data.members.length > 8 && (
+                    <label className="relative block">
+                        <MagnifyingGlassIcon weight="bold" className="absolute left-4 top-1/2 -translate-y-1/2 size-5 text-ink-soft" />
+                        <input
+                            type="search"
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            placeholder={t('kiosk.search')}
+                            aria-label={t('kiosk.search')}
+                            className="w-full rounded-2xl border border-ink/10 bg-white/80 h-14 pl-12 pr-4 text-lg outline-none focus:border-emerald-500/60 dark:border-white/10 dark:bg-white/5"
+                        />
+                    </label>
+                )}
+                {list.length === 0 ? (
+                    <p className="py-10 text-center text-lg text-ink-soft dark:text-slate-400">{t(data.members.length ? 'kiosk.noMatch' : 'kiosk.noMembers')}</p>
+                ) : (
+                    <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
+                        {list.map((m) => (
+                            <li key={m.id}>
+                                <button
+                                    type="button"
+                                    onClick={() => tapMember(m)}
+                                    className="glass flex h-full min-h-24 w-full flex-col items-start justify-center gap-1 rounded-2xl px-4 py-3 text-left transition-transform active:scale-[0.97]"
+                                >
+                                    <span className="font-display text-xl sm:text-2xl font-bold leading-tight break-words">{m.name}</span>
+                                    {presentSince.has(m.id) ? (
+                                        <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700 dark:text-emerald-400">
+                                            <span className="size-2 rounded-full bg-emerald-500" />
+                                            {t('kiosk.atWorkSince', { time: clockFmt(presentSince.get(m.id)!) })}
+                                        </span>
+                                    ) : !m.has_pin ? (
+                                        <span className="text-sm text-amber-700 dark:text-amber-400">{t('kiosk.noPin')}</span>
+                                    ) : null}
+                                </button>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+            </div>
+        );
+    }
+
+    return shell(
+        <>
+            {header}
+            {body}
+        </>,
+    );
+}
+
+function BackButton({ onClick, label }: { onClick: () => void; label: string }) {
+    return (
+        <button type="button" onClick={onClick} className="self-start inline-flex items-center gap-2 rounded-xl px-3 h-12 text-lg font-semibold text-ink-soft dark:text-slate-300">
+            <ArrowLeftIcon weight="bold" className="size-5" />
+            {label}
+        </button>
+    );
+}
+
+const TONE: Record<'in' | 'out' | 'warn' | 'error', string> = {
+    in: 'bg-emerald-600 text-white',
+    out: 'bg-indigo-600 text-white',
+    warn: 'bg-amber-500 text-white',
+    error: 'bg-red-600 text-white',
+};
+
+function Message({
+    tone,
+    title,
+    detail,
+    onClose,
+    closeLabel,
+    retry,
+    retryLabel,
+}: {
+    tone: keyof typeof TONE;
+    title: string;
+    detail: string;
+    onClose: () => void;
+    closeLabel: string;
+    retry?: () => void;
+    retryLabel?: string;
+}) {
+    return (
+        <div className="flex-1 flex items-center justify-center p-5">
+            <div role="status" aria-live="assertive" className={`w-full max-w-xl rounded-3xl p-8 sm:p-10 text-center shadow-xl ${TONE[tone]}`}>
+                <p className="font-display text-3xl sm:text-4xl font-bold break-words">{title}</p>
+                <p className="mt-3 text-xl sm:text-2xl font-medium tabular-nums">{detail}</p>
+                <div className="mt-8 flex flex-wrap justify-center gap-3">
+                    {retry && (
+                        <button type="button" onClick={retry} className="rounded-2xl bg-white/20 px-6 h-14 text-lg font-bold">
+                            {retryLabel}
+                        </button>
+                    )}
+                    <button type="button" onClick={onClose} className="inline-flex items-center gap-2 rounded-2xl bg-white/20 px-6 h-14 text-lg font-bold">
+                        <XIcon weight="bold" className="size-5" />
+                        {closeLabel}
+                    </button>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+/**
+ * Not a kiosk yet (or not any more): type the one-time code a manager made in
+ * the app (Location → Kiosk → Add tablet), or open the QR link — it carries the
+ * code and pairs straight away. No sign-in on the tablet.
+ */
+function PairScreen({
+    revoked,
+    initialCode,
+    onPaired,
+    onLeave,
+}: {
+    revoked: boolean;
+    initialCode: string | null;
+    onPaired: (token: string) => Promise<void>;
+    onLeave: () => void;
+}) {
+    const t = useTranslation();
+    const [code, setCode] = useState(initialCode ?? '');
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const tried = useRef(false);
+
+    const pair = useCallback(
+        async (value: string) => {
+            const c = normalizePairCode(value);
+            if (c.length !== PAIR_CODE_LENGTH) return;
+            setBusy(true);
+            setError(null);
+            try {
+                const res = await kioskService.pair(c);
+                if (res.ok) await onPaired(res.token);
+                else setError(kioskErrorText(res.error === 'rate_limited' ? 'rate_limited' : 'invalid', t));
+            } catch (e) {
+                setError(kioskErrorText(e instanceof KioskOfflineError ? 'offline' : 'generic', t));
+            } finally {
+                setBusy(false);
+            }
+        },
+        [onPaired, t],
+    );
+
+    // A QR link pairs by itself, once.
+    useEffect(() => {
+        if (initialCode && !tried.current) {
+            tried.current = true;
+            void pair(initialCode);
+        }
+    }, [initialCode, pair]);
+
+    return (
+        <div className="flex-1 flex flex-col items-center justify-center gap-5 p-6 text-center">
+            <DeviceTabletIcon weight="duotone" className="size-16 text-emerald-600 dark:text-emerald-400" />
+            <h1 className="font-display text-3xl font-bold text-balance">{t(revoked ? 'kiosk.revoked' : 'kiosk.pairTitle')}</h1>
+            <p className="max-w-md text-base text-ink-soft dark:text-slate-300 text-pretty">{t('kiosk.pairHint')}</p>
+            <form
+                className="flex w-full max-w-sm flex-col gap-3"
+                onSubmit={(e) => {
+                    e.preventDefault();
+                    void pair(code);
+                }}
+            >
+                <input
+                    value={formatPairCode(code)}
+                    onChange={(e) => setCode(normalizePairCode(e.target.value))}
+                    placeholder="ABCD-2345"
+                    aria-label={t('kiosk.pairCode')}
+                    autoCapitalize="characters"
+                    autoComplete="off"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    className="h-16 w-full rounded-2xl border border-ink/10 bg-white/80 text-center font-display text-3xl font-bold tracking-[0.2em] uppercase outline-none focus:border-emerald-500/60 dark:border-white/10 dark:bg-white/5"
+                />
+                <button
+                    type="submit"
+                    disabled={busy || normalizePairCode(code).length !== PAIR_CODE_LENGTH}
+                    className="h-14 rounded-2xl bg-emerald-600 text-lg font-bold text-white disabled:opacity-40"
+                >
+                    {busy ? t('common.loading') : t('kiosk.pairButton')}
+                </button>
+                {error && (
+                    <p role="alert" className="text-base font-semibold text-red-600 dark:text-red-400">
+                        {error}
+                    </p>
+                )}
+            </form>
+            <button type="button" onClick={onLeave} className="text-small text-ink-soft underline dark:text-slate-400">
+                {t('kiosk.openApp')}
+            </button>
+        </div>
+    );
+}
+
+type TFn = ReturnType<typeof useTranslation>;
+
+function Tabs({ tab, setTab, t }: { tab: 'names' | 'today'; setTab: (v: 'names' | 'today') => void; t: TFn }) {
+    const item = (id: 'names' | 'today', label: string, Icon: typeof UsersThreeIcon) => (
+        <button
+            type="button"
+            role="tab"
+            aria-selected={tab === id}
+            onClick={() => setTab(id)}
+            className={`inline-flex items-center gap-2 rounded-xl px-4 h-12 text-lg font-semibold ${tab === id ? 'segment-active text-ink dark:text-white' : 'text-ink-soft dark:text-slate-400'}`}
+        >
+            <Icon weight="bold" className="size-5" />
+            {label}
+        </button>
+    );
+    return (
+        <div role="tablist" className="segmented self-start">
+            {item('names', t('kiosk.tabNames'), UsersThreeIcon)}
+            {item('today', t('kiosk.tabToday'), CalendarCheckIcon)}
+        </div>
+    );
+}
+
+const STATUS_CHIP: Record<KioskBoardShift['status'], string> = {
+    arrived: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300',
+    late: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300',
+    upcoming: 'bg-ink/5 text-ink-soft dark:bg-white/10 dark:text-slate-300',
+};
+
+/** Today's published rota at this location: who, when, arrived or late. */
+function TodayList({ shifts, clock, t }: { shifts: KioskBoardShift[]; clock: (iso: string) => string; t: TFn }) {
+    if (shifts.length === 0) return <p className="py-10 text-center text-lg text-ink-soft dark:text-slate-400">{t('kiosk.todayEmpty')}</p>;
+    return (
+        <ul className="glass divide-y divide-ink/5 overflow-hidden rounded-2xl dark:divide-white/5">
+            {shifts.map((s) => (
+                <li key={`${s.user_id}-${s.starts_at}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3">
+                    <span className="min-w-0 flex-1 font-display text-xl font-bold break-words">{s.name}</span>
+                    <span className="text-lg font-semibold tabular-nums">
+                        {clock(s.starts_at)}–{clock(s.ends_at)}
+                    </span>
+                    <span className={`rounded-full px-3 py-1 text-sm font-semibold tabular-nums ${STATUS_CHIP[s.status]}`}>
+                        {s.status === 'arrived' && s.arrived_at
+                            ? t('kiosk.arrivedAt', { time: clock(s.arrived_at) })
+                            : t(s.status === 'late' ? 'kiosk.late' : 'kiosk.upcoming')}
+                    </span>
+                </li>
+            ))}
+        </ul>
+    );
+}

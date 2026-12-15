@@ -34,7 +34,7 @@
 	<key>NSFaceIDUsageDescription</key>
 	<string>Shiftella uses Face ID to unlock the app.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Shiftella uses the camera when you take a photo of a document to upload.</string>
+	<string>Shiftella uses the camera to take a photo of a document to upload, or to scan a kiosk pairing QR code.</string>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIMainStoryboardFile</key>

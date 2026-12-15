@@ -9,7 +9,9 @@ import {
     kioskErrorText,
     kioskGreeting,
     kioskPairLink,
+    kioskRouteFromLink,
     normalizePairCode,
+    pairCodeFromScan,
     pairCodeFromSearch,
     pressPinKey,
     todaySections,
@@ -120,6 +122,52 @@ describe('pairing code', () => {
 
     it('builds the QR link', () => {
         expect(kioskPairLink('https://shiftella.app/', 'abcd-2345')).toBe('https://shiftella.app/kiosk?code=ABCD2345');
+    });
+});
+
+describe('scanned QR → pairing code', () => {
+    it('accepts the full pairing link (prod, preprod, local, demo hash route)', () => {
+        expect(pairCodeFromScan('https://shiftella.app/kiosk?code=ABCD2345')).toBe('ABCD2345');
+        expect(pairCodeFromScan(kioskPairLink('https://shiftella.app', 'abcd-2345'))).toBe('ABCD2345');
+        expect(pairCodeFromScan('  https://dev.shiftella.app/kiosk/?code=abcd-2345\n')).toBe('ABCD2345');
+        expect(pairCodeFromScan('http://127.0.0.1:5199/kiosk?code=ABCD2345')).toBe('ABCD2345');
+        expect(pairCodeFromScan('https://shiftella.app/demo/index.html#/kiosk?code=ABCD2345')).toBe('ABCD2345');
+    });
+
+    it('accepts the bare code, with or without the dash', () => {
+        expect(pairCodeFromScan('ABCD2345')).toBe('ABCD2345');
+        expect(pairCodeFromScan('abcd-2345')).toBe('ABCD2345');
+        expect(pairCodeFromScan(' ABCD 2345 ')).toBe('ABCD2345');
+    });
+
+    it('rejects junk: other links, incomplete codes, free text, product barcodes', () => {
+        expect(pairCodeFromScan('')).toBeNull();
+        expect(pairCodeFromScan('hello world 123')).toBeNull();
+        expect(pairCodeFromScan('ABC2345')).toBeNull();
+        expect(pairCodeFromScan('ABCD23456')).toBeNull();
+        expect(pairCodeFromScan('8594001234567')).toBeNull();
+        expect(pairCodeFromScan('https://example.com/?code=ABCD2345')).toBeNull();
+        expect(pairCodeFromScan('https://shiftella.app/login?code=ABCD2345')).toBeNull();
+        expect(pairCodeFromScan('https://shiftella.app/kiosk')).toBeNull();
+        expect(pairCodeFromScan('https://shiftella.app/kiosk?code=ABC')).toBeNull();
+        expect(pairCodeFromScan('javascript:alert(1)//kiosk?code=ABCD2345')).toBeNull();
+        expect(pairCodeFromScan('WIFI:S:cafe;T:WPA;P:secret;;')).toBeNull();
+    });
+});
+
+describe('opened link → app route (App Links)', () => {
+    const host = 'shiftella.app';
+    it('routes the kiosk link into the app, keeping a valid code', () => {
+        expect(kioskRouteFromLink('https://shiftella.app/kiosk?code=abcd-2345', host)).toBe('/kiosk?code=ABCD2345');
+        expect(kioskRouteFromLink('https://shiftella.app/kiosk', host)).toBe('/kiosk');
+        expect(kioskRouteFromLink('https://shiftella.app/kiosk/?code=bad', host)).toBe('/kiosk');
+    });
+
+    it('leaves every other link alone', () => {
+        expect(kioskRouteFromLink('https://shiftella.app/login', host)).toBeNull();
+        expect(kioskRouteFromLink('https://evil.example/kiosk?code=ABCD2345', host)).toBeNull();
+        expect(kioskRouteFromLink('http://shiftella.app/kiosk?code=ABCD2345', host)).toBeNull();
+        expect(kioskRouteFromLink('not a url', host)).toBeNull();
     });
 });
 

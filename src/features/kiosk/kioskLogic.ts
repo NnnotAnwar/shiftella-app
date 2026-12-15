@@ -143,6 +143,50 @@ export function kioskPairLink(origin: string, code: string): string {
     return `${origin.replace(/\/$/, '')}/kiosk?code=${normalizePairCode(code)}`;
 }
 
+/** "/kiosk" (or a sub-path build's ".../kiosk"), with or without a trailing slash. */
+const isKioskPath = (path: string) => /\/kiosk\/?$/.test(path);
+
+/**
+ * The code from a scanned QR: the pairing link (<origin>/kiosk?code=…, or the
+ * demo's …/demo/index.html#/kiosk?code=…) or the bare code (ABCD-2345,
+ * ABCD2345). Anything else — another site's QR, a product barcode, free text —
+ * is null, so a wrong QR never sends a made-up code to the server.
+ */
+export function pairCodeFromScan(text: string): string | null {
+    const raw = text.trim();
+    if (/^[a-z0-9]{4}[-\s]?[a-z0-9]{4}$/i.test(raw)) return normalizePairCode(raw);
+    let url: URL;
+    try {
+        url = new URL(raw);
+    } catch {
+        return null;
+    }
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
+    if (isKioskPath(url.pathname)) return pairCodeFromSearch(url.search);
+    // Hash routing (the browser demo): #/kiosk?code=…
+    const hash = url.hash.replace(/^#/, '');
+    const q = hash.indexOf('?');
+    if (q >= 0 && isKioskPath(hash.slice(0, q))) return pairCodeFromSearch(hash.slice(q));
+    return null;
+}
+
+/**
+ * Where an opened link (Android App Link) goes in the app: https://<host>/kiosk
+ * → "/kiosk", with a valid ?code= kept → "/kiosk?code=ABCD2345". Any other
+ * host or path → null (left alone).
+ */
+export function kioskRouteFromLink(link: string, host: string): string | null {
+    let url: URL;
+    try {
+        url = new URL(link);
+    } catch {
+        return null;
+    }
+    if (url.protocol !== 'https:' || url.hostname !== host || !/^\/kiosk\/?$/.test(url.pathname)) return null;
+    const code = pairCodeFromSearch(url.search);
+    return code ? `/kiosk?code=${code}` : '/kiosk';
+}
+
 // --- Today tab ----------------------------------------------------------------------------
 export interface TodaySection {
     id: string;

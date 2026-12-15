@@ -13,9 +13,12 @@ import { useEntitlements } from '@features/billing/useBilling';
 import { planFeatureMessage } from '@features/billing/planErrors';
 import { canSetPersonalNumber, usePersonalNumbers } from '@features/timesheets/payroll/personalNumbers';
 import { visibleEmail } from '@shared/utils/demoEmail';
+import { canSetContractType, contractOf, useContractTypesQuery, useSetContractType } from '@features/leave/contractTypes';
+import { CONTRACT_TYPES, type ContractType } from '@shared/labourLaw';
 
 /**
- * Edit an employee's name, role and (for people below you) hourly rate and
+ * Edit an employee's name, role and (for people below you) hourly rate,
+ * contract type (HPP / DPP / DPČ — the labour-law hints build on it) and
  * osobní číslo (the payroll program's personal number, for the payroll export).
  * The rate is private: RLS lets only the member and the people above them read it.
  *
@@ -56,6 +59,17 @@ export function EmployeeForm({ employee, onClose }: { employee: Profile; onClose
         setNumberSeeded(true);
         setPersonalNumber(currentNumber);
     }
+    // Contract type (HPP / DPP / DPČ) — member data, on every plan.
+    const canSetContract = canSetContractType(user, employee);
+    const contracts = useContractTypesQuery(canSetContract);
+    const currentContract = contractOf(contracts.data ?? new Map(), employee.id);
+    const [contract, setContract] = useState<ContractType>(currentContract);
+    const [contractSeeded, setContractSeeded] = useState(!contracts.isLoading);
+    if (!contractSeeded && !contracts.isLoading) {
+        setContractSeeded(true);
+        setContract(currentContract);
+    }
+    const saveContract = useSetContractType();
     const [isBusy, setIsBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
@@ -88,6 +102,9 @@ export function EmployeeForm({ employee, onClose }: { employee: Profile; onClose
             const nextRate = rate.trim() === '' ? null : Number(rate.replace(',', '.'));
             if (canSetRate && nextRate !== null && Number.isFinite(nextRate) && nextRate >= 0 && nextRate !== currentRate?.hourly_rate) {
                 await wages.setRate.mutateAsync({ user_id: employee.id, hourly_rate: Math.round(nextRate * 100) / 100 });
+            }
+            if (canSetContract && contract !== currentContract) {
+                await saveContract.mutateAsync({ userId: employee.id, type: contract });
             }
             if (canSetNumber && personalNumber.trim() !== currentNumber) {
                 await personal.save.mutateAsync({ userId: employee.id, value: personalNumber });
@@ -153,6 +170,18 @@ export function EmployeeForm({ employee, onClose }: { employee: Profile; onClose
                         </Field>
                         <p className="text-caption text-ink-soft dark:text-slate-400">{t('wage.rateHint')}</p>
                     </div>
+                )}
+
+                {canSetContract && (
+                    <Field label={t('contract.type')}>
+                        <SelectInput value={contract} onChange={(e) => setContract(e.target.value as ContractType)}>
+                            {CONTRACT_TYPES.map((c) => (
+                                <option key={c} value={c}>
+                                    {t(`contract.long.${c}`)}
+                                </option>
+                            ))}
+                        </SelectInput>
+                    </Field>
                 )}
 
                 {canSetNumber && (

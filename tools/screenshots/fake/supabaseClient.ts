@@ -596,6 +596,28 @@ const rpcs: Record<string, (args: Row) => unknown> = {
         if (value) db.member_payroll.push({ user_id: user, personal_number: value });
         return null;
     },
+    // Contract type (HPP / DPP / DPČ): every profile, HPP without a member_leave row.
+    member_contract_types: () =>
+        db.profiles
+            .filter((p) => p.role !== 'Superadmin')
+            .map((p) => ({ user_id: p.id, contract_type: (db.member_leave ?? []).find((m) => m.user_id === p.id)?.contract_type ?? 'hpp' })),
+    set_member_contract: (args) => {
+        if (!['hpp', 'dpp', 'dpc'].includes(String(args.p_type))) throw new Error('CONTRACT_TYPE_INVALID');
+        if (!db.member_leave) db.member_leave = [];
+        const row = db.member_leave.find((m) => m.user_id === args.p_user);
+        if (row) row.contract_type = args.p_type;
+        else db.member_leave.push({ user_id: args.p_user, organization_id: profileById(String(args.p_user))?.organization_id, weekly_hours: null, vacation_hours: null, contract_type: args.p_type });
+        return done(null);
+    },
+    // Leave settings (Team → Leave): keep the edit so a refetch shows it.
+    set_org_leave_settings: (args) => {
+        const s = db.org_leave_settings?.[0];
+        if (s) {
+            Object.assign(s, { enabled_kinds: args.p_enabled_kinds, weekly_hours: args.p_weekly_hours, vacation_weeks: args.p_vacation_weeks, holiday_comp_time: args.p_holiday_comp_time });
+            if (typeof args.p_working_time_account === 'boolean') s.working_time_account = args.p_working_time_account;
+        }
+        return done(null);
+    },
     // Demo data: the harness already is demo data — adding / removing is a no-op.
     seed_demo_data: () => ({ batch: 'demo-batch-0001', people: 8, locations: 2 }),
     clear_demo_data: () => ({ people: 8, locations_kept: 0 }),

@@ -19,6 +19,8 @@ export const LeaveSettingsSchema = z.object({
     weekly_hours: num,
     vacation_weeks: num,
     holiday_comp_time: z.boolean(),
+    /** Konto pracovní doby (§ 86–87 ZP): the rota is due 1 week ahead instead of 2 (§ 84). */
+    working_time_account: z.boolean().default(false),
 });
 export type LeaveSettings = z.infer<typeof LeaveSettingsSchema>;
 
@@ -27,6 +29,7 @@ export const DEFAULT_LEAVE_SETTINGS: LeaveSettings = {
     weekly_hours: 40,
     vacation_weeks: 4,
     holiday_comp_time: true,
+    working_time_account: false,
 };
 
 export const LeaveBalanceSchema = z.object({
@@ -69,7 +72,7 @@ export const leaveService = {
     async getSettings(orgId: string): Promise<LeaveSettings> {
         const { data, error } = await supabase
             .from('org_leave_settings')
-            .select('enabled_kinds, weekly_hours, vacation_weeks, holiday_comp_time')
+            .select('enabled_kinds, weekly_hours, vacation_weeks, holiday_comp_time, working_time_account')
             .eq('organization_id', orgId)
             .maybeSingle();
         if (error) throw error;
@@ -82,6 +85,7 @@ export const leaveService = {
             p_weekly_hours: s.weekly_hours,
             p_vacation_weeks: s.vacation_weeks,
             p_holiday_comp_time: s.holiday_comp_time,
+            p_working_time_account: s.working_time_account,
         });
         if (error) throw error;
     },

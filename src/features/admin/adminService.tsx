@@ -22,8 +22,11 @@ import { z } from 'zod';
  */
 
 // Shared select used to hydrate the full organization tree (locations + members).
+// The FK hints are required: tables like rota_acknowledgements, member_kiosk_pin and
+// location_network_exemptions also link organizations to profiles/locations, and
+// without a hint PostgREST answers 300 (ambiguous embedding, PGRST201).
 const ORG_TREE_SELECT =
-    '*, locations(id, name, code, organization_id, archived_at), profiles(id, role(name, is_admin, rank), email, username, first_name, last_name, organization_id, manager_id, org_role_id, demo_batch, org_role:org_roles!profiles_org_role_id_fkey(id, name, color, base_role, preset_key, sort))';
+    '*, locations!locations_organization_id_fkey(id, name, code, organization_id, archived_at), profiles!profiles_organization_id_fkey(id, role(name, is_admin, rank), email, username, first_name, last_name, organization_id, manager_id, org_role_id, demo_batch, org_role:org_roles!profiles_org_role_id_fkey(id, name, color, base_role, preset_key, sort))';
 
 export interface EmployeeUpdate {
     first_name: string | null;

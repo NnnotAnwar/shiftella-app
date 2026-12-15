@@ -286,6 +286,63 @@ export const rotaArticles: HelpArticle[] = [
         },
     },
     {
+        // § 84 ZP: proof that the rota reached everyone in writing, in advance.
+        id: 'rota-read-log',
+        topic: 'rota',
+        route: '/schedule',
+        routeLabel: 'nav.schedule',
+        content: {
+            en: {
+                title: 'Publishing the rota and confirming you read it',
+                summary: 'Members confirm with one tap that they have read the published rota; managers see who has, and can prove it.',
+                steps: [
+                    'After a month is published, members see a line on Home and in {{schedule.tabMine}}: tap {{rotaAck.confirm}}. If the rota changes later, the line comes back and asks again.',
+                    'Managers see the chip “{{rotaRead.chipWord}} 7 / 9” next to the month picker. Tap it to see who confirmed and when, who has not, and whose rota changed after reading.',
+                    'Tap {{rotaRead.remind}} to notify everyone who has not confirmed (at most once in 12 hours per person).',
+                    'Tap {{rotaRead.csv}} to download publish and read times per person — evidence for a labour inspection (SÚIP).',
+                ],
+                tip: 'The law wants the rota in writing 14 days ahead (7 with a working-time account, 3 for DPP / DPČ). Shiftella only warns — it never blocks.',
+                keywords: 'publish published read confirm acknowledge proof evidence inspection suip labour code 84 rota schedule remind csv',
+            },
+            cs: {
+                title: 'Zveřejnění a potvrzení rozpisu',
+                summary: 'Členové jedním klepnutím potvrdí, že zveřejněný rozpis přečetli; vedoucí vidí kdo, a umí to doložit.',
+                steps: [
+                    'Po zveřejnění měsíce uvidí členové řádek na Domů a v záložce {{schedule.tabMine}}: klepnou na {{rotaAck.confirm}}. Když se rozpis později změní, řádek se vrátí a požádá znovu.',
+                    'Vedoucí vidí vedle výběru měsíce štítek „{{rotaRead.chipWord}} 7 / 9“. Po klepnutí vidí, kdo a kdy potvrdil, kdo ne a komu se rozpis po přečtení změnil.',
+                    'Tlačítko {{rotaRead.remind}} upozorní všechny, kdo ještě nepotvrdili (každého nejvýš jednou za 12 hodin).',
+                    'Tlačítko {{rotaRead.csv}} stáhne časy zveřejnění a přečtení u každého — doklad pro kontrolu inspektorátu práce (SÚIP).',
+                ],
+                tip: 'Zákon chce rozpis písemně 14 dní předem (7 při kontu pracovní doby, 3 u DPP / DPČ). Shiftella jen upozorní, nikdy nic neblokuje.',
+                keywords: 'zverejnit zverejneni precteno precist potvrdit potvrzeni doklad dukaz kontrola suip zakonik prace 84 rozpis pripomenout csv',
+            },
+            sk: {
+                title: 'Zverejnenie a potvrdenie rozpisu',
+                summary: 'Členovia jedným ťuknutím potvrdia, že zverejnený rozpis prečítali; vedúci vidí kto, a vie to doložiť.',
+                steps: [
+                    'Po zverejnení mesiaca uvidia členovia riadok na Domov a v záložke {{schedule.tabMine}}: ťuknú na {{rotaAck.confirm}}. Keď sa rozpis neskôr zmení, riadok sa vráti a požiada znova.',
+                    'Vedúci vidí vedľa výberu mesiaca štítok „{{rotaRead.chipWord}} 7 / 9“. Po ťuknutí vidí, kto a kedy potvrdil, kto nie a komu sa rozpis po prečítaní zmenil.',
+                    'Tlačidlo {{rotaRead.remind}} upozorní všetkých, kto ešte nepotvrdili (každého najviac raz za 12 hodín).',
+                    'Tlačidlo {{rotaRead.csv}} stiahne časy zverejnenia a prečítania pri každom — doklad pre kontrolu inšpektorátu práce (SÚIP).',
+                ],
+                tip: 'Český zákon chce rozpis písomne 14 dní vopred (7 pri konte pracovného času, 3 pri DPP / DPČ). Shiftella len upozorní, nikdy nič neblokuje.',
+                keywords: 'zverejnit zverejnenie precitane precitat potvrdit potvrdenie doklad kontrola suip zakonnik prace rozpis pripomenut csv',
+            },
+            uk: {
+                title: 'Публікація графіка та підтвердження прочитання',
+                summary: 'Працівники одним натисканням підтверджують, що прочитали опублікований графік; керівник бачить хто — і може це довести.',
+                steps: [
+                    'Після публікації місяця працівники бачать рядок на головній і у вкладці {{schedule.tabMine}}: натисніть {{rotaAck.confirm}}. Якщо графік пізніше зміниться, рядок повернеться і попросить ще раз.',
+                    'Керівник бачить біля вибору місяця позначку «{{rotaRead.chipWord}} 7 / 9». Натисніть її, щоб побачити, хто й коли підтвердив, хто ні і в кого графік змінився після прочитання.',
+                    'Кнопка {{rotaRead.remind}} сповістить усіх, хто ще не підтвердив (кожного не частіше ніж раз на 12 годин).',
+                    'Кнопка {{rotaRead.csv}} завантажить час публікації та прочитання для кожного — доказ для перевірки інспекції праці (SÚIP).',
+                ],
+                tip: 'Закон ЧР вимагає графік письмово за 14 днів (7 при обліку робочого часу, 3 для DPP / DPČ). Shiftella лише попереджає, нічого не блокує.',
+                keywords: 'опублікувати публікація прочитано прочитати підтвердити підтвердження доказ перевірка suip трудовий кодекс графік нагадати csv',
+            },
+        },
+    },
+    {
         id: 'availability',
         topic: 'rota',
         route: '/schedule',

@@ -7,6 +7,7 @@ import { type AppOutletContext } from './AppShell';
 
 import { ActiveShift } from '@features/shifts/components/ActiveShift';
 import { NextShiftCard } from '@features/schedule/components/NextShiftCard';
+import { RotaAckBanner } from '@features/schedule/readLog/RotaAckBanner';
 import { CheckIn } from '@features/shifts/components/CheckIn';
 import { ShiftCards } from '@features/shifts/components/ShiftCards';
 import { boardRole } from '@features/shifts/boardRole';
@@ -153,6 +154,9 @@ export function HomePage() {
       {/* HANDOVER from the previous shift(s) here (unread, last 24 h) + your own shift note. */}
       <HandoverCard />
       <ShiftNoteCard />
+
+      {/* Published rota waiting for "I have read it" (or changed since). */}
+      <RotaAckBanner />
 
       {/* NEXT ROSTERED SHIFT — quick glance + link to the schedule. */}
       <NextShiftCard />

@@ -13,8 +13,8 @@
 // (Database Webhooks call it server-to-server; recipients are derived here.)
 //
 // Telegram: every message is also sent to the recipient's linked Telegram chat
-// (their Telegram switches + the same Team+ gate) when TELEGRAM_BOT_TOKEN is
-// set — see _shared/telegram.ts and docs/telegram.md. FCM delivery is unchanged.
+// (their Telegram switches + the Team+ Telegram gate) when TELEGRAM_BOT_TOKEN is
+// set — see _shared/telegram.ts and docs/telegram.md. FCM push reaches every plan.
 // Event → message mapping and the localized copy live in _shared/notify.ts.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
@@ -171,14 +171,14 @@ Deno.serve(async (req) => {
             return new Response(JSON.stringify({ ok: true, skipped: 'demo' }), { headers: { 'Content-Type': 'application/json' } });
         }
 
-        // Push notifications are a Team+ feature: Free organizations (incl. an
-        // expired trial) keep the in-app bell but get no device pushes.
+        // Device push reaches every plan, Free included (2026-12-15). The
+        // Telegram copy is Team+: for webhook rows the org's plan is read once
+        // here; direct calls are checked per recipient in sendTelegramNotification.
         const orgId = payload?.record?.organization_id as string | undefined;
+        let telegramAllowed: boolean | null = null;
         if (orgId) {
             const { data: plan } = await admin.rpc('org_plan', { p_org: orgId });
-            if (plan === 'free') {
-                return new Response(JSON.stringify({ ok: true, skipped: 'plan' }), { headers: { 'Content-Type': 'application/json' } });
-            }
+            telegramAllowed = !!plan && plan !== 'free';
         }
 
         let messages: PushMessage[];
@@ -191,8 +191,6 @@ Deno.serve(async (req) => {
             return new Response(JSON.stringify({ error: 'unrecognized payload' }), { status: 400 });
         }
 
-        // Webhook rows passed the org plan gate above; direct calls get checked per recipient.
-        const planChecked = !!orgId;
         let sent = 0;
         let telegram = 0;
         let retryAfter: number | undefined;
@@ -204,7 +202,8 @@ Deno.serve(async (req) => {
             } catch (err) {
                 fcmError ??= err;
             }
-            const tg = await sendTelegramNotification(admin, m, { planChecked });
+            if (telegramAllowed === false) continue; // Free org: device push only
+            const tg = await sendTelegramNotification(admin, m, { planChecked: telegramAllowed === true });
             telegram += tg.sent;
             if (tg.retryAfter) retryAfter = Math.max(retryAfter ?? 0, tg.retryAfter);
         }

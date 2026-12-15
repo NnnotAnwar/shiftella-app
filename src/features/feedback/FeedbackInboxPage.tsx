@@ -1,11 +1,12 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { ChatCircleTextIcon, EnvelopeSimpleIcon, LightbulbIcon, BugIcon, QuestionIcon, HeartIcon, type Icon } from '@phosphor-icons/react';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
 import { PageHeader } from '@shared/components/PageHeader';
 import { Select } from '@shared/components/Select';
 import { DataTable, type Column } from '@shared/components/DataTable';
-import { formatDateTime } from '@shared/utils/date';
+import { formatDateShort, formatDateTime } from '@shared/utils/date';
+import { useHolidays } from '@features/schedule/holidays/useHolidays';
 import { useFeedbackInbox, useIsFeedbackAdmin, useSetFeedbackStatus } from './useFeedback';
 import type { FeedbackRow, InboxFilters } from './feedbackService';
 import {
@@ -14,7 +15,10 @@ import {
     KIND_LABEL,
     STATUS_LABEL,
     nextStatus,
+    pragueDay,
+    replyDeadline,
     shortUserAgent,
+    sortInbox,
     type FeedbackKind,
     type FeedbackStatus,
 } from './feedbackLogic';
@@ -22,7 +26,9 @@ import {
 /**
  * --- FEEDBACK INBOX (platform Superadmin) ---
  * Everything users sent from "Send feedback", newest first, filtered by type
- * and status. Tap a row to read it in full (a new one becomes "seen"); tap the
+ * and status. Open messages from Business organizations (priority support)
+ * come first with a "reply by" badge: the next working day (weekends and
+ * Czech public holidays skipped). Tap a row to read it in full (a new one becomes "seen"); tap the
  * status pill to move it on: new → seen → done. RLS lets only the Superadmin
  * read other people's rows; the page also self-guards.
  */
@@ -53,10 +59,14 @@ export function FeedbackInboxPage() {
     const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
     const q = useFeedbackInbox(filters);
     const setStatus = useSetFeedbackStatus();
+    const { holidaysByDate } = useHolidays();
+    const holidays = useMemo(() => new Set(holidaysByDate.keys()), [holidaysByDate]);
+    const sortedRows = useMemo(() => sortInbox(q.data ?? []), [q.data]);
+    const today = pragueDay(new Date());
 
     if (!allowed) return <Navigate to="/" replace />;
 
-    const rows = q.data ?? [];
+    const rows = sortedRows;
     const newCount = rows.filter((r) => r.status === 'new').length;
 
     const toggle = (r: FeedbackRow) => {
@@ -76,6 +86,22 @@ export function FeedbackInboxPage() {
             <span className={`inline-flex items-center gap-1 text-meta font-semibold ${KIND_TINT[k]}`}>
                 <KindIcon weight="bold" className="size-3.5 shrink-0" />
                 {t(KIND_LABEL[k])}
+            </span>
+        );
+    };
+
+    // Business: "Business · do 1 prac. dne (16. 12.)" — rose once the day has passed.
+    const priorityBadge = (r: FeedbackRow) => {
+        const due = replyDeadline(r.created_at, holidays);
+        const overdue = today > due;
+        const date = formatDateShort(`${due}T12:00:00`);
+        return (
+            <span
+                className={`inline-flex rounded-full px-2 py-0.5 text-caption font-semibold ${
+                    overdue ? 'bg-rose-500/12 text-rose-700 dark:text-rose-300' : 'bg-amber-500/12 text-amber-800 dark:text-amber-300'
+                }`}
+            >
+                {t(overdue ? 'feedback.priorityOverdue' : 'feedback.priorityBadge', { date })}
             </span>
         );
     };
@@ -114,6 +140,7 @@ export function FeedbackInboxPage() {
                             {kindBadge(r.kind)}
                             <span className="text-caption tabular-nums text-ink-soft dark:text-slate-400">{formatDateTime(r.created_at)}</span>
                         </div>
+                        {r.priority && r.status !== 'done' && priorityBadge(r)}
                         <p className={`text-meta text-ink dark:text-white ${open ? 'whitespace-pre-wrap wrap-break-word' : 'truncate'} ${r.status === 'new' ? 'font-semibold' : ''}`}>
                             {r.message}
                         </p>

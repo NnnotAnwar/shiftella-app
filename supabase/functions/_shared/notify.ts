@@ -187,13 +187,20 @@ const FEEDBACK_KIND: Record<Lang, Record<string, string>> = {
     cs: { idea: 'Nápad', bug: 'Chyba', question: 'Dotaz', praise: 'Pochvala' },
 };
 
-/** The owner's alert for new in-app feedback: "💬 Feedback · Bug" / "Jana (Café) — It crashes…". */
-export function feedbackCopy(v: { kind?: string; who?: string; org?: string; text?: string }, lang: Lang): { title: string; body: string } {
+/**
+ * The owner's alert for new in-app feedback: "💬 Feedback · Bug" / "Jana (Café) — It crashes…".
+ * From a Business organization (priority support, reply within 1 working day):
+ * "⚡ Business · Feedback · Bug".
+ */
+export function feedbackCopy(
+    v: { kind?: string; who?: string; org?: string; text?: string; priority?: boolean },
+    lang: Lang,
+): { title: string; body: string } {
     const cs = lang === 'cs';
     const kind = FEEDBACK_KIND[lang][String(v.kind ?? '')];
     const who = [v.who || (cs ? 'Uživatel' : 'A user'), v.org ? `(${v.org})` : ''].filter(Boolean).join(' ');
     return {
-        title: `💬 ${cs ? 'Zpětná vazba' : 'Feedback'}${kind ? ` · ${kind}` : ''}`,
+        title: `${v.priority ? '⚡ Business · ' : '💬 '}${cs ? 'Zpětná vazba' : 'Feedback'}${kind ? ` · ${kind}` : ''}`,
         body: v.text ? `${who} — ${v.text}` : who,
     };
 }
@@ -255,7 +262,10 @@ export function render(msg: PushMessage, lang: Lang): { title: string; body: str
                 body: digestBody({ shifts: Number(v.shifts), people: Number(v.people), open: Number(v.open), requests: Number(v.requests) }, lang),
             };
         case 'feedback_new':
-            return feedbackCopy({ kind: String(v.kind ?? ''), who: String(v.who ?? ''), org: String(v.org ?? ''), text: String(v.text ?? '') }, lang);
+            return feedbackCopy(
+                { kind: String(v.kind ?? ''), who: String(v.who ?? ''), org: String(v.org ?? ''), text: String(v.text ?? ''), priority: Number(v.priority) === 1 },
+                lang,
+            );
         case 'document_expiring':
             return documentExpiringCopy(
                 { who: v.who ? String(v.who) : '', type: String(v.type ?? 'other'), name: String(v.name ?? ''), date: String(v.date ?? ''), days: Number(v.days ?? 0) },
@@ -587,6 +597,7 @@ export async function messagesFromWebhook(admin: SupabaseClient, table: string, 
                         who: (details.target_name as string) || '',
                         org: (details.subject_name as string) || '',
                         text: (details.note as string) || '',
+                        ...(details.priority === true ? { priority: 1 } : {}),
                     },
                     route: '/feedback',
                 }];

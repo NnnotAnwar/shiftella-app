@@ -180,8 +180,9 @@ export default function App() {
                           <Route path="schedule" element={<SchedulePage />} />
                           <Route element={<RoleGuard />}>
                             <Route path="admin" element={<AdminPage />} />
-                            {/* Timesheets: managers+ view (rank >= 20); admins edit. */}
-                            <Route path="timesheets" element={<GatedPage feature="timesheets" titleKey="nav.timesheets"><TimesheetsPage /></GatedPage>} />
+                            {/* Timesheets: managers+ view (rank >= 20); admins edit. Viewing hours is on every plan;
+                                exports and corrections are Team (gated inside the page). */}
+                            <Route path="timesheets" element={<TimesheetsPage />} />
                             {/* Owner analytics: Business plan; rota + timesheets read (the page self-guards; the RPC checks both). */}
                             <Route path="analytics" element={<GatedPage feature="analytics" titleKey="nav.analytics"><AnalyticsPage /></GatedPage>} />
                             {/* Shift notes per location + day: timesheet readers (self-guards; RLS too). Not plan-gated. */}

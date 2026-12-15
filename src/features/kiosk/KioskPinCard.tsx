@@ -37,7 +37,7 @@ export function KioskPinCard({ member }: { member: Member }) {
     const manages = !!user && !isSelf && outranks(user, member);
     const canSee = isSelf || (manages && can(user, 'members.view'));
     const canReset = manages && can(user, 'members.manage');
-    const enabled = !!user && canSee && ent.can('timesheets');
+    const enabled = !!user && canSee && ent.can('attendanceControl');
     const key = ['kiosk-pin', member.id] as const;
 
     const status = useQuery({ queryKey: key, queryFn: () => kioskService.pinStatus(member.id), enabled });

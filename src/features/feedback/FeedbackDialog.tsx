@@ -11,7 +11,7 @@ import { usePreferences } from '@shared/preferences/PreferencesContext';
 import { toast } from '@shared/toast/toastStore';
 import type { TranslationKey } from '@shared/i18n/translations';
 import { feedbackService } from './feedbackService';
-import { subscribeOpenFeedback } from './feedbackSignal';
+import { subscribeOpenFeedback, type OpenFeedbackOptions } from './feedbackSignal';
 import {
     FEEDBACK_KINDS,
     FEEDBACK_MAX_LENGTH,
@@ -22,13 +22,15 @@ import {
     type FeedbackKind,
 } from './feedbackLogic';
 import { feedbackKeys } from './useFeedback';
+import { useEntitlements } from '@features/billing/useBilling';
 
 /**
  * --- SEND FEEDBACK ---
  * Type (idea / bug / question / praise), a message and an optional "you may
  * contact me". The page, app version, language and browser ride along (the
  * organization is added by the database). Sending closes the dialog with a
- * "Thanks" toast — nothing else pops up.
+ * "Thanks" toast — nothing else pops up. A Business organization (priority
+ * support) is told it gets a reply within 1 working day.
  */
 
 const KIND_ICON: Record<FeedbackKind, Icon> = { idea: LightbulbIcon, bug: BugIcon, question: QuestionIcon, praise: HeartIcon };
@@ -39,13 +41,24 @@ const PLACEHOLDER: Record<FeedbackKind, TranslationKey> = {
     praise: 'feedback.ph.praise',
 };
 
-export function FeedbackDialog({ initialKind = 'idea', onClose }: { initialKind?: FeedbackKind; onClose: () => void }) {
+export function FeedbackDialog({
+    initialKind = 'idea',
+    initialMessage = '',
+    initialMayContact = false,
+    onClose,
+}: {
+    initialKind?: FeedbackKind;
+    initialMessage?: string;
+    initialMayContact?: boolean;
+    onClose: () => void;
+}) {
     const { t, language } = usePreferences();
     const { pathname } = useLocation();
     const qc = useQueryClient();
+    const { prioritySupport } = useEntitlements();
     const [kind, setKind] = useState<FeedbackKind>(initialKind);
-    const [message, setMessage] = useState('');
-    const [mayContact, setMayContact] = useState(false);
+    const [message, setMessage] = useState(initialMessage);
+    const [mayContact, setMayContact] = useState(initialMayContact);
     const [error, setError] = useState<string | null>(null);
 
     const send = useMutation({
@@ -125,6 +138,9 @@ export function FeedbackDialog({ initialKind = 'idea', onClose }: { initialKind?
                 </label>
 
                 <p className="px-1 text-caption text-ink-soft dark:text-slate-400">{t('feedback.contextNote')}</p>
+                {prioritySupport && (
+                    <p className="px-1 text-caption font-semibold text-emerald-700 dark:text-emerald-300">{t('feedback.priorityNote')}</p>
+                )}
 
                 <FormError message={error} />
                 <div className="flex justify-end gap-2">
@@ -145,8 +161,20 @@ export function FeedbackDialog({ initialKind = 'idea', onClose }: { initialKind?
  * is called from anywhere.
  */
 export function FeedbackHost() {
-    const [open, setOpen] = useState<{ kind: FeedbackKind } | null>(null);
-    useEffect(() => subscribeOpenFeedback((opts) => setOpen({ kind: opts.kind ?? 'idea' })), []);
+    const [open, setOpen] = useState<OpenFeedbackOptions | null>(null);
+    useEffect(() => subscribeOpenFeedback((opts) => setOpen({ ...opts })), []);
     const close = useCallback(() => setOpen(null), []);
-    return <AnimatePresence>{open && <FeedbackDialog key="feedback" initialKind={open.kind} onClose={close} />}</AnimatePresence>;
+    return (
+        <AnimatePresence>
+            {open && (
+                <FeedbackDialog
+                    key="feedback"
+                    initialKind={open.kind ?? 'idea'}
+                    initialMessage={open.message}
+                    initialMayContact={open.mayContact}
+                    onClose={close}
+                />
+            )}
+        </AnimatePresence>
+    );
 }

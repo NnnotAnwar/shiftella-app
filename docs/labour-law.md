@@ -137,11 +137,12 @@ every January.
 
 ## Rota warnings
 
-On the Business plan (the `restRules` feature, the same gate as the rest rules)
+On the Team plan and up (the `restRules` feature, the same gate as the rest rules;
+moved from Business on 2026-12-15)
 the team rota warns while you plan. The rules are pure functions in
 `src/features/schedule/labourRules.ts` (tests next to it), loaded by
 `useLabourRules.ts` and shown by `SchedulePage` / `RosterGrid` /
-`ScheduledShiftEditor`. Below Business nothing is shown.
+`ScheduledShiftEditor`. On Free nothing is shown.
 
 Hours are **net** everywhere: 30 min break per started 6 h
 (`calculateNetHours`, SQL `_net_hours`), an all-day mark counts weekly hours / 5

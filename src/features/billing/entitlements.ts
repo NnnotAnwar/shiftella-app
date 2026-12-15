@@ -64,6 +64,18 @@ export function effectivePlan(sub: Subscription | null | undefined, now = Date.n
     return 'free';
 }
 
+/**
+ * Business priority support (reply within 1 working day): a real Business
+ * subscription — a Stripe subscription on Business (incl. a Stripe trial) or
+ * an active Business grant. Not the free beta, the no-card trial or a
+ * grandfathered org. Mirrors `_org_priority_support()` in
+ * 20261215180000_pricing_team_overage.sql, which stamps app_feedback.priority.
+ */
+export function hasPrioritySupport(sub: Subscription | null | undefined, now = Date.now()): boolean {
+    if (!sub || effectivePlan(sub, now) !== 'business') return false;
+    return !!sub.stripe_subscription_id || (hasActiveGrant(sub, now) && sub.manual_plan === 'business');
+}
+
 /** Running a trial (ours or Stripe's) that hasn't ended — and no grant overrides it. */
 export function isTrialActive(sub: Subscription | null | undefined, now = Date.now()): boolean {
     if (!sub || sub.status !== 'trialing' || hasActiveGrant(sub, now)) return false;
@@ -130,6 +142,8 @@ export interface Entitlements {
     bypass: boolean;
     /** The free beta is on: Business for everyone, nothing to buy. */
     freeBeta: boolean;
+    /** A real Business subscription: feedback is answered within 1 working day, setup help can be booked. */
+    prioritySupport: boolean;
     can: (feature: Feature) => boolean;
     /** May one more member / location be added (unknown usage → yes; the server decides). */
     canAdd: (kind: LimitKind) => boolean;
@@ -165,6 +179,7 @@ export function buildEntitlements({
             usage,
             bypass: superadmin,
             freeBeta: true,
+            prioritySupport: hasPrioritySupport(subscription, now),
             can: () => true,
             canAdd: () => true,
             overLimit: () => false,
@@ -188,6 +203,7 @@ export function buildEntitlements({
         usage,
         bypass: superadmin,
         freeBeta: false,
+        prioritySupport: hasPrioritySupport(subscription, now),
         can: (feature) => superadmin || PLAN_FEATURES[plan].has(feature),
         canAdd: (kind) => superadmin || !usage || fitsLimit(plan, kind, usage[kind]),
         overLimit: (kind) => !superadmin && !!usage && limits[kind] !== null && usage[kind] > (limits[kind] as number),

@@ -94,6 +94,18 @@ function billingScenario(): string | null {
 }
 
 /**
+ * `localStorage['demo-superadmin']` = '1': Petra is the platform Superadmin
+ * (the feedback inbox with a Business "reply within 1 working day" item).
+ */
+function superadminScenario(): boolean {
+    try {
+        return localStorage.getItem('demo-superadmin') === '1';
+    } catch {
+        return false;
+    }
+}
+
+/**
  * Demo-data scenario (features/demo): `localStorage['demo-org']` = 'fresh' (a new
  * owner: only they and nothing planned count, so Home shows the setup checklist
  * with "Try it with demo data") | 'on' (the org holds demo data: everyone else,
@@ -246,7 +258,7 @@ export function buildDemoData(): Tables {
         created_at: created,
     });
     const profiles: Row[] = [
-        person(P.petra, 'petra.novakova', 'Petra', 'Nováková', 'Head Admin', R.head, null),
+        person(P.petra, 'petra.novakova', 'Petra', 'Nováková', superadminScenario() ? 'Superadmin' : 'Head Admin', R.head, null),
         person(P.tomas, 'tomas.kral', 'Tomáš', 'Král', 'Manager', R.manager, P.petra),
         person(P.jana, 'jana.vesela', 'Jana', 'Veselá', 'Supervisor', R.supervisor, P.petra),
         person(P.martin, 'martin.svoboda', 'Martin', 'Svoboda', 'Manager', R.manager, P.petra),
@@ -692,6 +704,12 @@ export function buildDemoData(): Tables {
         rota_changes,
         shift_audit_log,
         subscriptions,
+        // The Superadmin feedback inbox: one open Business (priority) item on top.
+        app_feedback: [
+            { id: id(40, 1), user_id: P.tomas, organization_id: ORG, kind: 'bug', message: tx('Export do Money S3 mi u Karlína nesedí o jednu směnu.', 'The Money S3 export for Karlín is one shift off.'), may_contact: true, route: '/timesheets', app_version: '1.15.9', language: 'cs', user_agent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36', status: 'new', priority: true, created_at: daysAgo(0, '08:40'), updated_at: daysAgo(0, '08:40') },
+            { id: id(40, 2), user_id: P.eva, organization_id: ORG, kind: 'idea', message: tx('Šlo by v rozpisu vidět i počasí na další týden?', 'Could the rota show next week’s weather?'), may_contact: false, route: '/schedule', app_version: '1.15.9', language: 'cs', user_agent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1', status: 'new', priority: false, created_at: daysAgo(0, '10:15'), updated_at: daysAgo(0, '10:15') },
+            { id: id(40, 3), user_id: P.jana, organization_id: ORG, kind: 'question', message: tx('Jak nastavím výjimku z Wi-Fi pro brigádníka?', 'How do I set a Wi-Fi exception for a temp?'), may_contact: true, route: '/locations', app_version: '1.15.8', language: 'cs', user_agent: 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36', status: 'done', priority: true, created_at: daysAgo(3, '16:02'), updated_at: daysAgo(2, '09:00') },
+        ],
         notification_preferences,
         device_tokens: [],
     };

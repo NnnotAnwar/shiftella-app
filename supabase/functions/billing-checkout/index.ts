@@ -7,7 +7,9 @@
 // Authorization (from the JWT, never the body): Superadmin or the org's Head
 // Admin (has_permission('billing', 'write')).
 //
-//   • Team      — flat price, quantity 1 (hard limit 15 members / 3 locations).
+//   • Team      — graduated price, quantity = members: the first 15 people are
+//                 one flat amount, each one above is billed (3 locations max).
+//                 A legacy flat Team price (quantity 1) still works.
 //   • Business  — per member, quantity = members (minimum 10).
 //   • Days left on the no-card trial carry over (Stripe trial_end) when more
 //     than 2 days remain, so upgrading early never costs trial days.
@@ -24,6 +26,7 @@ import {
     FREE_BETA_REFUSAL,
     freeBetaOn,
     hasActiveGrant,
+    isFlatTeamPrice,
     json,
     corsHeaders,
     ensureCustomerLocale,
@@ -87,7 +90,8 @@ Deno.serve(async (req) => {
         }
 
         const { data: members } = await admin.rpc('org_member_count', { p_org: organizationId });
-        const quantity = quantityFor(plan, Number(members ?? 0));
+        const price = priceFor(plan, interval as Interval);
+        const quantity = quantityFor(plan, Number(members ?? 0), isFlatTeamPrice(price));
 
         // Carry over the rest of the no-card trial.
         const trialEnd =
@@ -102,7 +106,7 @@ Deno.serve(async (req) => {
             payment_method_types: ['card'],
             customer: customerId,
             client_reference_id: organizationId,
-            line_items: [{ price: priceFor(plan, interval as Interval), quantity }],
+            line_items: [{ price, quantity }],
             subscription_data: {
                 metadata: { organization_id: organizationId, plan },
                 ...(trialEnd ? { trial_end: trialEnd } : {}),

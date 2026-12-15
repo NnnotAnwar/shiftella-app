@@ -31,6 +31,8 @@ export const FeedbackRowSchema = z.object({
     language: z.string().nullable(),
     user_agent: z.string().nullable(),
     status: z.enum(FEEDBACK_STATUSES),
+    /** Sent from a Business organization: reply within 1 working day (set by the database). */
+    priority: z.boolean().default(false),
     created_at: z.string(),
     author: nameSchema,
     organization: z.object({ name: z.string().nullable().optional() }).nullable().optional(),
@@ -43,7 +45,7 @@ export interface InboxFilters {
 }
 
 const INBOX_SELECT =
-    'id, user_id, organization_id, kind, message, may_contact, route, app_version, language, user_agent, status, created_at, ' +
+    'id, user_id, organization_id, kind, message, may_contact, route, app_version, language, user_agent, status, priority, created_at, ' +
     'author:profiles!app_feedback_user_id_fkey(first_name, last_name, username, email), organization:organizations(name)';
 
 export const feedbackService = {
@@ -53,7 +55,7 @@ export const feedbackService = {
         if (error) throw error;
     },
 
-    /** The Superadmin inbox: newest first, at most 200 rows. */
+    /** The Superadmin inbox: newest first, at most 200 rows (the page puts open Business items on top). */
     async inbox(filters: InboxFilters): Promise<FeedbackRow[]> {
         let q = supabase.from('app_feedback').select(INBOX_SELECT);
         if (filters.kind !== 'all') q = q.eq('kind', filters.kind);

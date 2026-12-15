@@ -113,6 +113,10 @@ BEGIN
   -- ---- Mapping mirrors plans.ts ----------------------------------------------
   IF public.plan_has_feature('free', 'templates') OR NOT public.plan_has_feature('team', 'templates')
      OR public.plan_has_feature('team', 'coverage') OR NOT public.plan_has_feature('business', 'coverage')
+     OR public.plan_has_feature('free', 'restRules') OR NOT public.plan_has_feature('team', 'restRules')
+     OR public.plan_has_feature('free', 'attendanceControl') OR NOT public.plan_has_feature('team', 'attendanceControl')
+     OR public.plan_has_feature('free', 'timesheetEdits') OR public.plan_has_feature('free', 'telegram')
+     OR NOT public.plan_has_feature('free', 'timesheets') OR NOT public.plan_has_feature('free', 'push')
      OR public.plan_has_feature('business', 'nonsense') THEN
     fails := fails || ' mapping';
   END IF;

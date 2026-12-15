@@ -47,11 +47,11 @@ function TelegramBlock({ bot, isReviewer }: { bot: string; isReviewer: boolean }
     const { link } = tg;
 
     if (tg.isLoading) return null;
-    if (!link && !ent.isLoading && !ent.can('push')) {
+    if (!link && !ent.isLoading && !ent.can('telegram')) {
         return (
             <section className="space-y-2" aria-label="Telegram">
                 <h3 className="px-1 text-eyebrow text-ink-soft dark:text-slate-400">{t('settings.telegram.title')}</h3>
-                <UpgradePrompt feature="push" />
+                <UpgradePrompt feature="telegram" />
             </section>
         );
     }

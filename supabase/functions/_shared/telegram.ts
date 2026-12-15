@@ -279,7 +279,8 @@ export interface TelegramSendResult {
 
 /**
  * Deliver one notification to the recipient's linked Telegram chat, honouring
- * their Telegram switches (mute + categories) and the push plan gate. Pass
+ * their Telegram switches (mute + categories) and the Telegram plan gate
+ * (Team+; device push is on every plan). Pass
  * `planChecked` when the caller already verified the org's plan (send-push does
  * for webhook rows). A 403 (bot blocked) unlinks the chat; a 429 reports
  * retry_after. Never throws.

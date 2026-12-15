@@ -324,6 +324,8 @@ export const ShiftAuditLogSchema = z.object({
       count: z.number().nullable().optional(),
       month_start: z.string().nullable().optional(),
       kind: z.string().nullable().optional(),
+      // feedback_new: sent from a Business organization (reply within 1 working day).
+      priority: z.boolean().nullable().optional(),
       starts_on: z.string().nullable().optional(),
       ends_on: z.string().nullable().optional(),
       // Admin profile edits (field: name / role / organization) and role

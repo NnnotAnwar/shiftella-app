@@ -5,7 +5,7 @@ import { useAnnouncements } from './useAnnouncements';
 import { formatDateShort } from '@shared/utils/date';
 import { useAnnouncementReads } from './reads/useAnnouncementReads';
 import { AnimatePresence, motion } from 'framer-motion';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   PushPinIcon,
   PencilSimpleIcon,
@@ -13,14 +13,85 @@ import {
 } from '@phosphor-icons/react';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
 import { PageHeader } from '@shared/components/PageHeader';
-import { useOutletContext } from 'react-router-dom';
+import { useOutletContext, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import type { AppOutletContext } from '@/app/layout/AppShell';
 import { useOrgRoles } from '@features/roles/useOrgRoles';
 import { announcementService } from './announcementService';
 import { AudienceLabel, AudiencePicker, ReachButton } from './AnnouncementAudience';
+import { UpdatesFeed } from '@features/updates/UpdatesFeed';
+import { markUpdatesSeen, useUnseenUpdates } from '@features/updates/updatesSeen';
 
+type AnnouncementsTab = 'team' | 'updates';
+
+/**
+ * --- ANNOUNCEMENTS ---
+ * Two tabs: the team's own announcements, and What's new in Shiftella (the
+ * changelog, also public at /updates). The tab lives in the URL
+ * (?tab=updates), so the menu, push links and shared links can open either.
+ */
 export function AnnouncementsPage() {
+  const t = useTranslation();
+  const [params, setParams] = useSearchParams();
+  const tab: AnnouncementsTab = params.get('tab') === 'updates' ? 'updates' : 'team';
+  const unseen = useUnseenUpdates();
+
+  const select = (next: AnnouncementsTab) =>
+    setParams(
+      (prev) => {
+        const p = new URLSearchParams(prev);
+        if (next === 'updates') p.set('tab', 'updates');
+        else p.delete('tab');
+        return p;
+      },
+      { replace: true },
+    );
+
+  const item = (id: AnnouncementsTab, label: string, badge = 0) => (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={tab === id}
+      onClick={() => select(id)}
+      className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-meta font-semibold ${tab === id ? 'segment-active text-ink dark:text-white' : 'text-ink-soft dark:text-slate-400'}`}
+    >
+      {label}
+      {badge > 0 && (
+        <span className="min-w-4 rounded-full bg-emerald-500 px-1 text-center text-caption leading-4 font-bold text-white tabular-nums">{badge}</span>
+      )}
+    </button>
+  );
+
+  return (
+    <div className="space-y-4 px-1 pb-10">
+      <PageHeader
+        eyebrow={t('announcements.section')}
+        title={t('announcements.heading')}
+        actions={
+          <div role="tablist" className="segmented">
+            {item('team', t('announcements.tabTeam'))}
+            {item('updates', t('nav.updates'), unseen)}
+          </div>
+        }
+      />
+      {tab === 'updates' ? <UpdatesTab /> : <TeamAnnouncements />}
+    </div>
+  );
+}
+
+/** The changelog tab; opening it clears the "new" badge. */
+function UpdatesTab() {
+  const t = useTranslation();
+  useEffect(() => markUpdatesSeen(), []);
+  return (
+    <div className="mx-auto max-w-3xl space-y-3">
+      <p className="text-meta text-ink-soft dark:text-slate-400">{t('updates.description')}</p>
+      <UpdatesFeed />
+    </div>
+  );
+}
+
+function TeamAnnouncements() {
   const { user } = useAuthContext();
   const { list, create, update, remove } = useAnnouncements(user);
   const { readIds, markRead } = useAnnouncementReads(user);
@@ -78,8 +149,7 @@ export function AnnouncementsPage() {
   };
 
   return (
-    <div className="space-y-4 px-1 pb-10">
-      <PageHeader eyebrow={t('announcements.section')} title={t('announcements.heading')} />
+    <div className="space-y-4">
 
       {isManager && (
         <div className="glass space-y-2 rounded-2xl p-4">

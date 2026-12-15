@@ -23,7 +23,6 @@ import {
 } from '@phosphor-icons/react';
 import { usePreferences } from '@shared/preferences/PreferencesContext';
 import { buttonClass } from '@shared/components/buttonStyles';
-import { BrandGlyph } from '@shared/components/BrandGlyph';
 import { APP_NAME, SUPPORT_EMAIL } from '@shared/brand';
 import { TRIAL_DAYS } from '@features/billing/plans';
 import { useFreeBeta } from '@features/billing/useBilling';
@@ -32,6 +31,7 @@ import { LANDING, fill, withFreeBeta, type FeatureIcon, type LandingCopy } from 
 import { PricingSection } from './PricingSection';
 import { SectionHead } from './SectionHead';
 import { useReveal } from './useReveal';
+import { Brand } from './Brand';
 import { DEMO_PATH } from '@shared/demoBuild';
 import { businessLine } from '@shared/business';
 
@@ -76,19 +76,8 @@ function useDocumentMeta({ title, description }: LandingCopy['meta']) {
     }, [title, description]);
 }
 
-function Brand() {
-    return (
-        <span className="flex items-center gap-2">
-            <span className="flex size-8 items-center justify-center rounded-lg bg-linear-to-br from-emerald-400 to-emerald-600 shadow-md shadow-emerald-500/30">
-                <BrandGlyph className="size-full text-white" />
-            </span>
-            {/* Narrow phones: the mark alone, so the language switch and sign-in still fit. */}
-            <span className="hidden font-display text-base font-bold tracking-tight text-ink min-[420px]:inline dark:text-white">{APP_NAME}</span>
-        </span>
-    );
-}
-
 function Header({ c }: { c: LandingCopy }) {
+    const { t } = usePreferences();
     const links = [
         { href: '#features', label: c.nav.features },
         { href: '#pricing', label: c.nav.pricing },
@@ -112,6 +101,11 @@ function Header({ c }: { c: LandingCopy }) {
                                     </a>
                                 </li>
                             ))}
+                            <li>
+                                <Link to="/updates" className={`${FOCUS} px-2.5 py-1.5 text-meta text-ink-soft transition-colors hover:text-ink dark:text-slate-400 dark:hover:text-white`}>
+                                    {t('nav.updates')}
+                                </Link>
+                            </li>
                         </ul>
                     </nav>
                     <div className="ml-auto flex items-center gap-1.5">
@@ -338,6 +332,7 @@ const AUTHOR_URL = 'https://anwar-os.com';
 
 function Footer({ c, operator }: { c: LandingCopy; operator: string | null }) {
     const f = c.footer;
+    const { t } = usePreferences();
     const link = `${FOCUS} text-meta text-ink-soft transition-colors hover:text-ink dark:text-slate-400 dark:hover:text-white`;
     return (
         <footer className="border-t border-ink/5 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] dark:border-white/10">
@@ -353,6 +348,7 @@ function Footer({ c, operator }: { c: LandingCopy; operator: string | null }) {
                         <li><Link to="/privacy" className={link}>{f.privacy}</Link></li>
                         <li><Link to="/terms" className={link}>{f.terms}</Link></li>
                         <li><Link to="/dpa" className={link}>{f.dpa}</Link></li>
+                        <li><Link to="/updates" className={link}>{t('nav.updates')}</Link></li>
                         <li><a href={`mailto:${SUPPORT_EMAIL}`} className={link}>{f.contact}</a></li>
                     </ul>
                 </nav>

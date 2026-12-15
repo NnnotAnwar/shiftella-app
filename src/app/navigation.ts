@@ -25,6 +25,7 @@ import { useRequestsBadge } from '@features/requests/useRequests';
 import { useUnreadAnnouncementCount } from '@features/announcements/useUnreadAnnouncementCount';
 import { useNewFeedbackCount } from '@features/feedback/useFeedback';
 import { isSuperAdmin } from '@shared/auth/permissions';
+import { useUnseenUpdates } from '@features/updates/updatesSeen';
 import type { TranslationKey } from '@shared/i18n/translations';
 
 /**
@@ -141,6 +142,7 @@ export function useNavItems(): ResolvedNavItem[] {
     const pendingRequests = useRequestsBadge();
     const unreadAnnouncements = useUnreadAnnouncementCount();
     const newFeedback = useNewFeedbackCount();
+    const unseenUpdates = useUnseenUpdates();
     const superadmin = !!user && isSuperAdmin(user);
     const ent = useEntitlements();
     const t = useTranslation();
@@ -148,7 +150,12 @@ export function useNavItems(): ResolvedNavItem[] {
     return useMemo(() => {
         const caps: NavCaps = { team, timesheets, activity, analytics, billing, superadmin };
         const audience: MobileAudience = observer ? 'manager' : 'staff';
-        const badges: Record<BadgeSource, number> = { pendingRequests, unreadAnnouncements, newFeedback };
+        const badges: Record<BadgeSource, number> = {
+            pendingRequests,
+            // Announcements also hold What's new: count releases this device hasn't seen.
+            unreadAnnouncements: unreadAnnouncements + unseenUpdates,
+            newFeedback,
+        };
         const pills: Record<PillSource, NavPill | null> = { billing: billing ? billingNavPill(ent, { t, native: isNativeApp() }) : null };
         return NAV_ITEMS.filter((i) => !i.visible || i.visible(caps)).map((i) => ({
             id: i.id,
@@ -161,5 +168,5 @@ export function useNavItems(): ResolvedNavItem[] {
             badgeCount: i.badge ? badges[i.badge] : 0,
             pill: i.pill ? pills[i.pill] : null,
         }));
-    }, [team, timesheets, activity, analytics, billing, superadmin, observer, pendingRequests, unreadAnnouncements, newFeedback, ent, t]);
+    }, [team, timesheets, activity, analytics, billing, superadmin, observer, pendingRequests, unreadAnnouncements, newFeedback, unseenUpdates, ent, t]);
 }

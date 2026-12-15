@@ -12,6 +12,7 @@ DO $$
 DECLARE
   emp uuid; other uuid; sa uuid; emp_org uuid;
   fb uuid; n int; r record;
+  prio boolean;
   fails text := '';
 BEGIN
   SELECT id, organization_id INTO emp, emp_org FROM public.profiles
@@ -19,6 +20,9 @@ BEGIN
   SELECT id INTO other FROM public.profiles WHERE role <> 'Superadmin' AND id <> emp LIMIT 1;
   SELECT id INTO sa FROM public.profiles WHERE role = 'Superadmin' AND organization_id IS NOT NULL LIMIT 1;
   IF emp IS NULL OR other IS NULL THEN RAISE EXCEPTION 'FEEDBACK SKIP: need two members'; END IF;
+
+  -- Priority (Business support) only for a real Business subscription — never the free beta / no-card trial.
+  prio := public._org_priority_support(emp_org);
 
   PERFORM set_config('role', 'authenticated', true);
 
@@ -34,10 +38,12 @@ BEGIN
   IF r.message <> 'The rota is slow' THEN fails := fails || ' message(trim)'; END IF;
   IF char_length(r.user_agent) <> 400 THEN fails := fails || ' user_agent(trim)'; END IF;
   IF r.notified_at IS NULL THEN fails := fails || ' notified_at(first)'; END IF;
+  IF r.priority IS DISTINCT FROM prio THEN fails := fails || ' priority'; END IF;
 
   -- A second message within the hour is stored but alerts no one.
   INSERT INTO public.app_feedback (kind, message) VALUES ('idea', 'Dark mode please') RETURNING id INTO fb;
-  IF (SELECT notified_at FROM public.app_feedback WHERE id = fb) IS NOT NULL THEN fails := fails || ' rate_limit(alert)'; END IF;
+  -- (A Business sender is always alerted.)
+  IF NOT prio AND (SELECT notified_at FROM public.app_feedback WHERE id = fb) IS NOT NULL THEN fails := fails || ' rate_limit(alert)'; END IF;
 
   -- Members can't change status (no policy) or other columns (no grant).
   UPDATE public.app_feedback SET status = 'done' WHERE id = fb;

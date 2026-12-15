@@ -112,3 +112,29 @@ export function shortUserAgent(ua: string | null | undefined): string {
         : '';
     return [browser, os].filter(Boolean).join(' · ') || ua.slice(0, 40);
 }
+
+/** "YYYY-MM-DD" of an instant in Prague (the support desk's working days). */
+export function pragueDay(at: string | Date): string {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Prague', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(at));
+}
+
+/**
+ * Business priority support: the reply is due by the end of the next working
+ * day after the message arrived (Prague date) — weekends and the public
+ * holidays in `holidays` ("YYYY-MM-DD") don't count.
+ */
+export function replyDeadline(createdAt: string | Date, holidays: ReadonlySet<string> = new Set()): string {
+    const d = new Date(`${pragueDay(createdAt)}T12:00:00Z`);
+    for (;;) {
+        d.setUTCDate(d.getUTCDate() + 1);
+        const day = d.toISOString().slice(0, 10);
+        const dow = d.getUTCDay();
+        if (dow !== 0 && dow !== 6 && !holidays.has(day)) return day;
+    }
+}
+
+/** Inbox order: open priority (Business) items first, then everything else; newest first within each. */
+export function sortInbox<T extends { priority?: boolean; status: FeedbackStatus; created_at: string }>(rows: readonly T[]): T[] {
+    const rank = (r: T) => (r.priority && r.status !== 'done' ? 0 : 1);
+    return [...rows].sort((a, b) => rank(a) - rank(b) || b.created_at.localeCompare(a.created_at));
+}

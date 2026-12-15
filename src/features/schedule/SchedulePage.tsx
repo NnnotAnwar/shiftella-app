@@ -2,12 +2,12 @@ import { useMemo, useRef, useState } from 'react';
 import { dropdownSide, DROPDOWN_SIDE_CLASS } from '@shared/utils/dropdownSide';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { PlusIcon, FilePdfIcon, FileXlsIcon, DownloadSimpleIcon, CaretDownIcon, MapPinIcon, CalendarBlankIcon, TableIcon, EraserIcon, CopySimpleIcon, PaperPlaneTiltIcon, UsersThreeIcon, CoinsIcon } from '@phosphor-icons/react';
+import { PlusIcon, FilePdfIcon, FileXlsIcon, DownloadSimpleIcon, CaretDownIcon, MapPinIcon, CalendarBlankIcon, TableIcon, EraserIcon, CopySimpleIcon, PaperPlaneTiltIcon, UsersThreeIcon, CoinsIcon, WarningIcon } from '@phosphor-icons/react';
 
 import { useAuthContext } from '@features/auth/AuthContext';
 import { useShiftContext } from '@features/shifts/ShiftContext';
 import { useTranslation, usePreferences } from '@shared/preferences/PreferencesContext';
-import { BASE_LANGUAGE } from '@shared/i18n/translations';
+import { BASE_LANGUAGE, INTL_LOCALE } from '@shared/i18n/translations';
 import { Button } from '@shared/components/Button';
 import { SearchInput } from '@shared/components/SearchInput';
 import { RoleFilter, matchesRole } from '@features/roles/RoleFilter';
@@ -19,7 +19,7 @@ import { formatTime } from '@shared/utils/date';
 import type { ScheduledShift, TimeOff } from '@shared/types';
 import { scheduleService } from './scheduleService';
 import { UserProfileModal } from '@features/profile/components/UserProfileModal';
-import { ScheduledShiftEditor, type DayEditorResult } from './components/ScheduledShiftEditor';
+import { ScheduledShiftEditor, type DayEditorResult, type EditorWarning } from './components/ScheduledShiftEditor';
 import { MonthCalendar } from './components/MonthCalendar';
 import { RosterGrid, type RosterRow, type RowSum } from './components/RosterGrid';
 import { useRotaCost } from './useRotaCost';
@@ -50,10 +50,14 @@ import { TemplateBrush } from './templates/TemplateBrush';
 import { TemplatesDialog } from './templates/TemplatesDialog';
 import { useLocationSettings } from '@features/locations/settings/useLocationSettings';
 import { restIssues, restIssuesFor, type RestIssue } from './restRules';
+import { isSerious, labourIssuesFor, lateDrafts, noticeShortfall, type LabourIssue } from './labourRules';
+import { useLabourRules } from './useLabourRules';
 import { openingHours, isOutsideHours, isHoursShift, fullDayShift, type OpeningHours } from '@features/locations/settings/openingHours';
 import { buildShiftDates } from '@features/timesheets/shiftTimes';
 import { useEntitlements, useUpgradeNudge } from '@features/billing/useBilling';
 import { HelpLink } from '@features/help/HelpLink';
+import { RotaReadChip } from './readLog/RotaReadChip';
+import { RotaAckBanner } from './readLog/RotaAckBanner';
 
 /**
  * --- SCHEDULE PAGE (rota) ---
@@ -106,7 +110,9 @@ export default function SchedulePage() {
     // Member profile modal (opened by tapping a name in the roster grid).
     const [profileUserId, setProfileUserId] = useState<string | null>(null);
     // Destructive actions (remove member / clear location / clear month) confirm here.
-    const [confirming, setConfirming] = useState<{ title: string; message: string; run: () => Promise<void> } | null>(null);
+    const [confirming, setConfirming] = useState<{ title: string; message: string; detail?: string; confirmLabel?: string; run: () => Promise<void> } | null>(null);
+    // The labour-law summary list under the month total (tap the chip).
+    const [labourOpen, setLabourOpen] = useState(false);
 
     const monthStart = useMemo(() => {
         const [y, m] = selectedMonth.split('-').map(Number);
@@ -255,6 +261,9 @@ export default function SchedulePage() {
     const rest = useMemo(() => (restOn ? restIssues(shifts) : new Map<string, RestIssue[]>()), [shifts, restOn]);
     const restText = (i: RestIssue) => (i.kind === 'short-rest' ? t('rest.short', { h: i.hours }) : t('rest.streak', { n: i.day }));
     const teamView = canObserve && activeTab === 'team';
+    // Labour-law warnings (12 h shifts, DPP / DPČ hours, overtime, rota notice) — the
+    // same Business feature as the rest rules; warnings only (./labourRules.ts).
+    const labour = useLabourRules({ enabled: restOn && teamView, monthKey: selectedMonth, monthShifts: shifts, now });
     const draftCount = useMemo(() => shifts.filter((s) => !s.published).length, [shifts]);
 
     // "My team only" + free-text person filter narrow what the calendars show.
@@ -332,6 +341,60 @@ export default function SchedulePage() {
         if (rc.showMoney && rate) lines.push(t('cost.premium', { amount: formatMoney({ [rate.currency]: overtimePremium(ot.hours, rate) }, language) }));
         return lines.join('\n');
     };
+    // --- Labour-law warnings (text) ---
+    const daysText = (n: number) => t(n >= 2 && n <= 4 ? 'labour.daysFew' : 'labour.days', { n });
+    const labourText = (i: LabourIssue): string => {
+        switch (i.kind) {
+            case 'long-shift':
+                return t('labour.longShift', { hours: hrs(i.hours) });
+            case 'dpp-near':
+                return t('labour.dppNear', { total: hrs(i.total) });
+            case 'dpp-over':
+                return t('labour.dppOver', { over: hrs(i.over) });
+            case 'dpp-crossed':
+                return t('labour.dppCrossed', { total: hrs(i.total) });
+            case 'dpc-average':
+                return t('labour.dpcAverage', { hours: hrs(i.average) });
+            case 'overtime-week':
+                return t('labour.overtimeWeek', { hours: hrs(i.overtime), week: String(Number(i.week.slice(-2))) });
+            case 'overtime-year':
+                return t('labour.overtimeYear', { hours: hrs(i.total) });
+        }
+    };
+    const shiftLabour = (sh: ScheduledShift) => labour.result.byShift.get(sh.id) ?? [];
+    const labourFor = (memberId: string) => {
+        const list = labour.result.byPerson.get(memberId);
+        return list?.length ? { lines: list.map(labourText), serious: list.some(isSerious) } : undefined;
+    };
+    /** Rest rules + labour law for a shift the day editor is about to save. */
+    const editorWarnings = (memberId: string, candidate: { starts_at: string; ends_at: string; all_day: boolean }, replacing?: string): EditorWarning[] => {
+        if (!restOn) return [];
+        const rested = restIssuesFor({ user_id: memberId, ...candidate }, shifts.filter((s) => s.id !== replacing)).map((i) => ({ text: restText(i), serious: true }));
+        const law = labour.on
+            ? labourIssuesFor({ user_id: memberId, ...candidate }, labour.shifts.filter((s) => s.id !== replacing), labour.ctx).map((i) => ({ text: labourText(i), serious: isSerious(i) }))
+            : [];
+        return [...rested, ...law];
+    };
+    /** § 84 / § 74(2): changing or removing a PUBLISHED shift inside its notice period (drafts don't count). */
+    const editorNotice = (sh: ScheduledShift, next: { starts_at: string } | null): string | undefined => {
+        if (!labour.on || !sh.published) return undefined;
+        const type = labour.ctx.contractOf(sh.user_id);
+        const days = noticeShortfall(sh.starts_at, now, type, labour.konto) ?? (next ? noticeShortfall(next.starts_at, now, type, labour.konto) : null);
+        return days === null ? undefined : t('labour.noticeEdit', { days: daysText(days), type: t(`contract.short.${type}`) });
+    };
+    /** Publish the month's drafts — first a non-blocking warning when some start inside their notice period. */
+    const publish = () => {
+        const late = labour.on ? lateDrafts(shifts.filter((s) => !s.published), Date.now(), labour.ctx.contractOf, labour.konto) : [];
+        if (late.length === 0) return publishM.mutate();
+        setConfirming({
+            title: t('labour.publishTitle'),
+            message: t('labour.publishLate', { count: late.reduce((sum, l) => sum + l.count, 0) }),
+            detail: late.map((l) => t('labour.publishLine', { name: memberName(l.user_id), count: l.count, days: daysText(l.days) })).join(' · '),
+            confirmLabel: t('labour.publishAnyway'),
+            run: () => publishM.mutateAsync().then(() => undefined),
+        });
+    };
+
     const sumFor = (locId: string | null, items: ScheduledShift[]) => (memberId: string): RowSum | undefined => {
         const line = rc.cost.byRow.get(`${locKey(locId)}|${memberId}`);
         if (!line) return undefined;
@@ -354,6 +417,28 @@ export default function SchedulePage() {
     })();
 
     const periodLabel = monthStart.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+
+    // Labour-law summary for the people on screen: row notes, 12 h+ shifts and rest-rule breaches.
+    const labourItems = (() => {
+        if (!labour.on) return [];
+        const items: { key: string; who: string; text: string; serious: boolean }[] = [];
+        for (const [uid, list] of labour.result.byPerson) {
+            if (!visibleIds.has(uid)) continue;
+            for (const i of list) items.push({ key: `${uid}|${i.kind}|${i.kind === 'overtime-week' ? i.week : ''}`, who: memberName(uid), text: labourText(i), serious: isSerious(i) });
+        }
+        for (const s of visibleShifts) {
+            const who = `${memberFull(s)} · ${new Date(s.starts_at).toLocaleDateString(INTL_LOCALE[language], { day: 'numeric', month: 'numeric' })}`;
+            for (const i of shiftLabour(s)) if (i.kind === 'long-shift') items.push({ key: `${s.id}|${i.kind}`, who, text: labourText(i), serious: true });
+            for (const i of rest.get(s.id) ?? []) items.push({ key: `${s.id}|${i.kind}`, who, text: restText(i), serious: true });
+        }
+        return items.sort((a, b) => Number(b.serious) - Number(a.serious));
+    })();
+    // One entry per person (or person + day), so the list stays short on a phone.
+    const labourGroups = (() => {
+        const groups = new Map<string, typeof labourItems>();
+        for (const i of labourItems) groups.set(i.who, [...(groups.get(i.who) ?? []), i]);
+        return [...groups].map(([who, items]) => ({ who, items }));
+    })();
 
     const toggleSection = (key: string) =>
         setCollapsed((prev) => {
@@ -673,6 +758,7 @@ export default function SchedulePage() {
                 help={<HelpLink article={canManage ? 'rota-plan' : 'my-schedule'} />}
                 actions={
                     <>
+                        {teamView && <RotaReadChip monthKey={selectedMonth} shifts={shifts} />}
                         <div className="flex items-center gap-2 shrink-0">
                             <div className="relative" ref={exportWrapRef}>
                                 <button
@@ -795,7 +881,7 @@ export default function SchedulePage() {
                     {teamView && canManage && (
                         <div className="flex flex-wrap items-center gap-2">
                             {draftCount > 0 && (
-                                <Button size="sm" icon={PaperPlaneTiltIcon} loading={publishM.isPending} onClick={() => publishM.mutate()}>
+                                <Button size="sm" icon={PaperPlaneTiltIcon} loading={publishM.isPending} onClick={publish}>
                                     {t('schedule.publish', { count: draftCount })}
                                 </Button>
                             )}
@@ -828,6 +914,9 @@ export default function SchedulePage() {
                     )}
                 </div>
             )}
+
+            {/* Confirm reading the published rota (§ 84 ZP proof) — member's own view. */}
+            {!teamView && <RotaAckBanner className="" />}
 
             {/* MY TEAM — self-service: take free members / release your own. */}
             {teamView && canManage && user && (
@@ -892,6 +981,46 @@ export default function SchedulePage() {
                                 <span title={[...rc.cost.total.unpriced].map(memberName).join('\n')}>{t('cost.unpriced', { count: rc.cost.total.unpriced.size })}</span>
                             )}
                         </p>
+                    )}
+                    {/* Labour-law summary — one chip; tap for the list (full text, also on phones). */}
+                    {labourItems.length > 0 && (
+                        <div className="px-1">
+                            <button
+                                type="button"
+                                onClick={() => setLabourOpen((v) => !v)}
+                                aria-expanded={labourOpen}
+                                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-caption font-semibold tabular-nums transition-colors ${
+                                    labourItems.some((i) => i.serious)
+                                        ? 'bg-rose-500/10 text-rose-700 hover:bg-rose-500/15 dark:text-rose-300'
+                                        : 'bg-amber-500/12 text-amber-700 hover:bg-amber-500/20 dark:text-amber-300'
+                                }`}
+                            >
+                                <WarningIcon weight="fill" className="size-3.5 shrink-0" />
+                                {t('labour.summary', { count: labourItems.length })}
+                                <CaretDownIcon weight="bold" className={`size-3 shrink-0 transition-transform ${labourOpen ? 'rotate-180' : ''}`} />
+                            </button>
+                            {labourOpen && (
+                                <div className={`${cardClass} mt-1.5`}>
+                                    <ul className="divide-y divide-ink/5 dark:divide-white/5">
+                                        {labourGroups.map((g) => (
+                                            <li key={g.who} className="px-3 py-1.5 text-caption">
+                                                <p className="font-semibold text-ink dark:text-white break-words">{g.who}</p>
+                                                {g.items.map((i) => (
+                                                    <p key={i.key} className="flex items-start gap-1.5 text-ink-soft dark:text-slate-400">
+                                                        <span className={`mt-1.5 size-1.5 shrink-0 rounded-full ${i.serious ? 'bg-rose-500' : 'bg-amber-500'}`} />
+                                                        <span className="min-w-0 break-words">{i.text}</span>
+                                                    </p>
+                                                ))}
+                                            </li>
+                                        ))}
+                                    </ul>
+                                    <p className="flex items-center justify-between gap-2 border-t border-ink/5 dark:border-white/5 pl-3 pr-1.5 py-1 text-micro normal-case tracking-normal text-gray-400">
+                                        {t('labour.summaryHint')}
+                                        <HelpLink article="rota-warnings" />
+                                    </p>
+                                </div>
+                            )}
+                        </div>
                     )}
                     {sections.map((sec) => {
                         const key = sec.id ?? 'none';
@@ -1002,7 +1131,9 @@ export default function SchedulePage() {
                                                             availabilityFor={availabilityFor}
                                                             outsideHours={(sh) => isOutsideHours(sh.starts_at, sh.ends_at, hoursOf(sec.id), sh.all_day)}
                                                             isLetter={isLetterShift}
-                                                            restFor={(sh) => (rest.get(sh.id) ?? []).map(restText)}
+                                                            restFor={(sh) => [...(rest.get(sh.id) ?? []).map(restText), ...shiftLabour(sh).filter(isSerious).map(labourText)]}
+                                                            cautionFor={labour.on ? (sh) => shiftLabour(sh).filter((i) => !isSerious(i)).map(labourText) : undefined}
+                                                            labourFor={labour.on ? labourFor : undefined}
                                                             sumFor={rc.enabled ? sumFor(sec.id, sec.items) : undefined}
                                                             overtimeFor={rc.enabled ? overtimeText : undefined}
                                                         />
@@ -1069,9 +1200,8 @@ export default function SchedulePage() {
                         availabilityFor={availabilityFor}
                         templates={templateList}
                         hoursFor={hoursOf}
-                        restFor={(memberId, candidate, replacing) =>
-                            restOn ? restIssuesFor({ user_id: memberId, ...candidate }, shifts.filter((s) => s.id !== replacing)).map(restText) : []
-                        }
+                        warningsFor={editorWarnings}
+                        noticeFor={labour.on ? editorNotice : undefined}
                         onSaveTemplate={ent.can('templates') ? (input) => templates.create.mutateAsync(input) : undefined}
                         onRemoveTemplate={(id) => templates.remove.mutate(id)}
                     />
@@ -1080,6 +1210,8 @@ export default function SchedulePage() {
                     <ConfirmDialog
                         title={confirming.title}
                         message={confirming.message}
+                        detail={confirming.detail}
+                        confirmLabel={confirming.confirmLabel}
                         onClose={() => setConfirming(null)}
                         onConfirm={confirming.run}
                     />

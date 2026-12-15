@@ -160,10 +160,10 @@ and the right people get a reminder 30, 7 and 0 days ahead.
 
 | | |
 | --- | --- |
-| ⏱ **Clock in / out** | By location, live board of who's on shift (Realtime), auto-end at midnight |
+| ⏱ **Clock in / out** | By location, live board of who's on shift (Realtime), auto-end at midnight; optionally only on the venue Wi-Fi, or on a shared tablet kiosk with a personal PIN |
 | 📝 **Shift notes** | Notes on your shift, a handover card for the next person, a manager list per day and location |
 | 🗓 **Rota** | Roster grid + month calendar, templates, copy month, draft → publish, open shifts, swaps, rota cost |
-| 🇨🇿 **Czech rules** | 11 h rest, max 6 days in a row, mandatory breaks, public holidays, vacation counted in hours |
+| 🇨🇿 **Czech rules** | 11 h rest, max 6 days in a row, mandatory breaks, public holidays, vacation counted in hours; HPP / DPP / DPČ with DPP 300 h and DPČ 20 h/week limits, overtime, 12 h shifts and rota notice — warnings only; a rota read log as proof for § 84 |
 | 📥 **Requests** | Time off of 12 kinds, swaps, role requests, complaints (optionally anonymous), four-eyes decisions |
 | 🏖 **Leave balances** | Vacation entitlement and balance in hours per year, a náhradní volno bank for holiday work |
 | 📊 **Timesheets** | My hours with month pace, team timesheets, PDF / Excel / CSV exports, wages & pay estimate |

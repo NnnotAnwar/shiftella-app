@@ -6,6 +6,10 @@ import { adminService } from '../adminService';
 import { useAuthContext } from '@/features/auth/AuthContext';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
 import { useLocationSettings } from '@features/locations/settings/useLocationSettings';
+import { KioskDevicesPanel } from '@features/kiosk/KioskDevicesPanel';
+import { VenueNetworkSettings } from '@features/locations/venueNetwork/VenueNetworkSettings';
+import { useEntitlements } from '@features/billing/useBilling';
+import { can } from '@shared/auth/permissions';
 
 export interface LocationEditTarget {
     id: string;
@@ -28,7 +32,10 @@ export function LocationForm({ location, onClose, defaultOrgId }: { location?: L
     const { adminData, isSuperAdmin, createLocation, updateLocation } = useAdminContext();
     const { user } = useAuthContext();
     const t = useTranslation();
+    const ent = useEntitlements();
     const isEdit = Boolean(location);
+    // Kiosk tablets for this location: Locations "change" + a plan with timesheets (Team+).
+    const showKiosk = isEdit && !!user && can(user, 'locations.manage') && ent.can('attendanceControl') && location?.organization_id === user.organization_id;
 
     const [name, setName] = useState(location?.name ?? '');
     const [code, setCode] = useState(location?.code ?? '');
@@ -136,6 +143,17 @@ export function LocationForm({ location, onClose, defaultOrgId }: { location?: L
                         <p className="text-caption text-ink-soft dark:text-slate-400">{t('locset.hint')}</p>
                     </div>
                 )}
+
+                {/* Venue network (clock-in on the venue Wi-Fi) — attendance is a Team feature. */}
+                {isEdit && location && user && can(user, 'locations.manage') && ent.can('attendanceControl') && (
+                    <VenueNetworkSettings
+                        locationId={location.id}
+                        organizationId={location.organization_id}
+                        checkOn={!!current?.network_check}
+                    />
+                )}
+
+                {showKiosk && location && <KioskDevicesPanel locationId={location.id} />}
 
                 {showOrgSelect && (
                     <Field label={t('profile.field.organization')}>

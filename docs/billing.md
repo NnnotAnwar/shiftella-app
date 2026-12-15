@@ -17,9 +17,19 @@ mirrors it into the database. Nothing here is live until you do the steps below.
 
 | Plan | Price (excl. VAT) | Limits | Adds |
 |---|---|---|---|
-| **Free** | 0 Kč | 5 members · 1 active location | Core: clock in/out, rota, requests, announcements, availability |
-| **Team** | **449 Kč / €17.90 per month, flat** for the whole org · yearly **359 Kč / €14.30 per month** (billed 4 308 Kč / €171.60 a year) | **15 members · 3 active locations** | Timesheets + PDF/XLSX exports, shift swaps & open shifts, templates / copy month, push notifications, wages, custom roles |
-| **Business** | **45 Kč / €1.80 per member / month** · yearly **36 Kč / €1.45** (billed 432 Kč / €17.40 per member a year) · **minimum 10 members billed** | Unlimited | Everything in Team + activity log, coverage requirements & rest-rule warnings, priority support, early access |
+| **Free** | 0 Kč | 5 members · 1 active location | Core: clock in/out, rota, requests, announcements, availability, **push notifications**, **hours overview** (Timesheets, read-only) |
+| **Team** | **449 Kč / €17.90 per month for up to 15 members**, then **+35 Kč / €1.40 per member** · yearly **359 Kč / €14.30 per month + 28 Kč / €1.10 per extra member** (billed 4 308 Kč + 336 Kč per extra member a year) | **no member cap · 3 active locations** | Exports & payroll data (PDF/XLSX/CSV, Podklady pro mzdy, Money S3), timesheet corrections, kiosk + venue Wi-Fi clock-in (`attendanceControl`), shift swaps & open shifts, templates / copy month, wages, custom roles, Telegram bot, rest-rule & labour-law warnings |
+| **Business** — for chains | **45 Kč / €1.80 per member / month** · yearly **36 Kč / €1.45** (billed 432 Kč / €17.40 per member a year) · **minimum 10 members billed** | Unlimited (needed from the 4th location) | Everything in Team + analytics across locations, activity log, coverage requirements, **reply within 1 working day** (`prioritySupport`), **30-min online setup call** (`onboardingHelp`) |
+
+**2026-12-15 catalog change** (`20261215180000_pricing_team_overage.sql`; billing
+is not live yet, so no paying customer moves): Team lost its 15-member cap —
+there is no price jump at the 16th member, each one above 15 adds 35 Kč
+(yearly 28 Kč a month); rest rules / labour-law warnings moved Business → Team;
+push notifications and the read-only Timesheets page moved to Free (exports,
+wages and corrections stay Team; the kiosk and the venue Wi-Fi check stay Team
+through the new `attendanceControl` key); `earlyAccess` was replaced by
+`onboardingHelp`; `prioritySupport` became a real promise (see *Priority
+support* below).
 
 - **Trial:** every new organization gets **30 days of Business**, no card.
   Afterwards it falls back to Free: nothing is deleted; whatever is above the
@@ -39,7 +49,8 @@ mirrors it into the database. Nothing here is live until you do the steps below.
 - **Superadmin** bypasses every gate and limit.
 - Limits are enforced **in the database** (triggers on `profiles` and
   `locations`), not only in the UI. The invite function returns a clear
-  `PLAN_LIMIT_MEMBERS` (402) message before even trying.
+  `PLAN_LIMIT_MEMBERS` (402) message before even trying (Free only now — Team
+  and Business have no member cap).
 
 ## 1. Stripe products and prices
 
@@ -52,17 +63,49 @@ Set **Tax behavior = Exclusive** on every price (prices are excl. VAT).
 
 | Env var | Product | Pricing model | CZK | EUR | Interval |
 |---|---|---|---|---|---|
-| `STRIPE_PRICE_TEAM_MONTH` | Team | **Flat rate** (standard, quantity 1) | 449.00 | 17.90 | monthly |
-| `STRIPE_PRICE_TEAM_YEAR` | Team | **Flat rate** (standard, quantity 1) | 4 308.00 | 171.60 | yearly |
+| `STRIPE_PRICE_TEAM_TIERED_MONTH` | Team | **Graduated** (per member, see below) | 449.00 flat for 1–15, then 35.00 / member | 17.90 flat, then 1.40 / member | monthly |
+| `STRIPE_PRICE_TEAM_TIERED_YEAR` | Team | **Graduated** (per member, see below) | 4 308.00 flat for 1–15, then 336.00 / member | 171.60 flat, then 13.20 / member | yearly |
 | `STRIPE_PRICE_BUSINESS_MONTH` | Business | **Per unit** (per member) | 45.00 | 1.80 | monthly |
 | `STRIPE_PRICE_BUSINESS_YEAR` | Business | **Per unit** (per member) | 432.00 | 17.40 | yearly |
+
+**The Team graduated price, step by step** (Dashboard → Product catalog →
+*Shiftella Team* → *Add another price*; do it once for monthly, once for
+yearly; test mode first, then live):
+
+1. *Pricing model* → **Graduated pricing** (not *Volume*).
+2. Currency **CZK**. Tiers:
+   - **First unit 1, last unit 15:** *Per unit* **0.00**, *Flat fee* **449.00**
+     (yearly: **4 308.00**).
+   - **16 and above (∞):** *Per unit* **35.00** (yearly: **336.00**), *Flat
+     fee* **0.00**.
+3. *Add more currencies* → **EUR**, same tiers: flat **17.90** / per unit
+   **1.40** (yearly: flat **171.60** / per unit **13.20**).
+4. *Billing period* Monthly (or Yearly); *Include tax in price* → **No**
+   (Tax behavior = Exclusive).
+5. Price metadata: `plan=team` (the webhook's fallback).
+6. Product / price description (Czech customers see it on the invoice):
+   *„Shiftella Team — až 15 lidí v ceně, každý další 35 Kč měsíčně"*
+   (yearly: *„… každý další 28 Kč měsíčně, účtováno ročně"*).
+7. Copy the two `price_…` ids into `STRIPE_PRICE_TEAM_TIERED_MONTH` /
+   `STRIPE_PRICE_TEAM_TIERED_YEAR` (see *Secrets*).
+8. Archive the old flat Team prices **only after** no subscription uses them
+   (there are none while billing is off — then archive them right away and
+   unset `STRIPE_PRICE_TEAM_MONTH` / `_YEAR`).
 
 Optional but handy: add metadata `plan=team` / `plan=business` on each price
 (the webhook falls back to it if a price id isn't in the secrets).
 
-**Quantities:** the app always sends Team with quantity **1**; Business with
-quantity **= members in the org, minimum 10**. The Business quantity follows
-the team automatically (see *Seat sync*).
+**Quantities:** Team with quantity **= members in the org** (min. 1) on the
+graduated price — Stripe charges the flat 449 Kč for the first 15 and 35 Kč
+for each further one, so there is no jump; Business with quantity **= members
+in the org, minimum 10**. Both follow the team automatically (see *Seat
+sync*).
+
+**Legacy flat Team prices** (`STRIPE_PRICE_TEAM_MONTH` / `_YEAR`, quantity 1)
+are still recognised: `priceFor()` prefers the tiered var and falls back to
+the legacy one; `planForPrice()` maps both to Team; `isFlatTeamPrice()` keeps
+quantity 1 on a subscription that still sits on a legacy price (seat sync
+won't multiply a flat price).
 
 ## 2. Tax / VAT
 
@@ -84,8 +127,8 @@ itself. It allows:
 - update payment method, invoice history, billing details (email, address,
   name, tax id), **cancel** at period end;
 - **no plan switching** (`subscription_update` disabled). Stripe carries the
-  quantity over on a portal switch, so Business with 10 seats → Team offered
-  "10 × 449 Kč". Plan and interval changes happen in the app instead (see
+  quantity over on a portal switch, which would mis-price a switch between
+  per-member and graduated prices. Plan and interval changes happen in the app instead (see
   *Plan changes* below).
 
 The return URL is passed per session (`APP_URL/billing`). The Dashboard's
@@ -113,8 +156,8 @@ Developers → Webhooks → **Add endpoint**:
 supabase secrets set --project-ref <project-ref> \
   STRIPE_SECRET_KEY=sk_test_... \
   STRIPE_WEBHOOK_SECRET=whsec_... \
-  STRIPE_PRICE_TEAM_MONTH=price_... \
-  STRIPE_PRICE_TEAM_YEAR=price_... \
+  STRIPE_PRICE_TEAM_TIERED_MONTH=price_... \
+  STRIPE_PRICE_TEAM_TIERED_YEAR=price_... \
   STRIPE_PRICE_BUSINESS_MONTH=price_... \
   STRIPE_PRICE_BUSINESS_YEAR=price_... \
   APP_URL=https://shiftella.app
@@ -124,6 +167,12 @@ supabase secrets set --project-ref <project-ref> \
 
 `APP_URL` is where Checkout / the Portal send people back (`/billing`); use the
 preprod URL on preprod. Never commit any of these values.
+
+The old flat `STRIPE_PRICE_TEAM_MONTH` / `STRIPE_PRICE_TEAM_YEAR` are optional
+now (only for subscriptions still on a flat Team price); when only they are
+set, new Team checkouts keep using the flat price — set the `_TIERED_` pair to
+switch. To drop them: `supabase secrets unset --project-ref <project-ref>
+STRIPE_PRICE_TEAM_MONTH STRIPE_PRICE_TEAM_YEAR`.
 
 ## 6. Database + functions
 
@@ -136,7 +185,8 @@ supabase functions deploy billing-checkout    --project-ref <project-ref>
 supabase functions deploy billing-change-plan --project-ref <project-ref>
 supabase functions deploy billing-portal      --project-ref <project-ref>
 supabase functions deploy stripe-webhook   --project-ref <project-ref> --no-verify-jwt
-# these changed too (limit check, seat sync, push gated to Team+):
+# these changed too (limit check, seat sync; send-push: device push on every
+# plan, the Telegram bot Team+, Business feedback marked as priority):
 supabase functions deploy invite-employee delete-employee delete-account --project-ref <project-ref>
 supabase functions deploy send-push --project-ref <project-ref> --no-verify-jwt
 # billing emails (trial reminders, payment failed) — setup in billing-emails.md:
@@ -232,7 +282,8 @@ not deleted, so an empty organization is never billed.
   pending invite `bypass_limits`, which `enforce_member_limit` honours.
 - **Who can pay:** the org's Head Admin (and Superadmin) —
   `has_permission('billing', 'write')`, which only rank ≥ 40 passes today.
-- **Seat sync** (Business only, Team is held at 1): `syncSeats()` in
+- **Seat sync** (Team and Business; quantity = members, Business min. 10,
+  Team on a legacy flat price held at 1): `syncSeats()` in
   `supabase/functions/_shared/billing.ts` runs after `invite-employee`,
   `delete-employee` and `delete-account`, after every subscription
   created/updated event (a safety net; plan switches already set the right
@@ -245,11 +296,12 @@ not deleted, so an empty organization is never billed.
   Stripe subscription (`trialing` / `active` / `past_due`) happen **on the
   Billing page**, never in the portal: the other plan's card shows *Switch to
   {plan}*, the current plan's card shows *Switch to yearly / monthly* when the
-  toggle differs, and one confirm shows the new price (Team flat; Business
-  N × unit, min. 10) and whether it's charged now, credited, or free during
-  the trial. The `billing-change-plan` function then updates the subscription
-  item in place with the new price and the right quantity (Team 1, Business
-  max(10, members)), clears `cancel_at_period_end`, sets
+  toggle differs, and one confirm shows the new price (Team: 449 Kč for 15
+  people + N × 35 Kč; Business N × unit, min. 10) and whether it's charged
+  now, credited, or free during the trial. The `billing-change-plan` function
+  then updates the subscription item in place with the new price and the
+  right quantity (Team members, Business max(10, members)), clears
+  `cancel_at_period_end`, sets
   `metadata.plan`, and writes the row (`syncFromStripe`).
   - **Proration** (`prorationForChange()` in `_shared/billing.ts`, mirrored by
     `changeKind()` in `src/features/billing/plans.ts`): an **upgrade**
@@ -262,8 +314,7 @@ not deleted, so an empty organization is never billed.
   - **Refused:** no live subscription → 409 `NO_SUBSCRIPTION` (the app falls
     back to Checkout); gifts (`GRANTED`) and grandfathered orgs
     (`GRANDFATHERED`); to Team when the org doesn't fit, 409
-    `PLAN_LIMIT_MEMBERS` (> 15 members) / `PLAN_LIMIT_LOCATIONS` (> 3 active
-    locations). Same plan + interval → `{ ok: true, unchanged: true }`.
+    `PLAN_LIMIT_LOCATIONS` (> 3 active locations; Team has no member cap). Same plan + interval → `{ ok: true, unchanged: true }`.
   - Native apps show no switch buttons (store rules, as for Checkout).
 - **Switch to Free = cancel at period end.** The Free card shows *Switch to
   Free* for an org with a live Stripe subscription (`trialing` / `active` /
@@ -308,8 +359,33 @@ not deleted, so an empty organization is never billed.
   Stripe's `trial_end` to the trial's end, so nothing is charged before it.
 - **Activity log:** `plan_changed` (plan / status / interval / cancel at period
   end), `plan_granted`, `plan_grant_removed`.
-- **Push notifications** are Team+: `send-push` skips Free orgs (the in-app
-  bell still works).
+- **Push notifications** reach every plan (since 2026-12-15). The
+  **Telegram bot** stays Team+: `send-push` skips Telegram for Free orgs, and
+  linking needs Team (`telegram` feature; `create_telegram_link_code` checks
+  `org_plan() <> 'free'`).
+- **Timesheets on Free:** the page is open on every plan, read-only on Free
+  (hours per person per month, the person detail, breaks deducted). Exports,
+  Podklady pro mzdy and Money S3 (`exports`), wages (`wages`) and manual
+  corrections (`timesheetEdits`, UI-only — edits are not gated server-side)
+  stay Team; the export buttons open the Team upsell. The kiosk and the venue
+  Wi-Fi check use `attendanceControl` (DB: `kiosk_*`, `location_network_*`,
+  `venue_network_status`).
+- **Priority support (Business).** `app_feedback.priority` is set by the
+  BEFORE INSERT trigger (`_org_priority_support(org)`), never by the client:
+  true only when the org has a **real Business subscription** — a Stripe
+  subscription (`active`, `past_due`, or a Stripe trial of a chosen Business
+  plan) or an active Business gift. Not the free beta, not the no-card trial,
+  not grandfathered orgs. Priority messages skip the one-alert-per-hour
+  throttle, the Superadmin's push / Telegram alert starts with
+  "⚡ Business ·", and the inbox (`/feedback`) lists open priority items first
+  with a "Business · do 1 prac. dne (date)" badge — the next working day in
+  Prague, skipping weekends and the `public_holidays` table (turns red when
+  overdue). Business users see "We reply within 1 working day." in the
+  feedback dialog. Client mirror: `hasPrioritySupport()` in `entitlements.ts`.
+- **Setup help (Business, `onboardingHelp`).** The Billing page of an org with
+  priority support shows *Book setup help*, which opens the feedback dialog
+  prefilled (question, "I'd like to book setup help (30 min online).", may
+  contact). No booking integration — the reply arranges the call.
 
 ## Native apps (App Store / Google Play)
 

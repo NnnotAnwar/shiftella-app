@@ -10,6 +10,9 @@
 import { buildDemoData, DEMO_USER_ID, type Row, type Tables } from './demoData';
 import { E2E_AUTH_KEY, E2E_DB_KEY, E2E_INVITES_KEY, E2E_PASSWORD } from './e2eConstants';
 import { fakeOrgAnalytics } from './analytics';
+import { fakeHoursYtd } from './hoursYtd';
+import { agreementHoursMissing, agreementVacationHours, AGREEMENT_VACATION_MIN_WORKED_HOURS, AGREEMENT_VACATION_WEEKLY_HOURS } from '../../../src/shared/labourLaw';
+import { venueNetworkOf } from '../../../src/features/locations/venueNetwork/ipMatch';
 
 // --- E2E mode -----------------------------------------------------------------------
 // `localStorage['demo-auth']` set (by the Playwright tests) turns on the fake auth
@@ -158,6 +161,8 @@ function parseSelect(s: string): SelectItem[] {
         if (head.includes(':')) [alias, rest] = head.split(':').map((x) => x.trim());
         const [target, hint] = rest.includes('!') ? rest.split('!') : [rest, null];
         const cleanHint = hint ? hint.replace(/^inner$/, '') || null : null;
+        // Like PostgREST: `locations!some_fkey(...)` without an alias keys the result as `locations`.
+        if (!head.includes(':')) alias = target;
         return { kind: 'embed', alias: alias.trim(), target: target.trim(), hint: cleanHint, inner };
     });
 }
@@ -356,7 +361,11 @@ class Query implements PromiseLike<Result> {
                     let forced: Row = {};
                     if (this.table === 'app_feedback') {
                         const me = currentProfile();
-                        forced = { user_id: me?.id ?? null, organization_id: me?.organization_id ?? null, status: 'new' };
+                        // priority: a real (Stripe) Business subscription — mirrors _org_priority_support().
+                        const sub = (db.subscriptions ?? []).find((x) => x.organization_id === me?.organization_id);
+                        const priority =
+                            !!sub && sub.plan === 'business' && !!sub.stripe_subscription_id && ['active', 'trialing', 'past_due'].includes(String(sub.status));
+                        forced = { user_id: me?.id ?? null, organization_id: me?.organization_id ?? null, status: 'new', priority };
                         Object.assign(defaults, { may_contact: false, route: null, app_version: null, language: null, user_agent: null });
                     }
                     const row: Row = { id: uuid(), created_at: now, updated_at: now, ...defaults, ...p, ...forced };
@@ -446,6 +455,82 @@ function done<T>(v: T): T {
     persist();
     return v;
 }
+
+/** Rota read status of a local month (YYYY-MM), mirroring rota_read_status(). */
+function rotaStatus(month: string): Row[] {
+    const byUser = new Map<string, { count: number; first: string | null; last: string | null }>();
+    for (const s of db.scheduled_shifts) {
+        if (!s.published) continue;
+        const d = new Date(String(s.starts_at));
+        if (`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` !== month) continue;
+        const e = byUser.get(String(s.user_id)) ?? { count: 0, first: null, last: null };
+        const p = (s.published_at as string | null) ?? null;
+        e.count++;
+        if (p && (!e.first || p < e.first)) e.first = p;
+        if (p && (!e.last || p > e.last)) e.last = p;
+        byUser.set(String(s.user_id), e);
+    }
+    return [...byUser].map(([uid, e]) => {
+        const change = (db.rota_changes ?? []).find((c) => c.user_id === uid && c.month_start === `${month}-01`)?.changed_at as string | undefined;
+        const last = [e.last, change].filter(Boolean).sort().pop() ?? null;
+        const ack = (db.rota_acknowledgements ?? []).find((a) => a.user_id === uid && a.month_start === `${month}-01`);
+        const version = (ack?.published_version as string | null) ?? null;
+        return {
+            user_id: uid,
+            member_name: nameOf(uid),
+            shift_count: e.count,
+            first_published_at: e.first,
+            last_change_at: last,
+            acknowledged_at: (ack?.acknowledged_at as string | undefined) ?? null,
+            stale: !!ack && !!last && (!version || Date.parse(version) < Date.parse(last)),
+        };
+    });
+}
+/** Rota readers (rota.view) get the whole team; others their own row. */
+function rotaReader(): boolean {
+    const me = currentProfile();
+    if (!me) return false;
+    if (me.role === 'Superadmin' || me.role === 'Head Admin') return true;
+    return (db.org_role_permissions ?? []).some((p) => p.role_id === me.org_role_id && p.area === 'rota' && p.can_read);
+}
+
+// --- Kiosk (shared tablet) ------------------------------------------------------------
+// Mirrors 20261215120000_kiosk_clock_in.sql closely enough for the demo / e2e. Demo
+// members all have the kiosk PIN 1234 except the last one (shows the "no PIN" note).
+// The public demo keeps each tab's data to itself, so a code opened in another tab
+// (the QR link) is unknown there: any well-formed code pairs the demo's first location,
+// with the Today tab showing every location (board_scope 'organization', 20261215170000).
+export const DEMO_KIOSK_PIN = '1234';
+const hex = (n: number) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => b.toString(16).padStart(2, '0')).join('');
+const kioskTable = () => (db.kiosk_devices ??= []);
+function kioskPins(): Row[] {
+    if (!db.member_kiosk_pin) {
+        const members = db.profiles.filter((p) => p.role !== 'Superadmin');
+        db.member_kiosk_pin = members.slice(0, -1).map((p) => ({ user_id: p.id, pin: DEMO_KIOSK_PIN }));
+    }
+    return db.member_kiosk_pin;
+}
+const kioskName = (p: Row) => {
+    const first = String(p.first_name ?? '').trim();
+    const last = String(p.last_name ?? '').trim();
+    return first ? `${first}${last ? ` ${last[0].toUpperCase()}.` : ''}` : last || String(p.username ?? '?');
+};
+const pairCode = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[b % 31]).join('');
+function kioskDevice(token: unknown): Row | null {
+    if (typeof token !== 'string' || !/^[a-f0-9]{64}$/.test(token)) return null;
+    let d = kioskTable().find((x) => x.token === token);
+    if (d?.revoked_at) return null;
+    if (!d) {
+        // A token from another tab / an earlier visit: the demo adopts it.
+        const loc = db.locations.find((l) => !l.archived_at);
+        if (!loc) return null;
+        d = { id: crypto.randomUUID(), organization_id: loc.organization_id, location_id: loc.id, label: 'Demo', token, paired_at: nowIso(), last_seen_at: nowIso(), show_board: true, board_scope: 'organization', revoked_at: null, created_at: nowIso(), fails: {} };
+        kioskTable().push(d);
+    }
+    d.last_seen_at = nowIso();
+    return d;
+}
+const kioskRows = (orgId: unknown) => kioskTable().filter((d) => d.organization_id === orgId && !d.revoked_at);
 
 const rpcs: Record<string, (args: Row) => unknown> = {
     // Superadmin org switcher (the real server refuses anyone else).
@@ -549,10 +634,29 @@ const rpcs: Record<string, (args: Row) => unknown> = {
         const to = Date.parse(String(args.p_to));
         for (const s of db.scheduled_shifts) {
             const t = Date.parse(String(s.starts_at));
-            if (!s.published && t >= from && t < to) s.published = true;
+            if (!s.published && t >= from && t < to) Object.assign(s, { published: true, published_at: nowIso() });
         }
         return done(null);
     },
+    // Rota read log (§ 84 ZP): who confirmed reading a month's published rota.
+    rota_read_status: (args) => {
+        const month = String(args.p_month).slice(0, 7);
+        const onlyMe = !!args.p_only_me || !rotaReader();
+        return rotaStatus(month)
+            .filter((r) => !onlyMe || r.user_id === meId())
+            .sort((a, b) => String(a.member_name).localeCompare(String(b.member_name), 'cs'));
+    },
+    acknowledge_rota: (args) => {
+        const month = String(args.p_month).slice(0, 7);
+        const mine = rotaStatus(month).find((r) => r.user_id === meId());
+        if (!mine) throw new Error('ROTA_NOTHING_TO_ACKNOWLEDGE');
+        if (!db.rota_acknowledgements) db.rota_acknowledgements = [];
+        db.rota_acknowledgements = db.rota_acknowledgements.filter((a) => !(a.user_id === meId() && a.month_start === `${month}-01`));
+        const at = nowIso();
+        db.rota_acknowledgements.push({ organization_id: currentProfile()?.organization_id, user_id: meId(), month_start: `${month}-01`, acknowledged_at: at, published_version: mine.last_change_at });
+        return done(at);
+    },
+    remind_rota_ack: (args) => rotaStatus(String(args.p_month).slice(0, 7)).filter((r) => r.user_id !== meId() && (!r.acknowledged_at || r.stale)).length,
     // Timesheets: manager edits of clock records.
     admin_create_shift: (args) => {
         const p = db.profiles.find((x) => x.id === args.p_user_id);
@@ -571,6 +675,57 @@ const rpcs: Record<string, (args: Row) => unknown> = {
         db.shifts = db.shifts.filter((x) => x.id !== args.p_shift_id);
         return done(null);
     },
+    // Venue network (clock-in on the venue Wi-Fi). The browser has no "request IP",
+    // so "the network I'm on now" is a made-up documentation-range address; the
+    // clock-in check itself isn't simulated (status = not checked).
+    location_network_add: (args) => {
+        const nets = (db.location_networks ??= []).filter((n) => n.location_id === args.p_location_id);
+        const network = venueNetworkOf(`198.51.100.${10 + nets.length}`)!;
+        const same = nets.find((n) => n.network === network);
+        if (same) return done(same);
+        if (nets.length >= 3) throw new Error('VENUE_NETWORK_LIMIT: A location can have at most 3 networks.');
+        const loc = mustFind('locations', args.p_location_id);
+        const label = String(args.p_label ?? '').trim().slice(0, 40) || null;
+        const row: Row = { id: crypto.randomUUID(), organization_id: loc.organization_id, location_id: loc.id, network, label, created_by: meId(), created_at: nowIso() };
+        db.location_networks.push(row);
+        return done(row);
+    },
+    location_network_remove: (args) => {
+        const row = (db.location_networks ?? []).find((n) => n.id === args.p_id);
+        if (!row) return null;
+        db.location_networks = db.location_networks.filter((n) => n.id !== args.p_id);
+        if (!db.location_networks.some((n) => n.location_id === row.location_id)) {
+            const s = db.location_settings.find((x) => x.location_id === row.location_id);
+            if (s) s.network_check = false;
+        }
+        return done(null);
+    },
+    location_network_set_check: (args) => {
+        const on = !!args.p_enabled;
+        if (on && !(db.location_networks ?? []).some((n) => n.location_id === args.p_location_id)) {
+            throw new Error('VENUE_NETWORK_NONE: Save the venue network first.');
+        }
+        const loc = mustFind('locations', args.p_location_id);
+        const s = db.location_settings.find((x) => x.location_id === loc.id);
+        if (s) Object.assign(s, { network_check: on, updated_at: nowIso() });
+        else db.location_settings.push({ location_id: loc.id, organization_id: loc.organization_id, open_time: null, close_time: null, timezone: 'Europe/Prague', break_minutes: 0, network_check: on, updated_at: nowIso() });
+        return done(null);
+    },
+    location_network_set_exemptions: (args) => {
+        const loc = mustFind('locations', args.p_location_id);
+        const ids = new Set((args.p_user_ids as string[] | null) ?? []);
+        const keep = (db.location_network_exemptions ??= []).filter((e) => e.location_id !== loc.id || ids.has(e.user_id as string));
+        const have = new Set(keep.filter((e) => e.location_id === loc.id).map((e) => e.user_id));
+        for (const uid of ids) {
+            const p = db.profiles.find((x) => x.id === uid);
+            if (p && p.organization_id === loc.organization_id && !have.has(uid)) {
+                keep.push({ location_id: loc.id, user_id: uid, organization_id: loc.organization_id, created_by: meId(), created_at: nowIso() });
+            }
+        }
+        db.location_network_exemptions = keep;
+        return done(null);
+    },
+    venue_network_status: () => null,
     org_usage: () => ({
         members: db.profiles.length,
         locations: db.locations.filter((l) => !l.archived_at).length,
@@ -596,26 +751,244 @@ const rpcs: Record<string, (args: Row) => unknown> = {
         if (value) db.member_payroll.push({ user_id: user, personal_number: value });
         return null;
     },
+    // Contract type (HPP / DPP / DPČ): every profile, HPP without a member_leave row.
+    member_contract_types: () =>
+        db.profiles
+            .filter((p) => p.role !== 'Superadmin')
+            .map((p) => ({ user_id: p.id, contract_type: (db.member_leave ?? []).find((m) => m.user_id === p.id)?.contract_type ?? 'hpp' })),
+    set_member_contract: (args) => {
+        if (!['hpp', 'dpp', 'dpc'].includes(String(args.p_type))) throw new Error('CONTRACT_TYPE_INVALID');
+        if (!db.member_leave) db.member_leave = [];
+        const row = db.member_leave.find((m) => m.user_id === args.p_user);
+        if (row) row.contract_type = args.p_type;
+        else db.member_leave.push({ user_id: args.p_user, organization_id: profileById(String(args.p_user))?.organization_id, weekly_hours: null, vacation_hours: null, contract_type: args.p_type });
+        return done(null);
+    },
+    // Leave settings (Team → Leave): keep the edit so a refetch shows it.
+    set_org_leave_settings: (args) => {
+        const s = db.org_leave_settings?.[0];
+        if (s) {
+            Object.assign(s, { enabled_kinds: args.p_enabled_kinds, weekly_hours: args.p_weekly_hours, vacation_weeks: args.p_vacation_weeks, holiday_comp_time: args.p_holiday_comp_time });
+            if (typeof args.p_working_time_account === 'boolean') s.working_time_account = args.p_working_time_account;
+        }
+        return done(null);
+    },
     // Demo data: the harness already is demo data — adding / removing is a no-op.
     seed_demo_data: () => ({ batch: 'demo-batch-0001', people: 8, locations: 2 }),
     clear_demo_data: () => ({ people: 8, locations_kept: 0 }),
+    // --- Kiosk: managers ---
+    kiosk_create: (args) => {
+        const loc = mustFind('locations', args.p_location);
+        const code = pairCode();
+        const expires = new Date(Date.now() + 10 * 60_000).toISOString();
+        const d: Row = {
+            id: crypto.randomUUID(), organization_id: loc.organization_id, location_id: loc.id,
+            label: String(args.p_label ?? '').trim() || loc.name, code, code_expires_at: expires, token: null, paired_at: null,
+            last_seen_at: null, show_board: true, revoked_at: null, created_at: nowIso(), created_by: meId(), fails: {},
+        };
+        kioskTable().push(d);
+        return done({ id: d.id, code, expires_at: expires });
+    },
+    kiosk_new_code: (args) => {
+        const d = kioskTable().find((x) => x.id === args.p_device && !x.paired_at && !x.revoked_at);
+        if (!d) throw new Error('Device not found.');
+        d.code = pairCode();
+        d.code_expires_at = new Date(Date.now() + 10 * 60_000).toISOString();
+        return done({ id: d.id, code: d.code, expires_at: d.code_expires_at });
+    },
+    kiosk_devices_list: (args) =>
+        kioskRows(currentProfile()?.organization_id)
+            .filter((d) => !args.p_location || d.location_id === args.p_location)
+            .map((d) => ({
+                id: d.id, location_id: d.location_id, location_name: db.locations.find((l) => l.id === d.location_id)?.name ?? '',
+                label: d.label, created_at: d.created_at, created_by_name: nameOf(d.created_by), paired_at: d.paired_at,
+                last_seen_at: d.last_seen_at, code_expires_at: d.paired_at ? null : d.code_expires_at, show_board: d.show_board !== false,
+                last_seen_on_site: null, last_off_site_at: null, // the demo has no venue network
+                board_scope: d.board_scope === 'organization' ? 'organization' : 'location',
+            }))
+            .reverse(),
+    kiosk_set_board_scope: (args) => {
+        const d = kioskTable().find((x) => x.id === args.p_device);
+        if (!d) throw new Error('Device not found.');
+        if (args.p_scope !== 'location' && args.p_scope !== 'organization') throw new Error('Unknown board scope.');
+        d.board_scope = args.p_scope;
+        return done(null);
+    },
+    kiosk_set_show_board: (args) => {
+        const d = kioskTable().find((x) => x.id === args.p_device);
+        if (!d) throw new Error('Device not found.');
+        d.show_board = args.p_on !== false;
+        return done(null);
+    },
+    kiosk_revoke: (args) => {
+        const d = kioskTable().find((x) => x.id === args.p_device);
+        if (d) Object.assign(d, { revoked_at: nowIso(), code: null });
+        return done(null);
+    },
+    // --- Kiosk: members' PIN ---
+    kiosk_pin_status: (args) => kioskPins().some((r) => r.user_id === args.p_user),
+    set_kiosk_pin: (args) => {
+        if (!/^[0-9]{4,6}$/.test(String(args.p_pin ?? ''))) throw new Error('The PIN must be 4 to 6 digits.');
+        db.member_kiosk_pin = kioskPins().filter((r) => r.user_id !== meId());
+        db.member_kiosk_pin.push({ user_id: meId(), pin: String(args.p_pin) });
+        return done(null);
+    },
+    clear_kiosk_pin: (args) => {
+        db.member_kiosk_pin = kioskPins().filter((r) => r.user_id !== args.p_user);
+        return done(null);
+    },
+    // --- Kiosk: the tablet (anon) ---
+    kiosk_pair: (args) => {
+        const code = String(args.p_code ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+        if (code.length !== 8) return { ok: false, error: 'invalid' };
+        let d = kioskTable().find((x) => x.code === code && !x.revoked_at && !x.paired_at);
+        if (!d) {
+            const loc = db.locations.find((l) => !l.archived_at);
+            if (!loc) return { ok: false, error: 'invalid' };
+            d = { id: crypto.randomUUID(), organization_id: loc.organization_id, location_id: loc.id, label: 'Demo', show_board: true, board_scope: 'organization', revoked_at: null, created_at: nowIso(), fails: {} };
+            kioskTable().push(d);
+        }
+        const token = hex(32);
+        Object.assign(d, { token, paired_at: nowIso(), last_seen_at: nowIso(), code: null, code_expires_at: null });
+        return done({ ok: true, token, label: d.label, location: db.locations.find((l) => l.id === d!.location_id)?.name ?? null });
+    },
+    kiosk_info: (args) => {
+        const d = kioskDevice(args.p_token);
+        if (!d) return { ok: false, error: 'unpaired' };
+        const loc = db.locations.find((l) => l.id === d.location_id);
+        const pins = new Set(kioskPins().map((r) => r.user_id));
+        const roster = new Set(db.location_roster.filter((r) => r.location_id === d.location_id).map((r) => r.user_id));
+        const members = db.profiles
+            .filter((p) => p.organization_id === d.organization_id && p.role !== 'Superadmin' && (roster.size === 0 || roster.has(p.id)))
+            .map((p) => ({ id: p.id, name: kioskName(p), has_pin: pins.has(p.id) }))
+            .sort((a, b) => a.name.localeCompare(b.name, 'cs'));
+        return done({
+            ok: true,
+            device: { id: d.id, label: d.label, show_board: d.show_board !== false },
+            location: { id: loc?.id, name: loc?.name ?? '' },
+            organization: db.organizations.find((o) => o.id === d.organization_id)?.name ?? null,
+            members,
+        });
+    },
+    kiosk_board: (args) => {
+        const d = kioskDevice(args.p_token);
+        if (!d) return { ok: false, error: 'unpaired' };
+        if (d.show_board === false) return { ok: true, show_board: false };
+        const dayStart = new Date();
+        dayStart.setHours(0, 0, 0, 0);
+        const dayEnd = dayStart.getTime() + 86_400_000;
+        const scope = d.board_scope === 'organization' ? 'organization' : 'location';
+        const section = (loc: Row) => {
+            const present = db.shifts
+                .filter((s) => s.location_id === loc.id && !s.ended_at)
+                .map((s) => {
+                    const p = db.profiles.find((x) => x.id === s.user_id);
+                    return { id: s.user_id, name: p ? kioskName(p) : '?', since: s.started_at };
+                });
+            const today = db.scheduled_shifts
+                .filter((ss) => ss.location_id === loc.id && ss.published && Date.parse(String(ss.starts_at)) >= dayStart.getTime() && Date.parse(String(ss.starts_at)) < dayEnd)
+                .map((ss) => {
+                    const p = db.profiles.find((x) => x.id === ss.user_id);
+                    const start = Date.parse(String(ss.starts_at));
+                    const arrived = db.shifts.find(
+                        (s) => s.user_id === ss.user_id && Date.parse(String(s.started_at)) >= start - 3 * 3_600_000 && Date.parse(String(s.started_at)) < Date.parse(String(ss.ends_at)),
+                    );
+                    return {
+                        user_id: ss.user_id, name: p ? kioskName(p) : '?', starts_at: ss.starts_at, ends_at: ss.ends_at,
+                        arrived_at: arrived?.started_at ?? null,
+                        status: arrived ? 'arrived' : Date.now() >= start + 5 * 60_000 ? 'late' : 'upcoming',
+                    };
+                })
+                .sort((a, b) => String(a.starts_at).localeCompare(String(b.starts_at)));
+            return { id: loc.id, name: loc.name, own: loc.id === d.location_id, present, today };
+        };
+        const locations = db.locations
+            .filter((l) => l.organization_id === d.organization_id && (l.id === d.location_id || (scope === 'organization' && !l.archived_at)))
+            .map(section)
+            .sort((a, b) => Number(b.own) - Number(a.own) || String(a.name).localeCompare(String(b.name), 'cs'));
+        const own = locations.find((l) => l.own);
+        return {
+            ok: true, show_board: true, scope,
+            present: (own?.present ?? []).map((x) => ({ id: x.id, since: x.since })),
+            today: own?.today ?? [],
+            locations,
+        };
+    },
+    kiosk_clock: (args) => {
+        const d = kioskDevice(args.p_token);
+        if (!d) return { ok: false, error: 'unpaired' };
+        const p = db.profiles.find((x) => x.id === args.p_user && x.organization_id === d.organization_id);
+        if (!p) return { ok: false, error: 'not_member' };
+        const fails = (d.fails ??= {}) as Record<string, { n: number; until?: number }>;
+        const f = (fails[String(p.id)] ??= { n: 0 });
+        if (f.until && f.until > Date.now()) return { ok: false, error: 'locked', locked_until: new Date(f.until).toISOString() };
+        const pin = kioskPins().find((r) => r.user_id === p.id)?.pin;
+        if (!pin || pin !== args.p_pin) {
+            f.n += 1;
+            if (f.n >= 5) {
+                f.until = Date.now() + 15 * 60_000;
+                f.n = 0;
+                return done({ ok: false, error: 'locked', locked_until: new Date(f.until).toISOString() });
+            }
+            return done({ ok: false, error: 'wrong_pin' });
+        }
+        f.n = 0;
+        const now = nowIso();
+        const first = String(p.first_name ?? '').trim() || kioskName(p);
+        const open = db.shifts.find((s) => s.user_id === p.id && !s.ended_at);
+        if (open && Date.parse(String(open.started_at)) > Date.now() - 2 * 60_000) {
+            return { ok: false, error: 'too_soon', started_at: open.started_at, name: first };
+        }
+        if (open) {
+            open.ended_at = now;
+            const worked = Math.floor((Date.parse(now) - Date.parse(String(open.started_at))) / 60_000);
+            return done({ ok: true, action: 'out', name: first, at: now, started_at: open.started_at, worked_minutes: worked });
+        }
+        db.shifts.unshift({
+            id: crypto.randomUUID(), user_id: p.id, organization_id: d.organization_id, location_id: d.location_id, started_at: now, ended_at: null,
+            role: p.role ?? null, previous_location_id: null, created_at: now, clock_source: 'kiosk', kiosk_device_id: d.id,
+        });
+        return done({ ok: true, action: 'in', name: first, at: now, started_at: now, worked_minutes: null });
+    },
     // Owner analytics: derived from the demo rota (see ./analytics.ts).
     org_analytics: (args: Row) => fakeOrgAnalytics(db, args),
+    // Rota labour-law warnings: hours clocked this year by ISO week (see ./hoursYtd.ts).
+    member_hours_ytd: (args: Row) => fakeHoursYtd(db, args),
     // Announcements: audience size while composing, reach per card, who read it.
     announcement_audience_size: (args: Row) => {
         const loc = args.p_location as string | null;
         return loc ? new Set(db.location_roster.filter((r) => r.location_id === loc).map((r) => r.user_id)).size : db.profiles.length - 1;
     },
     // Leave balances: entitlement from weekly hours, used = approved vacation (+ a demo history), náhradní volno for holiday work.
-    leave_balances: () =>
+    // DPP / DPČ: the real formula (agreementVacationHours, mirrors the SQL) over the hours worked this
+    // year — clocked shifts + demo_worked_hours — on the fictitious 20 h week (migration 20261215140000).
+    leave_balances: (args: Row) =>
         db.profiles
             .filter((p) => p.role !== 'Superadmin')
             .map((p, i) => {
                 const mine = (kind: string, status: string) =>
                     db.time_off.filter((t) => t.user_id === p.id && t.kind === kind && t.status === status).reduce((a, t) => a + Number(t.hours ?? 0), 0);
-                const weekly = i % 4 === 3 ? 30 : 40;
-                const entitlement = weekly * 4;
-                const used = mine('vacation', 'approved') + [24, 0, 56, 16, 8, 40, 0, 32][i % 8];
+                const ml = (db.member_leave ?? []).find((m) => m.user_id === p.id);
+                const contract = String(ml?.contract_type ?? 'hpp');
+                const agreement = contract === 'dpp' || contract === 'dpc';
+                const year = Number(args.p_year) || new Date().getFullYear();
+                const clocked = db.shifts
+                    .filter((s) => s.user_id === p.id && s.ended_at && new Date(String(s.started_at)).getFullYear() === year)
+                    .reduce((a, s) => {
+                        const gross = (Date.parse(String(s.ended_at)) - Date.parse(String(s.started_at))) / 3_600_000;
+                        return a + Math.max(0, gross - Math.floor((gross - 0.0001) / 6) * 0.5);
+                    }, 0);
+                const history = year === new Date().getFullYear() ? Number((db.demo_worked_hours ?? []).find((w) => w.user_id === p.id)?.hours ?? 0) : 0;
+                const worked = Math.round((clocked + history) * 100) / 100;
+                const weeks = Number(db.org_leave_settings?.[0]?.vacation_weeks ?? 4);
+                const custom = ml?.vacation_hours != null ? Number(ml.vacation_hours) : null;
+                const weekly = ml?.weekly_hours != null ? Number(ml.weekly_hours) : agreement ? AGREEMENT_VACATION_WEEKLY_HOURS : i % 4 === 3 ? 30 : 40;
+                const entitlement = custom ?? (agreement ? agreementVacationHours(worked, weeks) : weekly * weeks);
+                const notYet = custom == null && agreement && worked < AGREEMENT_VACATION_MIN_WORKED_HOURS;
+                // Agreement people get a small history only once they have vacation to take.
+                const history_used = agreement ? (entitlement >= 8 ? 4 : 0) : [24, 0, 56, 16, 8, 40, 0, 32][i % 8];
+                const used = mine('vacation', 'approved') + history_used;
+                const adjust = !agreement && i === 2 ? 16 : 0;
                 const earned = [8, 16, 0, 8, 0, 11.5, 0, 8][i % 8];
                 const compUsed = mine('comp_time', 'approved');
                 return {
@@ -623,16 +996,20 @@ const rpcs: Record<string, (args: Row) => unknown> = {
                     name: [p.first_name, p.last_name].filter(Boolean).join(' ') || p.username,
                     weekly_hours: weekly,
                     vacation_entitlement: entitlement,
-                    vacation_custom: false,
-                    vacation_adjust: i === 2 ? 16 : 0,
+                    vacation_custom: custom != null,
+                    vacation_adjust: adjust,
                     vacation_used: used,
                     vacation_pending: mine('vacation', 'pending'),
-                    vacation_left: entitlement + (i === 2 ? 16 : 0) - used,
+                    vacation_left: entitlement + adjust - used,
                     comp_earned: earned,
                     comp_adjust: 0,
                     comp_used: compUsed,
                     comp_pending: mine('comp_time', 'pending'),
                     comp_left: earned - compUsed,
+                    contract_type: contract,
+                    worked_hours_ytd: worked,
+                    vacation_status: custom != null ? 'custom' : notYet ? 'agreement_not_yet_eligible' : agreement ? 'agreement' : 'standard',
+                    vacation_hours_missing: notYet ? agreementHoursMissing(worked) : 0,
                 };
             })
             .sort((a, b) => String(a.name).localeCompare(String(b.name), 'cs')),
@@ -884,3 +1261,6 @@ export const supabase: any = {
         }),
     },
 };
+
+/** The kiosk's session-less client (see src/shared/api/supabaseClient.ts) — here the same fake. */
+export const kioskClient = () => supabase;

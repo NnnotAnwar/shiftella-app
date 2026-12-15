@@ -7,7 +7,7 @@
  */
 import type { Language } from '@shared/i18n/translations';
 
-export type FeatureIcon = 'clock' | 'grid' | 'swap' | 'sheet' | 'law' | 'roles' | 'bell' | 'devices';
+export type FeatureIcon = 'clock' | 'wifi' | 'kiosk' | 'grid' | 'read' | 'swap' | 'sheet' | 'law' | 'contract' | 'roles' | 'bell' | 'devices';
 
 export interface LandingCopy {
     meta: { title: string; description: string };
@@ -30,6 +30,8 @@ export interface LandingCopy {
         billedYearlyFlat: string;
         billedYearlyPerson: string;
         members: string;
+        /** Team: "{included} people included, +{extra} Kč for each one above". */
+        teamPeople: string;
         locations: { one: string; few: string; other: string };
         unlimited: string;
         minSeats: string;
@@ -46,7 +48,26 @@ export interface LandingCopy {
         betaTitle: string;
         betaText: string;
         betaNote: string;
+        /** {locations} = Team's location limit, {from} = the first location count that needs Business. */
         blurb: Record<'free' | 'team' | 'business', string>;
+        calc: {
+            title: string;
+            sub: string;
+            people: string;
+            locations: string;
+            less: string;
+            more: string;
+            perPerson: string;
+            yearTotal: string;
+            cheapest: string;
+            notFit: string;
+            /** Free's limits: {members} people, {locations} location. */
+            freeLimit: string;
+            /** Business from {from} locations. */
+            businessFrom: string;
+            /** Business: billed for at least {n} people. */
+            minSeats: string;
+        };
     };
     faq: { eyebrow: string; title: string; items: { q: string; a: string }[] };
     final: { title: string; sub: string; cta: string };
@@ -82,7 +103,7 @@ const cs: LandingCopy = {
             { before: 'Rozpis v Excelu, který má každý v jiné verzi', after: 'Jeden živý rozpis, který tým vidí v telefonu' },
             { before: 'Výměny a volno domlouvané ve skupinovém chatu', after: 'Žádosti a výměny s jasným schválením' },
             { before: 'Docházka na papíře, hodiny sčítané ručně', after: 'Příchod a odchod podle pobočky, výkazy samy' },
-            { before: 'Odpočinek a přestávky hlídané z hlavy', after: 'Upozornění na 11 h odpočinku, přestávky i svátky' },
+            { before: 'Odpočinek, přesčasy a limity dohod hlídané z hlavy', after: 'Upozornění na 11 h odpočinku, přesčasy, DPP/DPČ i svátky' },
         ],
     },
     features: {
@@ -91,10 +112,14 @@ const cs: LandingCopy = {
         sub: 'Od plánování přes docházku až po podklady pro mzdy.',
         items: [
             { icon: 'clock', title: 'Docházka podle pobočky', body: 'Příchod a odchod jedním klepnutím. Živá nástěnka ukazuje, kdo je právě na směně a kde.' },
+            { icon: 'wifi', title: 'Docházka jen na Wi-Fi podniku', body: 'Příchod se zapíše jen z internetu provozovny, ne z domova. Výjimky pro vybrané lidi, odchod mimo síť se označí.' },
+            { icon: 'kiosk', title: 'Tablet u vchodu', body: 'Sdílený tablet, na kterém se každý zapíše svým PINem. Může ukázat dnešní rozpis, nikdo se na něm nepřihlašuje.' },
             { icon: 'grid', title: 'Rozpis jako na papíře', body: 'Mřížka lidé × dny, šablony směn a kopírování měsíce. Koncept vidíte jen vy, dokud ho nezveřejníte.' },
+            { icon: 'read', title: 'Doklad, že tým rozpis četl', body: 'Každý potvrdí zveřejněný rozpis jedním klepnutím. Vidíte, kdo a kdy ho četl, připomenete ostatním a stáhnete CSV.' },
             { icon: 'swap', title: 'Žádosti a výměny', body: 'Dovolená, nemoc i výměny směn v jedné schránce. Platí princip čtyř očí: nikdo neschvaluje sám sobě.' },
             { icon: 'sheet', title: 'Výkazy a exporty', body: 'Odpracované hodiny po lidech i za celý tým, s povinnými přestávkami. Export do PDF, Excelu a CSV.' },
-            { icon: 'law', title: 'Česká pravidla', body: 'Hlídá 11 hodin odpočinku mezi směnami, víc než 6 dní v řadě, přestávky a státní svátky.' },
+            { icon: 'law', title: 'Hlídá zákoník práce', body: 'Limity DPP a DPČ, přesčasy, směny nad 12 h, lhůty zveřejnění rozpisu, odpočinek i svátky. Jen upozorní, nic nezakáže.' },
+            { icon: 'contract', title: 'HPP, DPP i DPČ', body: 'Typ smlouvy u každého člověka. Dovolená na dohody z odpracovaných hodin, podklady pro mzdy s přesčasy a hranicemi pojištění.' },
             { icon: 'roles', title: 'Role a oprávnění', body: 'Vlastní role s právy pro každou oblast. Každý vidí a mění jen to, co má — vynuceno v databázi.' },
             { icon: 'bell', title: 'Push notifikace', body: 'Zveřejněný rozpis, rozhodnutí o žádostech i upozornění na pozdní příchod přímo do telefonu.' },
             { icon: 'devices', title: 'Web, Android i iPhone', body: 'Jeden účet v prohlížeči i v mobilní aplikaci. Světlý i tmavý režim, čtyři jazyky.' },
@@ -124,11 +149,12 @@ const cs: LandingCopy = {
         billedYearlyFlat: 'Účtováno ročně: {total} Kč',
         billedYearlyPerson: 'Účtováno ročně: {total} Kč za osobu',
         members: 'Až {n} lidí',
+        teamPeople: '{included} lidí v ceně, každý další +{extra} Kč',
         locations: { one: '{n} pobočka', few: '{n} pobočky', other: '{n} poboček' },
         unlimited: 'Neomezeně lidí i poboček',
         minSeats: 'Účtuje se od {n} osob',
         recommended: 'Doporučujeme',
-        freeCore: ['Docházka a živá nástěnka', 'Rozpis směn a zveřejnění', 'Žádosti o volno', 'Oznámení pro tým'],
+        freeCore: ['Docházka a živá nástěnka', 'Rozpis směn a zveřejnění', 'Přehled odpracovaných hodin', 'Žádosti o volno', 'Oznámení pro tým', 'Push notifikace v telefonu'],
         everythingInFree: 'Vše z Free, navíc:',
         everythingInTeam: 'Vše z Team, navíc:',
         startFree: 'Začít zdarma',
@@ -141,8 +167,23 @@ const cs: LandingCopy = {
         betaNote: 'Zdarma během bety, bez karty',
         blurb: {
             free: 'Pro začátek a nejmenší týmy.',
-            team: 'Jedna cena za celý tým.',
-            business: 'Pro větší a rostoucí provozy.',
+            team: 'Pro jeden podnik až se {locations} pobočkami.',
+            business: 'Pro sítě provozoven — neomezeně poboček a lidí.',
+        },
+        calc: {
+            title: 'Spočítejte si cenu',
+            sub: 'Zadejte, kolik vás je a kolik máte poboček.',
+            people: 'Počet lidí',
+            locations: 'Počet poboček',
+            less: 'Ubrat',
+            more: 'Přidat',
+            perPerson: '{price} Kč za osobu',
+            yearTotal: 'Ročně {total} Kč',
+            cheapest: 'Nejvýhodnější',
+            notFit: 'Nestačí',
+            freeLimit: 'Free stačí do {members} lidí a {locations} pobočky.',
+            businessFrom: 'Od {from} poboček potřebujete Business, tarif pro sítě provozoven.',
+            minSeats: 'Účtuje se od {n} osob',
         },
     },
     faq: {
@@ -152,6 +193,8 @@ const cs: LandingCopy = {
             { q: 'Potřebuji na zkušební dobu kartu?', a: 'Ne. Každá nová organizace dostane {days} dní tarifu Business zdarma a nemusíte zadávat platební kartu.' },
             { q: 'Co se stane po skončení zkušební doby?', a: 'Organizace automaticky přejde na tarif Free. Nic se nesmaže — co přesahuje limity Free, zůstane jen pro čtení, dokud si nevyberete placený tarif.' },
             { q: 'Jsou naše data v bezpečí?', a: 'Data ukládáme v databázi u Supabase na serverech v EU, přenos je šifrovaný. Organizace jsou od sebe oddělené přímo v databázi a každý vidí jen to, co mu dovoluje jeho role.' },
+            { q: 'Hlídá Shiftella limity DPP a DPČ?', a: 'Ano, upozorní na ně. U každého člověka nastavíte typ smlouvy (HPP, DPP nebo DPČ). Od tarifu Team vás rozpis upozorní, když se DPP blíží 300 hodinám za rok nebo DPČ přesáhne v průměru 20 hodin týdně; hlídá i přesčasy a lhůty pro zveřejnění rozpisu. Dovolenou na dohody spočítá z odpracovaných hodin. Shiftella jen upozorní, nic nezakáže — rozhodnutí je vždy na vás.' },
+            { q: 'Dá se zabránit zápisu docházky z domova?', a: 'Ano. Pobočka může přijímat příchody jen z Wi-Fi podniku a vybraným lidem můžete povolit výjimku. Na sdíleném tabletu u vchodu se lidé zapisují svým PINem. Obojí je v tarifu Team.' },
             { q: 'Můžu předplatné kdykoli zrušit?', a: 'Ano, bez závazků. Zrušíte ho v aplikaci; platí do konce zaplaceného období a pak přejdete na Free.' },
             { q: 'Je i mobilní aplikace?', a: 'Ano. Shiftella běží v prohlížeči na počítači i v telefonu a jako aplikace pro Android a iPhone, včetně push notifikací.' },
             { q: 'V jakých jazycích aplikace je?', a: 'V češtině, slovenštině, ukrajinštině a angličtině. Jazyk si každý přepne sám, takže v jednom týmu můžete mít různé jazyky.' },
@@ -204,7 +247,7 @@ const en: LandingCopy = {
             { before: 'A rota spreadsheet everyone has a different copy of', after: 'One live rota your team sees on their phones' },
             { before: 'Swaps and time off sorted out in a group chat', after: 'Requests and swaps with a clear approval' },
             { before: 'Paper attendance sheets, hours added up by hand', after: 'Clock in/out by location, timesheets built for you' },
-            { before: 'Rest periods and breaks tracked in your head', after: 'Warnings for 11 h rest, breaks and public holidays' },
+            { before: 'Rest, overtime and agreement limits tracked in your head', after: 'Warnings for 11 h rest, overtime, DPP/DPČ and holidays' },
         ],
     },
     features: {
@@ -213,10 +256,14 @@ const en: LandingCopy = {
         sub: 'From planning and attendance to the numbers for payroll.',
         items: [
             { icon: 'clock', title: 'Clock in by location', body: 'Clock in and out with one tap. The live board shows who is on shift right now, and where.' },
+            { icon: 'wifi', title: 'Clock-in only on the venue Wi-Fi', body: 'Clock-ins count only from your venue’s internet, not from home. Exceptions for chosen people; an off-site clock-out is flagged.' },
+            { icon: 'kiosk', title: 'A tablet by the door', body: 'A shared tablet where everyone clocks in with their own PIN. It can show today’s rota, and nobody signs in on it.' },
             { icon: 'grid', title: 'A rota like on paper', body: 'A people × days grid, shift templates and copy last month. Drafts stay yours until you publish.' },
+            { icon: 'read', title: 'Proof the team read the rota', body: 'Everyone confirms the published rota with one tap. See who read it and when, remind the rest, download a CSV.' },
             { icon: 'swap', title: 'Requests and swaps', body: 'Vacation, sick days and shift swaps in one inbox. Four-eyes approval: nobody approves their own.' },
             { icon: 'sheet', title: 'Timesheets and exports', body: 'Hours worked per person and for the whole team, with mandatory breaks. Export to PDF, Excel and CSV.' },
-            { icon: 'law', title: 'Czech labour rules', body: 'Flags less than 11 hours of rest between shifts, more than 6 days in a row, breaks and public holidays.' },
+            { icon: 'law', title: 'Watches the Labour Code', body: 'DPP and DPČ limits, overtime, shifts over 12 h, rota notice periods, rest and public holidays. It only warns, never blocks.' },
+            { icon: 'contract', title: 'HPP, DPP and DPČ', body: 'A contract type for each person. Vacation on agreements from hours worked; payroll data with overtime and insurance thresholds.' },
             { icon: 'roles', title: 'Roles and permissions', body: 'Custom roles with rights per area. Everyone sees and changes only what they may — enforced in the database.' },
             { icon: 'bell', title: 'Push notifications', body: 'A published rota, request decisions and late-for-shift alerts, straight to the phone.' },
             { icon: 'devices', title: 'Web, Android and iPhone', body: 'One account in the browser and the mobile app. Light and dark mode, four languages.' },
@@ -246,11 +293,12 @@ const en: LandingCopy = {
         billedYearlyFlat: 'Billed yearly: {total} CZK',
         billedYearlyPerson: 'Billed yearly: {total} CZK per person',
         members: 'Up to {n} people',
+        teamPeople: '{included} people included, +{extra} CZK for each one above',
         locations: { one: '{n} location', few: '{n} locations', other: '{n} locations' },
         unlimited: 'Unlimited people and locations',
         minSeats: 'Billed from {n} people',
         recommended: 'Recommended',
-        freeCore: ['Clock in/out and live board', 'Rota planning and publishing', 'Time-off requests', 'Team announcements'],
+        freeCore: ['Clock in/out and live board', 'Rota planning and publishing', 'Hours overview', 'Time-off requests', 'Team announcements', 'Push notifications on the phone'],
         everythingInFree: 'Everything in Free, plus:',
         everythingInTeam: 'Everything in Team, plus:',
         startFree: 'Start free',
@@ -263,8 +311,23 @@ const en: LandingCopy = {
         betaNote: 'Free during the beta, no card',
         blurb: {
             free: 'To get started, and for the smallest teams.',
-            team: 'One price for the whole team.',
-            business: 'For larger and growing businesses.',
+            team: 'For one business with up to {locations} locations.',
+            business: 'For chains — unlimited locations and people.',
+        },
+        calc: {
+            title: 'Work out your price',
+            sub: 'Enter how many people and locations you have.',
+            people: 'People',
+            locations: 'Locations',
+            less: 'Fewer',
+            more: 'More',
+            perPerson: '{price} CZK per person',
+            yearTotal: '{total} CZK a year',
+            cheapest: 'Best value',
+            notFit: 'Too small',
+            freeLimit: 'Free covers up to {members} people and {locations} location.',
+            businessFrom: 'From {from} locations you need Business, the plan for chains.',
+            minSeats: 'Billed from {n} people',
         },
     },
     faq: {
@@ -274,6 +337,8 @@ const en: LandingCopy = {
             { q: 'Do I need a card for the trial?', a: 'No. Every new organization gets {days} days of Business for free, without entering a payment card.' },
             { q: 'What happens when the trial ends?', a: 'Your organization moves to the Free plan automatically. Nothing is deleted — anything above the Free limits becomes read-only until you pick a paid plan.' },
             { q: 'Is our data safe?', a: 'Data is stored in a Supabase database on servers in the EU, and every connection is encrypted. Organizations are separated in the database itself, and everyone sees only what their role allows.' },
+            { q: 'Does Shiftella track DPP and DPČ limits?', a: 'It warns you about them. You set each person’s contract type (HPP, DPP or DPČ). From Team up, the rota warns when a DPP nears 300 hours a year or a DPČ goes over 20 hours a week on average, and it also watches overtime and the notice for publishing the rota. Vacation on agreements is worked out from hours worked. Shiftella only warns and never blocks — the decision is always yours.' },
+            { q: 'Can I stop people clocking in from home?', a: 'Yes. A location can accept clock-ins only from the venue’s Wi-Fi, with exceptions for the people you choose. On a shared tablet by the door, people clock in with their own PIN. Both are on the Team plan.' },
             { q: 'Can I cancel any time?', a: 'Yes, with no commitment. Cancel in the app; your plan runs to the end of the paid period, then you move to Free.' },
             { q: 'Is there a mobile app?', a: 'Yes. Shiftella runs in the browser on desktop and phone, and as an app for Android and iPhone, with push notifications.' },
             { q: 'Which languages are supported?', a: 'Czech, Slovak, Ukrainian and English. Everyone picks their own, so one team can mix languages.' },
@@ -327,7 +392,7 @@ const sk: LandingCopy = {
             { before: 'Rozpis v Exceli, ktorý má každý v inej verzii', after: 'Jeden živý rozpis, ktorý tím vidí v telefóne' },
             { before: 'Výmeny a voľno dohadované v skupinovom chate', after: 'Žiadosti a výmeny s jasným schválením' },
             { before: 'Dochádzka na papieri, hodiny sčítané ručne', after: 'Príchod a odchod podľa pobočky, výkazy samy' },
-            { before: 'Odpočinok a prestávky strážené z hlavy', after: 'Upozornenia na 11 h odpočinku, prestávky aj sviatky' },
+            { before: 'Odpočinok, nadčasy a limity dohôd strážené z hlavy', after: 'Upozornenia na 11 h odpočinku, nadčasy, DPP/DPČ aj sviatky' },
         ],
     },
     features: {
@@ -336,10 +401,14 @@ const sk: LandingCopy = {
         sub: 'Od plánovania cez dochádzku až po podklady pre mzdy.',
         items: [
             { icon: 'clock', title: 'Dochádzka podľa pobočky', body: 'Príchod a odchod jedným ťuknutím. Živá nástenka ukazuje, kto je práve na zmene a kde.' },
+            { icon: 'wifi', title: 'Dochádzka len na Wi-Fi prevádzky', body: 'Príchod sa zapíše len z internetu prevádzky, nie z domu. Výnimky pre vybraných ľudí, odchod mimo sieť sa označí.' },
+            { icon: 'kiosk', title: 'Tablet pri vchode', body: 'Zdieľaný tablet, na ktorom sa každý zapíše svojím PINom. Môže ukázať dnešný rozpis, nikto sa na ňom neprihlasuje.' },
             { icon: 'grid', title: 'Rozpis ako na papieri', body: 'Mriežka ľudia × dni, šablóny zmien a kopírovanie mesiaca. Koncept vidíte len vy, kým ho nezverejníte.' },
+            { icon: 'read', title: 'Doklad, že tím rozpis čítal', body: 'Každý potvrdí zverejnený rozpis jedným ťuknutím. Vidíte, kto a kedy ho čítal, pripomeniete ostatným a stiahnete CSV.' },
             { icon: 'swap', title: 'Žiadosti a výmeny', body: 'Dovolenka, PN aj výmeny zmien v jednej schránke. Platí princíp štyroch očí: nikto neschvaľuje sám sebe.' },
             { icon: 'sheet', title: 'Výkazy a exporty', body: 'Odpracované hodiny po ľuďoch aj za celý tím, s povinnými prestávkami. Export do PDF, Excelu a CSV.' },
-            { icon: 'law', title: 'České pravidlá', body: 'Stráži 11 hodín odpočinku medzi zmenami, viac ako 6 dní v rade, prestávky a štátne sviatky.' },
+            { icon: 'law', title: 'Stráži český zákonník práce', body: 'Limity DPP a DPČ, nadčasy, zmeny nad 12 h, lehoty zverejnenia rozpisu, odpočinok aj sviatky. Len upozorní, nič nezakáže.' },
+            { icon: 'contract', title: 'HPP, DPP aj DPČ', body: 'Typ zmluvy pri každom človeku. Dovolenka na dohody z odpracovaných hodín, podklady pre mzdy s nadčasmi a hranicami poistenia.' },
             { icon: 'roles', title: 'Roly a oprávnenia', body: 'Vlastné roly s právami pre každú oblasť. Každý vidí a mení len to, čo smie — vynútené v databáze.' },
             { icon: 'bell', title: 'Push notifikácie', body: 'Zverejnený rozpis, rozhodnutia o žiadostiach aj upozornenia na neskorý príchod priamo do telefónu.' },
             { icon: 'devices', title: 'Web, Android aj iPhone', body: 'Jeden účet v prehliadači aj v mobilnej aplikácii. Svetlý aj tmavý režim, štyri jazyky.' },
@@ -369,11 +438,12 @@ const sk: LandingCopy = {
         billedYearlyFlat: 'Účtované ročne: {total} Kč',
         billedYearlyPerson: 'Účtované ročne: {total} Kč za osobu',
         members: 'Až {n} ľudí',
+        teamPeople: '{included} ľudí v cene, každý ďalší +{extra} Kč',
         locations: { one: '{n} pobočka', few: '{n} pobočky', other: '{n} pobočiek' },
         unlimited: 'Neobmedzene ľudí aj pobočiek',
         minSeats: 'Účtuje sa od {n} osôb',
         recommended: 'Odporúčame',
-        freeCore: ['Dochádzka a živá nástenka', 'Rozpis zmien a zverejnenie', 'Žiadosti o voľno', 'Oznámenia pre tím'],
+        freeCore: ['Dochádzka a živá nástenka', 'Rozpis zmien a zverejnenie', 'Prehľad odpracovaných hodín', 'Žiadosti o voľno', 'Oznámenia pre tím', 'Push notifikácie v telefóne'],
         everythingInFree: 'Všetko z Free, navyše:',
         everythingInTeam: 'Všetko z Team, navyše:',
         startFree: 'Začať zadarmo',
@@ -386,8 +456,23 @@ const sk: LandingCopy = {
         betaNote: 'Zadarmo počas bety, bez karty',
         blurb: {
             free: 'Na začiatok a pre najmenšie tímy.',
-            team: 'Jedna cena za celý tím.',
-            business: 'Pre väčšie a rastúce prevádzky.',
+            team: 'Pre jeden podnik až s {locations} pobočkami.',
+            business: 'Pre siete prevádzok — neobmedzene pobočiek a ľudí.',
+        },
+        calc: {
+            title: 'Vypočítajte si cenu',
+            sub: 'Zadajte, koľko vás je a koľko máte pobočiek.',
+            people: 'Počet ľudí',
+            locations: 'Počet pobočiek',
+            less: 'Ubrať',
+            more: 'Pridať',
+            perPerson: '{price} Kč za osobu',
+            yearTotal: 'Ročne {total} Kč',
+            cheapest: 'Najvýhodnejší',
+            notFit: 'Nestačí',
+            freeLimit: 'Free stačí do {members} ľudí a {locations} pobočky.',
+            businessFrom: 'Od {from} pobočiek potrebujete Business, tarif pre siete prevádzok.',
+            minSeats: 'Účtuje sa od {n} osôb',
         },
     },
     faq: {
@@ -397,6 +482,8 @@ const sk: LandingCopy = {
             { q: 'Potrebujem na skúšobnú dobu kartu?', a: 'Nie. Každá nová organizácia dostane {days} dní tarifu Business zadarmo a nemusíte zadávať platobnú kartu.' },
             { q: 'Čo sa stane po skončení skúšobnej doby?', a: 'Organizácia automaticky prejde na tarif Free. Nič sa nezmaže — čo presahuje limity Free, zostane len na čítanie, kým si nevyberiete platený tarif.' },
             { q: 'Sú naše dáta v bezpečí?', a: 'Dáta ukladáme v databáze Supabase na serveroch v EÚ, prenos je šifrovaný. Organizácie sú od seba oddelené priamo v databáze a každý vidí len to, čo mu dovoľuje jeho rola.' },
+            { q: 'Stráži Shiftella limity DPP a DPČ?', a: 'Áno, upozorní na ne. Pri každom človeku nastavíte typ zmluvy (HPP, DPP alebo DPČ). Od tarifu Team vás rozpis upozorní, keď sa DPP blíži k 300 hodinám za rok alebo DPČ prekročí v priemere 20 hodín týždenne; stráži aj nadčasy a lehoty na zverejnenie rozpisu. Dovolenku na dohody vypočíta z odpracovaných hodín. Shiftella len upozorní, nič nezakáže — rozhodnutie je vždy na vás.' },
+            { q: 'Dá sa zabrániť zápisu dochádzky z domu?', a: 'Áno. Pobočka môže prijímať príchody len z Wi-Fi prevádzky a vybraným ľuďom môžete povoliť výnimku. Na zdieľanom tablete pri vchode sa ľudia zapisujú svojím PINom. Oboje je v tarife Team.' },
             { q: 'Môžem predplatné kedykoľvek zrušiť?', a: 'Áno, bez záväzkov. Zrušíte ho v aplikácii; platí do konca zaplateného obdobia a potom prejdete na Free.' },
             { q: 'Je aj mobilná aplikácia?', a: 'Áno. Shiftella beží v prehliadači na počítači aj v telefóne a ako aplikácia pre Android a iPhone, vrátane push notifikácií.' },
             { q: 'V akých jazykoch je aplikácia?', a: 'V slovenčine, češtine, ukrajinčine a angličtine. Jazyk si každý prepne sám, takže v jednom tíme môžete mať rôzne jazyky.' },
@@ -449,7 +536,7 @@ const uk: LandingCopy = {
             { before: 'Графік в Excel, у кожного своя версія', after: 'Один живий графік, який команда бачить у телефоні' },
             { before: 'Обміни й відгули домовляються в груповому чаті', after: 'Заявки й обміни з чітким погодженням' },
             { before: 'Облік на папері, години рахують вручну', after: 'Прихід і відхід за філією, табелі формуються самі' },
-            { before: 'Відпочинок і перерви — по пам’яті', after: 'Попередження про 11 год відпочинку, перерви й свята' },
+            { before: 'Відпочинок, понаднормові й ліміти угод — по пам’яті', after: 'Попередження про 11 год відпочинку, понаднормові, DPP/DPČ і свята' },
         ],
     },
     features: {
@@ -458,10 +545,14 @@ const uk: LandingCopy = {
         sub: 'Від планування й обліку часу до даних для зарплати.',
         items: [
             { icon: 'clock', title: 'Облік за філією', body: 'Прихід і відхід одним дотиком. Жива панель показує, хто зараз на зміні та де.' },
+            { icon: 'wifi', title: 'Відмітки лише через Wi-Fi закладу', body: 'Прихід зараховується лише з інтернету закладу, а не з дому. Винятки для вибраних людей; відхід поза мережею позначається.' },
+            { icon: 'kiosk', title: 'Планшет біля входу', body: 'Спільний планшет, на якому кожен відмічається власним PIN-кодом. Може показувати сьогоднішній графік, входити в акаунт не треба.' },
             { icon: 'grid', title: 'Графік, як на папері', body: 'Сітка люди × дні, шаблони змін і копіювання місяця. Чернетку бачите лише ви, доки її не опублікуєте.' },
+            { icon: 'read', title: 'Доказ, що графік прочитали', body: 'Кожен підтверджує опублікований графік одним дотиком. Ви бачите, хто й коли його прочитав, нагадуєте решті й завантажуєте CSV.' },
             { icon: 'swap', title: 'Заявки й обміни', body: 'Відпустка, лікарняний і обмін змінами в одній скриньці. Принцип чотирьох очей: ніхто не погоджує сам собі.' },
             { icon: 'sheet', title: 'Табелі та експорт', body: 'Відпрацьовані години по кожному й по всій команді, з обов’язковими перервами. Експорт у PDF, Excel і CSV.' },
-            { icon: 'law', title: 'Чеські правила', body: 'Стежить за 11 годинами відпочинку між змінами, понад 6 днями поспіль, перервами й державними святами.' },
+            { icon: 'law', title: 'Стежить за Трудовим кодексом ЧР', body: 'Ліміти DPP і DPČ, понаднормові, зміни понад 12 год, строки оприлюднення графіка, відпочинок і свята. Лише попереджає, нічого не забороняє.' },
+            { icon: 'contract', title: 'HPP, DPP і DPČ', body: 'Тип договору для кожного. Відпустка за угодами з відпрацьованих годин; дані для зарплати з понаднормовими й порогами страхування.' },
             { icon: 'roles', title: 'Ролі та права', body: 'Власні ролі з правами для кожного розділу. Кожен бачить і змінює лише те, що йому дозволено, — це гарантує база даних.' },
             { icon: 'bell', title: 'Push-сповіщення', body: 'Опублікований графік, рішення щодо заявок і попередження про запізнення — одразу в телефон.' },
             { icon: 'devices', title: 'Веб, Android та iPhone', body: 'Один акаунт у браузері й у мобільному застосунку. Світла й темна тема, чотири мови.' },
@@ -491,11 +582,12 @@ const uk: LandingCopy = {
         billedYearlyFlat: 'Оплата за рік: {total} Kč',
         billedYearlyPerson: 'Оплата за рік: {total} Kč за особу',
         members: 'До {n} осіб',
+        teamPeople: '{included} осіб у ціні, кожна наступна +{extra} Kč',
         locations: { one: '{n} філія', few: '{n} філії', other: '{n} філій' },
         unlimited: 'Без обмежень на людей і філії',
         minSeats: 'Оплата від {n} осіб',
         recommended: 'Рекомендуємо',
-        freeCore: ['Облік часу й жива панель', 'Планування й публікація графіка', 'Заявки на відпустку', 'Оголошення для команди'],
+        freeCore: ['Облік часу й жива панель', 'Планування й публікація графіка', 'Огляд відпрацьованих годин', 'Заявки на відпустку', 'Оголошення для команди', 'Push-сповіщення в телефоні'],
         everythingInFree: 'Усе з Free, а також:',
         everythingInTeam: 'Усе з Team, а також:',
         startFree: 'Почати безкоштовно',
@@ -508,8 +600,23 @@ const uk: LandingCopy = {
         betaNote: 'Безкоштовно під час бети, без картки',
         blurb: {
             free: 'Для початку й найменших команд.',
-            team: 'Одна ціна за всю команду.',
-            business: 'Для більших закладів, що зростають.',
+            team: 'Для одного закладу з до {locations} філіями.',
+            business: 'Для мереж закладів — без обмежень на філії й людей.',
+        },
+        calc: {
+            title: 'Розрахуйте ціну',
+            sub: 'Вкажіть, скільки у вас людей і філій.',
+            people: 'Кількість людей',
+            locations: 'Кількість філій',
+            less: 'Менше',
+            more: 'Більше',
+            perPerson: '{price} Kč за особу',
+            yearTotal: 'За рік {total} Kč',
+            cheapest: 'Найвигідніше',
+            notFit: 'Не підходить',
+            freeLimit: 'Free підходить до {members} людей і {locations} філії.',
+            businessFrom: 'Від {from} філій потрібен Business — тариф для мереж закладів.',
+            minSeats: 'Оплата від {n} осіб',
         },
     },
     faq: {
@@ -519,6 +626,8 @@ const uk: LandingCopy = {
             { q: 'Чи потрібна картка для пробного періоду?', a: 'Ні. Кожна нова організація отримує {days} днів тарифу Business безкоштовно, без введення платіжної картки.' },
             { q: 'Що буде після закінчення пробного періоду?', a: 'Організація автоматично перейде на тариф Free. Нічого не видаляється — те, що перевищує ліміти Free, буде доступне лише для перегляду, доки ви не оберете платний тариф.' },
             { q: 'Чи безпечні наші дані?', a: 'Дані зберігаються в базі даних Supabase на серверах у ЄС, з’єднання шифрується. Організації відокремлені одна від одної прямо в базі, і кожен бачить лише те, що дозволяє його роль.' },
+            { q: 'Чи стежить Shiftella за лімітами DPP і DPČ?', a: 'Так, вона про них попереджає. Для кожного ви задаєте тип договору (HPP, DPP або DPČ). Починаючи з тарифу Team, графік попередить, коли DPP наближається до 300 годин на рік або DPČ у середньому перевищує 20 годин на тиждень; він також стежить за понаднормовими й строками оприлюднення графіка. Відпустку за угодами рахує з відпрацьованих годин. Shiftella лише попереджає й нічого не забороняє — рішення завжди за вами.' },
+            { q: 'Чи можна заборонити відмічатися з дому?', a: 'Так. Філія може приймати відмітки приходу лише з Wi-Fi закладу, з винятками для вибраних людей. На спільному планшеті біля входу люди відмічаються власним PIN-кодом. Обидві функції — на тарифі Team.' },
             { q: 'Чи можна скасувати підписку будь-коли?', a: 'Так, без зобов’язань. Скасуйте її в застосунку: вона діє до кінця оплаченого періоду, а потім ви перейдете на Free.' },
             { q: 'Чи є мобільний застосунок?', a: 'Так. Shiftella працює в браузері на комп’ютері й телефоні, а також як застосунок для Android та iPhone, з push-сповіщеннями.' },
             { q: 'Якими мовами доступний застосунок?', a: 'Українською, чеською, словацькою та англійською. Кожен обирає мову сам, тож в одній команді можуть бути різні мови.' },

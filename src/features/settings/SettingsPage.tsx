@@ -53,13 +53,16 @@ function Segmented<T extends string>({
   value,
   onChange,
   options,
+  wrapOnPhone = false,
 }: {
   value: T;
   onChange: (value: T) => void;
   options: { value: T; label: string }[];
+  /** Two per row on phones, so long labels (language names) show in full. */
+  wrapOnPhone?: boolean;
 }) {
   return (
-    <div className="segmented flex w-full">
+    <div className={`segmented w-full ${wrapOnPhone ? 'grid grid-cols-2 sm:flex' : 'flex'}`}>
       {options.map((o) => {
         const active = o.value === value;
         return (
@@ -269,6 +272,7 @@ export default function SettingsPage() {
               value={language}
               onChange={setLanguage}
               options={LANGUAGES.map((l) => ({ value: l.code, label: l.label }))}
+              wrapOnPhone
             />
           </Setting>
 

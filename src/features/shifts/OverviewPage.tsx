@@ -437,9 +437,10 @@ export default function OverviewPage() {
           <div className={`grid gap-2 ${statCards.length > 3 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'}`}>
             {statCards.map((stat) => (
               <div key={stat.label} className="glass min-w-0 rounded-2xl p-3">
-                <p className="flex items-center gap-1 truncate text-eyebrow text-ink-soft dark:text-slate-400">
+                {/* The label wraps (Ukrainian "Орієнтовний заробіток" is long) rather than being cut. */}
+                <p className="flex items-start gap-1 text-eyebrow text-ink-soft dark:text-slate-400">
                   <stat.icon weight="bold" className="hidden size-3.5 shrink-0 text-emerald-600 sm:block dark:text-emerald-300" />
-                  <span className="truncate">{stat.label}</span>
+                  <span className="min-w-0 break-words leading-tight">{stat.label}</span>
                 </p>
                 <p className="mt-1.5 truncate text-metric text-emerald-700 dark:text-emerald-300">{stat.value}</p>
                 {stat.sub}

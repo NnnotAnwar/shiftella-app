@@ -10,8 +10,11 @@ import {
     PLAN_FEATURES,
     PLAN_ORDER,
     PRICES,
+    TEAM_EXTRA_MEMBER,
+    TEAM_INCLUDED_MEMBERS,
     TRIAL_DAYS,
     billedPrice,
+    planHighlights,
     yearlySavingPct,
     type BillingInterval,
     type Plan,
@@ -19,11 +22,14 @@ import {
 import { useFreeBeta } from '@features/billing/useBilling';
 import { LANDING, fill } from './landingContent';
 import { SectionHead } from './SectionHead';
+import { PricingCalculator } from './PricingCalculator';
 
 /**
  * --- PRICING (landing) ---
- * The three plans with a monthly/yearly switch. Every number — price, limit,
- * minimum seats, trial length, yearly saving — is read from billing/plans.ts,
+ * The three plans with a monthly/yearly switch, and the price calculator
+ * under them (same switch). Every number — price, limit, Team's included
+ * people and extra-person price, minimum seats, trial length, yearly saving —
+ * is read from billing/plans.ts,
  * the single source of truth shared with the Billing page and Stripe setup.
  * Web only: the landing never renders in the native apps (App Store rules).
  * During the free beta a banner says everything is free; the prices stay as a
@@ -47,8 +53,8 @@ export function PricingSection() {
     /** Features a plan adds over the previous one (Team over Free, Business over Team). */
     const added = (plan: Plan) => {
         const prev = plan === 'business' ? PLAN_FEATURES.team : PLAN_FEATURES.free;
-        // Exports ride along with timesheets on the Billing page too; show them as one line here.
-        return [...PLAN_FEATURES[plan]].filter((f) => !prev.has(f) && f !== 'exports');
+        // The kiosk + venue Wi-Fi gate is listed as its two highlights instead.
+        return [...PLAN_FEATURES[plan]].filter((f) => !prev.has(f) && f !== 'attendanceControl');
     };
 
     return (
@@ -97,7 +103,10 @@ export function PricingSection() {
                     const price = plan === 'free' ? 0 : PRICES[plan][interval].czk;
                     const unit = plan === 'business' ? c.perPersonMonth : c.perMonth;
                     const yearly = plan !== 'free' && interval === 'year' ? billedPrice(plan, 'year', 1).unitCzk : null;
-                    const items = plan === 'free' ? c.freeCore : added(plan).map((f) => t(`billing.feature.${f}`));
+                    const items =
+                        plan === 'free'
+                            ? c.freeCore
+                            : [...added(plan).map((f) => t(`billing.feature.${f}`)), ...planHighlights(plan).map((h) => t(`billing.highlight.${h}`))];
                     return (
                         <article
                             key={plan}
@@ -113,7 +122,9 @@ export function PricingSection() {
                                     <span className="rounded-full bg-emerald-600 px-2 py-1 text-micro text-white">{c.recommended}</span>
                                 )}
                             </div>
-                            <p className="mt-1 text-meta text-ink-soft dark:text-slate-400">{c.blurb[plan]}</p>
+                            <p className="mt-1 text-meta text-ink-soft dark:text-slate-400">
+                                {fill(c.blurb[plan], { locations: LIMITS.team.locations ?? 0, from: (LIMITS.team.locations ?? 0) + 1 })}
+                            </p>
 
                             <p className="mt-4 flex items-baseline gap-1.5">
                                 <span className="font-display text-3xl font-bold tracking-tight text-ink tabular-nums dark:text-white">
@@ -128,9 +139,11 @@ export function PricingSection() {
 
                             <ul className="mt-4 space-y-1.5 border-t border-ink/5 pt-4 text-meta text-ink dark:border-white/10 dark:text-slate-200">
                                 <li className="font-semibold">
-                                    {limits.members === null
-                                        ? c.unlimited
-                                        : `${fill(c.members, { n: limits.members })} · ${locationsLabel(limits.locations ?? 0)}`}
+                                    {plan === 'team'
+                                        ? `${fill(c.teamPeople, { included: TEAM_INCLUDED_MEMBERS, extra: nf.format(TEAM_EXTRA_MEMBER[interval].czk) })} · ${locationsLabel(limits.locations ?? 0)}`
+                                        : limits.members === null
+                                          ? c.unlimited
+                                          : `${fill(c.members, { n: limits.members })} · ${locationsLabel(limits.locations ?? 0)}`}
                                 </li>
                                 {plan === 'business' && <li className="text-ink-soft dark:text-slate-400">{fill(c.minSeats, { n: BUSINESS_MIN_SEATS })}</li>}
                                 {plan !== 'free' && (
@@ -158,6 +171,8 @@ export function PricingSection() {
                     );
                 })}
             </div>
+
+            <PricingCalculator interval={interval} />
 
             <p className="mt-5 text-center text-meta text-ink-soft dark:text-slate-400">{c.vat}</p>
         </section>

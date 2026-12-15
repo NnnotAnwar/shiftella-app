@@ -11,14 +11,15 @@
 // Admin (has_permission('billing', 'write')) — same as billing-checkout.
 //
 // Why not the Customer Portal: Stripe carries the quantity over on a portal
-// switch, so Business (10 seats) → Team offered "10 × 449 Kč". Here the
-// quantity is always right — Team 1, Business max(10, members).
+// switch, so Business (10 seats) → a flat Team price offered "10 × 449 Kč". Here
+// the quantity is always right — Team = members (graduated price: 15 included,
+// then per person; 1 on a legacy flat Team price), Business max(10, members).
 //
 //   • Needs a live subscription (trialing / active / past_due); otherwise 409
 //     NO_SUBSCRIPTION and the client starts Checkout instead.
 //   • Refused (409) for gifts (GRANTED) and grandfathered orgs (GRANDFATHERED).
-//   • To Team: the org must fit (≤ 15 members, ≤ 3 active locations), else 409
-//     PLAN_LIMIT_MEMBERS / PLAN_LIMIT_LOCATIONS.
+//   • To Team: the org must fit (≤ 3 active locations), else 409
+//     PLAN_LIMIT_LOCATIONS. Team has no member cap (people above 15 are billed).
 //   • Proration (prorationForChange): upgrade (Team → Business, monthly →
 //     yearly) is invoiced now; a downgrade leaves a credit for the next
 //     invoice; while trialing nothing is prorated. A switch also clears a
@@ -45,12 +46,12 @@ import {
     FREE_BETA_REFUSAL,
     LIVE_STATUSES,
     TEAM_MAX_LOCATIONS,
-    TEAM_MAX_MEMBERS,
     cancelFlagTarget,
     changeRefusal,
     corsHeaders,
     endsAtOf,
     freeBetaOn,
+    isFlatTeamPrice,
     json,
     ensureCustomerLocale,
     loadSubscription,
@@ -121,21 +122,11 @@ Deno.serve(async (req) => {
         const { data: memberCount, error: memberErr } = await admin.rpc('org_member_count', { p_org: organizationId });
         if (memberErr) throw new Error(`Could not count members: ${memberErr.message}`);
         const members = Number(memberCount ?? 0);
-        const quantity = quantityFor(plan, members);
+        const price = priceFor(plan, interval);
+        const quantity = quantityFor(plan, members, isFlatTeamPrice(price));
 
-        // Team must fit before we move the org onto it.
+        // Team must fit before we move the org onto it (locations only — people above 15 are billed).
         if (plan === 'team') {
-            if (members > TEAM_MAX_MEMBERS) {
-                return json(
-                    {
-                        error: `Team allows up to ${TEAM_MAX_MEMBERS} people — your organization has ${members}. Remove people first, or stay on Business.`,
-                        code: 'PLAN_LIMIT_MEMBERS',
-                        limit: TEAM_MAX_MEMBERS,
-                        count: members,
-                    },
-                    409,
-                );
-            }
             // org_active_location_count has no explicit service_role grant (billing migration) — count directly.
             const { count: locations, error: locErr } = await admin
                 .from('locations')
@@ -157,7 +148,7 @@ Deno.serve(async (req) => {
         }
 
         const proration_behavior = prorationForChange(from, { plan, interval }, sub.status);
-        const items = [{ id: item.id, price: priceFor(plan, interval), quantity }];
+        const items = [{ id: item.id, price, quantity }];
         const customerId = typeof sub.customer === 'string' ? sub.customer : sub.customer.id;
 
         // Preview: what this switch charges today. Nothing changes on Stripe.

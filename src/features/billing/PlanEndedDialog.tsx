@@ -12,7 +12,7 @@ import { endedPrompt, endedSeen, markEndedSeen, shouldShowEnded } from './endedP
 import { LIMITS, type Feature } from './plans';
 
 /** What a Free org gives up — the Team features people notice first. */
-const LOST_FEATURES: Feature[] = ['timesheets', 'swaps', 'templates', 'push'];
+const LOST_FEATURES: Feature[] = ['exports', 'swaps', 'templates', 'attendanceControl'];
 
 /**
  * --- PLAN ENDED DIALOG ---

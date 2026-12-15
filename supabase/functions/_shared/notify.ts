@@ -47,6 +47,19 @@ export interface PushMessage {
 
 // --- Push string localization (mirrors the client's notif.* keys) -------------
 
+const MONTHS: Record<Lang, string[]> = {
+    en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+    // Nominative = accusative for months ("rozpis na leden").
+    cs: ['leden', 'únor', 'březen', 'duben', 'květen', 'červen', 'červenec', 'srpen', 'září', 'říjen', 'listopad', 'prosinec'],
+};
+
+/** "2027-01-01" → "January" / "leden" ('' when unreadable). */
+export function monthName(day: string, lang: Lang): string {
+    const m = /^\d{4}-(\d{2})/.exec(day);
+    const i = m ? Number(m[1]) - 1 : -1;
+    return MONTHS[lang][i] ?? '';
+}
+
 /** Czech plural pick: (1) one, (2–4) few, (else) many. */
 function csPlural(n: number, one: string, few: string, many: string): string {
     if (n === 1) return one;
@@ -174,13 +187,20 @@ const FEEDBACK_KIND: Record<Lang, Record<string, string>> = {
     cs: { idea: 'Nápad', bug: 'Chyba', question: 'Dotaz', praise: 'Pochvala' },
 };
 
-/** The owner's alert for new in-app feedback: "💬 Feedback · Bug" / "Jana (Café) — It crashes…". */
-export function feedbackCopy(v: { kind?: string; who?: string; org?: string; text?: string }, lang: Lang): { title: string; body: string } {
+/**
+ * The owner's alert for new in-app feedback: "💬 Feedback · Bug" / "Jana (Café) — It crashes…".
+ * From a Business organization (priority support, reply within 1 working day):
+ * "⚡ Business · Feedback · Bug".
+ */
+export function feedbackCopy(
+    v: { kind?: string; who?: string; org?: string; text?: string; priority?: boolean },
+    lang: Lang,
+): { title: string; body: string } {
     const cs = lang === 'cs';
     const kind = FEEDBACK_KIND[lang][String(v.kind ?? '')];
     const who = [v.who || (cs ? 'Uživatel' : 'A user'), v.org ? `(${v.org})` : ''].filter(Boolean).join(' ');
     return {
-        title: `💬 ${cs ? 'Zpětná vazba' : 'Feedback'}${kind ? ` · ${kind}` : ''}`,
+        title: `${v.priority ? '⚡ Business · ' : '💬 '}${cs ? 'Zpětná vazba' : 'Feedback'}${kind ? ` · ${kind}` : ''}`,
         body: v.text ? `${who} — ${v.text}` : who,
     };
 }
@@ -242,16 +262,26 @@ export function render(msg: PushMessage, lang: Lang): { title: string; body: str
                 body: digestBody({ shifts: Number(v.shifts), people: Number(v.people), open: Number(v.open), requests: Number(v.requests) }, lang),
             };
         case 'feedback_new':
-            return feedbackCopy({ kind: String(v.kind ?? ''), who: String(v.who ?? ''), org: String(v.org ?? ''), text: String(v.text ?? '') }, lang);
+            return feedbackCopy(
+                { kind: String(v.kind ?? ''), who: String(v.who ?? ''), org: String(v.org ?? ''), text: String(v.text ?? ''), priority: Number(v.priority) === 1 },
+                lang,
+            );
         case 'document_expiring':
             return documentExpiringCopy(
                 { who: v.who ? String(v.who) : '', type: String(v.type ?? 'other'), name: String(v.name ?? ''), date: String(v.date ?? ''), days: Number(v.days ?? 0) },
                 lang,
             );
         case 'schedule_published':
+            // The app then asks the member to confirm reading it (rota read log, § 84 ZP).
             return cs
-                ? { title: 'Rozpis zveřejněn', body: `${actor} zveřejnil(a) váš rozpis — ${shiftsCount(n, 'cs')}.` }
-                : { title: 'Schedule published', body: `${actor} published your schedule — ${shiftsCount(n, 'en')}.` };
+                ? { title: 'Rozpis zveřejněn', body: `${actor} zveřejnil(a) váš rozpis — ${shiftsCount(n, 'cs')}. Potvrďte v aplikaci, že jste ho přečetl(a).` }
+                : { title: 'Schedule published', body: `${actor} published your schedule — ${shiftsCount(n, 'en')}. Please confirm in the app that you have read it.` };
+        case 'rota_ack_reminder': {
+            const month = monthName(String(v.month ?? ''), lang);
+            return cs
+                ? { title: 'Potvrďte rozpis', body: `${actor} vás prosí o potvrzení, že jste přečetl(a) rozpis${month ? ` na ${month}` : ''}.` }
+                : { title: 'Confirm your rota', body: `${actor} asks you to confirm you have read ${month ? `the ${month} rota` : 'your rota'}.` };
+        }
         case 'schedule_updated': {
             const what = cs ? (n === 1 ? 'jednu vaši směnu' : `${n} vašich směn`) : (n === 1 ? 'a shift of yours' : `${n} of your shifts`);
             return cs
@@ -486,6 +516,15 @@ export async function messagesFromWebhook(admin: SupabaseClient, table: string, 
                     category: 'shifts',
                     confirm: confirmWindow(action, details) ?? undefined,
                 }];
+            case 'rota_ack_reminder':
+                // A manager's "please confirm you've read the rota" (remind_rota_ack).
+                return [{
+                    userId: target,
+                    key: 'rota_ack_reminder',
+                    vars: { actor, month: (details.month_start as string) || '' },
+                    route: '/schedule',
+                    category: 'shifts',
+                }];
             case 'schedule_updated':
             case 'schedule_removed':
                 return [{
@@ -558,6 +597,7 @@ export async function messagesFromWebhook(admin: SupabaseClient, table: string, 
                         who: (details.target_name as string) || '',
                         org: (details.subject_name as string) || '',
                         text: (details.note as string) || '',
+                        ...(details.priority === true ? { priority: 1 } : {}),
                     },
                     route: '/feedback',
                 }];

@@ -30,6 +30,8 @@ import {
     type ImportRow,
 } from './importLogic';
 import { MAX_IMPORT_ROWS, readSheet } from './readSheet';
+import { contractService } from '@features/leave/contractTypes';
+import { leaveKeys } from '@features/leave/useLeave';
 
 type SendStatus = 'pending' | 'sending' | 'sent' | 'failed' | 'skipped' | 'overLimit';
 interface RowResult {
@@ -59,7 +61,9 @@ const FILE_ERRORS: Record<string, TranslationKey> = {
  * duplicates, people already in the team, unknown roles fall back to a
  * default role, plan limit "X of Y fit") → invites go out one by one through
  * the invite-employee Edge Function, with a per-row result and a retry for
- * the failed ones. No new server endpoint.
+ * the failed ones. A DPP / DPČ contract type from the file is set right after
+ * the invite (set_member_contract, with the new user's id); if that fails the
+ * invite still counts and the row says so.
  */
 /** `defaultOrgId`: the organization the Superadmin is browsing (else their own). */
 export function ImportMembersModal({ onClose, defaultOrgId }: { onClose: () => void; defaultOrgId?: string }) {
@@ -182,7 +186,7 @@ export function ImportMembersModal({ onClose, defaultOrgId }: { onClose: () => v
             setStatus(row.line, { status: 'sending' });
             const role = roleOptions.find((r) => r.id === row.roleId) ?? defaultRole;
             try {
-                await adminService.inviteEmployee({
+                const userId = await adminService.inviteEmployee({
                     email: row.email,
                     organization_id: targetOrg,
                     role: role?.base_role ?? 'Employee',
@@ -193,7 +197,17 @@ export function ImportMembersModal({ onClose, defaultOrgId }: { onClose: () => v
                     language: BASE_LANGUAGE[language],
                 });
                 sent++;
-                setStatus(row.line, { status: 'sent' });
+                // The invite is out; the contract type is a best-effort extra step.
+                let contractError: string | undefined;
+                if (row.contractType !== 'hpp') {
+                    try {
+                        if (!userId) throw new Error('no user id');
+                        await contractService.set(userId, row.contractType);
+                    } catch {
+                        contractError = t('import.contractNotSet');
+                    }
+                }
+                setStatus(row.line, { status: 'sent', error: contractError });
             } catch (e) {
                 if (e instanceof FunctionError && e.code === 'PLAN_LIMIT_MEMBERS') {
                     for (const rest of list.slice(i)) setStatus(rest.line, { status: 'overLimit' });
@@ -209,6 +223,7 @@ export function ImportMembersModal({ onClose, defaultOrgId }: { onClose: () => v
         if (sent > 0) toast(t('import.doneToast', { n: sent }), 'success');
         qc.invalidateQueries({ queryKey: ['admin'] });
         qc.invalidateQueries({ queryKey: billingKeys.all });
+        qc.invalidateQueries({ queryKey: leaveKeys.all });
         adminService.logMembersImported(targetOrg, sent, failed).catch(() => undefined);
     };
 
@@ -320,6 +335,9 @@ export function ImportMembersModal({ onClose, defaultOrgId }: { onClose: () => v
                                 {rows.some((r) => r.roleNotFound && !r.issue) && (
                                     <span className="text-ink-soft dark:text-slate-400">{t('import.defaultRoleHint')}</span>
                                 )}
+                                {rows.some((r) => r.contractUnknown && !r.issue) && (
+                                    <span className="text-amber-700 dark:text-amber-400">{t('import.contractUnknownHint')}</span>
+                                )}
                             </>
                         ) : running ? (
                             <span className="text-ink-soft dark:text-slate-400">{t('import.sending', { done: processed, total: queued })}</span>
@@ -360,6 +378,11 @@ export function ImportMembersModal({ onClose, defaultOrgId }: { onClose: () => v
                                             {[
                                                 name,
                                                 roleName ?? (r.roleNotFound ? `${r.roleText}: ${t('import.roleFallback', { role: defaultRole?.name ?? '' })}` : defaultRole?.name),
+                                                r.contractUnknown
+                                                    ? `${r.contractUnknown}: ${t('import.contractFallback')}`
+                                                    : r.contractType !== 'hpp'
+                                                      ? t(`contract.short.${r.contractType}`)
+                                                      : null,
                                                 res?.error,
                                             ]
                                                 .filter(Boolean)

@@ -2,12 +2,15 @@ import { z } from 'zod';
 import { supabase } from '@shared/api/supabaseClient';
 import { inActiveOrg } from '@shared/api/orgScope';
 import { DEFAULT_ENABLED_KINDS, LEAVE_KINDS, type LeaveKind } from '@features/schedule/timeOffShared';
+import { CONTRACT_TYPES, DEFAULT_CONTRACT_TYPE } from '@shared/labourLaw';
 
 /**
  * --- LEAVE SERVICE ---
  * The organization's absence settings, everyone's balances and the manual
  * adjustments. Balances are computed in the database (leave_balances):
  *   vacation  = entitlement (hours / year) + adjustments − approved vacation
+ *               (DPP / DPČ: the entitlement grows with the hours worked that
+ *               year, from 80 h on — see agreementVacationHours in @shared/labourLaw)
  *   náhradní volno = hours clocked on public holidays + adjustments − approved comp_time
  * Writes go through RPCs that only deciders may call, and never for themselves.
  */
@@ -19,6 +22,8 @@ export const LeaveSettingsSchema = z.object({
     weekly_hours: num,
     vacation_weeks: num,
     holiday_comp_time: z.boolean(),
+    /** Konto pracovní doby (§ 86–87 ZP): the rota is due 1 week ahead instead of 2 (§ 84). */
+    working_time_account: z.boolean().default(false),
 });
 export type LeaveSettings = z.infer<typeof LeaveSettingsSchema>;
 
@@ -27,7 +32,11 @@ export const DEFAULT_LEAVE_SETTINGS: LeaveSettings = {
     weekly_hours: 40,
     vacation_weeks: 4,
     holiday_comp_time: true,
+    working_time_account: false,
 };
+
+export const VACATION_STATUSES = ['standard', 'custom', 'agreement', 'agreement_not_yet_eligible'] as const;
+export type VacationStatus = (typeof VACATION_STATUSES)[number];
 
 export const LeaveBalanceSchema = z.object({
     user_id: z.string(),
@@ -44,6 +53,18 @@ export const LeaveBalanceSchema = z.object({
     comp_used: num,
     comp_pending: num,
     comp_left: num,
+    // Since migration 20261215140000 (defaults keep an older backend working).
+    contract_type: z.enum(CONTRACT_TYPES).catch(DEFAULT_CONTRACT_TYPE).default(DEFAULT_CONTRACT_TYPE),
+    /** Clocked hours (net of breaks) in the year asked for. */
+    worked_hours_ytd: num.default(0),
+    /**
+     * standard = weekly hours × vacation weeks; custom = the member's own yearly
+     * hours; agreement = DPP / DPČ earned from hours worked;
+     * agreement_not_yet_eligible = DPP / DPČ under 80 h worked this year (entitlement 0).
+     */
+    vacation_status: z.enum(VACATION_STATUSES).catch('standard').default('standard'),
+    /** agreement_not_yet_eligible: hours still to work before vacation arises. */
+    vacation_hours_missing: num.default(0),
 });
 export type LeaveBalance = z.infer<typeof LeaveBalanceSchema>;
 
@@ -69,7 +90,7 @@ export const leaveService = {
     async getSettings(orgId: string): Promise<LeaveSettings> {
         const { data, error } = await supabase
             .from('org_leave_settings')
-            .select('enabled_kinds, weekly_hours, vacation_weeks, holiday_comp_time')
+            .select('enabled_kinds, weekly_hours, vacation_weeks, holiday_comp_time, working_time_account')
             .eq('organization_id', orgId)
             .maybeSingle();
         if (error) throw error;
@@ -82,6 +103,7 @@ export const leaveService = {
             p_weekly_hours: s.weekly_hours,
             p_vacation_weeks: s.vacation_weeks,
             p_holiday_comp_time: s.holiday_comp_time,
+            p_working_time_account: s.working_time_account,
         });
         if (error) throw error;
     },

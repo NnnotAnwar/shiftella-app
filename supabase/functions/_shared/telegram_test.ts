@@ -95,10 +95,10 @@ Deno.test('signCallback / verifyCallback: ≤ 64 bytes, bound to secret + chat',
 
 Deno.test('notificationText: localized, escaped; announcements carry the full body', () => {
     const shift = notificationText({ userId: 'u', key: 'schedule_published', vars: { actor: 'Ana <3', count: 3 } }, 'cs');
-    strictEqual(shift, '<b>Rozpis zveřejněn</b>\nAna &lt;3 zveřejnil(a) váš rozpis — 3 směny.');
+    strictEqual(shift, '<b>Rozpis zveřejněn</b>\nAna &lt;3 zveřejnil(a) váš rozpis — 3 směny. Potvrďte v aplikaci, že jste ho přečetl(a).');
     strictEqual(
         notificationText({ userId: 'u', key: 'schedule_published', vars: { actor: 'Ana', count: 1 } }, 'en'),
-        '<b>Schedule published</b>\nAna published your schedule — 1 shift.',
+        '<b>Schedule published</b>\nAna published your schedule — 1 shift. Please confirm in the app that you have read it.',
     );
     const long = 'x'.repeat(500);
     const ann = notificationText({ userId: 'u', title: '📣 T', body: 'short', announcement: { title: 'Party & <fun>', body: long } }, 'en');

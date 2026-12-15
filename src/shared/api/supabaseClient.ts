@@ -38,3 +38,18 @@ export const supabase = createClient(supabaseUrl, supabasePublisherKey, {
     // Lets requests flushed while the page closes finish (see ./keepalive).
     global: { fetch: keepaliveFetch }
 });
+
+/**
+ * A second, session-less client for the shared kiosk tablet (/kiosk): its calls
+ * always go out as `anon` — never with whoever might be signed in on the device —
+ * and it never reads or writes the stored session. The kiosk's only credential
+ * is its device token (see src/features/kiosk). Created on first use.
+ */
+let anonClient: typeof supabase | null = null;
+export function kioskClient() {
+    anonClient ??= createClient(supabaseUrl, supabasePublisherKey, {
+        auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'sb-kiosk-anon' },
+        global: { fetch: keepaliveFetch },
+    });
+    return anonClient;
+}

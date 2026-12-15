@@ -37,6 +37,17 @@ Deno.test('webhook rows → messages for the targeted person', async () => {
     deepStrictEqual(digest, [{ userId: 'a1', key: 'daily_digest', vars: { shifts: 3, people: 3, open: 0, requests: 1 }, route: '/', category: 'shifts' }]);
 });
 
+Deno.test('rota_ack_reminder: month name in both languages, routed to the schedule', async () => {
+    const [msg] = await messagesFromWebhook({} as never, 'shift_audit_log', {
+        target_user_id: 'm1',
+        action: 'rota_ack_reminder',
+        details: { actor_name: 'Petra', month_start: '2027-01-01' },
+    });
+    deepStrictEqual({ userId: msg.userId, route: msg.route, category: msg.category }, { userId: 'm1', route: '/schedule', category: 'shifts' });
+    deepStrictEqual(render(msg, 'cs'), { title: 'Potvrďte rozpis', body: 'Petra vás prosí o potvrzení, že jste přečetl(a) rozpis na leden.' });
+    deepStrictEqual(render(msg, 'en'), { title: 'Confirm your rota', body: 'Petra asks you to confirm you have read the January rota.' });
+});
+
 Deno.test('announcements: only the audience the database returns, never the author', async () => {
     const admin = {
         rpc: (fn: string, args: { p_id: string }) => {
@@ -84,4 +95,15 @@ Deno.test('feedback_new: the Superadmin gets type, sender, organization and an e
     deepStrictEqual(render(msgs[0], 'cs'), { title: '💬 Zpětná vazba · Chyba', body: 'Jana Nová (Café U Mostu) — Export crashes' });
     deepStrictEqual(render(msgs[0], 'en'), { title: '💬 Feedback · Bug', body: 'Jana Nová (Café U Mostu) — Export crashes' });
     deepStrictEqual(feedbackCopy({ kind: 'nope' }, 'en'), { title: '💬 Feedback', body: 'A user' });
+});
+
+Deno.test('feedback_new from a Business organization: marked as priority', async () => {
+    const msgs = await messagesFromWebhook({} as never, 'shift_audit_log', {
+        target_user_id: 'sa',
+        action: 'feedback_new',
+        details: { kind: 'question', priority: true, target_name: 'Jana Nová', subject_name: 'Síť kaváren', note: 'Setup call?' },
+    });
+    strictEqual(msgs[0].vars?.priority, 1);
+    deepStrictEqual(render(msgs[0], 'cs'), { title: '⚡ Business · Zpětná vazba · Dotaz', body: 'Jana Nová (Síť kaváren) — Setup call?' });
+    deepStrictEqual(render(msgs[0], 'en'), { title: '⚡ Business · Feedback · Question', body: 'Jana Nová (Síť kaváren) — Setup call?' });
 });

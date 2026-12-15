@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildFeedbackContext, cleanMessage, feedbackErrorKey, nextStatus, shortUserAgent, FEEDBACK_MAX_LENGTH } from './feedbackLogic';
+import { buildFeedbackContext, cleanMessage, feedbackErrorKey, nextStatus, pragueDay, replyDeadline, shortUserAgent, sortInbox, FEEDBACK_MAX_LENGTH } from './feedbackLogic';
 import { openFeedback, subscribeOpenFeedback } from './feedbackSignal';
 
 describe('buildFeedbackContext', () => {
@@ -60,5 +60,34 @@ describe('openFeedback signal', () => {
         expect(got).toEqual([{ kind: 'bug' }]);
         off();
         expect(openFeedback()).toBe(false);
+    });
+});
+
+describe('Business priority support: reply by the next working day', () => {
+    it('uses the Prague date (late evening UTC is already the next day)', () => {
+        expect(pragueDay('2026-12-15T22:30:00Z')).toBe('2026-12-15');
+        expect(pragueDay('2026-12-15T23:30:00Z')).toBe('2026-12-16');
+    });
+
+    it('Monday to Tuesday; Friday to Monday; Saturday to Monday', () => {
+        expect(replyDeadline('2026-12-14T09:00:00Z')).toBe('2026-12-15');
+        expect(replyDeadline('2026-12-18T15:00:00Z')).toBe('2026-12-21');
+        expect(replyDeadline('2026-12-19T10:00:00Z')).toBe('2026-12-21');
+    });
+
+    it('skips public holidays (Christmas: 24-26 Dec)', () => {
+        const holidays = new Set(['2026-12-24', '2026-12-25', '2026-12-26']);
+        expect(replyDeadline('2026-12-23T10:00:00Z', holidays)).toBe('2026-12-28');
+        expect(replyDeadline('2026-12-23T10:00:00Z')).toBe('2026-12-24');
+    });
+
+    it('open Business items first, newest first within each group; done ones fall back', () => {
+        const rows = [
+            { id: 'a', priority: false, status: 'new' as const, created_at: '2026-12-15T10:00:00Z' },
+            { id: 'b', priority: true, status: 'seen' as const, created_at: '2026-12-10T10:00:00Z' },
+            { id: 'c', priority: true, status: 'done' as const, created_at: '2026-12-16T10:00:00Z' },
+            { id: 'd', priority: true, status: 'new' as const, created_at: '2026-12-12T10:00:00Z' },
+        ];
+        expect(sortInbox(rows).map((r) => r.id)).toEqual(['d', 'b', 'c', 'a']);
     });
 });

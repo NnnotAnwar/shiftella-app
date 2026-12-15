@@ -23,7 +23,7 @@ import {
     type Icon,
 } from '@phosphor-icons/react';
 import type { ShiftAuditLog, ShiftSnapshot } from '@shared/types';
-import { formatClock, formatDateTime, formatDayNumeric, monthShort } from '@shared/utils/date';
+import { formatClock, formatDateTime, formatDayNumeric, monthLong, monthShort } from '@shared/utils/date';
 import { docTypeKey } from '@features/documents/documentTypes';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
 import type { TranslationKey } from '@shared/i18n/translations';
@@ -113,6 +113,16 @@ function describe(entry: ShiftAuditLog, t: Translate): { Icon: Icon; tint: strin
             return { Icon: PaperPlaneTiltIcon, tint: 'text-emerald-500', title: t('notif.schedulePublished'), detail: fmtRota(d, t) };
         case 'schedule_updated':
             return { Icon: PencilSimpleIcon, tint: 'text-blue-500', title: t('notif.scheduleUpdated'), detail: fmtRota(d, t) };
+        case 'rota_ack_reminder': {
+            // "Please confirm you've read the January rota" — the banner on Home / the schedule does it.
+            const m = d.month_start ? new Date(`${d.month_start.slice(0, 10)}T00:00`) : null;
+            return {
+                Icon: PaperPlaneTiltIcon,
+                tint: 'text-amber-500',
+                title: t('notif.rotaAckReminder', { month: m ? monthLong(m) : '—' }),
+                detail: d.actor_name ? t('notif.rotaAckReminderSub', { name: d.actor_name }) : undefined,
+            };
+        }
         case 'schedule_removed':
             return { Icon: TrashIcon, tint: 'text-red-500', title: t('notif.scheduleRemoved'), detail: fmtRota(d, t) };
         case 'timeoff_requested':
@@ -155,7 +165,7 @@ function describe(entry: ShiftAuditLog, t: Translate): { Icon: Icon; tint: strin
                 Icon: ChatCircleTextIcon,
                 tint: 'text-emerald-500',
                 title: t('notif.feedbackNew'),
-                detail: [kind, who, d.note].filter(Boolean).join(' · ') || undefined,
+                detail: [d.priority ? t('billing.plan.business') : null, kind, who, d.note].filter(Boolean).join(' · ') || undefined,
             };
         }
         case 'document_expiring': {

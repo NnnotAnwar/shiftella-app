@@ -64,7 +64,7 @@ BEGIN
   SELECT id INTO other_member FROM public.profiles WHERE organization_id <> org AND role <> 'Superadmin' LIMIT 1;
   SELECT id INTO super FROM public.profiles WHERE role = 'Superadmin' LIMIT 1;
 
-  -- ---- Team: 15 members / 3 locations, plan change is logged ---------------
+  -- ---- Team: no member cap / 3 locations, plan change is logged -----------
   UPDATE public.subscriptions
      SET plan = 'team', status = 'active', source = 'stripe', stripe_subscription_id = 'sub_smoke_' || substr(md5(random()::text), 1, 8), "interval" = 'month'
    WHERE organization_id = org;
@@ -76,7 +76,9 @@ BEGIN
     INSERT INTO public.locations (organization_id, name) VALUES (org, 'Smoke 4');
     fails := fails || ' team(4th location allowed)';
   EXCEPTION WHEN check_violation THEN NULL; END;
-  IF public.plan_member_limit('team') <> 15 OR public.plan_location_limit('team') <> 3 THEN fails := fails || ' team(limits)'; END IF;
+  -- Team has no member cap (15 included, then billed per person); 3 locations.
+  IF public.plan_member_limit('team') IS NOT NULL OR public.plan_location_limit('team') <> 3 THEN fails := fails || ' team(limits)'; END IF;
+  IF public.plan_member_limit('free') <> 5 THEN fails := fails || ' free(member limit)'; END IF;
   IF public.plan_member_limit('business') IS NOT NULL THEN fails := fails || ' business(member limit)'; END IF;
 
   -- Canceled → Free again (data kept: the 3 locations stay, a 4th is refused).

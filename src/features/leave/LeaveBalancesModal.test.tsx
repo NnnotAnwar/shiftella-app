@@ -10,9 +10,10 @@ vi.mock('@shared/preferences/PreferencesContext', () => ({
 vi.mock('@shared/toast/toastStore', () => ({ toast: vi.fn() }));
 vi.mock('@shared/api/supabaseClient', () => ({ supabase: {} }));
 
-const row = (id: string, name: string, extra: Record<string, number> = {}) => ({
+const row = (id: string, name: string, extra: Record<string, unknown> = {}) => ({
     user_id: id, name, weekly_hours: 40, vacation_entitlement: 160, vacation_custom: false, vacation_adjust: 0, vacation_used: 0,
-    vacation_pending: 0, vacation_left: 160, comp_earned: 0, comp_adjust: 0, comp_used: 0, comp_pending: 0, comp_left: 0, ...extra,
+    vacation_pending: 0, vacation_left: 160, comp_earned: 0, comp_adjust: 0, comp_used: 0, comp_pending: 0, comp_left: 0,
+    contract_type: 'hpp', worked_hours_ytd: 0, vacation_status: 'standard', vacation_hours_missing: 0, ...extra,
 });
 
 vi.mock('./leaveService', async (orig) => {
@@ -25,6 +26,10 @@ vi.mock('./leaveService', async (orig) => {
             balances: vi.fn(async () => [
                 row('boss', 'Boss'),
                 row('eva', 'Eva', { vacation_used: 64, vacation_left: 96, vacation_pending: 16, comp_earned: 8, comp_left: 8 }),
+                // DPP over 80 h: 146 h → 7 × 80 / 52 → 11 h, 4 h taken.
+                row('klara', 'Klára', { contract_type: 'dpp', weekly_hours: 20, worked_hours_ytd: 146, vacation_entitlement: 11, vacation_used: 4, vacation_left: 7, vacation_status: 'agreement' }),
+                // DPP under 80 h: nothing yet, 34 h to go.
+                row('ondrej', 'Ondřej', { contract_type: 'dpp', weekly_hours: 20, worked_hours_ytd: 46, vacation_entitlement: 0, vacation_left: 0, vacation_status: 'agreement_not_yet_eligible', vacation_hours_missing: 34 }),
             ]),
             memberLeave: vi.fn(async () => null),
             adjustments: vi.fn(async () => []),
@@ -81,5 +86,22 @@ describe('LeaveBalancesModal', () => {
         await userEvent.click(await screen.findByRole('checkbox', { name: 'timeoff.home_office' }));
         await userEvent.click(screen.getByRole('button', { name: 'common.save' }));
         expect(leaveService.saveSettings).toHaveBeenCalledWith(expect.objectContaining({ enabled_kinds: expect.arrayContaining(['home_office', 'vacation']) }));
+    });
+
+    it('DPP / DPČ: a badge, "x of y" once eligible, the 80 h threshold before', async () => {
+        renderModal(true);
+        expect(await screen.findByText('leave.ofTotal:7 h,11 h')).toBeInTheDocument();
+        expect(screen.getByText('leave.agreementNotYet:80 h,34 h')).toBeInTheDocument();
+        expect(screen.getAllByText('contract.short.dpp')).toHaveLength(2);
+        // HPP rows carry no badge and no threshold.
+        expect(screen.queryByText('contract.short.hpp')).toBeNull();
+    });
+
+    it('the editor of a DPP person explains the 20 h week and the override', async () => {
+        renderModal(true);
+        await userEvent.click(await screen.findByRole('button', { name: 'leave.edit: Ondřej' }));
+        expect(screen.getByTestId('agreement-hint')).toHaveTextContent('leave.agreementHint:20 h,80 h');
+        expect(screen.getByText('leave.agreementWeekDefault:20')).toBeInTheDocument();
+        expect(screen.getByText('leave.agreementFromWorked:0')).toBeInTheDocument();
     });
 });

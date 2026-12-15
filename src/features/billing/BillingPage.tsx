@@ -3,7 +3,16 @@ import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 
 import { AnimatePresence } from 'framer-motion';
-import { ArrowCounterClockwiseIcon, CheckIcon, CircleNotchIcon, CreditCardIcon, GiftIcon, SparkleIcon, WarningIcon } from '@phosphor-icons/react';
+import {
+    ArrowCounterClockwiseIcon,
+    ChatsCircleIcon,
+    CheckIcon,
+    CircleNotchIcon,
+    CreditCardIcon,
+    GiftIcon,
+    SparkleIcon,
+    WarningIcon,
+} from '@phosphor-icons/react';
 import { useAuthContext } from '@features/auth/AuthContext';
 import { ConfirmDialog } from '@features/admin/components/Modal';
 import { usePreferences } from '@shared/preferences/PreferencesContext';
@@ -19,15 +28,19 @@ import { billingErrorMessage } from './planErrors';
 import { canManageBilling, isNativeApp, useEntitlements, useOrgUsage, useSubscription } from './useBilling';
 import { useRedirectAction } from './useRedirectAction';
 import { HelpLink } from '@features/help/HelpLink';
+import { openFeedback } from '@features/feedback/feedbackSignal';
 import {
     BUSINESS_MIN_SEATS,
     LIMITS,
     PLAN_ORDER,
     PRICES,
+    TEAM_EXTRA_MEMBER,
+    TEAM_INCLUDED_MEMBERS,
     billedPrice,
     billedQuantity,
     changeKind,
     monthlyEstimateCzk,
+    planHighlights,
     yearlySavingPct,
     type BillingInterval,
     type Feature,
@@ -35,11 +48,11 @@ import {
     type Plan,
 } from './plans';
 
-/** Feature bullets per plan card (Business lists only what it adds). */
+/** Feature bullets per plan card (Business lists only what it adds). Kiosk + venue Wi-Fi come as highlights. */
 const CARD_FEATURES: Record<Plan, Feature[]> = {
     free: [],
-    team: ['timesheets', 'swaps', 'templates', 'push', 'wages', 'customRoles'],
-    business: ['analytics', 'activityLog', 'coverage', 'restRules', 'prioritySupport', 'earlyAccess'],
+    team: ['exports', 'timesheetEdits', 'swaps', 'templates', 'wages', 'customRoles', 'restRules', 'telegram'],
+    business: ['analytics', 'activityLog', 'coverage', 'prioritySupport', 'onboardingHelp'],
 };
 
 /**
@@ -111,14 +124,10 @@ function BillingInner() {
         void usageQ.refetch();
     };
 
-    // Server error → toast; a Team that wouldn't fit gets our own wording.
+    // Server error → toast; a Team that wouldn't fit (too many locations — Team has no member cap) gets our own wording.
     const errorText = (err: unknown) => {
-        if (err instanceof BillingError && (err.code === 'PLAN_LIMIT_MEMBERS' || err.code === 'PLAN_LIMIT_LOCATIONS')) {
-            const kind = err.code === 'PLAN_LIMIT_MEMBERS' ? 'members' : 'locations';
-            return t(`billing.switchLimit.${kind}` as TranslationKey, {
-                max: err.limit ?? LIMITS.team[kind] ?? 0,
-                n: err.count ?? (kind === 'members' ? members : locations),
-            });
+        if (err instanceof BillingError && err.code === 'PLAN_LIMIT_LOCATIONS') {
+            return t('billing.switchLimit.locations', { max: err.limit ?? LIMITS.team.locations ?? 0, n: err.count ?? locations });
         }
         return billingErrorMessage(err, t, t('common.actionFailed'));
     };
@@ -270,7 +279,16 @@ function BillingInner() {
         const per = t(target.interval === 'year' ? 'billing.perYearShort' : 'billing.perMonthShort');
         const message =
             target.plan === 'team'
-                ? t('billing.switchPriceFlat', { amount: czk(price.totalCzk), per })
+                ? price.extraMembers > 0
+                    ? t('billing.switchPriceTeam', {
+                          base: czk(price.unitCzk),
+                          included: TEAM_INCLUDED_MEMBERS,
+                          n: price.extraMembers,
+                          unit: czk(price.extraUnitCzk),
+                          amount: czk(price.totalCzk),
+                          per,
+                      })
+                    : t('billing.switchPriceFlat', { amount: czk(price.totalCzk), per })
                 : t('billing.switchPricePerMember', { n: price.quantity, unit: czk(price.unitCzk), amount: czk(price.totalCzk), per });
         const kind = livePlan ? changeKind({ plan: livePlan, interval: liveInterval }, target, sub?.status === 'trialing') : 'upgrade';
         const settle = kind === 'upgrade' ? dueTodayText() : t(kind === 'trial' ? 'billing.switchTrial' : 'billing.switchCredit');
@@ -417,12 +435,31 @@ function BillingInner() {
                 <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                     <Stat label={t('billing.members')} value={limitLine('members', members)} warn={ent.overLimit('members')} />
                     <Stat label={t('billing.locations')} value={limitLine('locations', locations)} warn={ent.overLimit('locations')} />
-                    {liveStripe && !granted && sub?.plan === 'business' && sub.seats != null && (
+                    {liveStripe && !granted && sub?.plan !== 'free' && sub?.seats != null && (
                         <Stat label={t('billing.billedSeats')} value={num(sub.seats)} />
                     )}
                 </dl>
                 {(ent.overLimit('members') || ent.overLimit('locations')) && (
                     <p className="text-caption text-amber-700 dark:text-amber-300">{t('billing.overLimitHint')}</p>
+                )}
+
+                {/* Business extras: priority replies + a 30-min setup call, both through the feedback inbox. */}
+                {ent.prioritySupport && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-emerald-500/8 px-3 py-2 dark:bg-emerald-400/10">
+                        <p className="min-w-0 text-caption text-ink dark:text-slate-200">
+                            <span className="font-semibold">{t('billing.feature.prioritySupport')}</span>
+                            {' · '}
+                            {t('billing.feature.onboardingHelp')}
+                        </p>
+                        <Button
+                            size="sm"
+                            variant="tonal"
+                            icon={ChatsCircleIcon}
+                            onClick={() => openFeedback({ kind: 'question', message: t('billing.onboardingMessage'), mayContact: true })}
+                        >
+                            {t('billing.onboardingCta')}
+                        </Button>
+                    </div>
                 )}
             </section>
 
@@ -485,10 +522,17 @@ function BillingInner() {
                                                 </span>
                                             )}
                                         </div>
+                                        <p className="text-caption text-ink-soft dark:text-slate-400">
+                                            {t(`billing.tagline.${p}`, { locations: LIMITS.team.locations ?? 0, from: (LIMITS.team.locations ?? 0) + 1 })}
+                                        </p>
                                         <p className="flex flex-wrap items-baseline gap-x-1.5">
                                             <span className="text-metric text-ink dark:text-white">{paid ? czk(paid[interval].czk) : czk(0)}</span>
                                             <span className="text-caption text-ink-soft dark:text-slate-400">
-                                                {p === 'business' ? t('billing.perMemberMonth') : p === 'team' ? t('billing.perOrgMonth') : ''}
+                                                {p === 'business'
+                                                    ? t('billing.perMemberMonth')
+                                                    : p === 'team'
+                                                      ? t('billing.perTeamMonth', { n: TEAM_INCLUDED_MEMBERS })
+                                                      : ''}
                                             </span>
                                         </p>
                                         {paid && (
@@ -502,15 +546,21 @@ function BillingInner() {
                                     <p className="text-meta font-semibold text-ink dark:text-white">
                                         {p === 'business'
                                             ? t('billing.limitBusiness', { min: BUSINESS_MIN_SEATS })
-                                            : t('billing.limitUpTo', { members: limits.members ?? 0, locations: limits.locations ?? 0 })}
+                                            : p === 'team'
+                                              ? t('billing.limitTeam', {
+                                                    extra: czk(TEAM_EXTRA_MEMBER[interval].czk),
+                                                    included: TEAM_INCLUDED_MEMBERS,
+                                                    locations: limits.locations ?? 0,
+                                                })
+                                              : t('billing.limitUpTo', { members: limits.members ?? 0, locations: limits.locations ?? 0 })}
                                     </p>
 
-                                    {p === 'business' && (
+                                    {p !== 'free' && (
                                         <p className="rounded-lg bg-ink/4 px-2.5 py-1.5 text-caption text-ink dark:bg-white/5 dark:text-slate-200">
                                             {interval === 'year'
-                                                ? t('billing.estimateYear', { n: members, amount: czk(billedPrice('business', 'year', members).totalCzk) })
-                                                : t('billing.estimate', { n: members, amount: czk(monthlyEstimateCzk('business', interval, members)) })}
-                                            {billedQuantity('business', members) > members && (
+                                                ? t('billing.estimateYear', { n: members, amount: czk(billedPrice(p, 'year', members).totalCzk) })
+                                                : t('billing.estimate', { n: members, amount: czk(monthlyEstimateCzk(p, interval, members)) })}
+                                            {p === 'business' && billedQuantity('business', members) > members && (
                                                 <span className="text-ink-soft dark:text-slate-400"> · {t('billing.minBilled', { min: BUSINESS_MIN_SEATS })}</span>
                                             )}
                                         </p>
@@ -521,6 +571,9 @@ function BillingInner() {
                                         {p === 'business' && <Bullet text={t('billing.everythingInTeam')} />}
                                         {CARD_FEATURES[p].map((f) => (
                                             <Bullet key={f} text={t(`billing.feature.${f}` as TranslationKey)} />
+                                        ))}
+                                        {planHighlights(p).map((h) => (
+                                            <Bullet key={h} text={t(`billing.highlight.${h}`)} />
                                         ))}
                                     </ul>
 

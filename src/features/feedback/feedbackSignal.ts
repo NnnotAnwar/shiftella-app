@@ -16,6 +16,10 @@ import type { FeedbackKind } from './feedbackLogic';
 export interface OpenFeedbackOptions {
     /** Pre-selected type; defaults to "idea". */
     kind?: FeedbackKind;
+    /** Pre-filled message (e.g. "book setup help" from the Billing page). */
+    message?: string;
+    /** Pre-ticked "you may contact me". */
+    mayContact?: boolean;
 }
 
 type Listener = (opts: OpenFeedbackOptions) => void;

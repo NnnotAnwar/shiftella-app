@@ -190,6 +190,7 @@ export const rotaArticles: HelpArticle[] = [
                     'If you can see wages, the line above the grid adds up planned hours, cost and overtime (drafts included).',
                     'On Business the rota checks the Labour Code. {{labour.summaryHint}} Red: a shift over 12 h, or DPP past 300 h a year. A badge by the name: DPP from 270 h, DPČ over 20 h a week on average, overtime over 8 h a week or 150 h a year. Publishing or changing shifts under 14 / 7 / 3 days’ notice asks first.',
                 ],
+                tip: 'Set {{contract.type}} with the pencil on a person in {{nav.team}}. {{leave.workingTimeAccount}} ({{leave.balances}} → {{leave.tabSettings}}) shortens the rota notice to 7 days. It only warns, never blocks.',
                 keywords: 'warning warnings public holiday rest 11 hours days in a row staffing minimum coverage opening hours overtime cost labour code law dpp dpc 300 hours 20 hours 12 hour shift notice 14 days publish late',
             },
             cs: {
@@ -203,6 +204,7 @@ export const rotaArticles: HelpArticle[] = [
                     'Pokud vidíte mzdy, řádek nad tabulkou sečte plánované hodiny, náklady a přesčasy (včetně konceptů).',
                     'S tarifem Business rozpis hlídá zákoník práce. {{labour.summaryHint}} Červeně: směna nad 12 h nebo DPP nad 300 h za rok. Odznak u jména: DPP od 270 h, DPČ nad 20 h týdně v průměru, přesčas nad 8 h týdně nebo 150 h za rok. Zveřejnění či změna směn méně než 14 / 7 / 3 dny předem se nejdřív zeptá.',
                 ],
+                tip: '{{contract.type}} nastavíte tužkou u člověka v sekci {{nav.team}}. {{leave.workingTimeAccount}} ({{leave.balances}} → {{leave.tabSettings}}) zkracuje lhůtu pro rozpis na 7 dní. Shiftella jen upozorní, nic nezakáže.',
                 keywords: 'upozorneni varovani statni svatek odpocinek 11 hodin dny v rade obsazeni minimum oteviraci doba prescas naklady mzdy zakonik prace dpp dpc 300 hodin 20 hodin 12 hodin lhuta 14 dni zverejneni pozde konto',
             },
             sk: {
@@ -216,6 +218,7 @@ export const rotaArticles: HelpArticle[] = [
                     'Ak vidíte mzdy, riadok nad tabuľkou spočíta plánované hodiny, náklady a nadčasy (vrátane konceptov).',
                     'S tarifom Business rozpis stráži zákonník práce. {{labour.summaryHint}} Červeno: zmena nad 12 h alebo DPP nad 300 h za rok. Odznak pri mene: DPP od 270 h, DPČ nad 20 h týždenne v priemere, nadčas nad 8 h týždenne alebo 150 h za rok. Zverejnenie či zmena zmien menej ako 14 / 7 / 3 dni vopred sa najprv opýta.',
                 ],
+                tip: '{{contract.type}} nastavíte ceruzkou pri človeku v sekcii {{nav.team}}. {{leave.workingTimeAccount}} ({{leave.balances}} → {{leave.tabSettings}}) skracuje lehotu pre rozpis na 7 dní. Shiftella len upozorní, nič nezakáže.',
                 keywords: 'upozornenie varovanie statny sviatok odpocinok 11 hodin dni za sebou obsadenie minimum otvaracie hodiny nadcas naklady mzdy zakonnik prace dpp dpc 300 hodin 20 hodin 12 hodin lehota 14 dni',
             },
             uk: {
@@ -229,6 +232,7 @@ export const rotaArticles: HelpArticle[] = [
                     'Якщо ви бачите ставки, рядок над таблицею підсумовує заплановані години, витрати й понаднормові (разом із чернетками).',
                     'На тарифі Business графік перевіряє Трудовий кодекс ЧР. {{labour.summaryHint}} Червоне: зміна понад 12 год, DPP понад 300 год/рік. Біля імені: DPP від 270 год, DPČ у середньому понад 20 год/тиждень, понаднормові понад 8 год/тиждень або 150 год/рік. Оприлюднення чи зміна змін менш ніж за 14 / 7 / 3 дні спершу перепитує.',
                 ],
+                tip: '{{contract.type}} задається олівцем біля людини в розділі {{nav.team}}. {{leave.workingTimeAccount}} ({{leave.balances}} → {{leave.tabSettings}}) скорочує строк для графіка до 7 днів. Shiftella лише попереджає, нічого не забороняє.',
                 keywords: 'попередження державне свято відпочинок 11 годин дні поспіль укомплектованість мінімум години роботи понаднормові витрати трудовий кодекс dpp dpc 300 годин 20 годин 12 годин строк 14 днів',
             },
         },

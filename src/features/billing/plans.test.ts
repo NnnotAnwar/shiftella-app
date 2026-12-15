@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { billedPrice, changeKind } from './plans';
+import { billedPrice, changeKind, planHighlights } from './plans';
 
 describe('billedPrice', () => {
     it('Team is flat: quantity 1 whatever the team size', () => {
@@ -31,5 +31,13 @@ describe('changeKind (mirrors prorationForChange in the Edge Functions)', () => 
 
     it('nothing is charged while trialing', () => {
         expect(changeKind(p('team', 'month'), p('business', 'year'), true)).toBe('trial');
+    });
+});
+
+describe('planHighlights (follow the gate they ride on)', () => {
+    it('kiosk, venue Wi-Fi and the rota read log are Team; labour-law warnings are Business', () => {
+        expect(planHighlights('free')).toEqual([]);
+        expect(planHighlights('team')).toEqual(['venueNetwork', 'kiosk', 'rotaReadLog']);
+        expect(planHighlights('business')).toEqual(['labourLaw']);
     });
 });

@@ -50,6 +50,28 @@ export function requiredPlan(feature: Feature): PaidPlan {
     return PLAN_FEATURES.team.has(feature) ? 'team' : 'business';
 }
 
+/**
+ * Capabilities with no gate of their own: they ride on a Feature above (the
+ * kiosk and the venue Wi-Fi check on `timesheets`, the rota read log on
+ * `exports`, the labour-law rota warnings on `restRules`). Listed on the plan
+ * cards (landing pricing + Billing) as `billing.highlight.<key>`, on the plan
+ * that unlocks their gate.
+ */
+export type PlanHighlight = 'venueNetwork' | 'kiosk' | 'rotaReadLog' | 'labourLaw';
+
+export const HIGHLIGHT_GATE: Record<PlanHighlight, Feature> = {
+    venueNetwork: 'timesheets',
+    kiosk: 'timesheets',
+    rotaReadLog: 'exports',
+    labourLaw: 'restRules',
+};
+
+/** The highlights a plan adds over the plan below it (in HIGHLIGHT_GATE order). */
+export function planHighlights(plan: Plan): PlanHighlight[] {
+    if (plan === 'free') return [];
+    return (Object.keys(HIGHLIGHT_GATE) as PlanHighlight[]).filter((h) => requiredPlan(HIGHLIGHT_GATE[h]) === plan);
+}
+
 export interface PlanLimits {
     /** Max members (profiles) in the organization; null = unlimited. */
     members: number | null;

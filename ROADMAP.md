@@ -4,9 +4,30 @@ Living plan for **Shiftella**. Direction, not commitments — dates and scope
 change. Concrete work is tracked as **GitHub Issues** grouped into **Milestones**;
 this file is the high-level story, plus a large **idea backlog** to draw from.
 
-_Last updated: December 14, 2026 · current version 1.15.9 “Gruna”._
+_Last updated: December 15, 2026 · current version 1.15.9 “Gruna”._
 
 ---
+
+## 🚧 Done, not released yet (on `dev`)
+
+- ✅ **Czech labour law — warns, never blocks** (docs/labour-law.md):
+  - ✅ **Contract types** HPP / DPP / DPČ per person (Team → edit member, or the
+    Excel / CSV import) and a **konto pracovní doby** switch in Leave settings.
+  - ✅ **Clock-in only on the venue Wi-Fi** — per location (recognised by the
+    venue's public IP), an exceptions list; an off-network clock-out is allowed
+    but flagged in Timesheets (Team plan).
+  - ✅ **Kiosk on a shared tablet** — pair it with a one-time code or QR, everyone
+    clocks in with a personal PIN, a “Today” tab (one location or all of them),
+    bound to the venue network when the location checks it (Team plan).
+  - ✅ **Vacation on DPP / DPČ** — a fictitious 20 h week, entitled from 80 h
+    worked in the year, shown in the balances and the request form.
+  - ✅ **Rota warnings** — shifts over 12 h, DPP 300 h a year, DPČ 20 h a week on
+    average, overtime over 8 h a week / 150 h a year, and the 14 / 7 / 3-day
+    publish notice (Business plan, like the rest rules).
+  - ✅ **Rota read log** — who read the published rota and when, “changed after
+    reading”, reminders and a CSV as evidence for § 84 (Team plan).
+  - ✅ **Payroll export breakdown** — contract type, HPP overtime, DPP / DPČ hours
+    since 1 January and the insurance thresholds in Podklady pro mzdy.
 
 ## ✅ Shipped (recent highlights)
 
@@ -109,8 +130,8 @@ _Last updated: December 14, 2026 · current version 1.15.9 “Gruna”._
 
 Approved by the owner after v1.12.0 “Děčín” shipped. ✅ = shipped (in v1.13
 “Ejpovice” or v1.14 “Frýdlant”).
-Deliberately left out: DPP/DPČ hour-cap tracking, because it could put off
-customers.
+DPP/DPČ hour caps were left out at first; the owner asked for them on
+15 December 2026 (warnings only) — done, not released yet.
 
 ### 1. Legal & money (first)
 - **Czech-compliant Stripe invoices** — “Nejsem plátce DPH”, IČO and address in
@@ -152,7 +173,8 @@ customers.
 - ✅ **Calendar sync** — your shifts as an ICS feed (Google / Apple Calendar).
 - ✅ **Reminders** — push an hour before a shift, “you haven't clocked in”, a
   07:00 manager digest.
-- **Trusted clock-in** — kiosk mode (tablet + PIN / QR), geofence check, breaks.
+- 🟡 **Trusted clock-in** — ✅ kiosk mode (tablet + PIN / QR), ✅ venue Wi-Fi
+  check (not released yet); still open: GPS geofence, breaks.
 - ✅ **Rota cost** — wages and overtime visible in the grid before publishing.
 - ✅ **Payroll exports** for Czech accounting — Money S3 XML import; POHODA has no
   attendance import, so its accountants use the Excel (docs/payroll-export.md).
@@ -212,15 +234,17 @@ Drafts to pull from — not commitments. Rough **value (V)** and **effort (E)** 
   hours × wage per location per week, vs a target; live as you draft. _(V4 E4)_
 
 ### B. Time & attendance
-- **Geofenced / QR clock-in** — only allow clock-in at the location (GPS radius or
-  a printed QR at the venue) to stop off-site punches. _(V4 E4)_
+- 🟡 _(unreleased: venue Wi-Fi + tablet kiosk; no GPS)_ **Geofenced / QR clock-in** —
+  only allow clock-in at the location (GPS radius or a printed QR at the venue)
+  to stop off-site punches. _(V4 E4)_
 - **Break tracking** — start/stop unpaid breaks instead of the flat mandatory-break
   deduction; more accurate net hours. _(V4 E3)_
 - ✅ _(v1.9 late alerts)_ **Clock-in reminders** — nudge a member when their shift starts and they haven’t
   clocked in (complements the manager-facing late alert). _(V3 E2)_
 - **Missed-clock-out correction** — a lightweight request/approve when auto-end
   midnight isn’t right, instead of admin-only edits. _(V3 E3)_
-- **Overtime rules** — configurable daily/weekly overtime thresholds surfaced in
+- 🟡 _(unreleased: statutory 8 h / week and 150 h / year warnings + payroll export; not configurable)_
+  **Overtime rules** — configurable daily/weekly overtime thresholds surfaced in
   Overview and exports. _(V3 E3)_
 
 ### C. Manager analytics
@@ -238,7 +262,7 @@ Drafts to pull from — not commitments. Rough **value (V)** and **effort (E)** 
   hours, overtime, weekend/holiday premiums) as CSV/XLSX. _(V5 E3)_
 - ✅ _(v1.10)_ **Czech public holidays** — auto-mark státní svátky in the rota + holiday-pay
   flags. _(V4 E2)_
-- ⛔ _(left out by the owner — could put off customers)_ **DPP/DPČ hour caps** —
+- ✅ _(unreleased, warnings only)_ **DPP/DPČ hour caps** —
   warn when a member on a Dohoda approaches the legal monthly/annual hour limit.
   _(V4 E3)_
 - **Rest-period compliance report** — flag legal rest/break violations for audit. _(V3 E3)_

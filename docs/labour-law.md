@@ -44,10 +44,85 @@ The organization setting `org_leave_settings.working_time_account` marks a
 | Rota notice, DPP / DPČ | **3 days** before the shift (since 1 Oct 2023) | § 74(2) |
 | Ordered overtime | max **8 h/week** and **150 h per calendar year** | § 93(2) |
 | Shift length | max **12 h** | § 83 |
-| DPP / DPČ vacation | fictitious **20 h week**. Entitled after **≥ 80 h** (4 × 20 h) worked in the year (since 2024) | § 77(2), (5); § 211–213 |
+| DPP / DPČ vacation | fictitious **20 h week**. Entitled after **≥ 80 h** (4 × 20 h) worked in the year (since 2024). See below | § 77(2), (5); § 211–213 |
 
 Every notice period can be changed by agreement with the employee, which is one
 more reason to warn and not block.
+
+## Vacation on DPP / DPČ (since 1 Jan 2024)
+
+Zákon 281/2023 Sb. (the "transposition" amendment) gave people on dohody paid
+vacation from 1 January 2024. Shiftella computes it in `leave_balances`
+(migration `20261215140000_agreement_vacation.sql`); the same formula is
+mirrored in TypeScript as `agreementVacationHours()` in
+`src/shared/labourLaw.ts` (tests in `labourLaw.test.ts`, used by the browser
+demo's fake backend).
+
+**The rules we rely on**
+
+- § 77(2): the provisions on vacation (dovolená) now apply to work on DPP / DPČ.
+- § 77(5): for the vacation rules, the person's weekly working time is a
+  **fictitious 20 hours**, spread evenly over a five-day week (4 h a day).
+- § 211–213 applied with that 20 h week: vacation for the calendar year arises
+  once the agreement has lasted **at least 4 weeks** and the person has worked
+  **at least 4 × the weekly time = 80 h** in that year with the employer. The
+  entitlement is **1/52 of the yearly vacation for every whole weekly time
+  worked** (every whole 20 h), and the yearly vacation is
+  `vacation weeks × weekly time` (4 weeks by default, § 213(1); 5 for public
+  employers, § 213(2)) = **80 h** with 4 weeks. Vacation is counted in hours
+  and the result is **rounded up to whole hours**.
+
+**Shiftella's formula** (per person and calendar year, DPP or DPČ, no explicit
+`member_leave.vacation_hours` override):
+
+```
+worked  = clocked shifts that started in the year (Prague time), net of breaks (_net_hours)
+if worked < 80 h:        entitlement = 0            status agreement_not_yet_eligible, missing = 80 − worked
+else:                    blocks = min(floor(worked / 20), 52)
+                         entitlement = ceil(blocks × vacation_weeks × 20 / 52)   status agreement
+```
+
+Examples with 4 weeks: 46 h → 0 (34 h to go); 80 h → 4 × 80 / 52 = 6.15 → 7 h;
+100 h → 7.69 → 8 h; 300 h (the DPP yearly cap) → 23.08 → 24 h; 1 040 h → 80 h.
+
+- An explicit "Vacation per year" on the member (`vacation_hours`) replaces the
+  formula (status `custom`), like for HPP. Adjustments (carry-over,
+  corrections) add on top as usual.
+- `_weekly_hours(user)` returns the member's own weekly hours if set, else
+  **20 for DPP / DPČ**, else the organization default, else 40. So a day of
+  vacation on a weekday without a planned shift takes 20 / 5 = **4 h** for an
+  agreement person (the planned shift's hours when there is one, like HPP), and
+  an all-day mark counts 4 h in the owner analytics.
+- `leave_balances` also returns `contract_type`, `worked_hours_ytd`,
+  `vacation_status` (`standard` | `custom` | `agreement` |
+  `agreement_not_yet_eligible`) and `vacation_hours_missing`. The UI shows
+  "x h z y h" or "nárok od 80 h (zbývá 34 h)" to managers (Balances) and to the
+  person themself (Time off card, request form).
+- HPP is unchanged: `weekly hours × vacation weeks`.
+- As everywhere: **it only informs.** A vacation request over the balance gets
+  the usual warning, never a block.
+
+**Not verified / simplifications — check with a payroll accountant**
+
+- Paragraph numbers are from the consolidated text as we understand it; the
+  exact subsections (especially where the rounding-up rule and the "4 weeks +
+  4 × weekly time" condition sit, § 211 vs § 212) were not checked against the
+  official Sbírka text.
+- **Rounding**: we round **up to whole hours** (the Labour Code's rule for
+  vacation hours, which also never short-changes the employee). The first brief
+  suggested 0.5 h; change `_agreement_vacation_hours` and
+  `agreementVacationHours` together if the accountant says otherwise.
+- **The 4-week condition is not checked**: Shiftella does not store when an
+  agreement started or ended. Someone who reaches 80 h within less than 4 weeks
+  of a new agreement is shown as entitled.
+- **"Worked" = clocked shifts only.** The law also counts some excused absences
+  as worked time (§ 216), and hours worked on an earlier agreement with the same
+  employer in the year may count too. Neither is included: fix it with an
+  adjustment or an explicit yearly value.
+- Several agreements with the same employer, or a switch HPP ↔ DPP during the
+  year, are not split: the contract type stored now applies to the whole year.
+- Shifts are attributed to the year they **start** in (a night shift over New
+  Year's Eve counts for the old year).
 
 ## Insurance participation thresholds (monthly gross income)
 
@@ -66,5 +141,5 @@ every January.
   over 12 h, overtime over 8 h a week or 150 h a year.
 - Publish notice: a warning when a published period starts sooner than 14, 7 or
   3 days away, depending on the contract and the konto setting.
-- DPP / DPČ vacation entitlement in leave balances.
+- ~~DPP / DPČ vacation entitlement in leave balances.~~ Done, see above.
 - Payroll export broken down by contract type, with the insurance thresholds.

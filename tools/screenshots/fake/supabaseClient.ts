@@ -10,6 +10,7 @@
 import { buildDemoData, DEMO_USER_ID, type Row, type Tables } from './demoData';
 import { E2E_AUTH_KEY, E2E_DB_KEY, E2E_INVITES_KEY, E2E_PASSWORD } from './e2eConstants';
 import { fakeOrgAnalytics } from './analytics';
+import { agreementHoursMissing, agreementVacationHours, AGREEMENT_VACATION_MIN_WORKED_HOURS, AGREEMENT_VACATION_WEEKLY_HOURS } from '../../../src/shared/labourLaw';
 
 // --- E2E mode -----------------------------------------------------------------------
 // `localStorage['demo-auth']` set (by the Playwright tests) turns on the fake auth
@@ -629,15 +630,35 @@ const rpcs: Record<string, (args: Row) => unknown> = {
         return loc ? new Set(db.location_roster.filter((r) => r.location_id === loc).map((r) => r.user_id)).size : db.profiles.length - 1;
     },
     // Leave balances: entitlement from weekly hours, used = approved vacation (+ a demo history), náhradní volno for holiday work.
-    leave_balances: () =>
+    // DPP / DPČ: the real formula (agreementVacationHours, mirrors the SQL) over the hours worked this
+    // year — clocked shifts + demo_worked_hours — on the fictitious 20 h week (migration 20261215140000).
+    leave_balances: (args: Row) =>
         db.profiles
             .filter((p) => p.role !== 'Superadmin')
             .map((p, i) => {
                 const mine = (kind: string, status: string) =>
                     db.time_off.filter((t) => t.user_id === p.id && t.kind === kind && t.status === status).reduce((a, t) => a + Number(t.hours ?? 0), 0);
-                const weekly = i % 4 === 3 ? 30 : 40;
-                const entitlement = weekly * 4;
-                const used = mine('vacation', 'approved') + [24, 0, 56, 16, 8, 40, 0, 32][i % 8];
+                const ml = (db.member_leave ?? []).find((m) => m.user_id === p.id);
+                const contract = String(ml?.contract_type ?? 'hpp');
+                const agreement = contract === 'dpp' || contract === 'dpc';
+                const year = Number(args.p_year) || new Date().getFullYear();
+                const clocked = db.shifts
+                    .filter((s) => s.user_id === p.id && s.ended_at && new Date(String(s.started_at)).getFullYear() === year)
+                    .reduce((a, s) => {
+                        const gross = (Date.parse(String(s.ended_at)) - Date.parse(String(s.started_at))) / 3_600_000;
+                        return a + Math.max(0, gross - Math.floor((gross - 0.0001) / 6) * 0.5);
+                    }, 0);
+                const history = year === new Date().getFullYear() ? Number((db.demo_worked_hours ?? []).find((w) => w.user_id === p.id)?.hours ?? 0) : 0;
+                const worked = Math.round((clocked + history) * 100) / 100;
+                const weeks = Number(db.org_leave_settings?.[0]?.vacation_weeks ?? 4);
+                const custom = ml?.vacation_hours != null ? Number(ml.vacation_hours) : null;
+                const weekly = ml?.weekly_hours != null ? Number(ml.weekly_hours) : agreement ? AGREEMENT_VACATION_WEEKLY_HOURS : i % 4 === 3 ? 30 : 40;
+                const entitlement = custom ?? (agreement ? agreementVacationHours(worked, weeks) : weekly * weeks);
+                const notYet = custom == null && agreement && worked < AGREEMENT_VACATION_MIN_WORKED_HOURS;
+                // Agreement people get a small history only once they have vacation to take.
+                const history_used = agreement ? (entitlement >= 8 ? 4 : 0) : [24, 0, 56, 16, 8, 40, 0, 32][i % 8];
+                const used = mine('vacation', 'approved') + history_used;
+                const adjust = !agreement && i === 2 ? 16 : 0;
                 const earned = [8, 16, 0, 8, 0, 11.5, 0, 8][i % 8];
                 const compUsed = mine('comp_time', 'approved');
                 return {
@@ -645,16 +666,20 @@ const rpcs: Record<string, (args: Row) => unknown> = {
                     name: [p.first_name, p.last_name].filter(Boolean).join(' ') || p.username,
                     weekly_hours: weekly,
                     vacation_entitlement: entitlement,
-                    vacation_custom: false,
-                    vacation_adjust: i === 2 ? 16 : 0,
+                    vacation_custom: custom != null,
+                    vacation_adjust: adjust,
                     vacation_used: used,
                     vacation_pending: mine('vacation', 'pending'),
-                    vacation_left: entitlement + (i === 2 ? 16 : 0) - used,
+                    vacation_left: entitlement + adjust - used,
                     comp_earned: earned,
                     comp_adjust: 0,
                     comp_used: compUsed,
                     comp_pending: mine('comp_time', 'pending'),
                     comp_left: earned - compUsed,
+                    contract_type: contract,
+                    worked_hours_ytd: worked,
+                    vacation_status: custom != null ? 'custom' : notYet ? 'agreement_not_yet_eligible' : agreement ? 'agreement' : 'standard',
+                    vacation_hours_missing: notYet ? agreementHoursMissing(worked) : 0,
                 };
             })
             .sort((a, b) => String(a.name).localeCompare(String(b.name), 'cs')),

@@ -1,5 +1,5 @@
 import { useAuthContext } from '@/features/auth/AuthContext';
-import { can } from '@shared/auth/permissions';
+import { can, isSuperAdmin } from '@shared/auth/permissions';
 import { Skeleton } from '@shared/components/Skeleton';
 import { useAnnouncements } from './useAnnouncements';
 import { formatDateShort } from '@shared/utils/date';
@@ -21,6 +21,7 @@ import { announcementService } from './announcementService';
 import { AudienceLabel, AudiencePicker, ReachButton } from './AnnouncementAudience';
 import { UpdatesFeed } from '@features/updates/UpdatesFeed';
 import { markUpdatesSeen, useUnseenUpdates } from '@features/updates/updatesSeen';
+import { usePublishedVersions } from '@features/updates/useUpdates';
 
 type AnnouncementsTab = 'team' | 'updates';
 
@@ -82,11 +83,16 @@ export function AnnouncementsPage() {
 /** The changelog tab; opening it clears the "new" badge. */
 function UpdatesTab() {
   const t = useTranslation();
-  useEffect(() => markUpdatesSeen(), []);
+  const { user } = useAuthContext();
+  const latest = usePublishedVersions().data?.[0];
+  useEffect(() => {
+    if (latest) markUpdatesSeen(latest);
+  }, [latest]);
   return (
     <div className="mx-auto max-w-3xl space-y-3">
       <p className="text-meta text-ink-soft dark:text-slate-400">{t('updates.description')}</p>
-      <UpdatesFeed />
+      {/* The Superadmin writes and edits the posts right here. */}
+      <UpdatesFeed editable={!!user && isSuperAdmin(user)} />
     </div>
   );
 }

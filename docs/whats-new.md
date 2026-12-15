@@ -1,28 +1,43 @@
 # What's new (changelog for users)
 
-The changelog users read is in three places, all from the same source:
+The changelog users read is in three places:
 
 - **In the app:** Announcements → **What's new** tab (`/announcements?tab=updates`; `/whats-new` redirects there). The Announcements menu badge also counts releases this device hasn't seen.
 - **On the website:** **shiftella.app/updates**, linked in the landing header and footer and listed in the sitemap. Signed-in visitors are sent to the in-app tab, keeping a `#v1-16-1` anchor.
-- **In the repository:** `CHANGELOG.md`, generated from the English posts.
+- **In the repository:** `CHANGELOG.md`, generated from the published posts.
 
-## Files
+## Where the posts live
 
-- `src/features/updates/updatesMeta.ts` — the release list: version, Prague date, town name (1.x.0 only). It is small because the menu badge imports it on every page.
-- `src/features/updates/posts/{en,cs,sk,uk}.ts` — the texts, one file per language, keyed by version. Each language is its own chunk and loads only when the page opens in that language, so the app doesn't grow with the history.
+The `app_updates` table, one row per release (`20261216090000_app_updates.sql`, which also seeded every release from 1.0.0 to 1.16.1):
+
+- `version`, `released_on` (Prague day), `codename` (town name, x.y.0 only), `published`.
+- `texts`: the post per language, `{"cs": {"title", "summary", "items": [{"kind": "new|improved|fixed", "text"}]}, "en": …, "sk": …, "uk": …}`.
+- **Czech is required to publish.** A reader whose language is missing sees the Czech post, marked "In Czech".
+- RLS: everyone (also signed out) reads published rows; the Superadmin also reads drafts and is the only one who writes.
+
+A post reaches the web, Android and iPhone the moment it's published — no release or store build needed.
+
+## Writing a post
+
+The Superadmin writes them in the app: Announcements → What's new → **New post**, or the pencil on a post. The editor has the version, date and town name, then CZ / EN / SK / UA tabs (a dot marks a filled language; "Copy from Czech" starts a translation). "Published" off keeps a draft only the Superadmin sees. Delete is one tap with Undo.
+
+Rules for the text:
+
+- written for users: what changed for them, using the real button and page names from the translation files;
+- no internals (PRs, database, CI, repository) and **no prices** — the Android and iPhone apps show this page too;
+- a release with nothing users can see gets no post.
 
 ## Every release
 
 1. Write the GitHub Release notes as usual.
-2. Add the release at the **top** of `UPDATE_LIST`, and its post to **all four** language files:
-   - written for users: what changed for them, using the real button and page names from the translation files;
-   - the same items in the same order (`n` new / `i` improved / `f` fixed) in every language;
-   - no internals (PRs, database, CI, repository) and **no prices**: the Android and iPhone apps show this page too.
-3. Regenerate the changelog: `UPDATE_CHANGELOG=1 npx vitest run src/features/updates`.
+2. Publish the release's post in all four languages (in the app, or as an `INSERT` into `app_updates`).
+3. Regenerate the changelog from production: `npx jiti tools/update-changelog.ts` (reads the public key from `.env`), commit `CHANGELOG.md`.
 4. Bump the version badge in `README.md`.
-
-A release with nothing users can see gets no entry. `updates.test.ts` fails when the newest entry isn't for the current minor version, a language is missing a release or differs in items, a price slips in, or `CHANGELOG.md` is out of date.
 
 ## Badge
 
-How many releases this device hasn't seen (`localStorage` key `shiftella.updatesSeen`); opening the tab clears it. A device that never opened it starts at the current release, so new users get no badge for old history.
+How many published releases this device hasn't seen (`localStorage` key `shiftella.updatesSeen`); opening the tab clears it. A device that never opened it starts at the current release, so new users get no badge for old history. The badge query reads only the versions; the full texts load when the tab opens.
+
+## Demo / screenshots
+
+The fake backend seeds the six newest posts (`tools/screenshots/fake/appUpdates.ts`, a snapshot). `localStorage['demo-superadmin'] = '1'` shows the editor there.

@@ -332,8 +332,10 @@ and the right people get a reminder 30, 7 and 0 days ahead.
   latest unread one shows on Home, and the poster sees who has read it.
 - A second tab, **What's new**, is the product changelog: every release since
   1.0.0 in plain words and in all four languages, with a badge for releases you
-  haven't seen. The same posts are public at [shiftella.app/updates](https://shiftella.app/updates)
-  and in [CHANGELOG.md](CHANGELOG.md).
+  haven't seen. The Superadmin writes and edits the posts right there (drafts,
+  CZ/EN/SK/UA tabs, Czech as the fallback), and they reach web, Android and
+  iPhone without a release. The same posts are public at
+  [shiftella.app/updates](https://shiftella.app/updates) and in [CHANGELOG.md](CHANGELOG.md).
 
 ### Notifications
 - **In-app bell** — a personal feed of what concerns you: your schedule being

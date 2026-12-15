@@ -215,12 +215,10 @@ BEGIN
     RETURN NEW;
   END IF;
 
-  -- TODO(kiosk): a tablet kiosk clock-in is trusted through its paired device,
-  -- not the network. `clock_source` is added by the kiosk feature; read through
-  -- jsonb so this works whether or not the column exists yet.
-  IF to_jsonb(NEW)->>'clock_source' = 'kiosk' THEN
-    RETURN NEW;
-  END IF;
+  -- A tablet kiosk clock-in is trusted through its paired device, not the
+  -- network: it goes through a SECURITY DEFINER RPC, so current_user is not
+  -- 'authenticated' and the check above already skips it. Never exempt by a
+  -- column value (e.g. clock_source) — a member could set it on their own write.
 
   IF TG_OP = 'INSERT' THEN
     NEW.clock_out_on_site := NULL;

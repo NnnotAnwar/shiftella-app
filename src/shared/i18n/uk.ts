@@ -1606,6 +1606,8 @@ export const uk: PartialDictionary = {
     'updates.improved': 'Покращено',
     'updates.fixed': 'Виправлено',
     'updates.version': 'Версія {version}',
+    'updates.older': 'Показати старіші оновлення ({count})',
+    'announcements.tabTeam': 'Команда',
     'feedback.open': 'Надіслати відгук',
     'feedback.title': 'Відгук',
     'feedback.type': 'Тип',

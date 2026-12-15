@@ -1607,6 +1607,8 @@ export const sk: PartialDictionary = {
     'updates.improved': 'Vylepšené',
     'updates.fixed': 'Opravené',
     'updates.version': 'Verzia {version}',
+    'updates.older': 'Zobraziť staršie aktualizácie ({count})',
+    'announcements.tabTeam': 'Tím',
     'feedback.open': 'Poslať spätnú väzbu',
     'feedback.title': 'Spätná väzba',
     'feedback.type': 'Typ',

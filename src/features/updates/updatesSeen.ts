@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { UPDATES, LATEST_UPDATE, type UpdatePost } from './updatesContent';
+import { UPDATE_LIST, LATEST_UPDATE, type UpdateMeta } from './updatesMeta';
 
 /**
  * --- WHAT'S NEW: SEEN STATE ---
@@ -31,7 +31,7 @@ function write(version: string) {
 }
 
 /** Posts newer than `seen` (all of them if `seen` is no longer in the list). */
-export function unseenCount(posts: readonly UpdatePost[], seen: string | null): number {
+export function unseenCount(posts: readonly UpdateMeta[], seen: string | null): number {
     if (!seen) return 0;
     const at = posts.findIndex((p) => p.version === seen);
     return at === -1 ? posts.length : at;
@@ -65,7 +65,7 @@ function snapshot(): string | null {
 /** How many releases this device hasn't seen yet (nav badge). */
 export function useUnseenUpdates(): number {
     const seen = useSyncExternalStore(subscribe, snapshot, () => LATEST_UPDATE.version);
-    return unseenCount(UPDATES, seen);
+    return unseenCount(UPDATE_LIST, seen);
 }
 
 /** Mark every current post as seen (on opening the page). */

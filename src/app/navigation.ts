@@ -14,7 +14,6 @@ import {
     CreditCardIcon,
     QuestionIcon,
     ChatCircleTextIcon,
-    SparkleIcon,
     type Icon,
 } from '@phosphor-icons/react';
 
@@ -59,7 +58,7 @@ export interface NavCaps {
 }
 
 /** Named live-badge sources, resolved by `useNavItems`. */
-type BadgeSource = 'pendingRequests' | 'unreadAnnouncements' | 'newFeedback' | 'unseenUpdates';
+type BadgeSource = 'pendingRequests' | 'unreadAnnouncements' | 'newFeedback';
 
 /** Named status-pill sources, resolved by `useNavItems`. */
 type PillSource = 'billing';
@@ -108,8 +107,6 @@ export const NAV_ITEMS: readonly NavItemDef[] = [
     { id: 'settings', labelKey: 'nav.settings', icon: GearIcon, route: '/settings', section: 'system' },
     // Platform owner only: what users sent from "Send feedback".
     { id: 'feedback', labelKey: 'nav.feedback', icon: ChatCircleTextIcon, route: '/feedback', section: 'system', visible: (c) => c.superadmin, badge: 'newFeedback' },
-    // The changelog; badged with releases this device hasn't seen yet.
-    { id: 'updates', labelKey: 'nav.updates', icon: SparkleIcon, route: '/whats-new', section: 'system', badge: 'unseenUpdates' },
     // Help centre — last in System; on phones it lives in the "More" sheet.
     { id: 'help', labelKey: 'nav.help', icon: QuestionIcon, route: '/help', section: 'system' },
 ];
@@ -153,7 +150,12 @@ export function useNavItems(): ResolvedNavItem[] {
     return useMemo(() => {
         const caps: NavCaps = { team, timesheets, activity, analytics, billing, superadmin };
         const audience: MobileAudience = observer ? 'manager' : 'staff';
-        const badges: Record<BadgeSource, number> = { pendingRequests, unreadAnnouncements, newFeedback, unseenUpdates };
+        const badges: Record<BadgeSource, number> = {
+            pendingRequests,
+            // Announcements also hold What's new: count releases this device hasn't seen.
+            unreadAnnouncements: unreadAnnouncements + unseenUpdates,
+            newFeedback,
+        };
         const pills: Record<PillSource, NavPill | null> = { billing: billing ? billingNavPill(ent, { t, native: isNativeApp() }) : null };
         return NAV_ITEMS.filter((i) => !i.visible || i.visible(caps)).map((i) => ({
             id: i.id,

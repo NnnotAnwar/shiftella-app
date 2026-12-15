@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
-import { Link, Navigate, useLocation } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { ArrowLeftIcon } from '@phosphor-icons/react';
 import { APP_NAME } from '@shared/brand';
 import { buttonClass } from '@shared/components/buttonStyles';
 import { PageLoader } from '@shared/components/PageLoader';
@@ -29,16 +30,20 @@ function useDocumentMeta(title: string, description: string) {
  * --- WHAT'S NEW (/updates, public) ---
  * The changelog for visitors and anyone curious, linked from the landing page
  * header and footer. Signed-in users are sent to the same posts inside the app
- * (/whats-new), keeping a #v1-16-1 anchor.
+ * (Announcements › What's new), keeping a #v1-16-1 anchor.
  */
 export function UpdatesPage() {
     const { user, isAuthChecking } = useAuthContext();
-    const { hash } = useLocation();
+    const { hash, key } = useLocation();
+    const navigate = useNavigate();
     const { t } = usePreferences();
     useDocumentMeta(`${t('nav.updates')} · ${APP_NAME}`, t('updates.description'));
 
     if (isAuthChecking) return <PageLoader />;
-    if (user) return <Navigate to={`/whats-new${hash}`} replace />;
+    if (user) return <Navigate to={`/announcements?tab=updates${hash}`} replace />;
+
+    // Back where the visitor came from; opened directly (no history in this tab) → the landing page.
+    const goBack = () => (key !== 'default' ? navigate(-1) : navigate('/'));
 
     return (
         <div className="relative min-h-dvh overflow-x-clip">
@@ -46,7 +51,15 @@ export function UpdatesPage() {
 
             <header className="sticky top-0 z-30 pt-[calc(0.5rem+env(safe-area-inset-top,0px))] sm:pt-3">
                 <div className="mx-auto w-full max-w-3xl px-4 sm:px-6">
-                    <div className="glass flex h-13 items-center gap-2 rounded-2xl pr-2 pl-3 [--glass-bg:rgb(255_255_255/0.72)]">
+                    <div className="glass flex h-13 items-center gap-1 rounded-2xl pr-2 pl-1.5 [--glass-bg:rgb(255_255_255/0.72)]">
+                        <button
+                            type="button"
+                            onClick={goBack}
+                            aria-label={t('common.back')}
+                            className={`${FOCUS} grid size-9 place-items-center text-ink-soft transition-colors hover:bg-ink/5 hover:text-ink active:scale-95 dark:text-slate-300 dark:hover:bg-white/5 dark:hover:text-white`}
+                        >
+                            <ArrowLeftIcon weight="bold" className="size-5" />
+                        </button>
                         <Link to="/" className={FOCUS} aria-label={APP_NAME}>
                             <Brand />
                         </Link>

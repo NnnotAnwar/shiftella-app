@@ -4,7 +4,7 @@ Living plan for **Shiftella**. Direction, not commitments — dates and scope
 change. Concrete work is tracked as **GitHub Issues** grouped into **Milestones**;
 this file is the high-level story, plus a large **idea backlog** to draw from.
 
-_Last updated: December 15, 2026 · current version 1.16.0 “Hradec”._
+_Last updated: December 15, 2026 · current version 1.16.1 “Hradec”._
 
 ---
 
@@ -14,7 +14,7 @@ _Nothing yet._
 
 ## ✅ Shipped (recent highlights)
 
-- **v1.16 “Hradec”** (1.16.0) — **Czech labour law and new plans**:
+- **v1.16 “Hradec”** (1.16.0 – 1.16.1) — **Czech labour law and new plans**:
   - **Czech labour law — warns, never blocks** (docs/labour-law.md):
     - **Contract types** HPP / DPP / DPČ per person (Team → edit member, or the
     Excel / CSV import) and a **konto pracovní doby** switch in Leave settings.
@@ -42,6 +42,7 @@ _Nothing yet._
   Team; **Business is for chains** (from 4 locations) and adds a **reply within
   1 working day** (priority feedback inbox) and a **30-min setup call** instead of
   “early access”; a **price calculator** on the landing page.
+  1.16.1: the kiosk from the app (a “use this tablet as a kiosk” link on the sign-in screen, QR scan in the Android/iPhone app, kiosk links open the app on Android); a refresh button on the kiosk and a new PIN is picked up at once; clock-out works 1 minute after clock-in, with a clear message; a “set your kiosk PIN” line on Home, and your own PIN now lives in Settings → Kiosk; opening hours no longer overlap on iPhone and show --:-- with a clock when empty; white clock icons in dark mode.
 - **v1.15 “Gruna”** (1.15.0 – 1.15.9) — **ready to take payments**: the whole Stripe flow
   checked end to end; the plan-switch dialog shows **exactly what is charged
   today** (Stripe's own numbers); Stripe pages and invoices in the app language,

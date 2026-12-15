@@ -18,6 +18,8 @@ import {
     CalculatorIcon,
     NotePencilIcon,
     HandshakeIcon,
+    DeviceTabletIcon,
+    WifiSlashIcon,
     type Icon,
 } from '@phosphor-icons/react';
 
@@ -44,6 +46,9 @@ import { PayrollExportModal } from './payroll/PayrollExportModal';
 import { HelpLink } from '@features/help/HelpLink';
 import { useNotesForShifts } from '@features/shiftNotes/useShiftNotes';
 import { RoleFilter, matchesRole } from '@features/roles/RoleFilter';
+import { Modal } from '@features/admin/components/Modal';
+import { KioskDevicesPanel } from '@features/kiosk/KioskDevicesPanel';
+import { useEntitlements } from '@features/billing/useBilling';
 
 const EXPORT_FORMATS = [
     { fmt: 'pdf' as const, label: 'PDF', Icon: FilePdfIcon },
@@ -54,6 +59,31 @@ const EXPORT_FORMATS = [
 
 function memberName(m: Profile): string {
     return [m.first_name, m.last_name].filter(Boolean).join(' ') || m.username;
+}
+
+/** Clocked in or out off the venue network (server flag; warning only). */
+function isOffSite(s: Shift): boolean {
+    return s.clock_in_on_site === false || s.clock_out_on_site === false;
+}
+
+/** Small amber chip: "Clock-out off the venue network" (or clock-in, or both); the tooltip explains it's only a note. */
+function OffSiteMarker({ shift }: { shift: Shift }) {
+    const t = useTranslation();
+    const detail = [
+        shift.clock_in_on_site === false ? t('venueNet.offSiteIn') : null,
+        shift.clock_out_on_site === false ? t('venueNet.offSiteOut') : null,
+    ]
+        .filter(Boolean)
+        .join(' · ');
+    return (
+        <span
+            title={t('venueNet.offSiteTooltip')}
+            className="mt-0.5 inline-flex w-fit max-w-full items-start gap-1 rounded-md bg-amber-500/12 px-1.5 py-px text-caption text-amber-700 dark:text-amber-300"
+        >
+            <WifiSlashIcon weight="bold" className="mt-px size-3 shrink-0" aria-hidden />
+            <span className="break-words">{detail}</span>
+        </span>
+    );
 }
 
 function fmtTimeRange(s: Shift): string {
@@ -164,6 +194,15 @@ function TimesheetsInner() {
     const [exportingAll, setExportingAll] = useState(false);
     const [profileOpen, setProfileOpen] = useState(false);
     const [payrollOpen, setPayrollOpen] = useState(false);
+    const [kioskOpen, setKioskOpen] = useState(false);
+    const ent = useEntitlements();
+    // Kiosk tablets: Locations "change" (the server checks it too); the page itself is already plan-gated.
+    const canKiosk = !!user && can(user, 'locations.manage') && ent.can('timesheets');
+    const kioskLocationsQ = useQuery({
+        queryKey: ['timesheets', 'kiosk-locations'],
+        queryFn: () => timesheetService.getAllLocations(),
+        enabled: kioskOpen,
+    });
 
     const backToList = () => {
         setSelectedId(null);
@@ -212,7 +251,8 @@ function TimesheetsInner() {
             gross += shiftGrossHours(s);
             net += shiftHours(s);
         }
-        return { gross, net, brk: gross - net, count: shifts.length };
+        const offSite = shifts.filter(isOffSite).length;
+        return { gross, net, brk: gross - net, count: shifts.length, offSite };
     }, [shifts]);
 
     const canEdit = !!(user && selected && canEditTimesheetOf(user, selected));
@@ -322,9 +362,17 @@ function TimesheetsInner() {
             header: t('overview.colLocationTime'),
             className: 'w-full',
             footer: (
-                <span className="sm:hidden text-caption text-gray-500 dark:text-gray-400 tabular-nums">
-                    {fmtHours(totals.gross)} · −{fmtHours(totals.brk)}
-                </span>
+                <div className="flex flex-col">
+                    <span className="sm:hidden text-caption text-gray-500 dark:text-gray-400 tabular-nums">
+                        {fmtHours(totals.gross)} · −{fmtHours(totals.brk)}
+                    </span>
+                    {totals.offSite > 0 && (
+                        <span className="flex items-center gap-1 text-caption text-amber-700 dark:text-amber-300">
+                            <WifiSlashIcon weight="bold" className="size-3 shrink-0" aria-hidden />
+                            {t('venueNet.offSiteCount', { n: totals.offSite })}
+                        </span>
+                    )}
+                </div>
             ),
             render: (s) => {
                 const gross = shiftGrossHours(s);
@@ -332,10 +380,19 @@ function TimesheetsInner() {
                 return (
                     <div className="flex flex-col min-w-0">
                         <span className="text-small-strong text-gray-700 dark:text-gray-200 break-words">{locationName(s.location_id)}</span>
-                        <span className="text-caption text-gray-400 tabular-nums">{fmtTimeRange(s)}</span>
+                        <span className="text-caption text-gray-400 tabular-nums">
+                            {fmtTimeRange(s)}
+                            {s.clock_source === 'kiosk' && (
+                                <span className="ml-1.5 inline-flex items-center gap-0.5 align-middle text-ink-soft dark:text-slate-400" title={t('kiosk.viaKioskBadge')}>
+                                    <DeviceTabletIcon weight="bold" className="size-3" aria-hidden />
+                                    {t('kiosk.viaKioskBadge')}
+                                </span>
+                            )}
+                        </span>
                         <span className="sm:hidden text-caption text-gray-400 tabular-nums">
                             {t('overview.colGross')} {fmtDuration(gross)}{brk > 0 ? ` · −${fmtDuration(brk)}` : ''}
                         </span>
+                        {isOffSite(s) && <OffSiteMarker shift={s} />}
                         {(notesByShift.get(s.id) ?? []).map((n) => (
                             <span key={n.id} title={n.body} className="mt-0.5 flex items-start gap-1 text-caption text-ink-soft dark:text-slate-400">
                                 {n.handover ? (
@@ -450,6 +507,16 @@ function TimesheetsInner() {
                                     className="glass flex items-center justify-center w-9 h-9 rounded-xl text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 active:scale-90 transition-all disabled:opacity-40"
                                 >
                                     <CalculatorIcon weight="bold" className="w-4 h-4" />
+                                </button>
+                            )}
+                            {!selected && canKiosk && (
+                                <button
+                                    onClick={() => setKioskOpen(true)}
+                                    title={t('kiosk.manageTitle')}
+                                    aria-label={t('kiosk.manageTitle')}
+                                    className="glass flex items-center justify-center w-9 h-9 rounded-xl text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 active:scale-90 transition-all"
+                                >
+                                    <DeviceTabletIcon weight="bold" className="w-4 h-4" />
                                 </button>
                             )}
                             <Link
@@ -641,6 +708,15 @@ function TimesheetsInner() {
                 )}
                 {payrollOpen && month && (
                     <PayrollExportModal month={month} members={members} onClose={() => setPayrollOpen(false)} />
+                )}
+                {kioskOpen && (
+                    <Modal title={t('kiosk.manageTitle')} subtitle={t('nav.timesheets')} onClose={() => setKioskOpen(false)}>
+                        {kioskLocationsQ.data ? (
+                            <KioskDevicesPanel locations={kioskLocationsQ.data.filter((l) => !l.archived_at).map((l) => ({ id: l.id, name: l.name }))} />
+                        ) : (
+                            <p className="text-caption text-ink-soft dark:text-slate-400">{t('common.loading')}</p>
+                        )}
+                    </Modal>
                 )}
             </AnimatePresence>
         </div>

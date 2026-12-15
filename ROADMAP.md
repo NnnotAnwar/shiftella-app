@@ -4,31 +4,36 @@ Living plan for **Shiftella**. Direction, not commitments — dates and scope
 change. Concrete work is tracked as **GitHub Issues** grouped into **Milestones**;
 this file is the high-level story, plus a large **idea backlog** to draw from.
 
-_Last updated: December 15, 2026 · current version 1.15.9 “Gruna”._
+_Last updated: December 15, 2026 · current version 1.16.0 “Hradec”._
 
 ---
 
 ## 🚧 Done, not released yet (on `dev`)
 
-- ✅ **Czech labour law — warns, never blocks** (docs/labour-law.md):
-  - ✅ **Contract types** HPP / DPP / DPČ per person (Team → edit member, or the
+_Nothing yet._
+
+## ✅ Shipped (recent highlights)
+
+- **v1.16 “Hradec”** (1.16.0) — **Czech labour law and new plans**:
+  - **Czech labour law — warns, never blocks** (docs/labour-law.md):
+    - **Contract types** HPP / DPP / DPČ per person (Team → edit member, or the
     Excel / CSV import) and a **konto pracovní doby** switch in Leave settings.
-  - ✅ **Clock-in only on the venue Wi-Fi** — per location (recognised by the
+    - **Clock-in only on the venue Wi-Fi** — per location (recognised by the
     venue's public IP), an exceptions list; an off-network clock-out is allowed
     but flagged in Timesheets (Team plan).
-  - ✅ **Kiosk on a shared tablet** — pair it with a one-time code or QR, everyone
+    - **Kiosk on a shared tablet** — pair it with a one-time code or QR, everyone
     clocks in with a personal PIN, a “Today” tab (one location or all of them),
     bound to the venue network when the location checks it (Team plan).
-  - ✅ **Vacation on DPP / DPČ** — a fictitious 20 h week, entitled from 80 h
+    - **Vacation on DPP / DPČ** — a fictitious 20 h week, entitled from 80 h
     worked in the year, shown in the balances and the request form.
-  - ✅ **Rota warnings** — shifts over 12 h, DPP 300 h a year, DPČ 20 h a week on
+    - **Rota warnings** — shifts over 12 h, DPP 300 h a year, DPČ 20 h a week on
     average, overtime over 8 h a week / 150 h a year, and the 14 / 7 / 3-day
     publish notice (Team plan, like the rest rules).
-  - ✅ **Rota read log** — who read the published rota and when, “changed after
+    - **Rota read log** — who read the published rota and when, “changed after
     reading”, reminders and a CSV as evidence for § 84 (Team plan).
-  - ✅ **Payroll export breakdown** — contract type, HPP overtime, DPP / DPČ hours
+    - **Payroll export breakdown** — contract type, HPP overtime, DPP / DPČ hours
     since 1 January and the insurance thresholds in Podklady pro mzdy.
-- ✅ **Pricing update** (2026-12-15, docs/billing.md): **Team has no member cap** —
+  - **Pricing update** (2026-12-15, docs/billing.md): **Team has no member cap** —
   449 Kč / month includes 15 people, every further person +35 Kč (yearly 359 Kč
   + 28 Kč), one graduated Stripe price with quantity = members, so no jump at
   the 16th person; **rest-rule and labour-law warnings move to Team**; **push
@@ -37,9 +42,6 @@ _Last updated: December 15, 2026 · current version 1.15.9 “Gruna”._
   Team; **Business is for chains** (from 4 locations) and adds a **reply within
   1 working day** (priority feedback inbox) and a **30-min setup call** instead of
   “early access”; a **price calculator** on the landing page.
-
-## ✅ Shipped (recent highlights)
-
 - **v1.15 “Gruna”** (1.15.0 – 1.15.9) — **ready to take payments**: the whole Stripe flow
   checked end to end; the plan-switch dialog shows **exactly what is charged
   today** (Stripe's own numbers); Stripe pages and invoices in the app language,

@@ -313,8 +313,9 @@ $$;
 CREATE OR REPLACE FUNCTION public.kiosk_pair(p_code text)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE
-  v_headers json := coalesce(nullif(current_setting('request.headers', true), ''), '{}')::json;
-  v_ip      text := coalesce(nullif(btrim(split_part(v_headers->>'x-forwarded-for', ',', 1)), ''), 'unknown');
+  -- request_client_ip() prefers cf-connecting-ip, which a client can't forge
+  -- (the first x-forwarded-for hop can be, and would reset the limit).
+  v_ip      text := coalesce(host(public.request_client_ip()), 'unknown');
   v_key     text := 'kiosk:' || encode(sha256(convert_to(v_ip, 'UTF8')), 'hex');
   v_code    text := public._kiosk_code_norm(p_code);
   v_dev     public.kiosk_devices%ROWTYPE;

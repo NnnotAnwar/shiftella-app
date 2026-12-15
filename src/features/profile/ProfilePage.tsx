@@ -13,6 +13,7 @@ import { ProfileView } from './components/ProfileView';
 import { ProfileEditor } from './components/ProfileEditor';
 import { PageHeader } from '@shared/components/PageHeader';
 import { MemberDocuments } from '@features/documents/MemberDocuments';
+import { KioskPinCard } from '@features/kiosk/KioskPinCard';
 
 export default function ProfilePage() {
   const { userId } = useParams();
@@ -94,6 +95,9 @@ export default function ProfilePage() {
 
       {/* Own documents, or a managed member's (renders nothing otherwise). */}
       {!isEditing && <MemberDocuments member={profile} />}
+
+      {/* Kiosk PIN for the shared tablet (own, or a managed member's — reset only). */}
+      {!isEditing && <KioskPinCard member={profile} />}
 
       {!isEditing && !isSelf && currentUser && canViewAdminPanel(currentUser) && (
         <Link

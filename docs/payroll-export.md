@@ -11,13 +11,13 @@ One file per month for the accountant, three formats:
 | POHODA | — | **no direct import** in the Czech version, see below; use the Excel |
 
 Code: `src/features/timesheets/payroll/` — `payrollAggregate.ts` (the numbers, unit-tested),
-`moneyS3Xml.ts`, `payrollExport.ts`, `PayrollExportModal.tsx`.
+`moneyS3Xml.ts`, `payrollExport.ts`, `payrollService.ts` (the shifts it loads), `PayrollExportModal.tsx`.
 
 ## What is in it (per person, the month)
 
 - **Odpracováno (h)** — clocked hours net of breaks (the app's rule: 30 min per started 6 h,
   `calculateNetHours`), **days worked** (distinct days a shift started).
-- **z toho svátek / So–Ne / noc 22–6** — "of which" parts for the surcharges of §115, §118 and §116
+- **Svátek / So/Ne / Noc (h)** — "of which" parts for the surcharges of §115, §118 and §116
   zákoník práce (night work = 22:00–06:00, §2 písm. b ZP). Each is the clocked overlap scaled by the
   shift's net/gross ratio — the same method the DB uses for the náhradní volno bank
   (`_holiday_hours_worked`). They may overlap (a night shift on a Saturday holiday counts in all three).
@@ -29,9 +29,65 @@ Code: `src/features/timesheets/payroll/` — `payrollAggregate.ts` (the numbers,
   (Mon–Fri, not a public holiday) on each side, or by calendar days when it has none.
 - **Hodinová sazba + měna** — only when the viewer holds `wages.edit` and the plan has wages; RLS on
   `member_wages` still decides which rates come back.
+- **Typ úvazku** (HPP / DPP / DPČ, from `member_contract_types()`, see `docs/labour-law.md`). Rows are
+  grouped HPP → DPP → DPČ, then by name, so the agreements sit together at the bottom.
+- **Přesčas (h)** (HPP only), **DPP/DPČ letos (h)**, **DPČ průměr za týden (h)**, **Upozornění**
+  (the flags as text) and, with wages, **Odhad hrubé mzdy** + **Odvody (DPP/DPČ)** — see below.
 
 Rules: a shift belongs to the month it **started** in (as on the signed timesheet). Times are the
 device's local time (Czech teams: Europe/Prague). Public holidays come from `public_holidays`.
+
+Headers (cs): Osobní číslo · Zaměstnanec · Typ úvazku · Odpracované dny · Odpracováno (h) · Přesčas (h) ·
+Svátek (h) · So/Ne (h) · Noc (h) · Přestávky (h) · one column per absence kind (h) · Nepřítomnost celkem
+(h) · Neukončené směny · DPP/DPČ letos (h) · DPČ průměr za týden (h) · Upozornění · [Hodinová sazba ·
+Měna · Odhad hrubé mzdy · Odvody (DPP/DPČ)]. Svátek / So/Ne / Noc are still "of which" parts (the
+legend in the Excel says so). The Excel's first rows explain overtime, the agreements' hours and the
+pay estimate.
+
+## Flags — they never block (owner's rule)
+
+The dialog loads the month when it opens and shows **Ke kontrole před odesláním**: one amber line per
+person with something to look at. The same text goes into the files' *Upozornění* column. Nothing stops
+the download.
+
+### Overtime (HPP only) — an estimate
+
+- Per **week Monday–Sunday**, the person's worked net hours (a shift counts on the day it started)
+  above their **weekly hours** (`member_leave.weekly_hours` → `org_leave_settings.weekly_hours` → 40, the
+  same rule as the rota's cost / `_weekly_hours`).
+- The week's limit is lowered by the person's **approved absence hours** in that week (vacation, sick,
+  doctor, business trip …, split by working days like the absences above). Public holidays do not lower
+  it — the §115 holiday surcharge covers work on them, and shift teams plan holidays as normal days.
+- **A week belongs to the month its Sunday falls in** — only then is the week complete. So the export
+  for a month counts the weeks from the Monday of its first Sunday to its last Sunday: November 2026 =
+  26 Oct – 29 Nov; 30 Nov – 6 Dec counts in December, 28 Dec 2026 – 3 Jan 2027 in January. A week that
+  ends in the month counts even if all its shifts were in the month before (the person then gets a row
+  with 0 h worked and the overtime). Shifts and absences are therefore loaded from that first Monday.
+- Flag: a week with more than **8 h** of overtime (§ 93(2) — ordered overtime is at most 8 h a week).
+- Not sent to Money S3 (see below). The accountant checks it against the real rozvrh / fond pracovní
+  doby (konto pracovní doby, uneven distribution, agreed overtime are outside what Shiftella knows).
+
+### Agreements (DPP / DPČ)
+
+- **DPP/DPČ letos (h)** — net hours of finished shifts from **1 January to the end of the month**
+  (shifts are loaded from 1 January for DPP / DPČ people only). DPP is flagged at **≥ 90 % of 300 h**
+  (270 h, "near") and **over 300 h** (§ 75).
+- **DPČ průměr za týden (h)** — the month's worked hours ÷ (days in the month ÷ 7). Flagged at ≥ 18 h
+  and over 20 h (§ 76: half the 40 h week, on average over the agreement — the month is only a guide;
+  the law averages over up to 52 weeks).
+
+### Insurance thresholds (only with wages)
+
+- Same gate as the rate column (`wages.edit` + the Wages plan feature, RLS decides which rates).
+- **Odhad hrubé mzdy** = worked hours × hourly rate — **base pay only**: no surcharges, no overtime
+  premium, no paid absences (vacation pay of DPP/DPČ people etc.). The note in the Excel and the dialog
+  says so; the accountant decides.
+- **Odvody (DPP/DPČ)** — for DPP / DPČ people with a rate in **CZK**: "Ano – účast na pojištění" when the
+  estimate **reaches** the year's monthly threshold from `thresholdsFor(year)` in `@shared/labourLaw`
+  (2026: DPP 12 000 Kč, DPČ 4 500 Kč), else "Ne – pod … Kč". Empty for HPP, without a rate, or for
+  another currency.
+- The threshold is a monthly one; the export is always exactly one calendar month, so it always applies.
+  (If a non-monthly period is ever added, skip this column for it.)
 
 Permissions: the page needs `timesheets.view`. Time off is read through RLS (`requests` or `rota`
 read) — a custom role without either gets no absence columns.
@@ -93,6 +149,12 @@ Not sent: `PracovniFond` (Shiftella has no contractual fund), `PrescasHodin` (ov
 contract's fund — the accountant decides), `PracPomer_ID` (one employment per person assumed; Money
 then pairs by `OsobniCislo`).
 
+Overtime is still visible in the XML: each employee with an overtime estimate gets a comment
+`Shiftella: overtime estimate X h (weeks from Monday: …) - not imported, check against the rozvrh and
+enter by hand`, and the name comment carries the contract type (`<!-- Jana Nováková (DPP) -->`).
+Comments don't touch validation; the element order is unchanged. (The XSD itself is not in the repo —
+the position of `PrescasHodin` was not re-checked, another reason not to send it.)
+
 **Steps in Money S3** (from Solitea's pages and attendance vendors' guides; menu wording differs
 between versions — check in your version):
 
@@ -125,7 +187,13 @@ between versions — check in your version):
 
 - Unit tests: `payrollAggregate.test.ts` (night / weekend / holiday splits incl. a night shift into a
   holiday and a holiday on Saturday, month attribution, open shifts, cross-month and weekend-only
-  absences, pending ignored, Money S3 codes and Odpracováno/Svátky split, CSV separators).
+  absences, pending ignored, Money S3 codes and Odpracováno/Svátky split, CSV separators; overtime
+  weeks incl. the month a straddling week belongs to, weekly hours, absences lowering the limit; DPP
+  hours since 1 January, DPČ weekly average, the insurance thresholds incl. "reaching counts", other
+  currencies and an unknown year; the Excel's notes and new columns; no `PrescasHodin` in the XML).
+- Demo (fake backend, `tools/screenshots/fake/demoData.ts`): Lukáš (HPP, 30 h week) shows overtime,
+  Klára (DPP) is near 300 h this year, Veronika (DPČ) is over the 4 500 Kč threshold (and the 20 h
+  average in a full month).
 - Money S3 output validated with `xmllint` against `Dochazka.xsd`.
 - Demo app (screenshot harness, fake Supabase): all three files download.
 

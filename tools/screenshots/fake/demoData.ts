@@ -333,6 +333,38 @@ export function buildDemoData(): Tables {
     const petraEnded = shifts.filter((x) => x.user_id === P.petra && x.ended_at);
     const offSite = petraEnded.at(-2) ?? petraEnded.at(-1);
     if (offSite) offSite.clock_out_on_site = false;
+    // For "Podklady pro mzdy" (Timesheets → payroll): three people's worked history, so the
+    // export's checks show something real — Lukáš (HPP, 30 h week) works his 5-day rota → overtime;
+    // Veronika (DPČ) her morning shifts → ~20 h a week and over the 4 500 Kč insurance threshold.
+    const workedShift = (uid: string, loc: string, start: string, end: string) =>
+        shifts.push({
+            id: id(7, ++sn), user_id: uid, location_id: loc, previous_location_id: null, organization_id: ORG, started_at: start, ended_at: end, role: baseRole(uid),
+            // Malá Strana checks the venue network; these were clocked on site (no amber marker).
+            ...(loc === L.mala ? { clock_in_on_site: true, clock_out_on_site: true } : {}),
+        });
+    for (const plan of PLANS.filter((p) => p.user === P.lukas || p.user === P.veronika)) {
+        for (let d = new Date(histStart); d < today; d = addDays(d, 1)) {
+            const kind = kindOn(plan, d);
+            if (kind === '.' || onLeave(plan.user, ymd(d))) continue;
+            const [s, e] = timesFor(plan, kind);
+            const seed = d.getTime() / 86400000 + plan.user.length;
+            workedShift(plan.user, plan.loc, at(d, s, jitter(seed, 6, 3)), at(d, e, jitter(seed + 2, 3, 12)));
+        }
+    }
+    // Klára (DPP): a Saturday shift at Vinohrady since 1 January, sized so the year so far ends
+    // near 285 h (≥ 270 h already at the end of last month) — the export flags DPP ≥ 90 % of 300 h.
+    // (Early in a year she stays lower: at most 10 h a shift.)
+    {
+        const saturdays: Date[] = [];
+        for (let d = new Date(today.getFullYear(), 0, 1); d < today; d = addDays(d, 1)) if (d.getDay() === 6) saturdays.push(d);
+        let left = 285 * 60; // net minutes
+        saturdays.forEach((d, i) => {
+            const net = Math.min(600, Math.max(240, Math.round(left / (saturdays.length - i) / 15) * 15));
+            left -= net;
+            const gross = net > 360 ? net + 30 : net; // the app's break: 30 min once over 6 h
+            workedShift(P.klara, L.vino, at(d, '09:00'), at(d, '09:00', gross));
+        });
+    }
     // Live now: whoever's planned shift has started (+ a location switch).
     for (const plan of PLANS) {
         const kind = kindOn(plan, today);

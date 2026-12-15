@@ -41,12 +41,26 @@ const KioskBoardShiftSchema = z.object({
 });
 export type KioskBoardShift = z.infer<typeof KioskBoardShiftSchema>;
 
+/** One location on the Today tab (board_scope 'organization' lists them all, own first). */
+const KioskBoardSectionSchema = z.object({
+    id: z.string(),
+    name: z.string(),
+    own: z.boolean(),
+    present: z.array(z.object({ id: z.string(), name: z.string(), since: z.string() })),
+    today: z.array(KioskBoardShiftSchema),
+});
+export type KioskBoardSection = z.infer<typeof KioskBoardSectionSchema>;
+export type KioskBoardScope = 'location' | 'organization';
+
 const KioskBoardSchema = z.union([
     z.object({
         ok: z.literal(true),
         show_board: z.literal(true),
         present: z.array(z.object({ id: z.string(), since: z.string() })),
         today: z.array(KioskBoardShiftSchema),
+        // Since 20261215170000; absent from an older server.
+        scope: z.enum(['location', 'organization']).optional(),
+        locations: z.array(KioskBoardSectionSchema).optional(),
     }),
     z.object({ ok: z.literal(true), show_board: z.literal(false) }),
     z.object({ ok: z.literal(false), error: z.string() }),
@@ -99,6 +113,8 @@ export interface KioskDevice {
     last_seen_on_site: boolean | null;
     /** Last call from outside the venue network (null = never). */
     last_off_site_at: string | null;
+    /** Today tab: the tablet's own location, or every location of the organization. */
+    board_scope: KioskBoardScope;
 }
 
 /** Thrown for a request that never reached the server (no network, DNS, CSP…). */
@@ -155,6 +171,10 @@ export const kioskService = {
     },
     async setShowBoard(deviceId: string, on: boolean): Promise<void> {
         const { error } = await supabase.rpc('kiosk_set_show_board', { p_device: deviceId, p_on: on });
+        if (error) throw error;
+    },
+    async setBoardScope(deviceId: string, scope: KioskBoardScope): Promise<void> {
+        const { error } = await supabase.rpc('kiosk_set_board_scope', { p_device: deviceId, p_scope: scope });
         if (error) throw error;
     },
     async revoke(deviceId: string): Promise<void> {

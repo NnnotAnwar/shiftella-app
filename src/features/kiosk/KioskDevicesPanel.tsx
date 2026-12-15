@@ -55,6 +55,11 @@ export function KioskDevicesPanel({ locationId, locations }: { locationId?: stri
         },
         onError: () => toast(t('kiosk.manageError'), 'error'),
     });
+    const toggleScope = useMutation({
+        mutationFn: (d: KioskDevice) => kioskService.setBoardScope(d.id, d.board_scope === 'organization' ? 'location' : 'organization'),
+        onSuccess: () => void refresh(),
+        onError: () => toast(t('kiosk.manageError'), 'error'),
+    });
     const toggleBoard = useMutation({
         mutationFn: (d: KioskDevice) => kioskService.setShowBoard(d.id, !d.show_board),
         onSuccess: () => void refresh(),
@@ -192,7 +197,7 @@ export function KioskDevicesPanel({ locationId, locations }: { locationId?: stri
                                         </p>
                                     ) : null}
                                     {d.paired_at && (
-                                        <label className="mt-1 inline-flex items-center gap-2 text-caption text-ink dark:text-slate-200">
+                                        <label className="mt-1 flex items-center gap-2 text-caption text-ink dark:text-slate-200">
                                             <input
                                                 type="checkbox"
                                                 checked={d.show_board}
@@ -201,6 +206,20 @@ export function KioskDevicesPanel({ locationId, locations }: { locationId?: stri
                                                 className="size-4 accent-emerald-600"
                                             />
                                             {t('kiosk.showBoard')}
+                                        </label>
+                                    )}
+                                    {d.paired_at && (
+                                        <label
+                                            className={`mt-1 ml-6 flex items-center gap-2 text-caption ${d.show_board ? 'text-ink dark:text-slate-200' : 'text-ink-soft/60 dark:text-slate-500'}`}
+                                        >
+                                            <input
+                                                type="checkbox"
+                                                checked={d.show_board && d.board_scope === 'organization'}
+                                                disabled={!d.show_board || toggleScope.isPending}
+                                                onChange={() => toggleScope.mutate(d)}
+                                                className="size-4 accent-emerald-600"
+                                            />
+                                            {t('kiosk.allLocations')}
                                         </label>
                                     )}
                                 </div>

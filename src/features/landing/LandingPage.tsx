@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import { Link, Navigate, useLocation } from 'react-router-dom';
 import { Capacitor } from '@capacitor/core';
 import {
     ArrowRightIcon,
@@ -26,12 +26,12 @@ import { buttonClass } from '@shared/components/buttonStyles';
 import { APP_NAME, SUPPORT_EMAIL } from '@shared/brand';
 import { TRIAL_DAYS } from '@features/billing/plans';
 import { useFreeBeta } from '@features/billing/useBilling';
-import { LanguageToggle, ThemeToggle } from '@features/auth/AuthShell';
 import { LANDING, fill, withFreeBeta, type FeatureIcon, type LandingCopy } from './landingContent';
 import { PricingSection } from './PricingSection';
 import { SectionHead } from './SectionHead';
 import { useReveal } from './useReveal';
 import { Brand } from './Brand';
+import { SiteHeader } from './SiteHeader';
 import { DEMO_PATH } from '@shared/demoBuild';
 import { businessLine } from '@shared/business';
 
@@ -76,55 +76,13 @@ function useDocumentMeta({ title, description }: LandingCopy['meta']) {
     }, [title, description]);
 }
 
-function Header({ c }: { c: LandingCopy }) {
-    const { t } = usePreferences();
-    const links = [
-        { href: '#features', label: c.nav.features },
-        { href: '#pricing', label: c.nav.pricing },
-        { href: '#faq', label: c.nav.faq },
-    ];
-    return (
-        <header className="sticky top-0 z-30 pt-[calc(0.5rem+env(safe-area-inset-top,0px))] sm:pt-3">
-            <div className={CONTAINER}>
-                <div className="glass flex h-13 items-center gap-2 rounded-2xl pr-2 pl-3 [--glass-bg:rgb(255_255_255/0.72)]">
-                    <a href="#top" className={FOCUS} aria-label={APP_NAME}>
-                        <Brand />
-                    </a>
-                    {/* From lg: at tablet width the section links + language switch + both CTAs
-                        overflowed the bar (uk/sk labels pushed "Try free" off-screen). */}
-                    <nav aria-label={c.nav.menu} className="ml-4 hidden lg:block">
-                        <ul className="flex items-center gap-1">
-                            {links.map((l) => (
-                                <li key={l.href}>
-                                    <a href={l.href} className={`${FOCUS} px-2.5 py-1.5 text-meta text-ink-soft transition-colors hover:text-ink dark:text-slate-400 dark:hover:text-white`}>
-                                        {l.label}
-                                    </a>
-                                </li>
-                            ))}
-                            <li>
-                                <Link to="/updates" className={`${FOCUS} px-2.5 py-1.5 text-meta text-ink-soft transition-colors hover:text-ink dark:text-slate-400 dark:hover:text-white`}>
-                                    {t('nav.updates')}
-                                </Link>
-                            </li>
-                        </ul>
-                    </nav>
-                    <div className="ml-auto flex items-center gap-1.5">
-                        <LanguageToggle />
-                        <ThemeToggle />
-                        <Link to="/login" className={`${buttonClass({ variant: 'ghost', size: 'sm' })} ${FOCUS} px-2 sm:px-3`}>
-                            {c.nav.signIn}
-                        </Link>
-                        {/* Wrapper carries the breakpoint: the link's own inline-flex would beat `hidden`. */}
-                        <div className="hidden sm:block">
-                            <Link to="/signup" className={`${buttonClass({ variant: 'primary', size: 'sm' })} ${FOCUS}`}>
-                                {fill(c.hero.cta, { days: TRIAL_DAYS })}
-                            </Link>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </header>
-    );
+/** Arriving from another page with /#pricing: scroll there once the sections are rendered. */
+function useScrollToHash() {
+    const { hash } = useLocation();
+    useEffect(() => {
+        if (!hash) return;
+        document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView();
+    }, [hash]);
 }
 
 function Hero({ c }: { c: LandingCopy }) {
@@ -376,6 +334,7 @@ export function LandingPage() {
     const rootRef = useRef<HTMLDivElement>(null);
     useDocumentMeta(c.meta);
     useReveal(rootRef);
+    useScrollToHash();
 
     // Belt and braces: the native apps never show marketing or prices.
     if (Capacitor.isNativePlatform()) return <Navigate to="/login" replace />;
@@ -392,7 +351,7 @@ export function LandingPage() {
             <div aria-hidden="true" className="pointer-events-none absolute -top-32 -left-24 size-96 rounded-full bg-emerald-500/15 blur-3xl" />
             <div aria-hidden="true" className="pointer-events-none absolute top-[28rem] -right-32 size-[28rem] rounded-full bg-emerald-400/10 blur-3xl" />
 
-            <Header c={c} />
+            <SiteHeader c={c} page="landing" />
             <main id="main" className="relative">
                 <Hero c={c} />
                 <Problem c={c} />

@@ -234,7 +234,14 @@ export function BottomNav() {
                                 {t('nav.logout')}
                             </button>
                             <p className="mt-2 text-center text-micro normal-case tracking-normal text-gray-400 dark:text-gray-500">
-                                {APP_NAME} v{__APP_VERSION__} ·{' '}
+                                <Link
+                                    to="/announcements?tab=updates"
+                                    onClick={() => setMenuOpen(false)}
+                                    className="underline-offset-2 hover:text-ink-soft hover:underline dark:hover:text-slate-300"
+                                >
+                                    {APP_NAME} v{__APP_VERSION__}
+                                </Link>{' '}
+                                ·{' '}
                                 <button
                                     type="button"
                                     onClick={() => {

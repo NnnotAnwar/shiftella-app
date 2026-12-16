@@ -120,7 +120,12 @@ export function AuthShell({ title, eyebrow, children, below }: { title: string; 
                     {children}
                 </div>
                 {below}
-                <p className="hidden sm:block text-center text-micro text-gray-400 mt-5">{APP_NAME} · 2026</p>
+                <p className="mt-4 text-center text-micro normal-case tracking-normal text-gray-400 sm:mt-5">
+                    <Link to="/updates" className="rounded underline-offset-2 transition-colors hover:text-ink-soft hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 dark:hover:text-slate-300">
+                        {APP_NAME} v{__APP_VERSION__}
+                    </Link>{' '}
+                    · 2026
+                </p>
             </motion.div>
         </div>
     );

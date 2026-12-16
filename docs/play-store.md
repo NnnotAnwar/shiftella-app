@@ -53,6 +53,14 @@ holds the `.aab`. The workflow refuses an unsigned bundle.
 - `versionCode` comes from `package.json` (`1.14.10` → `1014010`). Play accepts
   each code once, so **every upload needs a version bump** (a patch release is fine).
 - The bundle talks to prod Supabase and ships the current `master` web build.
+- **Size and reach** (1.16.4): R8 is on for release (`minifyEnabled` +
+  `shrinkResources`); the R8 mapping rides inside the `.aab`
+  (`BUNDLE-METADATA/…/proguard.map`), so Play shows no "deobfuscation file"
+  warning and decodes crashes by itself. minSdk 24 (Android 7, Capacitor's
+  floor), no `CAMERA` permission, no required hardware — the kiosk QR scan uses
+  the Google code scanner in Play services (docs/kiosk.md). 1.16.3 → 1.16.4:
+  `.aab` 26 MB → 6.8 MB, DEX 33.7 MB → 2.3 MB. Before each upload, check Play's
+  "Changes to your supported devices": no devices should drop out.
 
 ## 4. Store listing (Play Console → Grow users → Store presence → Main store listing)
 

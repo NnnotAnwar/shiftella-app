@@ -40,16 +40,21 @@
             android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
         </provider>
+
+        <!-- Download the Play services QR scanner UI when the app is installed,
+             so the first "Scan QR code" opens at once. -->
+        <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="barcode_ui" />
     </application>
 
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- Camera: scanning the kiosk pairing QR (@capacitor/barcode-scanner); asked
-         only when "Scan QR code" is tapped. Not required: a tablet without a
-         camera still installs and types the code. -->
-    <uses-permission android:name="android.permission.CAMERA" />
-    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <!-- No camera permission: the kiosk pairing QR is scanned by the Google code
+         scanner in Play services (PairQrScannerPlugin), which runs its own camera
+         UI. Removed in case a library ever merges it in — a camera permission
+         would make Play treat the camera as required and hide the app from
+         devices without one. -->
+    <uses-permission android:name="android.permission.CAMERA" tools:node="remove" />
     <!-- No ads and no advertising ID (Play Console: "Advertising ID: No"). Drop it
          in case a Google library ever merges it in. -->
     <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />

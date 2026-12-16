@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowClockwiseIcon, ArrowLeftIcon, CalendarCheckIcon, DeviceTabletIcon, MagnifyingGlassIcon, QrCodeIcon, UsersThreeIcon, WifiSlashIcon, XIcon } from '@phosphor-icons/react';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
 import { formatClock } from '@shared/utils/date';
+import { DEMO_KIOSK_PIN, DEMO_KIOSK_TOKEN, IS_DEMO_BUILD } from '@shared/demoBuild';
 import { PinPad } from './PinPad';
+import { useKioskLive } from './useKioskLive';
 import { kioskToken } from './kioskToken';
 import { canScanPairQr, scanPairQr } from './kioskScan';
 import { KioskOfflineError, kioskService, type KioskBoardShift, type KioskMember } from './kioskService';
@@ -54,13 +56,34 @@ function useWakeLock() {
     }, []);
 }
 
-function useNow(intervalMs = 10_000) {
+function useNow(intervalMs = 1_000) {
     const [now, setNow] = useState(() => new Date());
     useEffect(() => {
         const id = window.setInterval(() => setNow(new Date()), intervalMs);
         return () => window.clearInterval(id);
     }, [intervalMs]);
     return now;
+}
+
+/**
+ * The big clock in the kiosk header. Ticks every second on its own, so the rest
+ * of the page does not re-render; the seconds show only where there is room
+ * (tablet width and up), smaller and softer than the hours and minutes. In a
+ * 12-hour locale they go before the AM/PM mark.
+ */
+function KioskClock() {
+    const now = useNow();
+    const secs = String(now.getSeconds()).padStart(2, '0');
+    const [hm, ...suffix] = formatClock(now.toISOString()).split(' ');
+    return (
+        <time className="font-display text-4xl sm:text-5xl short:text-3xl sm:short:text-4xl font-bold tabular-nums whitespace-nowrap" dateTime={now.toISOString()}>
+            {hm}
+            <span className="hidden sm:inline text-3xl short:text-2xl text-ink-soft dark:text-slate-400" aria-hidden="true">
+                :{secs}
+            </span>
+            {suffix.length ? ` ${suffix.join(' ')}` : null}
+        </time>
+    );
 }
 
 /**
@@ -83,17 +106,19 @@ export function KioskPage() {
     // tap pairs — a manager's own phone that opens a shared link must not silently
     // turn into a kiosk (it would then open as one on every launch).
     const fromAppLink = (location.state as { fromAppLink?: boolean } | null)?.fromAppLink === true;
-    const now = useNow();
     useWakeLock();
 
     const [token, setToken] = useState<string | null | undefined>(undefined);
+    // The browser demo's "Try the kiosk" link (?demo): open on the fake paired device.
+    const demoEntry = IS_DEMO_BUILD && new URLSearchParams(location.search).has('demo');
     useEffect(() => {
         let alive = true;
-        kioskToken.get().then((v) => alive && setToken(v));
+        const load = demoEntry ? kioskToken.set(DEMO_KIOSK_TOKEN).then(() => DEMO_KIOSK_TOKEN) : kioskToken.get();
+        load.then((v) => alive && setToken(v));
         return () => {
             alive = false;
         };
-    }, []);
+    }, [demoEntry]);
 
     const info = useQuery({
         queryKey: ['kiosk', 'info', token],
@@ -113,6 +138,9 @@ export function KioskPage() {
         retry: false,
     });
     const boardData = board.data?.ok && board.data.show_board ? board.data : null;
+    // Live: a clock in/out, rota or PIN change at this place (or any place on an
+    // organization-wide board) refetches at once; the polling above is the fallback.
+    useKioskLive([...(info.data?.ok ? [info.data.location.id] : []), ...(boardData?.locations ?? []).map((l) => l.id)]);
     const presentSince = useMemo(() => new Map((boardData?.present ?? []).map((p) => [p.id, p.since])), [boardData]);
     const [tab, setTab] = useState<'names' | 'today'>('names');
 
@@ -200,7 +228,11 @@ export function KioskPage() {
     };
 
     const shell = (children: React.ReactNode) => (
-        <div className="relative min-h-dvh flex flex-col bg-(--grad-from) text-ink dark:text-white select-none">
+        // Pinned to the tablet's screen: the page itself never scrolls or bounces; only
+        // a long name grid / Today list scrolls inside its own area, under the header.
+        // Safe-area padding: added to the Home Screen (standalone) or in the native app,
+        // the page runs under the status bar / home indicator, which would cover the header.
+        <div className="fixed inset-0 flex flex-col overflow-hidden pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)] pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)] overscroll-none touch-manipulation bg-(--grad-from) text-ink dark:text-white select-none [&>:not(header)]:min-h-0 [&>:not(header)]:overflow-y-auto [&>:not(header)]:overscroll-contain">
             {children}
             {dim && <div className="pointer-events-none fixed inset-0 bg-black/45 transition-opacity" aria-hidden />}
         </div>
@@ -227,14 +259,12 @@ export function KioskPage() {
     }
 
     const header = (
-        <header className="flex items-center gap-4 px-5 pt-5 pb-3 sm:px-8 sm:pt-7">
+        <header className="flex shrink-0 items-center gap-4 px-5 pt-5 pb-3 sm:px-8 sm:pt-7 short:pt-2 short:pb-1 sm:short:pt-3">
             <div className="min-w-0 flex-1">
                 <p className="text-eyebrow text-ink-soft dark:text-slate-400 truncate">{data?.ok ? (data.organization ?? '') : ''}</p>
-                <h1 className="font-display text-2xl sm:text-3xl font-bold break-words">{data?.ok ? data.location.name : t('kiosk.title')}</h1>
+                <h1 className="font-display text-2xl sm:text-3xl short:text-xl sm:short:text-2xl font-bold break-words">{data?.ok ? data.location.name : t('kiosk.title')}</h1>
             </div>
-            <time className="font-display text-4xl sm:text-5xl font-bold tabular-nums" dateTime={now.toISOString()}>
-                {formatClock(now.toISOString())}
-            </time>
+            <KioskClock />
             {data?.ok && (
                 <button
                     type="button"
@@ -242,7 +272,7 @@ export function KioskPage() {
                     disabled={info.isFetching}
                     aria-label={t('common.refresh')}
                     title={t('common.refresh')}
-                    className="glass grid size-12 shrink-0 place-items-center rounded-2xl text-ink-soft disabled:opacity-60 dark:text-slate-300"
+                    className="glass grid size-12 short:size-10 shrink-0 place-items-center rounded-2xl text-ink-soft disabled:opacity-60 dark:text-slate-300"
                 >
                     <ArrowClockwiseIcon weight="bold" className={`size-6 ${info.isFetching ? 'animate-spin' : ''}`} />
                 </button>
@@ -255,7 +285,7 @@ export function KioskPage() {
         return shell(
             <>
                 {header}
-                <div className="flex-1 flex flex-col items-center justify-center gap-4 p-8 text-center">
+                <div className="flex-1 flex flex-col items-center justify-center-safe gap-4 p-8 text-center">
                     {info.isError ? (
                         <>
                             <WifiSlashIcon weight="duotone" className="size-14 text-red-500" />
@@ -275,7 +305,7 @@ export function KioskPage() {
         return shell(
             <>
                 {header}
-                <div className="flex-1 flex items-center justify-center p-8 text-center">
+                <div className="flex-1 flex items-center-safe justify-center p-8 text-center">
                     <div className="flex flex-col items-center gap-5">
                         {data.error === 'network_required' && <WifiSlashIcon weight="bold" className="size-12 text-amber-500" />}
                         <p className="max-w-md text-xl font-semibold">{kioskErrorText(data.error, t)}</p>
@@ -294,12 +324,15 @@ export function KioskPage() {
     let body: React.ReactNode;
     if (view.kind === 'pin') {
         body = (
-            <div className="flex-1 flex flex-col items-center justify-center gap-5 p-5">
-                <BackButton onClick={backToGrid} label={t('kiosk.back')} />
-                <h2 className="font-display text-3xl font-bold text-center break-words">{view.member.name}</h2>
-                <p className="text-base text-ink-soft dark:text-slate-300">
-                    {t(!boardData ? 'kiosk.enterPin' : presentSince.has(view.member.id) ? 'kiosk.enterPinOut' : 'kiosk.enterPinIn')}
-                </p>
+            // Low landscape screen (a phone on its side): name on the left, keypad on the right.
+            <div className="flex-1 flex flex-col items-center justify-center-safe gap-3 px-5 py-2 short:flex-row short:gap-10">
+                <div className="flex w-full flex-col items-center gap-3 short:w-auto short:max-w-xs short:items-start">
+                    <BackButton onClick={backToGrid} label={t('kiosk.back')} />
+                    <h2 className="font-display text-3xl font-bold text-center break-words short:text-left">{view.member.name}</h2>
+                    <p className="text-base text-ink-soft dark:text-slate-300">
+                        {t(!boardData ? 'kiosk.enterPin' : presentSince.has(view.member.id) ? 'kiosk.enterPinOut' : 'kiosk.enterPinIn')}
+                    </p>
+                </div>
                 <PinPad busy={busy} onSubmit={(pin) => void submitPin(view.member, pin)} onCancel={backToGrid} />
             </div>
         );
@@ -323,15 +356,17 @@ export function KioskPage() {
         );
     } else if (tab === 'today' && boardData) {
         body = (
-            <div className="flex-1 flex flex-col gap-4 px-5 pb-5 sm:px-8">
+            <div className="flex-1 flex flex-col gap-4 short:gap-2 px-5 pb-5 short:pb-2 sm:px-8">
                 <Tabs tab={tab} setTab={setTab} t={t} />
-                <TodayList sections={todaySections(boardData, data.location)} clock={clockFmt} t={t} />
+                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+                    <TodayList sections={todaySections(boardData, data.location)} clock={clockFmt} t={t} />
+                </div>
             </div>
         );
     } else {
         const list = filterKioskMembers(data.members, search);
         body = (
-            <div className="flex-1 flex flex-col gap-4 px-5 pb-5 sm:px-8">
+            <div className="flex-1 flex flex-col gap-4 short:gap-2 px-5 pb-5 short:pb-2 sm:px-8">
                 {boardData ? <Tabs tab={tab} setTab={setTab} t={t} /> : null}
                 <p className="text-lg font-semibold">{t('kiosk.tapName')}</p>
                 {data.members.length > 8 && (
@@ -347,16 +382,17 @@ export function KioskPage() {
                         />
                     </label>
                 )}
+                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain -mx-1 px-1 py-1">
                 {list.length === 0 ? (
                     <p className="py-10 text-center text-lg text-ink-soft dark:text-slate-400">{t(data.members.length ? 'kiosk.noMatch' : 'kiosk.noMembers')}</p>
                 ) : (
-                    <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
+                    <ul className="grid grid-cols-2 sm:grid-cols-3 short:grid-cols-3 sm:short:grid-cols-4 lg:grid-cols-4 xl:grid-cols-5 gap-3 short:gap-2">
                         {list.map((m) => (
                             <li key={m.id}>
                                 <button
                                     type="button"
                                     onClick={() => void tapMember(m)}
-                                    className="glass flex h-full min-h-24 w-full flex-col items-start justify-center gap-1 rounded-2xl px-4 py-3 text-left transition-transform active:scale-[0.97]"
+                                    className="glass flex h-full min-h-24 short:min-h-16 w-full flex-col items-start justify-center gap-1 rounded-2xl px-4 py-3 short:py-2 text-left transition-transform active:scale-[0.97]"
                                 >
                                     <span className="font-display text-xl sm:text-2xl font-bold leading-tight break-words">{m.name}</span>
                                     {presentSince.has(m.id) ? (
@@ -372,6 +408,7 @@ export function KioskPage() {
                         ))}
                     </ul>
                 )}
+                </div>
             </div>
         );
     }
@@ -380,7 +417,34 @@ export function KioskPage() {
         <>
             {header}
             {body}
+            {IS_DEMO_BUILD && <DemoStrip t={t} />}
         </>,
+    );
+}
+
+/**
+ * Demo build only: says it is the demo, gives the PIN and a way back to the demo
+ * app (forgetting the fake device, so the demo opens as the manager again). The
+ * demo's data lives in this page's memory, so the way back is an in-app route,
+ * not a reload: a clock in made here shows on Home and in Timesheets. The fake
+ * backend sends no Realtime events, so every cached query is marked stale here and
+ * the manager's screens refetch what the kiosk changed.
+ */
+function DemoStrip({ t }: { t: TFn }) {
+    const navigate = useNavigate();
+    const queryClient = useQueryClient();
+    const exit = async () => {
+        await kioskToken.clear();
+        navigate('/', { replace: true });
+        void queryClient.invalidateQueries();
+    };
+    return (
+        <div className="flex shrink-0 flex-wrap items-center justify-center gap-x-3 gap-y-1 border-t border-ink/5 bg-amber-500/10 px-4 py-2 text-caption text-amber-900 dark:border-white/5 dark:text-amber-200">
+            <span>{t('kiosk.demoNote', { pin: DEMO_KIOSK_PIN })}</span>
+            <button type="button" onClick={() => void exit()} className="font-semibold underline underline-offset-2">
+                {t('kiosk.demoExit')}
+            </button>
+        </div>
     );
 }
 
@@ -418,11 +482,11 @@ function Message({
     retryLabel?: string;
 }) {
     return (
-        <div className="flex-1 flex items-center justify-center p-5">
-            <div role="status" aria-live="assertive" className={`w-full max-w-xl rounded-3xl p-8 sm:p-10 text-center shadow-xl ${TONE[tone]}`}>
+        <div className="flex-1 flex items-center-safe justify-center p-5">
+            <div role="status" aria-live="assertive" className={`w-full max-w-xl rounded-3xl p-8 sm:p-10 short:p-5 sm:short:p-6 text-center shadow-xl ${TONE[tone]}`}>
                 <p className="font-display text-3xl sm:text-4xl font-bold break-words">{title}</p>
                 <p className="mt-3 text-xl sm:text-2xl font-medium tabular-nums">{detail}</p>
-                <div className="mt-8 flex flex-wrap justify-center gap-3">
+                <div className="mt-8 short:mt-4 flex flex-wrap justify-center gap-3">
                     {retry && (
                         <button type="button" onClick={retry} className="rounded-2xl bg-white/20 px-6 h-14 text-lg font-bold">
                             {retryLabel}
@@ -513,7 +577,7 @@ function PairScreen({
     };
 
     return (
-        <div className="flex-1 flex flex-col items-center justify-center gap-5 p-6 text-center">
+        <div className="flex-1 flex flex-col items-center justify-center-safe gap-5 p-6 text-center">
             <DeviceTabletIcon weight="duotone" className="size-16 text-emerald-600 dark:text-emerald-400" />
             <h1 className="font-display text-3xl font-bold text-balance">{t(revoked ? 'kiosk.revoked' : 'kiosk.pairTitle')}</h1>
             <p className="max-w-md text-base text-ink-soft dark:text-slate-300 text-pretty">{t('kiosk.pairHint')}</p>

@@ -34,11 +34,11 @@ export function PinPad({ busy, onSubmit, onCancel }: { busy?: boolean; onSubmit:
         return () => window.removeEventListener('keydown', onKey);
     }, [busy, pin, onSubmit, onCancel]);
 
-    const key = 'flex items-center justify-center rounded-2xl h-16 sm:h-20 text-3xl font-semibold tabular-nums select-none transition-transform active:scale-95 disabled:opacity-40';
+    const key = 'flex items-center justify-center rounded-2xl h-16 sm:h-20 short:h-10 sm:short:h-11 font-semibold tabular-nums select-none transition-transform active:scale-95 disabled:opacity-40';
 
     return (
-        <div className="w-full max-w-xs mx-auto space-y-4">
-            <div className="flex justify-center gap-3 h-6" aria-label={t('kiosk.pinDigits', { n: pin.length })} role="status">
+        <div className="w-full max-w-xs mx-auto space-y-4 short:w-72 short:mx-0 short:space-y-2">
+            <div className="flex justify-center gap-3 h-6 short:h-4" aria-label={t('kiosk.pinDigits', { n: pin.length })} role="status">
                 {Array.from({ length: Math.max(4, pin.length) }, (_, i) => (
                     <span
                         key={i}
@@ -46,16 +46,16 @@ export function PinPad({ busy, onSubmit, onCancel }: { busy?: boolean; onSubmit:
                     />
                 ))}
             </div>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-3 gap-3 short:gap-2">
                 {DIGITS.map((d) => (
-                    <button key={d} type="button" className={`${key} glass text-ink dark:text-white`} onClick={() => press(d)} disabled={busy}>
+                    <button key={d} type="button" className={`${key} glass text-3xl short:text-2xl text-ink dark:text-white`} onClick={() => press(d)} disabled={busy}>
                         {d}
                     </button>
                 ))}
                 <button type="button" className={`${key} text-base text-ink-soft dark:text-slate-400`} onClick={() => press('clear')} disabled={busy || !pin}>
                     {t('kiosk.clear')}
                 </button>
-                <button type="button" className={`${key} glass text-ink dark:text-white`} onClick={() => press('0')} disabled={busy}>
+                <button type="button" className={`${key} glass text-3xl short:text-2xl text-ink dark:text-white`} onClick={() => press('0')} disabled={busy}>
                     0
                 </button>
                 <button
@@ -65,19 +65,19 @@ export function PinPad({ busy, onSubmit, onCancel }: { busy?: boolean; onSubmit:
                     disabled={busy || !pin}
                     aria-label={t('kiosk.backspace')}
                 >
-                    <BackspaceIcon weight="bold" className="size-8" />
+                    <BackspaceIcon weight="bold" className="size-8 short:size-6" />
                 </button>
             </div>
             <button
                 type="button"
                 onClick={submit}
                 disabled={busy || !isValidPin(pin)}
-                className="flex w-full items-center justify-center gap-2 rounded-2xl h-16 bg-emerald-600 text-white text-xl font-bold transition-transform active:scale-[0.98] disabled:opacity-40"
+                className="flex w-full items-center justify-center gap-2 rounded-2xl h-16 short:h-11 bg-emerald-600 text-white text-xl font-bold transition-transform active:scale-[0.98] disabled:opacity-40"
             >
                 <CheckIcon weight="bold" className="size-6" />
                 {t('kiosk.confirm')}
             </button>
-            <p className="text-center text-caption text-ink-soft dark:text-slate-400">{t('kiosk.pinHint')}</p>
+            <p className="text-center text-caption text-ink-soft dark:text-slate-400 short:hidden">{t('kiosk.pinHint')}</p>
         </div>
     );
 }

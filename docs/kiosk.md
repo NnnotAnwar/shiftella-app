@@ -43,6 +43,23 @@ A paired tablet opens straight into the kiosk on every app start (`KioskBoot` in
   (`localStorage['demo-user'] = 'david'`) is on its roster without a PIN, so he
   sees the line.
 
+## Live updates
+
+The tablet has no signed-in user, so it cannot read table changes through
+Realtime. Instead, triggers on `shifts`, `scheduled_shifts` and
+`member_kiosk_pin` send an empty `changed` broadcast on the public topic
+`kiosk:<location_id>` of each location with a paired tablet
+(`20261216120000_kiosk_realtime_ping.sql`). The tablet listens on its own
+location, plus every location on an organization-wide board
+(`useKioskLive`), and refetches `kiosk_info` / `kiosk_board` through its device
+token. The message has no payload: knowing a location's UUID tells a listener
+only *that* something changed there, never who or what. Polling (30 s board,
+60 s info) stays as the fallback.
+
+The kiosk screen is pinned to the display (no page scroll; only a long name
+grid or Today list scrolls inside its area) and keeps clear of the status bar
+and home indicator when it runs from the Home Screen or the native app.
+
 ## QR scan in the app
 
 - Plugin: **`@capacitor/barcode-scanner` 3.1.6** (official Capacitor plugin,

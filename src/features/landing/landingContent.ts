@@ -14,7 +14,7 @@ export interface LandingCopy {
     nav: { features: string; pricing: string; faq: string; signIn: string; skip: string; menu: string };
     hero: { eyebrow: string; title: string; titleAccent: string; sub: string; cta: string; demo: string; trust: string[]; imgAlt: string; phoneAlt: string };
     problem: { eyebrow: string; title: string; before: string; after: string; rows: { before: string; after: string }[] };
-    features: { eyebrow: string; title: string; sub: string; items: { icon: FeatureIcon; title: string; body: string }[] };
+    features: { eyebrow: string; title: string; sub: string; tryKiosk: string; items: { icon: FeatureIcon; title: string; body: string }[] };
     steps: { eyebrow: string; title: string; items: { title: string; body: string }[]; imgAlt: string };
     pricing: {
         eyebrow: string;
@@ -108,12 +108,13 @@ const cs: LandingCopy = {
     },
     features: {
         eyebrow: 'Funkce',
+        tryKiosk: 'Vyzkoušet kiosk v ukázce',
         title: 'Všechno, co malý tým potřebuje',
         sub: 'Od plánování přes docházku až po podklady pro mzdy.',
         items: [
             { icon: 'clock', title: 'Docházka podle pobočky', body: 'Příchod a odchod jedním klepnutím. Živá nástěnka ukazuje, kdo je právě na směně a kde.' },
             { icon: 'wifi', title: 'Docházka jen na Wi-Fi podniku', body: 'Příchod se zapíše jen z internetu provozovny, ne z domova. Výjimky pro vybrané lidi, odchod mimo síť se označí.' },
-            { icon: 'kiosk', title: 'Tablet u vchodu', body: 'Sdílený tablet, na kterém se každý zapíše svým PINem. Může ukázat dnešní rozpis, nikdo se na něm nepřihlašuje.' },
+            { icon: 'kiosk', title: 'Kiosk u vchodu', body: 'Sdílené zařízení, na kterém se každý zapíše svým PINem. Může ukázat dnešní rozpis, nikdo se na něm nepřihlašuje.' },
             { icon: 'grid', title: 'Rozpis jako na papíře', body: 'Mřížka lidé × dny, šablony směn a kopírování měsíce. Koncept vidíte jen vy, dokud ho nezveřejníte.' },
             { icon: 'read', title: 'Doklad, že tým rozpis četl', body: 'Každý potvrdí zveřejněný rozpis jedním klepnutím. Vidíte, kdo a kdy ho četl, připomenete ostatním a stáhnete CSV.' },
             { icon: 'swap', title: 'Žádosti a výměny', body: 'Dovolená, nemoc i výměny směn v jedné schránce. Platí princip čtyř očí: nikdo neschvaluje sám sobě.' },
@@ -194,7 +195,7 @@ const cs: LandingCopy = {
             { q: 'Co se stane po skončení zkušební doby?', a: 'Organizace automaticky přejde na tarif Free. Nic se nesmaže — co přesahuje limity Free, zůstane jen pro čtení, dokud si nevyberete placený tarif.' },
             { q: 'Jsou naše data v bezpečí?', a: 'Data ukládáme v databázi u Supabase na serverech v EU, přenos je šifrovaný. Organizace jsou od sebe oddělené přímo v databázi a každý vidí jen to, co mu dovoluje jeho role.' },
             { q: 'Hlídá Shiftella limity DPP a DPČ?', a: 'Ano, upozorní na ně. U každého člověka nastavíte typ smlouvy (HPP, DPP nebo DPČ). Od tarifu Team vás rozpis upozorní, když se DPP blíží 300 hodinám za rok nebo DPČ přesáhne v průměru 20 hodin týdně; hlídá i přesčasy a lhůty pro zveřejnění rozpisu. Dovolenou na dohody spočítá z odpracovaných hodin. Shiftella jen upozorní, nic nezakáže — rozhodnutí je vždy na vás.' },
-            { q: 'Dá se zabránit zápisu docházky z domova?', a: 'Ano. Pobočka může přijímat příchody jen z Wi-Fi podniku a vybraným lidem můžete povolit výjimku. Na sdíleném tabletu u vchodu se lidé zapisují svým PINem. Obojí je v tarifu Team.' },
+            { q: 'Dá se zabránit zápisu docházky z domova?', a: 'Ano. Pobočka může přijímat příchody jen z Wi-Fi podniku a vybraným lidem můžete povolit výjimku. Na sdíleném zařízení u vchodu se lidé zapisují svým PINem. Obojí je v tarifu Team.' },
             { q: 'Můžu předplatné kdykoli zrušit?', a: 'Ano, bez závazků. Zrušíte ho v aplikaci; platí do konce zaplaceného období a pak přejdete na Free.' },
             { q: 'Je i mobilní aplikace?', a: 'Ano. Shiftella běží v prohlížeči na počítači i v telefonu a jako aplikace pro Android a iPhone, včetně push notifikací.' },
             { q: 'V jakých jazycích aplikace je?', a: 'V češtině, slovenštině, ukrajinštině a angličtině. Jazyk si každý přepne sám, takže v jednom týmu můžete mít různé jazyky.' },
@@ -252,12 +253,13 @@ const en: LandingCopy = {
     },
     features: {
         eyebrow: 'Features',
+        tryKiosk: 'Try the kiosk in the demo',
         title: 'Everything a small team needs',
         sub: 'From planning and attendance to the numbers for payroll.',
         items: [
             { icon: 'clock', title: 'Clock in by location', body: 'Clock in and out with one tap. The live board shows who is on shift right now, and where.' },
             { icon: 'wifi', title: 'Clock-in only on the venue Wi-Fi', body: 'Clock-ins count only from your venue’s internet, not from home. Exceptions for chosen people; an off-site clock-out is flagged.' },
-            { icon: 'kiosk', title: 'A tablet by the door', body: 'A shared tablet where everyone clocks in with their own PIN. It can show today’s rota, and nobody signs in on it.' },
+            { icon: 'kiosk', title: 'A kiosk by the door', body: 'A shared device where everyone clocks in with their own PIN. It can show today’s rota, and nobody signs in on it.' },
             { icon: 'grid', title: 'A rota like on paper', body: 'A people × days grid, shift templates and copy last month. Drafts stay yours until you publish.' },
             { icon: 'read', title: 'Proof the team read the rota', body: 'Everyone confirms the published rota with one tap. See who read it and when, remind the rest, download a CSV.' },
             { icon: 'swap', title: 'Requests and swaps', body: 'Vacation, sick days and shift swaps in one inbox. Four-eyes approval: nobody approves their own.' },
@@ -338,7 +340,7 @@ const en: LandingCopy = {
             { q: 'What happens when the trial ends?', a: 'Your organization moves to the Free plan automatically. Nothing is deleted — anything above the Free limits becomes read-only until you pick a paid plan.' },
             { q: 'Is our data safe?', a: 'Data is stored in a Supabase database on servers in the EU, and every connection is encrypted. Organizations are separated in the database itself, and everyone sees only what their role allows.' },
             { q: 'Does Shiftella track DPP and DPČ limits?', a: 'It warns you about them. You set each person’s contract type (HPP, DPP or DPČ). From Team up, the rota warns when a DPP nears 300 hours a year or a DPČ goes over 20 hours a week on average, and it also watches overtime and the notice for publishing the rota. Vacation on agreements is worked out from hours worked. Shiftella only warns and never blocks — the decision is always yours.' },
-            { q: 'Can I stop people clocking in from home?', a: 'Yes. A location can accept clock-ins only from the venue’s Wi-Fi, with exceptions for the people you choose. On a shared tablet by the door, people clock in with their own PIN. Both are on the Team plan.' },
+            { q: 'Can I stop people clocking in from home?', a: 'Yes. A location can accept clock-ins only from the venue’s Wi-Fi, with exceptions for the people you choose. On a shared device by the door, people clock in with their own PIN. Both are on the Team plan.' },
             { q: 'Can I cancel any time?', a: 'Yes, with no commitment. Cancel in the app; your plan runs to the end of the paid period, then you move to Free.' },
             { q: 'Is there a mobile app?', a: 'Yes. Shiftella runs in the browser on desktop and phone, and as an app for Android and iPhone, with push notifications.' },
             { q: 'Which languages are supported?', a: 'Czech, Slovak, Ukrainian and English. Everyone picks their own, so one team can mix languages.' },
@@ -397,12 +399,13 @@ const sk: LandingCopy = {
     },
     features: {
         eyebrow: 'Funkcie',
+        tryKiosk: 'Vyskúšať kiosk v ukážke',
         title: 'Všetko, čo malý tím potrebuje',
         sub: 'Od plánovania cez dochádzku až po podklady pre mzdy.',
         items: [
             { icon: 'clock', title: 'Dochádzka podľa pobočky', body: 'Príchod a odchod jedným ťuknutím. Živá nástenka ukazuje, kto je práve na zmene a kde.' },
             { icon: 'wifi', title: 'Dochádzka len na Wi-Fi prevádzky', body: 'Príchod sa zapíše len z internetu prevádzky, nie z domu. Výnimky pre vybraných ľudí, odchod mimo sieť sa označí.' },
-            { icon: 'kiosk', title: 'Tablet pri vchode', body: 'Zdieľaný tablet, na ktorom sa každý zapíše svojím PINom. Môže ukázať dnešný rozpis, nikto sa na ňom neprihlasuje.' },
+            { icon: 'kiosk', title: 'Kiosk pri vchode', body: 'Zdieľané zariadenie, na ktorom sa každý zapíše svojím PINom. Môže ukázať dnešný rozpis, nikto sa na ňom neprihlasuje.' },
             { icon: 'grid', title: 'Rozpis ako na papieri', body: 'Mriežka ľudia × dni, šablóny zmien a kopírovanie mesiaca. Koncept vidíte len vy, kým ho nezverejníte.' },
             { icon: 'read', title: 'Doklad, že tím rozpis čítal', body: 'Každý potvrdí zverejnený rozpis jedným ťuknutím. Vidíte, kto a kedy ho čítal, pripomeniete ostatným a stiahnete CSV.' },
             { icon: 'swap', title: 'Žiadosti a výmeny', body: 'Dovolenka, PN aj výmeny zmien v jednej schránke. Platí princíp štyroch očí: nikto neschvaľuje sám sebe.' },
@@ -483,7 +486,7 @@ const sk: LandingCopy = {
             { q: 'Čo sa stane po skončení skúšobnej doby?', a: 'Organizácia automaticky prejde na tarif Free. Nič sa nezmaže — čo presahuje limity Free, zostane len na čítanie, kým si nevyberiete platený tarif.' },
             { q: 'Sú naše dáta v bezpečí?', a: 'Dáta ukladáme v databáze Supabase na serveroch v EÚ, prenos je šifrovaný. Organizácie sú od seba oddelené priamo v databáze a každý vidí len to, čo mu dovoľuje jeho rola.' },
             { q: 'Stráži Shiftella limity DPP a DPČ?', a: 'Áno, upozorní na ne. Pri každom človeku nastavíte typ zmluvy (HPP, DPP alebo DPČ). Od tarifu Team vás rozpis upozorní, keď sa DPP blíži k 300 hodinám za rok alebo DPČ prekročí v priemere 20 hodín týždenne; stráži aj nadčasy a lehoty na zverejnenie rozpisu. Dovolenku na dohody vypočíta z odpracovaných hodín. Shiftella len upozorní, nič nezakáže — rozhodnutie je vždy na vás.' },
-            { q: 'Dá sa zabrániť zápisu dochádzky z domu?', a: 'Áno. Pobočka môže prijímať príchody len z Wi-Fi prevádzky a vybraným ľuďom môžete povoliť výnimku. Na zdieľanom tablete pri vchode sa ľudia zapisujú svojím PINom. Oboje je v tarife Team.' },
+            { q: 'Dá sa zabrániť zápisu dochádzky z domu?', a: 'Áno. Pobočka môže prijímať príchody len z Wi-Fi prevádzky a vybraným ľuďom môžete povoliť výnimku. Na zdieľanom zariadení pri vchode sa ľudia zapisujú svojím PINom. Oboje je v tarife Team.' },
             { q: 'Môžem predplatné kedykoľvek zrušiť?', a: 'Áno, bez záväzkov. Zrušíte ho v aplikácii; platí do konca zaplateného obdobia a potom prejdete na Free.' },
             { q: 'Je aj mobilná aplikácia?', a: 'Áno. Shiftella beží v prehliadači na počítači aj v telefóne a ako aplikácia pre Android a iPhone, vrátane push notifikácií.' },
             { q: 'V akých jazykoch je aplikácia?', a: 'V slovenčine, češtine, ukrajinčine a angličtine. Jazyk si každý prepne sám, takže v jednom tíme môžete mať rôzne jazyky.' },
@@ -541,12 +544,13 @@ const uk: LandingCopy = {
     },
     features: {
         eyebrow: 'Можливості',
+        tryKiosk: 'Спробувати кіоск у демо',
         title: 'Усе, що потрібно малій команді',
         sub: 'Від планування й обліку часу до даних для зарплати.',
         items: [
             { icon: 'clock', title: 'Облік за філією', body: 'Прихід і відхід одним дотиком. Жива панель показує, хто зараз на зміні та де.' },
             { icon: 'wifi', title: 'Відмітки лише через Wi-Fi закладу', body: 'Прихід зараховується лише з інтернету закладу, а не з дому. Винятки для вибраних людей; відхід поза мережею позначається.' },
-            { icon: 'kiosk', title: 'Планшет біля входу', body: 'Спільний планшет, на якому кожен відмічається власним PIN-кодом. Може показувати сьогоднішній графік, входити в акаунт не треба.' },
+            { icon: 'kiosk', title: 'Кіоск біля входу', body: 'Спільний пристрій, на якому кожен відмічається власним PIN-кодом. Може показувати сьогоднішній графік, входити в акаунт не треба.' },
             { icon: 'grid', title: 'Графік, як на папері', body: 'Сітка люди × дні, шаблони змін і копіювання місяця. Чернетку бачите лише ви, доки її не опублікуєте.' },
             { icon: 'read', title: 'Доказ, що графік прочитали', body: 'Кожен підтверджує опублікований графік одним дотиком. Ви бачите, хто й коли його прочитав, нагадуєте решті й завантажуєте CSV.' },
             { icon: 'swap', title: 'Заявки й обміни', body: 'Відпустка, лікарняний і обмін змінами в одній скриньці. Принцип чотирьох очей: ніхто не погоджує сам собі.' },
@@ -627,7 +631,7 @@ const uk: LandingCopy = {
             { q: 'Що буде після закінчення пробного періоду?', a: 'Організація автоматично перейде на тариф Free. Нічого не видаляється — те, що перевищує ліміти Free, буде доступне лише для перегляду, доки ви не оберете платний тариф.' },
             { q: 'Чи безпечні наші дані?', a: 'Дані зберігаються в базі даних Supabase на серверах у ЄС, з’єднання шифрується. Організації відокремлені одна від одної прямо в базі, і кожен бачить лише те, що дозволяє його роль.' },
             { q: 'Чи стежить Shiftella за лімітами DPP і DPČ?', a: 'Так, вона про них попереджає. Для кожного ви задаєте тип договору (HPP, DPP або DPČ). Починаючи з тарифу Team, графік попередить, коли DPP наближається до 300 годин на рік або DPČ у середньому перевищує 20 годин на тиждень; він також стежить за понаднормовими й строками оприлюднення графіка. Відпустку за угодами рахує з відпрацьованих годин. Shiftella лише попереджає й нічого не забороняє — рішення завжди за вами.' },
-            { q: 'Чи можна заборонити відмічатися з дому?', a: 'Так. Філія може приймати відмітки приходу лише з Wi-Fi закладу, з винятками для вибраних людей. На спільному планшеті біля входу люди відмічаються власним PIN-кодом. Обидві функції — на тарифі Team.' },
+            { q: 'Чи можна заборонити відмічатися з дому?', a: 'Так. Філія може приймати відмітки приходу лише з Wi-Fi закладу, з винятками для вибраних людей. На спільному пристрої біля входу люди відмічаються власним PIN-кодом. Обидві функції — на тарифі Team.' },
             { q: 'Чи можна скасувати підписку будь-коли?', a: 'Так, без зобов’язань. Скасуйте її в застосунку: вона діє до кінця оплаченого періоду, а потім ви перейдете на Free.' },
             { q: 'Чи є мобільний застосунок?', a: 'Так. Shiftella працює в браузері на комп’ютері й телефоні, а також як застосунок для Android та iPhone, з push-сповіщеннями.' },
             { q: 'Якими мовами доступний застосунок?', a: 'Українською, чеською, словацькою та англійською. Кожен обирає мову сам, тож в одній команді можуть бути різні мови.' },

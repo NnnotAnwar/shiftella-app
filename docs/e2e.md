@@ -27,6 +27,7 @@ What it covers:
 - **feedback.spec** — Send feedback from Settings (type, message, "may contact") → "Thanks, sent"; the context (route, version, language) reaches the insert, the sender doesn't (the database sets it); opening it from the ⌘K palette on a phone.
 - **kiosk.spec** — the sign-in screen's "Use this tablet as a kiosk" link → pairing screen (no scan button on the web) → a typed code pairs; a QR link pairs by itself; `/.well-known/assetlinks.json` is served as JSON, not the SPA; Home's "Set your kiosk PIN" line for a member without a PIN (David) → Settings with the form open → saved → the line is gone; no line for the owner.
 - **csp.spec** — the server sends the CSP line of `deploy/hetzner/shiftella.caddy`; a violation really fails a test; every main screen and every public page render; PDF and Excel exports download.
+- **narrowText.spec** — at 360, 390, 412 and 430 px, the main manager screens show no text squeezed into one letter per line (own text ≥ 6 letters, narrower than 40 px, taller than 3 lines). A `min-w-0 flex-1` title next to `shrink-0` actions breaks only where the actions *just* fit (412/430 px, the open-shift card in 1.16.4), so one "mobile" width is not enough.
 
 Every test also fails on **any CSP violation** (console or `securitypolicyviolation` event) or uncaught page error (`e2e/local/fixtures.ts`).
 

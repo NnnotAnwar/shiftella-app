@@ -20,7 +20,7 @@ describe('help articles', () => {
         const ids = HELP_ARTICLES.map((a) => a.id);
         expect(new Set(ids).size).toBe(ids.length);
         expect(ids.length).toBeGreaterThanOrEqual(20);
-        expect(ids.length).toBeLessThanOrEqual(35);
+        expect(ids.length).toBeLessThanOrEqual(40);
         for (const id of ids) {
             expect(isHelpArticleId(id)).toBe(true);
             expect(helpArticle(id)?.id).toBe(id);

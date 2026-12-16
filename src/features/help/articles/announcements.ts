@@ -102,4 +102,60 @@ export const announcementArticles: HelpArticle[] = [
             },
         },
     },
+    {
+        id: 'whats-new',
+        topic: 'announcements',
+        route: '/announcements?tab=updates',
+        routeLabel: 'nav.updates',
+        content: {
+            en: {
+                title: 'What’s new in Shiftella',
+                summary: 'Every app update in plain words, newest first.',
+                steps: [
+                    'Open {{nav.announcements}} → {{nav.updates}}. A number on the tab means updates you haven’t seen yet; it clears when you open it.',
+                    'Each update shows its version and date, then what is {{updates.new}}, {{updates.improved}} and {{updates.fixed}}. The newest ten are shown; {{updates.older}} loads the rest.',
+                    'Tapping the version in {{nav.settings}} → {{settings.about}}, in the menu or under the sign-in screen opens the same list.',
+                    'Updates are written in Czech first; one not yet translated into your language is shown in Czech and marked {{updates.inCzech}}.',
+                ],
+                tip: 'Anyone can read the list without an account at shiftella.app/updates — handy to send to a colleague.',
+                keywords: 'whats new what is new changelog updates release notes version new features changes improvements fixes',
+            },
+            cs: {
+                title: 'Novinky v Shiftelle',
+                summary: 'Všechny aktualizace aplikace srozumitelně, od nejnovější.',
+                steps: [
+                    'Otevřete {{nav.announcements}} → {{nav.updates}}. Číslo u záložky znamená aktualizace, které jste ještě neviděli; po otevření zmizí.',
+                    'U každé aktualizace je verze a datum a pak co je {{updates.new}}, {{updates.improved}} a {{updates.fixed}}. Zobrazí se nejnovějších deset; {{updates.older}} načte zbytek.',
+                    'Klepnutí na verzi v {{nav.settings}} → {{settings.about}}, v menu nebo pod přihlašovací obrazovkou otevře stejný seznam.',
+                    'Novinky píšeme nejdřív česky; ty, které ještě nejsou ve vašem jazyce, se ukážou česky se štítkem {{updates.inCzech}}.',
+                ],
+                tip: 'Seznam si přečte kdokoli i bez účtu na shiftella.app/updates — hodí se poslat kolegovi.',
+                keywords: 'novinky co je noveho changelog aktualizace verze nove funkce zmeny vylepseni opravy',
+            },
+            sk: {
+                title: 'Novinky v Shiftelle',
+                summary: 'Všetky aktualizácie aplikácie zrozumiteľne, od najnovšej.',
+                steps: [
+                    'Otvorte {{nav.announcements}} → {{nav.updates}}. Číslo pri záložke znamená aktualizácie, ktoré ste ešte nevideli; po otvorení zmizne.',
+                    'Pri každej aktualizácii je verzia a dátum a potom čo je {{updates.new}}, {{updates.improved}} a {{updates.fixed}}. Zobrazí sa najnovších desať; {{updates.older}} načíta zvyšok.',
+                    'Ťuknutie na verziu v {{nav.settings}} → {{settings.about}}, v menu alebo pod prihlasovacou obrazovkou otvorí rovnaký zoznam.',
+                    'Novinky píšeme najprv po česky; tie, ktoré ešte nie sú vo vašom jazyku, sa zobrazia po česky so štítkom {{updates.inCzech}}.',
+                ],
+                tip: 'Zoznam si prečíta ktokoľvek aj bez účtu na shiftella.app/updates — hodí sa poslať kolegovi.',
+                keywords: 'novinky co je nove changelog aktualizacie verzia nove funkcie zmeny vylepsenia opravy',
+            },
+            uk: {
+                title: 'Що нового в Shiftella',
+                summary: 'Усі оновлення застосунку зрозумілою мовою, від найновішого.',
+                steps: [
+                    'Відкрийте {{nav.announcements}} → {{nav.updates}}. Число на вкладці означає оновлення, яких ви ще не бачили; після відкриття воно зникає.',
+                    'У кожного оновлення є версія й дата, а далі — що {{updates.new}}, {{updates.improved}} і {{updates.fixed}}. Показано десять найновіших; {{updates.older}} завантажить решту.',
+                    'Натискання на версію в {{nav.settings}} → {{settings.about}}, у меню чи під екраном входу відкриває той самий список.',
+                    'Новини ми спершу пишемо чеською; ті, що ще не перекладені вашою мовою, показуються чеською з позначкою {{updates.inCzech}}.',
+                ],
+                tip: 'Список може прочитати будь-хто й без акаунта на shiftella.app/updates — зручно надіслати колезі.',
+                keywords: 'що нового новини changelog оновлення версія нові функції зміни покращення виправлення',
+            },
+        },
+    },
 ];

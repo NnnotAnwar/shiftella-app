@@ -31,7 +31,7 @@ Rules for the text:
 
 1. Write the GitHub Release notes as usual.
 2. Publish the release's post in all four languages (in the app, or as an `INSERT` into `app_updates`).
-3. Regenerate the changelog from production: `npx jiti tools/update-changelog.ts` (reads the public key from `.env`), commit `CHANGELOG.md`.
+3. Regenerate the changelog: `npx jiti tools/update-changelog.ts` (reads the public URL and key from the environment, `.env` or `.env.local`; it prints which project it read — production and preprod must hold the same posts), commit `CHANGELOG.md`.
 4. Bump the version badge in `README.md`.
 
 ## Badge

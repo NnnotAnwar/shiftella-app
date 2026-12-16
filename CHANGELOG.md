@@ -2,7 +2,26 @@
 
 What changed in Shiftella for its users, newest first. The same notes, in Czech, English, Slovak and Ukrainian, are at https://shiftella.app/updates and in the app under Announcements → What’s new.
 
-<!-- Generated from src/features/updates/posts/en.ts — do not edit by hand. -->
+<!-- Generated from the published What’s new posts (npx jiti tools/update-changelog.ts) — do not edit by hand. -->
+
+## 1.16.2 — 2026-12-16
+
+**What's new, right in the app.** Every update in one place, plus a few fixes.
+
+### New
+
+- Announcements has a new What's new tab: every Shiftella update since 1.0.0 in plain words, newest first. A number on the tab shows what you haven't seen yet.
+- Anyone can read it without an account at shiftella.app/updates; it is linked in the website header and footer.
+- Tap the version in Settings → About, in the menu or under the sign-in screen to open What's new.
+
+### Improved
+
+- Help has a new article on What's new and an updated kiosk article.
+
+### Fixed
+
+- Going back from the Privacy, Terms and Data processing pages no longer shows the error screen.
+- The website header fits on tablets in every language.
 
 ## 1.16.1 — 2026-12-15
 

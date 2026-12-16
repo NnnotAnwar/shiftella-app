@@ -34,6 +34,14 @@ function readLanguage(): Language {
     // No saved choice yet → follow the browser (cs / sk / uk, else English).
     return isLanguage(v) ? v : detectLanguage(browserLanguages());
 }
+/**
+ * Set <html lang> from the saved (or browser) language before the first render. The
+ * static page says cs-CZ for Czech SEO; left as is until React mounts, Chrome offers
+ * to translate an English screen "from Czech". The effect below keeps it in step later.
+ */
+export function applyInitialHtmlLang(): void {
+    document.documentElement.lang = INTL_LOCALE[readLanguage()];
+}
 function readTimeFormat(): TimeFormat {
     return localStorage.getItem(STORAGE.timeFormat) === '12h' ? '12h' : '24h';
 }

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowClockwiseIcon, ArrowLeftIcon, CalendarCheckIcon, DeviceTabletIcon, MagnifyingGlassIcon, QrCodeIcon, UsersThreeIcon, WifiSlashIcon, XIcon } from '@phosphor-icons/react';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
 import { formatClock } from '@shared/utils/date';
@@ -426,13 +426,17 @@ export function KioskPage() {
  * Demo build only: says it is the demo, gives the PIN and a way back to the demo
  * app (forgetting the fake device, so the demo opens as the manager again). The
  * demo's data lives in this page's memory, so the way back is an in-app route,
- * not a reload: a clock in made here shows on Home and in Timesheets.
+ * not a reload: a clock in made here shows on Home and in Timesheets. The fake
+ * backend sends no Realtime events, so every cached query is marked stale here and
+ * the manager's screens refetch what the kiosk changed.
  */
 function DemoStrip({ t }: { t: TFn }) {
     const navigate = useNavigate();
+    const queryClient = useQueryClient();
     const exit = async () => {
         await kioskToken.clear();
         navigate('/', { replace: true });
+        void queryClient.invalidateQueries();
     };
     return (
         <div className="flex shrink-0 flex-wrap items-center justify-center gap-x-3 gap-y-1 border-t border-ink/5 bg-amber-500/10 px-4 py-2 text-caption text-amber-900 dark:border-white/5 dark:text-amber-200">

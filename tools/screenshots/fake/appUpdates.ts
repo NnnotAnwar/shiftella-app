@@ -14,6 +14,77 @@ export const DEMO_APP_UPDATES = [
         items: [
           {
             kind: "improved",
+            text: "Aplikace pro Android je výrazně menší a rychleji se stáhne. Dál běží od Androidu 7, i na zařízeních bez fotoaparátu.",
+          },
+          {
+            kind: "improved",
+            text: "QR kód pro připojení kiosku v aplikaci pro Android skenuje Google: aplikace nepotřebuje povolení k fotoaparátu.",
+          },
+        ],
+        summary:
+          "Aplikace pro Android je menší a QR kód kiosku naskenuje bez povolení k fotoaparátu.",
+        title: "Lehčí aplikace pro Android",
+      },
+      en: {
+        items: [
+          {
+            kind: "improved",
+            text: "The Android app is much smaller and downloads faster. It still runs from Android 7, also on devices without a camera.",
+          },
+          {
+            kind: "improved",
+            text: "In the Android app, Google scans the kiosk pairing QR code, so the app needs no camera permission.",
+          },
+        ],
+        summary:
+          "The Android app is smaller and scans the kiosk QR code without camera permission.",
+        title: "Lighter Android app",
+      },
+      sk: {
+        items: [
+          {
+            kind: "improved",
+            text: "Aplikácia pre Android je výrazne menšia a rýchlejšie sa stiahne. Ďalej beží od Androidu 7, aj na zariadeniach bez fotoaparátu.",
+          },
+          {
+            kind: "improved",
+            text: "QR kód na pripojenie kiosku v aplikácii pre Android skenuje Google: aplikácia nepotrebuje povolenie k fotoaparátu.",
+          },
+        ],
+        summary:
+          "Aplikácia pre Android je menšia a QR kód kiosku naskenuje bez povolenia k fotoaparátu.",
+        title: "Ľahšia aplikácia pre Android",
+      },
+      uk: {
+        items: [
+          {
+            kind: "improved",
+            text: "Застосунок для Android значно менший і швидше завантажується. Він і далі працює від Android 7, також на пристроях без камери.",
+          },
+          {
+            kind: "improved",
+            text: "У застосунку для Android QR-код для підключення кіоску сканує Google, тож застосунку не потрібен дозвіл на камеру.",
+          },
+        ],
+        summary:
+          "Застосунок для Android менший і сканує QR-код кіоску без дозволу на камеру.",
+        title: "Легший застосунок для Android",
+      },
+    },
+    version: "1.16.4",
+    created_at: "2026-12-16T12:00:00Z",
+    updated_at: "2026-12-16T12:00:00Z",
+  },
+  {
+    id: "00000000-0000-4000-8000-000000000002",
+    codename: null,
+    published: true,
+    released_on: "2026-12-16",
+    texts: {
+      cs: {
+        items: [
+          {
+            kind: "improved",
             text: "Kiosk ukáže příchod, odchod, změnu rozpisu nebo nový PIN hned, bez čekání a bez obnovení.",
           },
           {
@@ -140,7 +211,7 @@ export const DEMO_APP_UPDATES = [
     updated_at: "2026-12-16T12:00:00Z",
   },
   {
-    id: "00000000-0000-4000-8000-000000000002",
+    id: "00000000-0000-4000-8000-000000000003",
     codename: null,
     published: true,
     released_on: "2026-12-16",
@@ -271,7 +342,7 @@ export const DEMO_APP_UPDATES = [
     updated_at: "2026-12-16T12:00:00Z",
   },
   {
-    id: "00000000-0000-4000-8000-000000000003",
+    id: "00000000-0000-4000-8000-000000000004",
     codename: null,
     published: true,
     released_on: "2026-12-15",
@@ -406,7 +477,7 @@ export const DEMO_APP_UPDATES = [
     updated_at: "2026-12-15T12:00:00Z",
   },
   {
-    id: "00000000-0000-4000-8000-000000000004",
+    id: "00000000-0000-4000-8000-000000000005",
     codename: "Hradec",
     published: true,
     released_on: "2026-12-15",
@@ -589,7 +660,7 @@ export const DEMO_APP_UPDATES = [
     updated_at: "2026-12-15T12:00:00Z",
   },
   {
-    id: "00000000-0000-4000-8000-000000000005",
+    id: "00000000-0000-4000-8000-000000000006",
     codename: null,
     published: true,
     released_on: "2026-12-14",
@@ -669,89 +740,6 @@ export const DEMO_APP_UPDATES = [
       },
     },
     version: "1.15.9",
-    created_at: "2026-12-14T12:00:00Z",
-    updated_at: "2026-12-14T12:00:00Z",
-  },
-  {
-    id: "00000000-0000-4000-8000-000000000006",
-    codename: null,
-    published: true,
-    released_on: "2026-12-14",
-    texts: {
-      cs: {
-        items: [
-          {
-            kind: "new",
-            text: "Registrace navrhne opravu překlepu v doméně e-mailu („Nemysleli jste …@gmail.com?“).",
-          },
-          {
-            kind: "improved",
-            text: "Registrace, kterou nikdo do 7 dnů nepotvrdí, se smaže i s prázdnou organizací.",
-          },
-          {
-            kind: "fixed",
-            text: "Smyšlené adresy ukázkových lidí se už neukazují v seznamu Tým ani v profilech.",
-          },
-        ],
-        summary: "Registrace pozná překlep v e-mailu.",
-        title: "Méně chyb při registraci",
-      },
-      en: {
-        items: [
-          {
-            kind: "new",
-            text: "Sign-up suggests a fix for a mistyped e-mail domain (“Did you mean …@gmail.com?”).",
-          },
-          {
-            kind: "improved",
-            text: "A sign-up that is never confirmed is removed after 7 days, together with its empty organization.",
-          },
-          {
-            kind: "fixed",
-            text: "The made-up addresses of demo people are no longer shown in the Team list and profiles.",
-          },
-        ],
-        summary: "Sign-up catches a mistyped e-mail address.",
-        title: "Fewer sign-up mistakes",
-      },
-      sk: {
-        items: [
-          {
-            kind: "new",
-            text: "Registrácia navrhne opravu preklepu v doméne e-mailu („Nemysleli ste …@gmail.com?“).",
-          },
-          {
-            kind: "improved",
-            text: "Registrácia, ktorú nikto do 7 dní nepotvrdí, sa zmaže aj s prázdnou organizáciou.",
-          },
-          {
-            kind: "fixed",
-            text: "Vymyslené adresy ukážkových ľudí sa už nezobrazujú v zozname Tím ani v profiloch.",
-          },
-        ],
-        summary: "Registrácia spozná preklep v e-maile.",
-        title: "Menej chýb pri registrácii",
-      },
-      uk: {
-        items: [
-          {
-            kind: "new",
-            text: "Реєстрація пропонує виправити помилку в домені e-mail («Можливо, ви мали на увазі …@gmail.com?»).",
-          },
-          {
-            kind: "improved",
-            text: "Реєстрацію, яку не підтвердили за 7 днів, видаляємо разом із порожньою організацією.",
-          },
-          {
-            kind: "fixed",
-            text: "Вигадані адреси людей із демо більше не показуються у списку «Команда» та в профілях.",
-          },
-        ],
-        summary: "Реєстрація помічає помилку в адресі e-mail.",
-        title: "Менше помилок під час реєстрації",
-      },
-    },
-    version: "1.15.8",
     created_at: "2026-12-14T12:00:00Z",
     updated_at: "2026-12-14T12:00:00Z",
   },

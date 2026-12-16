@@ -1,7 +1,9 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowClockwiseIcon, DeviceTabletIcon, PlusIcon, TrashIcon, WarningIcon } from '@phosphor-icons/react';
 import { Button } from '@shared/components/Button';
+import { IS_DEMO_BUILD } from '@shared/demoBuild';
 import { Input } from '@shared/components/Input';
 import { Select } from '@shared/components/Select';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
@@ -106,6 +108,12 @@ export function KioskDevicesPanel({ locationId, locations }: { locationId?: stri
                 )}
             </div>
             <p className="text-caption text-pretty text-ink-soft dark:text-slate-400">{t('kiosk.manageHint')}</p>
+            {/* Browser demo only: open this browser tab as the demo's paired kiosk. */}
+            {IS_DEMO_BUILD && (
+                <Link to="/kiosk?demo=1" className="inline-flex text-caption font-semibold text-emerald-700 underline underline-offset-2 dark:text-emerald-400">
+                    {t('kiosk.demoOpen')}
+                </Link>
+            )}
 
             {adding && (
                 // Not a <form>: this panel sits inside the location form.

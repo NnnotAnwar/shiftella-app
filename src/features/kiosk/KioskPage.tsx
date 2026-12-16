@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ArrowClockwiseIcon, ArrowLeftIcon, CalendarCheckIcon, DeviceTabletIcon, MagnifyingGlassIcon, QrCodeIcon, UsersThreeIcon, WifiSlashIcon, XIcon } from '@phosphor-icons/react';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
 import { formatClock } from '@shared/utils/date';
+import { DEMO_KIOSK_PIN, DEMO_KIOSK_TOKEN, IS_DEMO_BUILD } from '@shared/demoBuild';
 import { PinPad } from './PinPad';
 import { useKioskLive } from './useKioskLive';
 import { kioskToken } from './kioskToken';
@@ -108,13 +109,16 @@ export function KioskPage() {
     useWakeLock();
 
     const [token, setToken] = useState<string | null | undefined>(undefined);
+    // The browser demo's "Try the kiosk" link (?demo): open on the fake paired device.
+    const demoEntry = IS_DEMO_BUILD && new URLSearchParams(location.search).has('demo');
     useEffect(() => {
         let alive = true;
-        kioskToken.get().then((v) => alive && setToken(v));
+        const load = demoEntry ? kioskToken.set(DEMO_KIOSK_TOKEN).then(() => DEMO_KIOSK_TOKEN) : kioskToken.get();
+        load.then((v) => alive && setToken(v));
         return () => {
             alive = false;
         };
-    }, []);
+    }, [demoEntry]);
 
     const info = useQuery({
         queryKey: ['kiosk', 'info', token],
@@ -413,7 +417,30 @@ export function KioskPage() {
         <>
             {header}
             {body}
+            {IS_DEMO_BUILD && <DemoStrip t={t} />}
         </>,
+    );
+}
+
+/**
+ * Demo build only: says it is the demo, gives the PIN and a way back to the demo
+ * app (forgetting the fake device, so the demo opens as the manager again). The
+ * demo's data lives in this page's memory, so the way back is an in-app route,
+ * not a reload: a clock in made here shows on Home and in Timesheets.
+ */
+function DemoStrip({ t }: { t: TFn }) {
+    const navigate = useNavigate();
+    const exit = async () => {
+        await kioskToken.clear();
+        navigate('/', { replace: true });
+    };
+    return (
+        <div className="flex shrink-0 flex-wrap items-center justify-center gap-x-3 gap-y-1 border-t border-ink/5 bg-amber-500/10 px-4 py-2 text-caption text-amber-900 dark:border-white/5 dark:text-amber-200">
+            <span>{t('kiosk.demoNote', { pin: DEMO_KIOSK_PIN })}</span>
+            <button type="button" onClick={() => void exit()} className="font-semibold underline underline-offset-2">
+                {t('kiosk.demoExit')}
+            </button>
+        </div>
     );
 }
 

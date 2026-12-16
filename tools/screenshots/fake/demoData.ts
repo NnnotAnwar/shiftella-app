@@ -510,7 +510,7 @@ export function buildDemoData(): Tables {
     // One paired kiosk tablet in Karlín: its roster's David has no PIN yet (see
     // kioskPins in supabaseClient.ts), so signed in as him Home shows "Set your kiosk PIN".
     const kiosk_devices: Row[] = [
-        { id: id(22, 1), organization_id: ORG, location_id: L.karlin, label: tx('Tablet u vchodu', 'Entrance tablet'), token: 'd'.repeat(64), code: null, code_expires_at: null, paired_at: daysAgo(6, '08:10'), last_seen_at: daysAgo(0, '07:55'), show_board: true, board_scope: 'location', revoked_at: null, created_at: daysAgo(6, '08:02'), created_by: P.petra, fails: {} },
+        { id: id(22, 1), organization_id: ORG, location_id: L.karlin, label: tx('Zařízení u vchodu', 'Entrance device'), token: 'd'.repeat(64), code: null, code_expires_at: null, paired_at: daysAgo(6, '08:10'), last_seen_at: daysAgo(0, '07:55'), show_board: true, board_scope: 'location', revoked_at: null, created_at: daysAgo(6, '08:02'), created_by: P.petra, fails: {} },
     ];
 
     const y = today.getFullYear();

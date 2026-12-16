@@ -32,7 +32,7 @@ import { SectionHead } from './SectionHead';
 import { useReveal } from './useReveal';
 import { Brand } from './Brand';
 import { SiteHeader } from './SiteHeader';
-import { DEMO_PATH } from '@shared/demoBuild';
+import { DEMO_KIOSK_URL, DEMO_PATH } from '@shared/demoBuild';
 import { businessLine } from '@shared/business';
 
 /**
@@ -200,6 +200,16 @@ function Features({ c }: { c: LandingCopy }) {
                             <div>
                                 <h3 className="text-heading text-ink sm:mt-3 dark:text-white">{item.title}</h3>
                                 <p className="mt-1 text-meta text-ink-soft dark:text-slate-400">{item.body}</p>
+                                {/* The kiosk card opens the browser demo straight on its paired kiosk (PIN 1234). */}
+                                {item.icon === 'kiosk' && (
+                                    <a
+                                        href={DEMO_KIOSK_URL}
+                                        className={`mt-2 inline-flex items-center gap-1 text-meta font-semibold text-emerald-700 hover:underline dark:text-emerald-400 ${FOCUS}`}
+                                    >
+                                        {f.tryKiosk}
+                                        <ArrowRightIcon weight="bold" aria-hidden="true" className="size-3.5" />
+                                    </a>
+                                )}
                             </div>
                         </li>
                     );

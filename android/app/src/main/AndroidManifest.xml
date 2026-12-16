@@ -55,6 +55,12 @@
          would make Play treat the camera as required and hide the app from
          devices without one. -->
     <uses-permission android:name="android.permission.CAMERA" tools:node="remove" />
+    <!-- Google's code scanner ships a hidden helper activity locked to portrait, which
+         makes Play treat a portrait screen as required and hides the app from some
+         tablets, TVs and cars. The app itself rotates freely, so neither a portrait
+         screen nor a touchscreen is required. -->
+    <uses-feature android:name="android.hardware.screen.portrait" android:required="false" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <!-- No ads and no advertising ID (Play Console: "Advertising ID: No"). Drop it
          in case a Google library ever merges it in. -->
     <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />

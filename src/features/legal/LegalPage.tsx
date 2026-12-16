@@ -86,9 +86,6 @@ export function LegalPage({ doc }: { doc: LegalDoc }) {
                         </section>
                     ))}
                 </div>
-
-                {/* Ownership check for a Play tester-exchange service (İmece); remove once verified. */}
-                {doc === 'privacy' && <p className="mt-8 text-micro text-gray-400">Verification: ERKAM-959F</p>}
             </div>
         </div>
     );

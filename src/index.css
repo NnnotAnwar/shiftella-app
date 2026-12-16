@@ -66,6 +66,9 @@
 }
 
 @custom-variant dark (&:where(.dark, .dark *));
+/* A low screen on its side (a phone in landscape used as the kiosk): the kiosk
+   switches to a compact, two-column PIN screen so nothing has to scroll. */
+@custom-variant short (@media (orientation: landscape) and (max-height: 32rem));
 
 /*
  * Frosted-glass surface with a lit 1px edge. The edge is a real gradient

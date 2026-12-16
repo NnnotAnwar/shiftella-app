@@ -75,9 +75,9 @@ function KioskClock() {
     const secs = String(now.getSeconds()).padStart(2, '0');
     const [hm, ...suffix] = formatClock(now.toISOString()).split(' ');
     return (
-        <time className="font-display text-4xl sm:text-5xl font-bold tabular-nums whitespace-nowrap" dateTime={now.toISOString()}>
+        <time className="font-display text-4xl sm:text-5xl short:text-3xl sm:short:text-4xl font-bold tabular-nums whitespace-nowrap" dateTime={now.toISOString()}>
             {hm}
-            <span className="hidden sm:inline text-3xl text-ink-soft dark:text-slate-400" aria-hidden="true">
+            <span className="hidden sm:inline text-3xl short:text-2xl text-ink-soft dark:text-slate-400" aria-hidden="true">
                 :{secs}
             </span>
             {suffix.length ? ` ${suffix.join(' ')}` : null}
@@ -255,10 +255,10 @@ export function KioskPage() {
     }
 
     const header = (
-        <header className="flex shrink-0 items-center gap-4 px-5 pt-5 pb-3 sm:px-8 sm:pt-7">
+        <header className="flex shrink-0 items-center gap-4 px-5 pt-5 pb-3 sm:px-8 sm:pt-7 short:pt-2 short:pb-1 sm:short:pt-3">
             <div className="min-w-0 flex-1">
                 <p className="text-eyebrow text-ink-soft dark:text-slate-400 truncate">{data?.ok ? (data.organization ?? '') : ''}</p>
-                <h1 className="font-display text-2xl sm:text-3xl font-bold break-words">{data?.ok ? data.location.name : t('kiosk.title')}</h1>
+                <h1 className="font-display text-2xl sm:text-3xl short:text-xl sm:short:text-2xl font-bold break-words">{data?.ok ? data.location.name : t('kiosk.title')}</h1>
             </div>
             <KioskClock />
             {data?.ok && (
@@ -268,7 +268,7 @@ export function KioskPage() {
                     disabled={info.isFetching}
                     aria-label={t('common.refresh')}
                     title={t('common.refresh')}
-                    className="glass grid size-12 shrink-0 place-items-center rounded-2xl text-ink-soft disabled:opacity-60 dark:text-slate-300"
+                    className="glass grid size-12 short:size-10 shrink-0 place-items-center rounded-2xl text-ink-soft disabled:opacity-60 dark:text-slate-300"
                 >
                     <ArrowClockwiseIcon weight="bold" className={`size-6 ${info.isFetching ? 'animate-spin' : ''}`} />
                 </button>
@@ -320,12 +320,15 @@ export function KioskPage() {
     let body: React.ReactNode;
     if (view.kind === 'pin') {
         body = (
-            <div className="flex-1 flex flex-col items-center justify-center-safe gap-3 px-5 py-2">
-                <BackButton onClick={backToGrid} label={t('kiosk.back')} />
-                <h2 className="font-display text-3xl font-bold text-center break-words">{view.member.name}</h2>
-                <p className="text-base text-ink-soft dark:text-slate-300">
-                    {t(!boardData ? 'kiosk.enterPin' : presentSince.has(view.member.id) ? 'kiosk.enterPinOut' : 'kiosk.enterPinIn')}
-                </p>
+            // Low landscape screen (a phone on its side): name on the left, keypad on the right.
+            <div className="flex-1 flex flex-col items-center justify-center-safe gap-3 px-5 py-2 short:flex-row short:gap-10">
+                <div className="flex w-full flex-col items-center gap-3 short:w-auto short:max-w-xs short:items-start">
+                    <BackButton onClick={backToGrid} label={t('kiosk.back')} />
+                    <h2 className="font-display text-3xl font-bold text-center break-words short:text-left">{view.member.name}</h2>
+                    <p className="text-base text-ink-soft dark:text-slate-300">
+                        {t(!boardData ? 'kiosk.enterPin' : presentSince.has(view.member.id) ? 'kiosk.enterPinOut' : 'kiosk.enterPinIn')}
+                    </p>
+                </div>
                 <PinPad busy={busy} onSubmit={(pin) => void submitPin(view.member, pin)} onCancel={backToGrid} />
             </div>
         );
@@ -349,7 +352,7 @@ export function KioskPage() {
         );
     } else if (tab === 'today' && boardData) {
         body = (
-            <div className="flex-1 flex flex-col gap-4 px-5 pb-5 sm:px-8">
+            <div className="flex-1 flex flex-col gap-4 short:gap-2 px-5 pb-5 short:pb-2 sm:px-8">
                 <Tabs tab={tab} setTab={setTab} t={t} />
                 <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
                     <TodayList sections={todaySections(boardData, data.location)} clock={clockFmt} t={t} />
@@ -359,7 +362,7 @@ export function KioskPage() {
     } else {
         const list = filterKioskMembers(data.members, search);
         body = (
-            <div className="flex-1 flex flex-col gap-4 px-5 pb-5 sm:px-8">
+            <div className="flex-1 flex flex-col gap-4 short:gap-2 px-5 pb-5 short:pb-2 sm:px-8">
                 {boardData ? <Tabs tab={tab} setTab={setTab} t={t} /> : null}
                 <p className="text-lg font-semibold">{t('kiosk.tapName')}</p>
                 {data.members.length > 8 && (
@@ -379,13 +382,13 @@ export function KioskPage() {
                 {list.length === 0 ? (
                     <p className="py-10 text-center text-lg text-ink-soft dark:text-slate-400">{t(data.members.length ? 'kiosk.noMatch' : 'kiosk.noMembers')}</p>
                 ) : (
-                    <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
+                    <ul className="grid grid-cols-2 sm:grid-cols-3 short:grid-cols-3 sm:short:grid-cols-4 lg:grid-cols-4 xl:grid-cols-5 gap-3 short:gap-2">
                         {list.map((m) => (
                             <li key={m.id}>
                                 <button
                                     type="button"
                                     onClick={() => void tapMember(m)}
-                                    className="glass flex h-full min-h-24 w-full flex-col items-start justify-center gap-1 rounded-2xl px-4 py-3 text-left transition-transform active:scale-[0.97]"
+                                    className="glass flex h-full min-h-24 short:min-h-16 w-full flex-col items-start justify-center gap-1 rounded-2xl px-4 py-3 short:py-2 text-left transition-transform active:scale-[0.97]"
                                 >
                                     <span className="font-display text-xl sm:text-2xl font-bold leading-tight break-words">{m.name}</span>
                                     {presentSince.has(m.id) ? (
@@ -449,10 +452,10 @@ function Message({
 }) {
     return (
         <div className="flex-1 flex items-center-safe justify-center p-5">
-            <div role="status" aria-live="assertive" className={`w-full max-w-xl rounded-3xl p-8 sm:p-10 text-center shadow-xl ${TONE[tone]}`}>
+            <div role="status" aria-live="assertive" className={`w-full max-w-xl rounded-3xl p-8 sm:p-10 short:p-5 sm:short:p-6 text-center shadow-xl ${TONE[tone]}`}>
                 <p className="font-display text-3xl sm:text-4xl font-bold break-words">{title}</p>
                 <p className="mt-3 text-xl sm:text-2xl font-medium tabular-nums">{detail}</p>
-                <div className="mt-8 flex flex-wrap justify-center gap-3">
+                <div className="mt-8 short:mt-4 flex flex-wrap justify-center gap-3">
                     {retry && (
                         <button type="button" onClick={retry} className="rounded-2xl bg-white/20 px-6 h-14 text-lg font-bold">
                             {retryLabel}

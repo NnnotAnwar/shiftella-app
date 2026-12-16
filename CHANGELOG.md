@@ -4,6 +4,15 @@ What changed in Shiftella for its users, newest first. The same notes, in Czech,
 
 <!-- Generated from the published What’s new posts (npx jiti tools/update-changelog.ts) — do not edit by hand. -->
 
+## 1.16.4 — 2026-12-16
+
+**Lighter Android app.** The Android app is smaller and scans the kiosk QR code without camera permission.
+
+### Improved
+
+- The Android app is much smaller and downloads faster. It still runs from Android 7, also on devices without a camera.
+- In the Android app, Google scans the kiosk pairing QR code, so the app needs no camera permission.
+
 ## 1.16.3 — 2026-12-16
 
 **Live kiosk.** The device at the entrance updates at once, and colleagues' profiles open again.

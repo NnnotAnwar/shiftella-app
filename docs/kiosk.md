@@ -62,21 +62,34 @@ and home indicator when it runs from the Home Screen or the native app.
 
 ## QR scan in the app
 
-- Plugin: **`@capacitor/barcode-scanner` 3.1.6** (official Capacitor plugin,
-  Capacitor 8; pinned — 3.1.7+ needs Capacitor 9). Chosen over
-  `@capacitor-mlkit/barcode-scanning` because it ships a `Package.swift`, so the
-  iOS app (Swift Package Manager, `ios/App/CapApp-SPM`) gets the scanner too.
-- `src/features/kiosk/kioskScan.ts` loads the plugin on tap only; the web build
-  hides the button. `pairCodeFromScan` (kioskLogic.ts, unit-tested) accepts the
-  full pairing link (any origin, also the demo's `#/kiosk?code=`) or the bare
-  code (`ABCD-2345`); any other QR says "not a kiosk pairing code" and nothing is
-  sent to the server.
-- Cancel says nothing; a denied camera permission and other failures show a
-  short message — typing the code always still works.
-- Android: `CAMERA` permission (asked on the first scan; `android.hardware.camera`
-  not required) and **minSdk 26** (Android 8.0) — the plugin's minimum.
-  iOS: `NSCameraUsageDescription` (Info.plist + the four `InfoPlist.strings`)
-  now mentions the QR scan too.
+- **Android: the app's own `PairQrScanner` plugin**
+  (`android/app/src/main/java/com/shiftella/app/PairQrScannerPlugin.java`,
+  registered in `MainActivity`) — the Google code scanner from Play services
+  (`com.google.android.gms:play-services-code-scanner`). Google's own camera
+  screen ("Scanned by Google on behalf of Shiftella"): **no `CAMERA`
+  permission**, no camera/ML libraries in the app, minSdk stays at
+  Capacitor's floor (24, Android 7). The scanner module is downloaded by Play
+  services at install time (`com.google.mlkit.vision.DEPENDENCIES = barcode_ui`
+  in the manifest); if it isn't there yet, the plugin asks for it and opens the
+  scanner when it arrives. Devices without Play services: the scan fails with a
+  short message, typing the code works.
+- **iOS: `@capacitor/barcode-scanner` 3.1.6** (official Capacitor plugin,
+  Capacitor 8; pinned — 3.1.7+ needs Capacitor 9). It ships a `Package.swift`,
+  so the iOS app (Swift Package Manager, `ios/App/CapApp-SPM`) gets it.
+  `NSCameraUsageDescription` (Info.plist + the four `InfoPlist.strings`)
+  mentions the QR scan. It is **left out of the Android build**
+  (`capacitor.config.ts` → `android.includePlugins`): on Android it pulled in
+  CameraX, ML Kit and Compose (+10 MB), forced minSdk 26 and made Play treat
+  the camera as required. `src/shared/native/androidReach.test.ts` keeps the
+  plugin list, minSdk and "no camera" in check — **add every new Capacitor
+  plugin to `android.includePlugins`**.
+- `src/features/kiosk/kioskScan.ts` picks the plugin by platform and loads the
+  iOS one on tap only; the web build hides the button. `pairCodeFromScan`
+  (kioskLogic.ts, unit-tested) accepts the full pairing link (any origin, also
+  the demo's `#/kiosk?code=`) or the bare code (`ABCD-2345`); any other QR says
+  "not a kiosk pairing code" and nothing is sent to the server.
+- Cancel says nothing; a denied camera permission (iOS) and other failures show
+  a short message — typing the code always still works.
 
 ## Android App Links
 

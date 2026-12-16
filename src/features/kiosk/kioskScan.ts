@@ -1,15 +1,29 @@
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { pairCodeFromScan } from './kioskLogic';
 
 /**
  * --- PAIRING QR SCAN (native app only) ---
- * The camera scanner is @capacitor/barcode-scanner (official Capacitor plugin:
- * its own full-screen camera view, asks for the camera permission itself). The
- * web build hides the button: a browser tablet opens the QR link with its own
- * camera app instead, and the plugin's web fallback is never loaded.
+ * Android: the app's own PairQrScanner plugin
+ * (android/app/src/main/java/com/shiftella/app/PairQrScannerPlugin.java) —
+ * the Google code scanner from Play services. No camera permission, no camera
+ * libraries in the app, works on every supported Android version.
+ * @capacitor/barcode-scanner is left out of the Android build
+ * (capacitor.config.ts → android.includePlugins).
+ * iOS: @capacitor/barcode-scanner (its own full-screen camera view, asks for the
+ * camera permission itself).
+ * The web build hides the button: a browser tablet opens the QR link with its own
+ * camera app instead, and no plugin's web fallback is ever loaded.
  */
+interface PairQrScannerPlugin {
+    scan(): Promise<{ value: string }>;
+}
+const PairQrScanner = registerPlugin<PairQrScannerPlugin>('PairQrScanner');
+
+const isAndroid = (): boolean => Capacitor.getPlatform() === 'android';
+
 export const canScanPairQr = (): boolean =>
-    Capacitor.isNativePlatform() && Capacitor.isPluginAvailable('CapacitorBarcodeScanner');
+    Capacitor.isNativePlatform() &&
+    Capacitor.isPluginAvailable(isAndroid() ? 'PairQrScanner' : 'CapacitorBarcodeScanner');
 
 export type PairScan =
     | { kind: 'code'; code: string }
@@ -21,11 +35,15 @@ export type PairScan =
     | { kind: 'notPairing' }
     | { kind: 'error' };
 
-/** Plugin error codes (OS-PLUG-BARC-xxxx), the same on Android and iOS. */
+/** @capacitor/barcode-scanner (iOS) error codes (OS-PLUG-BARC-xxxx). */
 const CANCELLED = 'OS-PLUG-BARC-0006';
 const DENIED = 'OS-PLUG-BARC-0007';
 
+/** PairQrScanner (Android) rejection codes. */
+const ANDROID_CANCELLED = 'CANCELLED';
+
 export async function scanPairQr(labels: { instructions: string; cancel: string }): Promise<PairScan> {
+    if (isAndroid()) return scanAndroid();
     // Loaded on tap only: the camera plugin stays out of the start-up bundle.
     const { CapacitorBarcodeScanner, CapacitorBarcodeScannerTypeHint } = await import('@capacitor/barcode-scanner');
     try {
@@ -41,5 +59,16 @@ export async function scanPairQr(labels: { instructions: string; cancel: string 
         if (code === CANCELLED) return { kind: 'cancelled' };
         if (code === DENIED) return { kind: 'denied' };
         return { kind: 'error' };
+    }
+}
+
+async function scanAndroid(): Promise<PairScan> {
+    try {
+        const { value } = await PairQrScanner.scan();
+        const code = pairCodeFromScan(value ?? '');
+        return code ? { kind: 'code', code } : { kind: 'notPairing' };
+    } catch (e) {
+        const code = (e as { code?: string } | null)?.code;
+        return code === ANDROID_CANCELLED ? { kind: 'cancelled' } : { kind: 'error' };
     }
 }

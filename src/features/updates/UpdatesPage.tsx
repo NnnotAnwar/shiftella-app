@@ -1,16 +1,13 @@
 import { useEffect } from 'react';
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowLeftIcon } from '@phosphor-icons/react';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { APP_NAME } from '@shared/brand';
-import { buttonClass } from '@shared/components/buttonStyles';
 import { PageLoader } from '@shared/components/PageLoader';
 import { usePreferences } from '@shared/preferences/PreferencesContext';
 import { useAuthContext } from '@features/auth/AuthContext';
-import { LanguageToggle, ThemeToggle } from '@features/auth/AuthShell';
-import { Brand } from '@features/landing/Brand';
+import { useFreeBeta } from '@features/billing/useBilling';
+import { LANDING, withFreeBeta } from '@features/landing/landingContent';
+import { SiteHeader } from '@features/landing/SiteHeader';
 import { UpdatesFeed } from './UpdatesFeed';
-
-const FOCUS = 'rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500';
 
 /** Per-language <title> + meta description while the page is on screen. */
 function useDocumentMeta(title: string, description: string) {
@@ -36,7 +33,9 @@ export function UpdatesPage() {
     const { user, isAuthChecking } = useAuthContext();
     const { hash, key } = useLocation();
     const navigate = useNavigate();
-    const { t } = usePreferences();
+    const { t, language } = usePreferences();
+    const { freeBeta } = useFreeBeta();
+    const c = withFreeBeta(LANDING[language], freeBeta);
     useDocumentMeta(`${t('nav.updates')} · ${APP_NAME}`, t('updates.description'));
 
     if (isAuthChecking) return <PageLoader />;
@@ -49,30 +48,7 @@ export function UpdatesPage() {
         <div className="relative min-h-dvh overflow-x-clip">
             <div aria-hidden="true" className="pointer-events-none absolute -top-32 -left-24 size-96 rounded-full bg-emerald-500/15 blur-3xl" />
 
-            <header className="sticky top-0 z-30 pt-[calc(0.5rem+env(safe-area-inset-top,0px))] sm:pt-3">
-                <div className="mx-auto w-full max-w-3xl px-4 sm:px-6">
-                    <div className="glass flex h-13 items-center gap-1 rounded-2xl pr-2 pl-1.5 [--glass-bg:rgb(255_255_255/0.72)]">
-                        <button
-                            type="button"
-                            onClick={goBack}
-                            aria-label={t('common.back')}
-                            className={`${FOCUS} grid size-9 place-items-center text-ink-soft transition-colors hover:bg-ink/5 hover:text-ink active:scale-95 dark:text-slate-300 dark:hover:bg-white/5 dark:hover:text-white`}
-                        >
-                            <ArrowLeftIcon weight="bold" className="size-5" />
-                        </button>
-                        <Link to="/" className={FOCUS} aria-label={APP_NAME}>
-                            <Brand />
-                        </Link>
-                        <div className="ml-auto flex items-center gap-1.5">
-                            <LanguageToggle />
-                            <ThemeToggle />
-                            <Link to="/login" className={`${buttonClass({ variant: 'ghost', size: 'sm' })} ${FOCUS} px-2 sm:px-3`}>
-                                {t('auth.signIn')}
-                            </Link>
-                        </div>
-                    </div>
-                </div>
-            </header>
+            <SiteHeader c={c} page="updates" onBack={goBack} />
 
             <main className="relative mx-auto w-full max-w-3xl px-4 pt-8 pb-[calc(2.5rem+env(safe-area-inset-bottom,0px))] sm:px-6">
                 <p className="text-eyebrow text-emerald-600 dark:text-emerald-300">{t('updates.eyebrow')}</p>

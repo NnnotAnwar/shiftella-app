@@ -198,7 +198,8 @@ export function OpenShiftsCard({ user, locations, canManage }: { user: User; loc
                                         {weekdayShort(d)}
                                     </span>
                                 </span>
-                                <span className="min-w-0 flex-1">
+                                {/* basis-40: the title keeps ~10rem; when the actions don't fit beside it they wrap below instead of squeezing it */}
+                                <span className="min-w-0 flex-1 basis-40">
                                     <span className="block break-words text-meta font-semibold text-ink dark:text-white">
                                         {locationName(o.location_id)}
                                         {o.role && <span className="font-medium text-ink-soft dark:text-slate-400"> · {o.role}</span>}

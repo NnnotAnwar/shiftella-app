@@ -46,7 +46,7 @@ export interface InboxFilters {
 
 const INBOX_SELECT =
     'id, user_id, organization_id, kind, message, may_contact, route, app_version, language, user_agent, status, priority, created_at, ' +
-    'author:profiles!app_feedback_user_id_fkey(first_name, last_name, username, email), organization:organizations(name)';
+    'author:profiles!app_feedback_user_id_fkey(first_name, last_name, username, email), organization:organizations!app_feedback_organization_id_fkey(name)';
 
 export const feedbackService = {
     async submit(input: FeedbackInput): Promise<void> {

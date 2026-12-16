@@ -35,6 +35,16 @@ export function openDemoInApp(event: { preventDefault: () => void }): void {
 export const IS_DEMO_BUILD = import.meta.env.VITE_DEMO_BUILD === '1';
 
 /**
+ * The demo kiosk: the fake backend's paired device in Karlín (tools/screenshots/fake/
+ * demoData.ts, token 'd' × 64) and the PIN every demo member has (DEMO_KIOSK_PIN
+ * there). DEMO_KIOSK_URL opens the demo straight on that kiosk (KioskPage reads
+ * ?demo in the demo build only).
+ */
+export const DEMO_KIOSK_TOKEN = 'd'.repeat(64);
+export const DEMO_KIOSK_PIN = '1234';
+export const DEMO_KIOSK_URL = `${DEMO_PATH}#/kiosk?demo=1`;
+
+/**
  * The demo's invented texts (notes, announcements, roles, templates) exist in
  * Czech and English: English for English readers, Czech for Czech, Slovak and
  * Ukrainian ones, whatever the UI language came from (a saved choice or the browser).

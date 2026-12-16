@@ -17,8 +17,8 @@ const SCREENS = ['/', '/overview', '/schedule', '/admin', '/timesheets', '/reque
 function squeezedText(page: Page) {
     return page.evaluate(() => {
         const out: string[] = [];
-        for (const el of document.querySelectorAll<HTMLElement>('body *')) {
-            const own = [...el.childNodes]
+        for (const el of Array.from(document.querySelectorAll<HTMLElement>('body *'))) {
+            const own = Array.from(el.childNodes)
                 .filter((n) => n.nodeType === Node.TEXT_NODE)
                 .map((n) => n.textContent ?? '')
                 .join('')

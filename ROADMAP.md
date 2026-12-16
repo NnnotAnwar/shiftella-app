@@ -4,7 +4,7 @@ Living plan for **Shiftella**. Direction, not commitments — dates and scope
 change. Concrete work is tracked as **GitHub Issues** grouped into **Milestones**;
 this file is the high-level story, plus a large **idea backlog** to draw from.
 
-_Last updated: December 16, 2026 · current version 1.16.2 “Hradec”._
+_Last updated: December 16, 2026 · current version 1.16.3 “Hradec”._
 
 ---
 
@@ -14,7 +14,7 @@ _Nothing yet._
 
 ## ✅ Shipped (recent highlights)
 
-- **v1.16 “Hradec”** (1.16.0 – 1.16.2) — **Czech labour law and new plans**:
+- **v1.16 “Hradec”** (1.16.0 – 1.16.3) — **Czech labour law and new plans**:
   - **Czech labour law — warns, never blocks** (docs/labour-law.md):
     - **Contract types** HPP / DPP / DPČ per person (Team → edit member, or the
     Excel / CSV import) and a **konto pracovní doby** switch in Leave settings.
@@ -44,6 +44,7 @@ _Nothing yet._
   “early access”; a **price calculator** on the landing page.
   1.16.1: the kiosk from the app (a “use this tablet as a kiosk” link on the sign-in screen, QR scan in the Android/iPhone app, kiosk links open the app on Android); a refresh button on the kiosk and a new PIN is picked up at once; clock-out works 1 minute after clock-in, with a clear message; a “set your kiosk PIN” line on Home, and your own PIN now lives in Settings → Kiosk; opening hours no longer overlap on iPhone and show --:-- with a clock when empty; white clock icons in dark mode.
   1.16.2: **What's new** — every update since 1.0.0 in plain words as a tab of Announcements (with a badge for unseen releases) and publicly at shiftella.app/updates (same header as the landing page); tapping the version in Settings, the menu or under sign-in opens it; the Superadmin writes the posts in the app; CHANGELOG.md is generated from them; new help article on What's new, kiosk article updated; going back from the Privacy / Terms / Data processing pages no longer shows the error screen; the website header fits on tablets in every language.
+  1.16.3: **live kiosk** — a clock in / out, rota change or new PIN shows on the kiosk at once (an empty Realtime ping per location; the device refetches with its token); clock with seconds; the kiosk is pinned to the screen (no page scroll, phone portrait and landscape too, safe areas when added to the Home Screen); texts say device, not tablet; try the kiosk in the browser demo (PIN 1234); a colleague's profile opens again (ambiguous organization embed since 1.16.0).
 - **v1.15 “Gruna”** (1.15.0 – 1.15.9) — **ready to take payments**: the whole Stripe flow
   checked end to end; the plan-switch dialog shows **exactly what is charged
   today** (Stripe's own numbers); Stripe pages and invoices in the app language,

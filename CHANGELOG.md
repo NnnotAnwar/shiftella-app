@@ -4,6 +4,25 @@ What changed in Shiftella for its users, newest first. The same notes, in Czech,
 
 <!-- Generated from the published What’s new posts (npx jiti tools/update-changelog.ts) — do not edit by hand. -->
 
+## 1.16.3 — 2026-12-16
+
+**Live kiosk.** The device at the entrance updates at once, and colleagues' profiles open again.
+
+### New
+
+- Try the kiosk in the demo: from the kiosk feature on the website, or in the demo’s kiosk settings. The demo PIN is 1234.
+
+### Improved
+
+- The kiosk shows a clock in, clock out, schedule change or new PIN at once, with no waiting and no refresh.
+- The kiosk clock shows seconds when the screen has room.
+- The kiosk keeps to the screen: the page no longer scrolls, only a long list of names does. A phone works as the kiosk too, upright or on its side.
+
+### Fixed
+
+- A kiosk added to the iPad Home Screen no longer hides its header under the status bar.
+- A colleague's profile opens again from Home, Schedule, Timesheets and the Activity Log instead of “Profile not found”.
+
 ## 1.16.2 — 2026-12-16
 
 **What's new, right in the app.** Every update in one place, plus a few fixes.

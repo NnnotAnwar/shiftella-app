@@ -13,6 +13,141 @@ export const DEMO_APP_UPDATES = [
       cs: {
         items: [
           {
+            kind: "improved",
+            text: "Kiosk ukáže příchod, odchod, změnu rozpisu nebo nový PIN hned, bez čekání a bez obnovení.",
+          },
+          {
+            kind: "improved",
+            text: "Hodiny na kiosku ukazují i sekundy, když je na displeji místo.",
+          },
+          {
+            kind: "improved",
+            text: "Kiosk drží velikost obrazovky: stránka se neposouvá, posouvá se jen dlouhý seznam jmen. Jako kiosk poslouží i telefon, na výšku i naležato.",
+          },
+          {
+            kind: "new",
+            text: "Kiosk si můžete vyzkoušet v ukázce: na webu u funkce kiosku, nebo v ukázce u nastavení kiosku. Ukázkový PIN je 1234.",
+          },
+          {
+            kind: "fixed",
+            text: "Kiosk přidaný na plochu iPadu už nemá hlavičku schovanou pod stavovým řádkem.",
+          },
+          {
+            kind: "fixed",
+            text: "Profil kolegy z Domů, Rozpisu, Výkazů a Protokolu aktivit se zase otevře místo hlášky „Profil nenalezen“.",
+          },
+        ],
+        summary:
+          "Zařízení u vchodu se aktualizuje hned a profil kolegy se zase otevře.",
+        title: "Kiosk v reálném čase",
+      },
+      en: {
+        items: [
+          {
+            kind: "improved",
+            text: "The kiosk shows a clock in, clock out, schedule change or new PIN at once, with no waiting and no refresh.",
+          },
+          {
+            kind: "improved",
+            text: "The kiosk clock shows seconds when the screen has room.",
+          },
+          {
+            kind: "improved",
+            text: "The kiosk keeps to the screen: the page no longer scrolls, only a long list of names does. A phone works as the kiosk too, upright or on its side.",
+          },
+          {
+            kind: "new",
+            text: "Try the kiosk in the demo: from the kiosk feature on the website, or in the demo’s kiosk settings. The demo PIN is 1234.",
+          },
+          {
+            kind: "fixed",
+            text: "A kiosk added to the iPad Home Screen no longer hides its header under the status bar.",
+          },
+          {
+            kind: "fixed",
+            text: "A colleague's profile opens again from Home, Schedule, Timesheets and the Activity Log instead of “Profile not found”.",
+          },
+        ],
+        summary:
+          "The device at the entrance updates at once, and colleagues' profiles open again.",
+        title: "Live kiosk",
+      },
+      sk: {
+        items: [
+          {
+            kind: "improved",
+            text: "Kiosk ukáže príchod, odchod, zmenu rozpisu alebo nový PIN hneď, bez čakania a bez obnovenia.",
+          },
+          {
+            kind: "improved",
+            text: "Hodiny na kiosku ukazujú aj sekundy, keď je na displeji miesto.",
+          },
+          {
+            kind: "improved",
+            text: "Kiosk drží veľkosť obrazovky: stránka sa neposúva, posúva sa len dlhý zoznam mien. Ako kiosk poslúži aj telefón, na výšku aj naležato.",
+          },
+          {
+            kind: "new",
+            text: "Kiosk si môžete vyskúšať v ukážke: na webe pri funkcii kiosku alebo v ukážke pri nastaveniach kiosku. Ukážkový PIN je 1234.",
+          },
+          {
+            kind: "fixed",
+            text: "Kiosk pridaný na plochu iPadu už nemá hlavičku schovanú pod stavovým riadkom.",
+          },
+          {
+            kind: "fixed",
+            text: "Profil kolegu z Domov, Rozpisu, Výkazov a Protokolu aktivít sa opäť otvorí namiesto hlášky „Profil sa nenašiel“.",
+          },
+        ],
+        summary:
+          "Zariadenie pri vchode sa aktualizuje hneď a profil kolegu sa opäť otvorí.",
+        title: "Kiosk v reálnom čase",
+      },
+      uk: {
+        items: [
+          {
+            kind: "improved",
+            text: "Кіоск одразу показує прихід, відхід, зміну графіка чи новий PIN — без очікування й оновлення.",
+          },
+          {
+            kind: "improved",
+            text: "Годинник на кіоску показує й секунди, коли на екрані є місце.",
+          },
+          {
+            kind: "improved",
+            text: "Кіоск тримає розмір екрана: сторінка не прокручується, прокручується лише довгий список імен. Кіоском може бути й телефон — вертикально чи горизонтально.",
+          },
+          {
+            kind: "new",
+            text: "Кіоск можна спробувати в демо: на сайті біля функції кіоску або в демо в налаштуваннях кіоску. Демо-PIN — 1234.",
+          },
+          {
+            kind: "fixed",
+            text: "Кіоск, доданий на екран «Додому» iPad, більше не ховає шапку під рядком стану.",
+          },
+          {
+            kind: "fixed",
+            text: "Профіль колеги з Головної, Графіка, Табелів і Журналу дій знову відкривається замість «Профіль не знайдено».",
+          },
+        ],
+        summary:
+          "Пристрій біля входу оновлюється одразу, а профіль колеги знову відкривається.",
+        title: "Кіоск у реальному часі",
+      },
+    },
+    version: "1.16.3",
+    created_at: "2026-12-16T12:00:00Z",
+    updated_at: "2026-12-16T12:00:00Z",
+  },
+  {
+    id: "00000000-0000-4000-8000-000000000002",
+    codename: null,
+    published: true,
+    released_on: "2026-12-16",
+    texts: {
+      cs: {
+        items: [
+          {
             kind: "new",
             text: "V Oznámeních je nová záložka Novinky: všechny aktualizace Shiftelly od verze 1.0.0 srozumitelně, od nejnovější. Číslo u záložky ukáže, co jste ještě neviděli.",
           },
@@ -136,7 +271,7 @@ export const DEMO_APP_UPDATES = [
     updated_at: "2026-12-16T12:00:00Z",
   },
   {
-    id: "00000000-0000-4000-8000-000000000002",
+    id: "00000000-0000-4000-8000-000000000003",
     codename: null,
     published: true,
     released_on: "2026-12-15",
@@ -271,7 +406,7 @@ export const DEMO_APP_UPDATES = [
     updated_at: "2026-12-15T12:00:00Z",
   },
   {
-    id: "00000000-0000-4000-8000-000000000003",
+    id: "00000000-0000-4000-8000-000000000004",
     codename: "Hradec",
     published: true,
     released_on: "2026-12-15",
@@ -454,7 +589,7 @@ export const DEMO_APP_UPDATES = [
     updated_at: "2026-12-15T12:00:00Z",
   },
   {
-    id: "00000000-0000-4000-8000-000000000004",
+    id: "00000000-0000-4000-8000-000000000005",
     codename: null,
     published: true,
     released_on: "2026-12-14",
@@ -538,7 +673,7 @@ export const DEMO_APP_UPDATES = [
     updated_at: "2026-12-14T12:00:00Z",
   },
   {
-    id: "00000000-0000-4000-8000-000000000005",
+    id: "00000000-0000-4000-8000-000000000006",
     codename: null,
     published: true,
     released_on: "2026-12-14",
@@ -617,57 +752,6 @@ export const DEMO_APP_UPDATES = [
       },
     },
     version: "1.15.8",
-    created_at: "2026-12-14T12:00:00Z",
-    updated_at: "2026-12-14T12:00:00Z",
-  },
-  {
-    id: "00000000-0000-4000-8000-000000000006",
-    codename: null,
-    published: true,
-    released_on: "2026-12-14",
-    texts: {
-      cs: {
-        items: [
-          {
-            kind: "new",
-            text: "Na přihlašovací obrazovce je odkaz „Otevřít ukázku“.",
-          },
-        ],
-        summary: "Prohlédněte si Shiftellu bez účtu.",
-        title: "Ukázka z přihlašovací obrazovky",
-      },
-      en: {
-        items: [
-          {
-            kind: "new",
-            text: "An “Open the demo” link on the sign-in screen.",
-          },
-        ],
-        summary: "Look around Shiftella without an account.",
-        title: "Open the demo from the sign-in screen",
-      },
-      sk: {
-        items: [
-          {
-            kind: "new",
-            text: "Na prihlasovacej obrazovke je odkaz „Otvoriť ukážku“.",
-          },
-        ],
-        summary: "Pozrite si Shiftellu bez účtu.",
-        title: "Ukážka z prihlasovacej obrazovky",
-      },
-      uk: {
-        items: [
-          {
-            kind: "new",
-            text: "На екрані входу з’явилося посилання «Відкрити демо».",
-          },
-        ],
-        summary: "Подивіться Shiftella без облікового запису.",
-        title: "Демо з екрана входу",
-      },
-    },
-    version: "1.15.7",
     created_at: "2026-12-14T12:00:00Z",
     updated_at: "2026-12-14T12:00:00Z",
   },

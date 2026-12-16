@@ -38,7 +38,11 @@ export function LegalPage({ doc }: { doc: LegalDoc }) {
     const content = legalContent(doc, language);
 
     // Moving between legal pages via their links keeps this component mounted: start at the top.
-    useEffect(() => window.scrollTo(0, 0), [doc]);
+    // Block body: newer browsers return a Promise from scrollTo, and an effect may only return a
+    // clean-up function — returning that Promise crashed the page on leaving it.
+    useEffect(() => {
+        window.scrollTo(0, 0);
+    }, [doc]);
 
     const goBack = () => {
         // Back if we have history, otherwise fall back to Settings.

@@ -61,6 +61,11 @@ holds the `.aab`. The workflow refuses an unsigned bundle.
   the Google code scanner in Play services (docs/kiosk.md). 1.16.3 → 1.16.4:
   `.aab` 26 MB → 6.8 MB, DEX 33.7 MB → 2.3 MB. Before each upload, check Play's
   "Changes to your supported devices": no devices should drop out.
+  Libraries can add implied features: the code scanner's helper activity is
+  locked to portrait, which made `android.hardware.screen.portrait` required
+  in 1.16.4 (23 tablets, TVs and cars dropped). The manifest declares
+  `screen.portrait` and `touchscreen` as `required="false"`; the bundle's
+  "Features" in Play should read only `android.hardware.faketouch` or nothing.
 
 ## 4. Store listing (Play Console → Grow users → Store presence → Main store listing)
 

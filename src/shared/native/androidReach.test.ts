@@ -33,5 +33,7 @@ describe('Android device reach', () => {
         const manifest = readFileSync('android/app/src/main/AndroidManifest.xml', 'utf8');
         expect(manifest).toMatch(/android\.permission\.CAMERA" tools:node="remove"/);
         expect(manifest).not.toMatch(/<uses-feature[^>]*android:required="true"/);
+        expect(manifest).toMatch(/android\.hardware\.screen\.portrait" android:required="false"/);
+        expect(manifest).toMatch(/android\.hardware\.touchscreen" android:required="false"/);
     });
 });

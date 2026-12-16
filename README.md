@@ -6,11 +6,11 @@
 
 **Shift planning, clock-in and timesheets for small teams — on the web, Android and iPhone.**
 
-[shiftella.app](https://shiftella.app) · [Live demo](https://shiftella.app/demo/index.html) · [Roadmap](ROADMAP.md) · [Deploy docs](deploy/hetzner/README.md) · [Billing docs](docs/billing.md)
+[shiftella.app](https://shiftella.app) · [Live demo](https://shiftella.app/demo/index.html) · [What's new](https://shiftella.app/updates) · [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md) · [Deploy docs](deploy/hetzner/README.md) · [Billing docs](docs/billing.md)
 
 [![CI](https://github.com/NnnotAnwar/shiftella-app/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/NnnotAnwar/shiftella-app/actions/workflows/ci.yml)
 [![Deploy](https://github.com/NnnotAnwar/shiftella-app/actions/workflows/deploy-hetzner.yml/badge.svg)](https://github.com/NnnotAnwar/shiftella-app/actions/workflows/deploy-hetzner.yml)
-![Version](https://img.shields.io/badge/version-1.15%20Gruna-4f46e5)
+![Version](https://img.shields.io/badge/version-1.16.2%20Hradec-4f46e5)
 ![React](https://img.shields.io/badge/React-19-149eca?logo=react&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178c6?logo=typescript&logoColor=white)
 ![Supabase](https://img.shields.io/badge/Supabase-Postgres%20%2B%20RLS-3ecf8e?logo=supabase&logoColor=white)
@@ -330,6 +330,12 @@ and the right people get a reminder 30, 7 and 0 days ahead.
 - Admins post, pin, edit and delete notices for the whole team, one location
   or one role. New posts arrive as a push notification and an unread badge; the
   latest unread one shows on Home, and the poster sees who has read it.
+- A second tab, **What's new**, is the product changelog: every release since
+  1.0.0 in plain words and in all four languages, with a badge for releases you
+  haven't seen. The Superadmin writes and edits the posts right there (drafts,
+  CZ/EN/SK/UA tabs, Czech as the fallback), and they reach web, Android and
+  iPhone without a release. The same posts are public at
+  [shiftella.app/updates](https://shiftella.app/updates) and in [CHANGELOG.md](CHANGELOG.md).
 
 ### Notifications
 - **In-app bell** — a personal feed of what concerns you: your schedule being

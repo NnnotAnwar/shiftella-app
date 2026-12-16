@@ -68,6 +68,7 @@ export type HelpArticleId =
     | 'open-shifts'
     | 'read-announcements'
     | 'post-announcement'
+    | 'whats-new'
     | 'timesheets'
     | 'payroll-export'
     | 'analytics-activity'

@@ -374,15 +374,17 @@ export default function SettingsPage() {
       <div className="space-y-2">
         <h3 className="px-1 text-eyebrow text-ink-soft dark:text-slate-400">{t('settings.about')}</h3>
         <div className={`${cardClass} overflow-hidden divide-y divide-ink/5 dark:divide-white/6`}>
-          <div className="flex items-center gap-3 px-3.5 py-3">
-            <div className="size-8 rounded-lg bg-ink/5 dark:bg-white/6 flex items-center justify-center text-ink-soft dark:text-slate-400 shrink-0">
+          {/* The version opens What's new (Announcements › What's new). */}
+          <Link to="/announcements?tab=updates" className={rowClass}>
+            <div className={rowIconClass}>
               <InfoIcon weight="bold" className="w-4 h-4" />
             </div>
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <p className="text-meta font-semibold text-ink dark:text-white">{APP_NAME}</p>
               <p className="text-caption text-ink-soft dark:text-slate-400">{t('settings.version', { version: APP_VERSION, year: new Date().getFullYear() })}</p>
             </div>
-          </div>
+            <CaretRightIcon weight="bold" className="w-4 h-4 text-gray-300 dark:text-gray-600 shrink-0" />
+          </Link>
 
           <button type="button" onClick={() => openFeedback()} className={`w-full text-left ${rowClass}`}>
             <div className={rowIconClass}><ChatCircleTextIcon weight="bold" className="w-4 h-4" /></div>

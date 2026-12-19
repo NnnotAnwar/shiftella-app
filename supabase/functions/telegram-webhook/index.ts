@@ -13,6 +13,7 @@
 //   /hodiny /hours  this month's worked hours (My hours rules) vs planned
 //   /oznameni /news latest 3 announcements
 //   /open           upcoming open shifts, each with 🙋 Take it (members)
+//   /brief          today's team brief (managers; also sent every morning at 7)
 //   /zadosti /requests  pending requests I may decide, with Approve / Decline
 //   buttons         signed callback data → SECURITY DEFINER RPCs that act as
 //                   the linked user (the app's own permission + four-eyes rules)
@@ -32,6 +33,7 @@ import {
     escapeHtml,
     normalizeLang,
     sendMessage,
+    briefMessage,
     signCallback,
     takeLabel,
     tgCall,
@@ -444,6 +446,10 @@ async function onMessage(msg: TgMessage) {
         case 'news': return onNews(chatId, ctx);
         case 'requests': return onRequests(chatId, ctx);
         case 'open': return onOpen(chatId, ctx);
+        case 'brief': {
+            const b = await briefMessage(admin, ctx.user_id, chatId, ctx.language);
+            return b ? reply(chatId, b.text, { reply_markup: b.keyboard }) : reply(chatId, copy(ctx.language).briefOnly);
+        }
     }
 }
 
@@ -482,6 +488,10 @@ async function onCallback(q: TgCallbackQuery) {
     if (action.type === 'nav' && action.view === 'open') {
         await answer();
         return onOpen(chatId, ctx);
+    }
+    if (action.type === 'nav' && action.view === 'requests') {
+        await answer();
+        return onRequests(chatId, ctx);
     }
 
     if (action.type === 'claim') {

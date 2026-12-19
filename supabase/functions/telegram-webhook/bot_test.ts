@@ -259,3 +259,11 @@ Deno.test('open shifts: /open command, card text, busy note, every language has 
         ok(copy(lang).help.includes('/open'));
     }
 });
+
+Deno.test('brief: /brief and its Czech/Slovak aliases, copy in every language', () => {
+    for (const c of ['/brief', '/prehled', '/prehlad']) deepStrictEqual(parseCommand(c, 'x'), { cmd: 'brief', arg: '' });
+    for (const lang of ['en', 'cs', 'sk', 'uk'] as const) {
+        ok(copy(lang).briefOnly.length > 0);
+        ok(copy(lang).help.includes('/brief'));
+    }
+});

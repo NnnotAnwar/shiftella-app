@@ -16,6 +16,7 @@
 
 import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { normalizeLang, render, type Lang, type PushMessage } from './notify.ts';
+import { formatBrief, type Brief } from './brief.ts';
 
 export type { Lang };
 
@@ -62,8 +63,9 @@ export function appUrl(env: string | undefined = Deno.env.get('APP_URL')): strin
 //                                   with <week> it came from the /shifts view, which
 //                                   is then redrawn (✓ marks) instead of just losing the button
 //   l:<cs|en|sk|uk>                 set the bot's language
-//   v:<s|h|t|o>:<offset>            page a view: shifts week (0…8 ahead), hours month
-//                                   (0…−12 back), today (0, refresh), open shifts (0)
+//   v:<s|h|t|o|r>:<offset>          page a view: shifts week (0…8 ahead), hours month
+//                                   (0…−12 back), today (0, refresh), open shifts (0),
+//                                   requests (0)
 //   o:<uuid hex>                    take (claim) an open shift
 // Each is followed by ":<sig>", sig = first 12 bytes of HMAC-SHA256(key,
 // "<chat_id>|<payload>") base64url. Signing binds a button to the chat it was
@@ -73,11 +75,11 @@ export type RequestKind = 'timeoff' | 'name' | 'swap' | 'member';
 const KIND_CODE: Record<RequestKind, string> = { timeoff: 't', name: 'n', swap: 's', member: 'm' };
 const CODE_KIND: Record<string, RequestKind> = { t: 'timeoff', n: 'name', s: 'swap', m: 'member' };
 
-export type NavView = 'shifts' | 'hours' | 'today' | 'open';
-const VIEW_CODE: Record<NavView, string> = { shifts: 's', hours: 'h', today: 't', open: 'o' };
-const CODE_VIEW: Record<string, NavView> = { s: 'shifts', h: 'hours', t: 'today', o: 'open' };
+export type NavView = 'shifts' | 'hours' | 'today' | 'open' | 'requests';
+const VIEW_CODE: Record<NavView, string> = { shifts: 's', hours: 'h', today: 't', open: 'o', requests: 'r' };
+const CODE_VIEW: Record<string, NavView> = { s: 'shifts', h: 'hours', t: 'today', o: 'open', r: 'requests' };
 /** Allowed offsets per view (anything else is rejected when decoding). */
-const VIEW_RANGE: Record<NavView, [number, number]> = { shifts: [0, 8], hours: [-12, 0], today: [0, 0], open: [0, 0] };
+const VIEW_RANGE: Record<NavView, [number, number]> = { shifts: [0, 8], hours: [-12, 0], today: [0, 0], open: [0, 0], requests: [0, 0] };
 const inRange = (view: NavView, n: number) => Number.isInteger(n) && n >= VIEW_RANGE[view][0] && n <= VIEW_RANGE[view][1];
 
 export type CallbackAction =
@@ -133,7 +135,7 @@ export function decodeCallback(payload: string): CallbackAction | null {
     }
     m = /^l:(cs|en|sk|uk)$/.exec(payload);
     if (m) return { type: 'lang', lang: m[1] as Lang };
-    m = /^v:([shto]):(-?\d{1,2})$/.exec(payload);
+    m = /^v:([shtor]):(-?\d{1,2})$/.exec(payload);
     if (m) {
         const view = CODE_VIEW[m[1]];
         const offset = Number(m[2]);
@@ -243,12 +245,39 @@ export function sendMessage(chatId: number, text: string, extra: Record<string, 
 
 // --- Notifications → Telegram ------------------------------------------------------
 
-const TG_TEXT: Record<Lang, { open: string; confirm: string; announcement: string; take: string }> = {
-    en: { open: 'Open app', confirm: 'Confirm', announcement: 'Announcement', take: '🙋 I\'ll take it' },
-    cs: { open: 'Otevřít aplikaci', confirm: 'Potvrdit', announcement: 'Oznámení', take: '🙋 Beru' },
-    sk: { open: 'Otvoriť aplikáciu', confirm: 'Potvrdiť', announcement: 'Oznámenie', take: '🙋 Beriem' },
-    uk: { open: 'Відкрити застосунок', confirm: 'Підтвердити', announcement: 'Оголошення', take: '🙋 Беру' },
+const TG_TEXT: Record<Lang, { open: string; confirm: string; announcement: string; take: string; openShifts: string; requests: string }> = {
+    en: { open: 'Open app', confirm: 'Confirm', announcement: 'Announcement', take: '🙋 I\'ll take it', openShifts: '🙋 Open shifts', requests: '📥 Requests' },
+    cs: { open: 'Otevřít aplikaci', confirm: 'Potvrdit', announcement: 'Oznámení', take: '🙋 Beru', openShifts: '🙋 Volné směny', requests: '📥 Žádosti' },
+    sk: { open: 'Otvoriť aplikáciu', confirm: 'Potvrdiť', announcement: 'Oznámenie', take: '🙋 Beriem', openShifts: '🙋 Voľné zmeny', requests: '📥 Žiadosti' },
+    uk: { open: 'Відкрити застосунок', confirm: 'Підтвердити', announcement: 'Оголошення', take: '🙋 Беру', openShifts: '🙋 Вільні зміни', requests: '📥 Запити' },
 };
+
+/**
+ * The morning brief (formatBrief) with one tap to what needs doing: open
+ * shifts, requests, the app. `null` when the user isn't a manager.
+ */
+export async function briefMessage(
+    admin: SupabaseClient,
+    userId: string,
+    chatId: number,
+    lang: Lang,
+): Promise<{ text: string; keyboard: InlineKeyboard } | null> {
+    const { data, error } = await admin.rpc('manager_brief', { p_user: userId });
+    if (error || !data) return null;
+    const brief = data as Brief;
+    const secret = Deno.env.get('TELEGRAM_WEBHOOK_SECRET') ?? '';
+    const row: InlineButton[] = [];
+    if (secret && brief.open.length > 0) {
+        row.push({ text: TG_TEXT[lang].openShifts, callback_data: await signCallback(secret, chatId, { type: 'nav', view: 'open', offset: 0 }) });
+    }
+    if (secret && brief.requests) {
+        row.push({ text: TG_TEXT[lang].requests, callback_data: await signCallback(secret, chatId, { type: 'nav', view: 'requests', offset: 0 }) });
+    }
+    const keyboard: InlineButton[][] = [];
+    if (row.length) keyboard.push(row);
+    keyboard.push([{ text: TG_TEXT[lang].open, url: `${appUrl()}/schedule` }]);
+    return { text: formatBrief(brief, lang), keyboard: { inline_keyboard: keyboard } };
+}
 
 /** The "take it" label (also used by the bot's open-shift cards). */
 export const takeLabel = (lang: Lang) => TG_TEXT[lang].take;
@@ -345,10 +374,13 @@ export async function sendTelegramNotification(
                 : null;
         const claimData = msg.claim && secret ? await signCallback(secret, link.chat_id, { type: 'claim', id: msg.claim.id }) : null;
 
+        // The morning digest: the full brief in Telegram (push keeps the numbers).
+        const brief = msg.key === 'daily_digest' ? await briefMessage(admin, msg.userId, link.chat_id, lang) : null;
+
         const res = await sendMessage(
             link.chat_id,
-            notificationText(msg, lang),
-            { reply_markup: notificationKeyboard(msg, lang, confirmData, appUrl(), claimData) },
+            brief ? brief.text : notificationText(msg, lang),
+            { reply_markup: brief ? brief.keyboard : notificationKeyboard(msg, lang, confirmData, appUrl(), claimData) },
             { fetchImpl: opts.fetchImpl },
         );
         if (res.ok) return { sent: 1 };

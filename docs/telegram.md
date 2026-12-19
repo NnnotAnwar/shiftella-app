@@ -163,6 +163,7 @@ Commands are **English in every language** (the replies, the menu and Telegram n
 | `/today`, **📍 Today** | Today's shift, whether you are clocked in (read only), and who else is on at the same place; **🔄 Refresh** redraws it. |
 | `/hours`, **⏱ Hours** | This month's net hours, with the same mandatory-break rule as My hours (−30 min per started 6 h), against planned shifts; **◀ Previous month / Next month ▶** (up to 12 months back). |
 | `/news`, **📣 News** | The latest 3 announcements. |
+| `/brief` (`/prehled`) | Managers (rank ≥ 20): today's team brief — who is on (times, place), who is away (leave kind, until), open shifts nobody took, clock-ins left open since before today, and requests waiting (deciders only), with **🙋 Open shifts** / **📥 Requests** buttons. Anyone else gets a short "for managers" reply. |
 | `/open`, **🙋 Open shifts** | Upcoming open shifts nobody has taken yet (up to 5 cards, soonest first), each with **🙋 Take it** — the same first-come rule as the app, members only, and not while you are already on a published shift then (the card says so instead). Taking it tells the person who posted it; they add it to the rota in the app. `/shifts` shows a **🙋 Open shifts (N)** button when there are any. |
 | `/requests`, **📥 Requests** | People who can decide get up to 5 cards with **Approve / Decline** (the rest stay in the app). Others get "you don't decide requests". The menu button is shown to reviewers only. |
 
@@ -172,6 +173,7 @@ Commands are **English in every language** (the replies, the menu and Telegram n
 
 Notifications cover every event `send-push` handles, plus announcements with their **full** body.
 
+- **Morning brief** (`daily_digest`, 07:00 Prague, migration `20261219150000`): managers and admins get it when there is anything today (shifts, absences, open shifts, a forgotten clock-out, requests for deciders). Push and the bell show the numbers; Telegram shows the full `/brief` text with buttons. Off with the *Shifts* switch.
 - **Open shifts** (`open_shift_posted`, migration `20261219130000`) reach the members who could take one — not managers, not the poster, on that place's roster (everyone when the place has no roster), not already on a shift then — with **🙋 Take it**. When someone takes it, the poster gets `open_shift_claimed` (push + Telegram + bell).
 
 - Schedule-published and schedule-changed messages carry a **Confirm** button, which confirms the recipient's published, upcoming shifts in that window.

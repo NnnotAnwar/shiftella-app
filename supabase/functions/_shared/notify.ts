@@ -9,7 +9,7 @@
 
 import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { pragueDate, pragueMidnight } from './prague.ts';
-import { clockExtra, digestBodyExtra, docDateExtra, documentExpiringExtra, monthNameExtra, renderExtra } from './notify_sk_uk.ts';
+import { clockExtra, digestBodyExtra, docDateExtra, documentExpiringExtra, KIND_NOM_EXTRA, monthNameExtra, renderExtra } from './notify_sk_uk.ts';
 
 export type PrefCategory = 'shifts' | 'account' | 'requests';
 /** The languages server copy is written in (sk + uk live in notify_sk_uk.ts). */
@@ -110,6 +110,12 @@ const KIND_NOM: Record<BaseLang, Record<string, string>> = {
         home_office: 'home office', parental: 'mateřská / rodičovská', obstacle: 'překážka na straně zaměstnavatele',
     },
 };
+
+/** A leave kind in the nominative ("dovolená", "відпустка"); unknown → the generic word. */
+export function leaveKindName(kind: string, lang: Lang): string {
+    if (isExtra(lang)) return KIND_NOM_EXTRA[lang][kind] ?? KIND_NOM_EXTRA[lang].other;
+    return KIND_NOM[lang][kind] ?? KIND_NOM[lang].other;
+}
 
 /** "8:00" / "08:00" — a time of day in Prague (the app's business time zone). */
 export function pragueClock(iso: string, lang: Lang): string {

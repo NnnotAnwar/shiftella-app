@@ -396,9 +396,9 @@ export function KioskPage() {
                                 <button
                                     type="button"
                                     onClick={() => void tapMember(m)}
-                                    className="glass flex h-full min-h-24 short:min-h-16 w-full items-center gap-3 rounded-2xl px-4 py-3 short:py-2 text-left transition-transform active:scale-[0.97]"
+                                    className="glass flex h-full min-h-24 short:min-h-16 w-full flex-col items-start gap-2 rounded-2xl px-4 py-3 short:py-2 text-left transition-transform active:scale-[0.97] sm:flex-row sm:items-center sm:gap-3"
                                 >
-                                    <KioskAvatar id={m.id} avatars={avatars} className="size-12 short:size-10 text-base" />
+                                    <KioskAvatar id={m.id} avatars={avatars} className="size-10 sm:size-12 short:size-10" />
                                     <span className="flex min-w-0 flex-1 flex-col items-start gap-1">
                                     <span className="font-display text-xl sm:text-2xl font-bold leading-tight break-words">{m.name}</span>
                                     {presentSince.has(m.id) ? (

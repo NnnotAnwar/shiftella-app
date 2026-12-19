@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# Telegram bot setup: webhook + command menus + descriptions (CS + EN).
+# Telegram bot setup: webhook + command menus + descriptions (EN + CS + SK + UK).
 # Idempotent — safe to re-run. See docs/telegram.md.
 #
 #   TELEGRAM_BOT_TOKEN=… TELEGRAM_WEBHOOK_SECRET=… SUPABASE_PROJECT_REF=… \
@@ -37,7 +37,7 @@ call setMyCommands '{"commands":[
   {"command":"hours","description":"Hours worked this month"},
   {"command":"news","description":"Latest announcements"},
   {"command":"requests","description":"Requests waiting for your decision"},
-  {"command":"language","description":"Switch between English and Czech"},
+  {"command":"language","description":"Change the bot language"},
   {"command":"help","description":"What I can do"},
   {"command":"stop","description":"Disconnect this chat"}]}'
 
@@ -48,14 +48,38 @@ call setMyCommands '{"language_code":"cs","commands":[
   {"command":"hours","description":"Odpracované hodiny tento měsíc"},
   {"command":"news","description":"Nejnovější oznámení"},
   {"command":"requests","description":"Žádosti, které čekají na vás"},
-  {"command":"language","description":"Přepnout mezi češtinou a angličtinou"},
+  {"command":"language","description":"Změnit jazyk bota"},
   {"command":"help","description":"Co umím"},
   {"command":"stop","description":"Odpojit tento chat"}]}'
 
+call setMyCommands '{"language_code":"sk","commands":[
+  {"command":"shifts","description":"Vaše zmeny na najbližších 7 dní"},
+  {"command":"today","description":"Dnešná zmena a kto je s vami"},
+  {"command":"hours","description":"Odpracované hodiny tento mesiac"},
+  {"command":"news","description":"Najnovšie oznámenia"},
+  {"command":"requests","description":"Žiadosti, ktoré čakajú na vás"},
+  {"command":"language","description":"Zmeniť jazyk bota"},
+  {"command":"help","description":"Čo viem"},
+  {"command":"stop","description":"Odpojiť tento chat"}]}'
+
+call setMyCommands '{"language_code":"uk","commands":[
+  {"command":"shifts","description":"Ваші зміни на найближчі 7 днів"},
+  {"command":"today","description":"Сьогоднішня зміна і хто ще працює"},
+  {"command":"hours","description":"Відпрацьовані години цього місяця"},
+  {"command":"news","description":"Останні оголошення"},
+  {"command":"requests","description":"Запити, що чекають на ваше рішення"},
+  {"command":"language","description":"Змінити мову бота"},
+  {"command":"help","description":"Що я вмію"},
+  {"command":"stop","description":"Від’єднати цей чат"}]}'
+
 call setMyDescription '{"description":"Shiftella in Telegram: shift and schedule notifications, team announcements, your hours, and approving requests with one tap. Link it from the app: Settings → Notifications → Telegram."}'
 call setMyDescription '{"language_code":"cs","description":"Shiftella v Telegramu: oznámení o směnách a rozpisu, novinky z týmu, vaše hodiny a schvalování žádostí jedním klepnutím. Propojíte v aplikaci: Nastavení → Oznámení → Telegram."}'
+call setMyDescription '{"language_code":"sk","description":"Shiftella v Telegrame: upozornenia na zmeny a rozpis, novinky z tímu, vaše hodiny a schvaľovanie žiadostí jedným ťuknutím. Prepojíte v aplikácii: Nastavenia → Upozornenia → Telegram."}'
+call setMyDescription '{"language_code":"uk","description":"Shiftella в Telegram: сповіщення про зміни та графік, оголошення команди, ваші години й схвалення запитів одним дотиком. Під’єднайте в застосунку: Налаштування → Сповіщення → Telegram."}'
 call setMyShortDescription '{"short_description":"Shift notifications and quick answers from Shiftella."}'
 call setMyShortDescription '{"language_code":"cs","short_description":"Oznámení o směnách a rychlé odpovědi ze Shiftelly."}'
+call setMyShortDescription '{"language_code":"sk","short_description":"Upozornenia na zmeny a rýchle odpovede zo Shiftelly."}'
+call setMyShortDescription '{"language_code":"uk","short_description":"Сповіщення про зміни та швидкі відповіді від Shiftella."}'
 
 # Show what Telegram now has (no secrets in this output).
 curl -sS "${API}/getWebhookInfo" | sed -E 's/"ip_address":"[^"]*",?//'

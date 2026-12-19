@@ -1,6 +1,6 @@
 // Deno tests for the reminder + digest copy (send-push / Telegram).
 //   cp -R supabase/functions /tmp/fn && cd /tmp/fn && deno test _shared/notify_test.ts
-import { deepStrictEqual, strictEqual } from 'node:assert';
+import { deepStrictEqual, ok, strictEqual } from 'node:assert';
 import { digestBody, feedbackCopy, messagesFromWebhook, pragueClock, render } from './notify.ts';
 
 Deno.test('pragueClock: Prague time, both languages (winter UTC+1)', () => {
@@ -106,4 +106,34 @@ Deno.test('feedback_new from a Business organization: marked as priority', async
     strictEqual(msgs[0].vars?.priority, 1);
     deepStrictEqual(render(msgs[0], 'cs'), { title: '⚡ Business · Zpětná vazba · Dotaz', body: 'Jana Nová (Síť kaváren) — Setup call?' });
     deepStrictEqual(render(msgs[0], 'en'), { title: '⚡ Business · Feedback · Question', body: 'Jana Nová (Síť kaváren) — Setup call?' });
+});
+
+Deno.test('render: Slovak and Ukrainian copy, cs / en fallback for owner-only keys', () => {
+    const msg = (key: string, vars: Record<string, string | number> = {}) => ({ userId: 'u', key, vars });
+    deepStrictEqual(render(msg('schedule_published', { actor: 'Petra', count: 5 }), 'uk'), {
+        title: 'Графік опубліковано',
+        body: 'Petra опублікував(ла) ваш графік — 5 змін. Підтвердьте в застосунку, що ви його прочитали.',
+    });
+    deepStrictEqual(render(msg('schedule_published', { actor: 'Petra', count: 3 }), 'sk'), {
+        title: 'Rozpis zverejnený',
+        body: 'Petra zverejnil(a) váš rozpis — 3 zmeny. Potvrďte v aplikácii, že ste ho prečítali.',
+    });
+    strictEqual(render(msg('timeoff_requested', { who: 'Jana', kind: 'vacation', range: '2026-12-24' }), 'sk').body, 'Jana žiada o dovolenku: 2026-12-24.');
+    strictEqual(render(msg('timeoff_requested', { who: 'Jana', kind: 'comp_time', range: '2026-12-24' }), 'uk').body, 'Jana просить відгул: 2026-12-24.');
+    strictEqual(render(msg('shift_reminder', { start: '2026-12-01T07:00:00Z', loc: 'Karlín' }), 'uk').body, 'Ваша зміна починається о 08:00 · Karlín.');
+    strictEqual(render(msg('daily_digest', { shifts: 22, people: 21, open: 1, requests: 2 }), 'uk').body, '22 зміни · 21 людина · 1 вільна зміна · 2 запити чекають');
+    strictEqual(render(msg('daily_digest', { shifts: 0, requests: 5 }), 'sk').body, 'dnes žiadne zmeny · 5 žiadostí čaká');
+    // Owner-only feedback alerts fall back: sk → cs, uk → en.
+    strictEqual(render(msg('feedback_new', { kind: 'bug', who: 'A' }), 'sk').title, '💬 Zpětná vazba · Chyba');
+    strictEqual(render(msg('feedback_new', { kind: 'bug', who: 'A' }), 'uk').title, '💬 Feedback · Bug');
+    // Every keyed message has sk + uk copy (nothing silently falls back to cs / en).
+    for (const key of ['create', 'update', 'delete', 'late', 'schedule_updated', 'schedule_removed', 'swap_taken', 'swap_requested',
+        'swap_approved', 'swap_declined', 'request_submitted', 'request_approved', 'request_declined', 'name_request_new',
+        'timeoff_approved', 'timeoff_declined', 'rota_ack_reminder', 'document_expiring', 'profile_updated']) {
+        for (const lang of ['sk', 'uk'] as const) {
+            const r = render(msg(key), lang);
+            const base = render(msg(key), lang === 'sk' ? 'cs' : 'en');
+            ok(r.title && `${r.title}|${r.body}` !== `${base.title}|${base.body}`, `${key} ${lang}`);
+        }
+    }
 });

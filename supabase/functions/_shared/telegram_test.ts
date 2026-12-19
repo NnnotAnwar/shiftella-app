@@ -27,14 +27,15 @@ Deno.test('escapeHtml: the HTML parse-mode specials and quotes', () => {
     strictEqual(escapeHtml('&amp;'), '&amp;amp;');
 });
 
-Deno.test('normalizeLang: cs/sk → cs, everything else en', () => {
+Deno.test('normalizeLang: cs / sk / uk keep their language, everything else en', () => {
     strictEqual(normalizeLang('cs'), 'cs');
-    strictEqual(normalizeLang('sk'), 'cs');
+    strictEqual(normalizeLang('sk'), 'sk');
     strictEqual(normalizeLang('CS-cz'), 'cs');
     strictEqual(normalizeLang('en'), 'en');
     strictEqual(normalizeLang('de'), 'en');
-    strictEqual(normalizeLang('uk'), 'en'); // the app speaks Ukrainian, server copy falls back to English
-    strictEqual(normalizeLang('sk-SK'), 'cs');
+    strictEqual(normalizeLang('uk'), 'uk');
+    strictEqual(normalizeLang('uk-UA'), 'uk');
+    strictEqual(normalizeLang('sk-SK'), 'sk');
     strictEqual(normalizeLang(undefined), 'en');
     strictEqual(normalizeLang('csb'), 'en'); // Kashubian is not Czech
 });

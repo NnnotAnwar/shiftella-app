@@ -140,7 +140,7 @@ function Hero({ c }: { c: LandingCopy }) {
                     srcSet="/landing/mobile-home-framed-360.webp 360w, /landing/mobile-home-framed-720.webp 720w"
                     sizes="(min-width: 640px) 192px, 31vw"
                     width={720}
-                    height={1487}
+                    height={1488}
                     alt={h.phoneAlt}
                     className="absolute -bottom-4 -left-3 block h-auto w-[31%] max-w-48 drop-shadow-[0_24px_40px_rgba(20,14,60,0.45)] sm:-left-6 dark:brightness-95"
                 />

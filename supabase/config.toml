@@ -429,6 +429,12 @@ verify_jwt = false
 enabled = true
 verify_jwt = false
 
+# Telegram Mini App (/tg) — no session: the Telegram-signed launch data in the
+# X-Telegram-Init-Data header is the auth (see telegram-app/initData.ts).
+[functions.telegram-app]
+enabled = true
+verify_jwt = false
+
 [analytics]
 enabled = true
 port = 54327

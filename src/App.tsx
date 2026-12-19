@@ -84,6 +84,8 @@ const BillingPage = lazy(() => import('./features/billing/BillingPage').then((m)
 const HelpPage = lazy(() => import('./features/help/HelpPage').then((m) => ({ default: m.HelpPage })));
 // Shared kiosk tablet: public, full screen, its own device token — never the signed-in session.
 const KioskPage = lazy(() => import('./features/kiosk/KioskPage').then((m) => ({ default: m.KioskPage })));
+// Telegram Mini App: public, opened inside Telegram from the bot's menu button (Telegram-signed launch data, no session).
+const TelegramAppPage = lazy(() => import('./features/telegram/TelegramAppPage').then((m) => ({ default: m.TelegramAppPage })));
 // What's new: public at /updates (visitors); signed in, it is a tab of Announcements.
 const UpdatesPage = lazy(() => import('./features/updates/UpdatesPage').then((m) => ({ default: m.UpdatesPage })));
 const FeedbackInboxPage = lazy(() => import('./features/feedback/FeedbackInboxPage').then((m) => ({ default: m.FeedbackInboxPage })));
@@ -198,6 +200,8 @@ export default function App() {
                       <Route path="/reset-password" element={<ResetPasswordPage />} />
                       {/* PUBLIC: the shared kiosk tablet (device token, no sign-in; a session here is ignored). */}
                       <Route path="/kiosk" element={<KioskPage />} />
+                      {/* PUBLIC: the Telegram Mini App (identity = Telegram launch data; no clock-in by design). */}
+                      <Route path="/tg" element={<TelegramAppPage />} />
 
                       {/* PUBLIC: legal pages, linkable from anywhere (incl. app stores). */}
                       {/* /demo/ typed by hand reaches the real app (SPA fallback) — hand over to the demo build. */}

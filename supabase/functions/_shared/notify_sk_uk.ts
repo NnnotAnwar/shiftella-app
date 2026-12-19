@@ -89,7 +89,7 @@ const KIND_ACC: Record<ExtraLang, Record<string, string>> = {
         home_office: 'роботу з дому', parental: 'декретну відпустку', obstacle: 'простій з вини роботодавця',
     },
 };
-const KIND_NOM: Record<ExtraLang, Record<string, string>> = {
+export const KIND_NOM_EXTRA: Record<ExtraLang, Record<string, string>> = {
     sk: {
         vacation: 'dovolenka', sick: 'PN', other: 'voľno', ocr: 'OČR', comp_time: 'náhradné voľno',
         unpaid: 'neplatené voľno', doctor: 'lekár', sick_day: 'sick day', business_trip: 'služobná cesta',
@@ -178,7 +178,7 @@ export function renderExtra(key: string | undefined, v: Vars, lang: ExtraLang): 
     const n = Number(v.count ?? 1);
     const kind = String(v.kind ?? 'other');
     const kindAcc = KIND_ACC[lang][kind] ?? KIND_ACC[lang].other;
-    const kindNom = KIND_NOM[lang][kind] ?? KIND_NOM[lang].other;
+    const kindNom = KIND_NOM_EXTRA[lang][kind] ?? KIND_NOM_EXTRA[lang].other;
     const range = String(v.range ?? '');
     const when = v.when ? String(v.when) : '';
     const yours = (count: number) =>

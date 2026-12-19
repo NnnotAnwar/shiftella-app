@@ -11,7 +11,7 @@ export { pragueDate, pragueMidnight, TZ };
 
 // --- Commands ------------------------------------------------------------------
 
-export type Command = 'start' | 'help' | 'stop' | 'shifts' | 'today' | 'hours' | 'news' | 'requests' | 'open' | 'language' | 'unknown';
+export type Command = 'start' | 'help' | 'stop' | 'shifts' | 'today' | 'hours' | 'news' | 'requests' | 'open' | 'brief' | 'language' | 'unknown';
 
 // English commands only (the same in every language; the menu and replies are localized).
 const ALIASES: Record<string, Command> = {
@@ -26,6 +26,9 @@ const ALIASES: Record<string, Command> = {
     requests: 'requests',
     open: 'open',
     openshifts: 'open',
+    brief: 'brief',
+    prehled: 'brief',
+    prehlad: 'brief',
     language: 'language',
     lang: 'language',
 };
@@ -145,6 +148,7 @@ const S = {
             '/hours — hours worked this month',
             '/news — latest announcements',
             '/open — open shifts you can take',
+            '/brief — today\'s team brief (managers; also every morning at 7)',
             '/requests — requests waiting for your decision',
             '/language — change the bot\'s language',
             '/stop — disconnect this chat',
@@ -179,6 +183,7 @@ const S = {
         noNews: 'No announcements yet.',
         noRequests: 'Nothing is waiting for your decision.',
         cantReview: 'You don\'t decide requests in your team.',
+        briefOnly: 'The morning brief is for managers.',
         requestsTitle: (n: number) => `${n} request${n === 1 ? '' : 's'} waiting for you`,
         moreInApp: (n: number) => `…and ${n} more in the app.`,
         openApp: 'Open app',
@@ -237,6 +242,7 @@ const S = {
             '/hours — odpracované hodiny tento měsíc',
             '/news — nejnovější oznámení',
             '/open — volné směny, které si můžete vzít',
+            '/brief — dnešní přehled týmu (vedoucí; také každé ráno v 7)',
             '/requests — žádosti, které čekají na vás',
             '/language — změnit jazyk bota',
             '/stop — odpojit tento chat',
@@ -271,6 +277,7 @@ const S = {
         noNews: 'Zatím žádná oznámení.',
         noRequests: 'Nic na vaše rozhodnutí nečeká.',
         cantReview: 'Žádosti ve vašem týmu neschvalujete.',
+        briefOnly: 'Ranní přehled je pro vedoucí.',
         requestsTitle: (n: number) => `Na vaše rozhodnutí čeká ${n} ${csPlural(n, 'žádost', 'žádosti', 'žádostí')}`,
         moreInApp: (n: number) => `…a ${n} ${csPlural(n, 'další', 'další', 'dalších')} v aplikaci.`,
         openApp: 'Otevřít aplikaci',
@@ -330,6 +337,7 @@ const S = {
             '/hours — odpracované hodiny tento mesiac',
             '/news — najnovšie oznámenia',
             '/open — voľné zmeny, ktoré si môžete vziať',
+            '/brief — dnešný prehľad tímu (vedúci; aj každé ráno o 7)',
             '/requests — žiadosti, ktoré čakajú na vás',
             '/language — zmeniť jazyk bota',
             '/stop — odpojiť tento chat',
@@ -364,6 +372,7 @@ const S = {
         noNews: 'Zatiaľ žiadne oznámenia.',
         noRequests: 'Nič na vaše rozhodnutie nečaká.',
         cantReview: 'Žiadosti vo vašom tíme neschvaľujete.',
+        briefOnly: 'Ranný prehľad je pre vedúcich.',
         requestsTitle: (n: number) => `Na vaše rozhodnutie ${csPlural(n, 'čaká', 'čakajú', 'čaká')} ${n} ${csPlural(n, 'žiadosť', 'žiadosti', 'žiadostí')}`,
         moreInApp: (n: number) => `…a ${n} ${csPlural(n, 'ďalšia', 'ďalšie', 'ďalších')} v aplikácii.`,
         openApp: 'Otvoriť aplikáciu',
@@ -423,6 +432,7 @@ const S = {
             '/hours — відпрацьовані години цього місяця',
             '/news — останні оголошення',
             '/open — вільні зміни, які можна взяти',
+            '/brief — зведення по команді на сьогодні (керівники; також щоранку о 7)',
             '/requests — запити, що чекають на ваше рішення',
             '/language — змінити мову бота',
             '/stop — від’єднати цей чат',
@@ -457,6 +467,7 @@ const S = {
         noNews: 'Оголошень поки немає.',
         noRequests: 'На ваше рішення нічого не чекає.',
         cantReview: 'Ви не розглядаєте запити у своїй команді.',
+        briefOnly: 'Ранкове зведення — для керівників.',
         requestsTitle: (n: number) => `На ваше рішення ${ukPlural(n, 'чекає', 'чекають', 'чекають')} ${n} ${ukPlural(n, 'запит', 'запити', 'запитів')}`,
         moreInApp: (n: number) => `…і ще ${n} у застосунку.`,
         openApp: 'Відкрити застосунок',

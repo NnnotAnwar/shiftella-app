@@ -7,6 +7,7 @@ import { supabase } from '@shared/api/supabaseClient';
 import { getActiveOrgId } from '@shared/api/orgScope';
 import { AVATARS_BUCKET, primeAvatarUrl, refreshAvatars, setAvatarPath } from './avatarStore';
 import { isPhotoPath, PRESET_PREFIX } from './presets';
+import { squareCrop } from './crop';
 
 export const AVATAR_SIZE = 256;
 /** Bigger originals are refused before decoding (phones make ~3–12 MB). */
@@ -16,12 +17,6 @@ export class AvatarError extends Error {
     constructor(public code: 'not_image' | 'too_big' | 'decode' | 'upload') {
         super(code);
     }
-}
-
-/** Side + offsets of the centred square crop of a w×h picture. */
-export function squareCrop(w: number, h: number): { side: number; sx: number; sy: number } {
-    const side = Math.min(w, h);
-    return { side, sx: Math.round((w - side) / 2), sy: Math.round((h - side) / 2) };
 }
 
 async function shrink(file: File): Promise<Blob> {

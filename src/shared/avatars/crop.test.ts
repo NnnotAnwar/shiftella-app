@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { squareCrop } from './avatarService';
+import { squareCrop } from './crop';
 
 describe('squareCrop', () => {
     it('takes the centred square of a landscape, portrait and square picture', () => {

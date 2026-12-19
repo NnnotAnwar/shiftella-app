@@ -4,6 +4,7 @@ import { deepStrictEqual, ok, strictEqual } from 'node:assert';
 import {
     calculateNetHours,
     copy,
+    formatOpenShift,
     daysWindow,
     fmtDateRange,
     fmtHours,
@@ -52,17 +53,19 @@ Deno.test('mainMenu: persistent, localized, Requests only for reviewers, 🌐 la
     deepStrictEqual(en.keyboard.map((r) => r.map((b) => b.text)), [
         ['📅 Shifts', '📍 Today'],
         ['⏱ Hours', '📣 News'],
-        ['📥 Requests'],
+        ['🙋 Open shifts', '📥 Requests'],
         ['❓ Help', '🌐 Language'],
     ]);
     deepStrictEqual(mainMenu('cs', false).keyboard.map((r) => r.map((b) => b.text)), [
         ['📅 Směny', '📍 Dnes'],
         ['⏱ Hodiny', '📣 Oznámení'],
+        ['🙋 Volné směny'],
         ['❓ Nápověda', '🌐 Jazyk'],
     ]);
     deepStrictEqual(mainMenu('uk', false).keyboard.map((r) => r.map((b) => b.text)), [
         ['📅 Зміни', '📍 Сьогодні'],
         ['⏱ Години', '📣 Оголошення'],
+        ['🙋 Вільні зміни'],
         ['❓ Довідка', '🌐 Мова'],
     ]);
 });
@@ -70,7 +73,7 @@ Deno.test('mainMenu: persistent, localized, Requests only for reviewers, 🌐 la
 Deno.test('parseMenuButton: every label in every language, nothing else', () => {
     for (const lang of ['en', 'cs', 'sk', 'uk'] as const) {
         const labels = mainMenu(lang, true).keyboard.flat().map((b) => b.text).filter((t) => !t.startsWith('🌐'));
-        deepStrictEqual(labels.map(parseMenuButton), ['shifts', 'today', 'hours', 'news', 'requests', 'help']);
+        deepStrictEqual(labels.map(parseMenuButton), ['shifts', 'today', 'hours', 'news', 'open', 'requests', 'help']);
     }
     strictEqual(parseMenuButton(' 📅 Shifts '), 'shifts');
     strictEqual(parseMenuButton('Shifts'), null);
@@ -240,4 +243,19 @@ Deno.test('sk / uk: every copy key exists, plurals and number formats', () => {
     strictEqual(fmtTime('2026-12-01T07:05:00Z', 'sk'), '8:05');
     strictEqual(fmtTime('2026-12-01T07:05:00Z', 'uk'), '08:05');
     strictEqual(fmtDateRange('2026-12-24', '2026-12-26', 'uk').includes('12'), true);
+});
+
+Deno.test('open shifts: /open command, card text, busy note, every language has the copy', () => {
+    deepStrictEqual(parseCommand('/open', 'x'), { cmd: 'open', arg: '' });
+    deepStrictEqual(parseCommand('/openshifts', 'x'), { cmd: 'open', arg: '' });
+    const card = formatOpenShift(
+        { id: 'x', starts_at: '2026-12-25T08:00:00Z', ends_at: '2026-12-25T14:00:00Z', location: 'Vinohrady', role: 'Barista', note: 'Bring <keys>' },
+        'cs',
+    );
+    strictEqual(card, '🙋 <b>pá 25. 12. · 9:00–15:00</b> · Vinohrady · Barista\n<i>Bring &lt;keys&gt;</i>');
+    ok(formatOpenShift({ id: 'x', starts_at: '2026-12-25T08:00:00Z', ends_at: '2026-12-25T14:00:00Z', busy: true }, 'uk').includes('⚠️ у цей час у вас зміна'));
+    for (const lang of ['en', 'cs', 'sk', 'uk'] as const) {
+        deepStrictEqual(Object.keys(copy(lang).claim).sort(), ['busy', 'error', 'not_allowed', 'not_found', 'ok', 'past', 'taken']);
+        ok(copy(lang).help.includes('/open'));
+    }
 });

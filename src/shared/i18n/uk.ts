@@ -1241,6 +1241,8 @@ export const uk: PartialDictionary = {
     'notif.swapRequested': 'Обмін на схвалення: {from} → {taker}',
     'notif.swapApproved': 'Обмін змінами схвалено',
     'notif.swapDeclined': 'Обмін змінами відхилено',
+    'notif.openShiftPosted': 'Вільна зміна — візьмете?',
+    'notif.openShiftClaimed': '{name} взяв(ла) вільну зміну',
     'locset.saved': 'Налаштування локації збережено.',
     'locset.error': 'Не вдалося зберегти налаштування локації.',
     'venueNet.title': 'Мережа закладу',

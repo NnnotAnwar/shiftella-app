@@ -57,6 +57,18 @@ export function clockExtra(iso: string, lang: ExtraLang): string {
     }
 }
 
+/** "pi 25. 12. 9:00–15:00" (sk) / "пт 25.12 09:00–15:00" (uk) in Prague. */
+export function shiftWhenExtra(start: unknown, end: unknown, lang: ExtraLang): string {
+    if (!start) return '';
+    const d = new Date(String(start));
+    if (Number.isNaN(d.getTime())) return '';
+    const day = new Intl.DateTimeFormat(lang === 'sk' ? 'sk-SK' : 'uk-UA', { timeZone: 'Europe/Prague', weekday: 'short', day: 'numeric', month: 'numeric' })
+        .format(d)
+        .replace(/,/g, '');
+    const times = end ? `${clockExtra(String(start), lang)}–${clockExtra(String(end), lang)}` : clockExtra(String(start), lang);
+    return `${day} ${times}`;
+}
+
 /** "3. 2. 2027" (sk) / "03.02.2027" (uk) from "2027-02-03". */
 export function docDateExtra(isoDay: string, lang: ExtraLang): string {
     const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(isoDay);
@@ -292,6 +304,18 @@ export function renderExtra(key: string | undefined, v: Vars, lang: ExtraLang): 
             return sk
                 ? { title: ok ? 'Žiadosť schválená' : 'Žiadosť zamietnutá', body: `Vaša žiadosť${detail} bola ${ok ? 'schválená' : 'zamietnutá'}.` }
                 : { title: ok ? 'Запит схвалено' : 'Запит відхилено', body: `Ваш запит${detail} ${ok ? 'схвалено' : 'відхилено'}.` };
+        }
+        case 'open_shift_posted': {
+            const what = [shiftWhenExtra(v.start, v.end, lang), loc, v.role ? String(v.role) : ''].filter(Boolean).join(' · ');
+            return sk
+                ? { title: 'Voľná zmena', body: `${what}. Vezmete si ju?` }
+                : { title: 'Вільна зміна', body: `${what}. Візьмете?` };
+        }
+        case 'open_shift_claimed': {
+            const what = [shiftWhenExtra(v.start, v.end, lang), loc].filter(Boolean).join(' · ');
+            return sk
+                ? { title: 'Voľná zmena obsadená', body: `${v.taker || 'Kolega'} si vzal(a) zmenu ${what}. Pridajte ju do rozpisu.` }
+                : { title: 'Вільну зміну взято', body: `${v.taker || 'Колега'} взяв(ла) зміну ${what}. Додайте її в графік.` };
         }
         case 'name_request_new':
             return sk

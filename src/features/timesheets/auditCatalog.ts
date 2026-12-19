@@ -47,7 +47,11 @@ export const groupLabel = (g: AuditGroup): TranslationKey => `audit.group.${g}` 
  * One event can fan out into a row per recipient (e.g. a time-off request
  * notifies every reviewer). The log shows it once.
  */
-const FANOUT = new Set(['timeoff_requested', 'swap_requested', 'swap_approved', 'swap_declined', 'request_submitted', 'document_expiring']);
+const FANOUT = new Set([
+    'timeoff_requested', 'swap_requested', 'swap_approved', 'swap_declined', 'request_submitted', 'document_expiring',
+    // One org-wide audit row + a row per person told about it (posted → members, claimed → the poster).
+    'open_shift_posted', 'open_shift_claimed',
+]);
 
 export function dedupeFanout<
     T extends { action: string; created_at: string; actor_id: string | null; subject_id?: string | null; details?: { document_id?: string | null } | null },

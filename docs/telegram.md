@@ -163,6 +163,7 @@ Commands are **English in every language** (the replies, the menu and Telegram n
 | `/today`, **📍 Today** | Today's shift, whether you are clocked in (read only), and who else is on at the same place; **🔄 Refresh** redraws it. |
 | `/hours`, **⏱ Hours** | This month's net hours, with the same mandatory-break rule as My hours (−30 min per started 6 h), against planned shifts; **◀ Previous month / Next month ▶** (up to 12 months back). |
 | `/news`, **📣 News** | The latest 3 announcements. |
+| `/open`, **🙋 Open shifts** | Upcoming open shifts nobody has taken yet (up to 5 cards, soonest first), each with **🙋 Take it** — the same first-come rule as the app, members only, and not while you are already on a published shift then (the card says so instead). Taking it tells the person who posted it; they add it to the rota in the app. `/shifts` shows a **🙋 Open shifts (N)** button when there are any. |
 | `/requests`, **📥 Requests** | People who can decide get up to 5 cards with **Approve / Decline** (the rest stay in the app). Others get "you don't decide requests". The menu button is shown to reviewers only. |
 
 **Menu:** a persistent reply keyboard under the message box (📅 Shifts · 📍 Today / ⏱ Hours · 📣 News / 📥 Requests / ❓ Help · 🌐 language picker), sent with the welcome, `/help` and any unrecognised text. The labels are localized and matched in every language.
@@ -170,6 +171,8 @@ Commands are **English in every language** (the replies, the menu and Telegram n
 **Never:** clocking in or out through the bot. Attendance stays in the app.
 
 Notifications cover every event `send-push` handles, plus announcements with their **full** body.
+
+- **Open shifts** (`open_shift_posted`, migration `20261219130000`) reach the members who could take one — not managers, not the poster, on that place's roster (everyone when the place has no roster), not already on a shift then — with **🙋 Take it**. When someone takes it, the poster gets `open_shift_claimed` (push + Telegram + bell).
 
 - Schedule-published and schedule-changed messages carry a **Confirm** button, which confirms the recipient's published, upcoming shifts in that window.
 - Delivery follows the link's switches, mute, and the org plan (`org_plan() <> 'free'`, the same gate as push).

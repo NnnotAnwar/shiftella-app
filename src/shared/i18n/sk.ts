@@ -1242,6 +1242,8 @@ export const sk: PartialDictionary = {
     'notif.swapRequested': 'Výmena na schválenie: {from} → {taker}',
     'notif.swapApproved': 'Výmena zmeny schválená',
     'notif.swapDeclined': 'Výmena zmeny zamietnutá',
+    'notif.openShiftPosted': 'Voľná zmena — vezmete si ju?',
+    'notif.openShiftClaimed': '{name} si vzal(a) voľnú zmenu',
     'locset.saved': 'Nastavenia miesta uložené.',
     'locset.error': 'Nastavenia miesta sa nepodarilo uložiť.',
     'venueNet.title': 'Sieť podniku',

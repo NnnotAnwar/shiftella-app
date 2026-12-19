@@ -207,3 +207,21 @@ Deno.test('lang callback: round-trip, only cs / en', async () => {
     strictEqual(decodeCallback('l:de'), null);
     throws(() => encodeCallback({ type: 'lang', lang: 'de' as 'cs' }));
 });
+
+Deno.test('claim callback: o:<uuid hex> round-trips, fits 64 bytes, open view pages', async () => {
+    const id = '0f8fad5b-d9cb-469f-a165-70867728950e';
+    strictEqual(encodeCallback({ type: 'claim', id }), 'o:0f8fad5bd9cb469fa16570867728950e');
+    deepStrictEqual(decodeCallback('o:0f8fad5bd9cb469fa16570867728950e'), { type: 'claim', id });
+    strictEqual(decodeCallback('o:xyz'), null);
+    const signed = await signCallback('secret', 123456789, { type: 'claim', id });
+    ok(signed.length <= 64);
+    deepStrictEqual(await verifyCallback('secret', 123456789, signed), { type: 'claim', id });
+    strictEqual(await verifyCallback('secret', 987654321, signed), null);
+    deepStrictEqual(decodeCallback('v:o:0'), { type: 'nav', view: 'open', offset: 0 });
+    strictEqual(decodeCallback('v:o:1'), null);
+});
+
+Deno.test('notificationKeyboard: Take it comes first when offered', () => {
+    const kb = notificationKeyboard({ userId: 'u', key: 'open_shift_posted', route: '/schedule' }, 'cs', null, 'https://x.app', 'o:abc:sig');
+    deepStrictEqual(kb.inline_keyboard[0].map((b) => b.text), ['🙋 Beru', 'Otevřít aplikaci']);
+});

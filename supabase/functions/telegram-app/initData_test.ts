@@ -56,6 +56,7 @@ Deno.test('missing, malformed or user-less data is refused', async () => {
     assertEquals((await validateInitData(null, TOKEN, NOW)).ok, false);
     assertEquals((await validateInitData('a=b&hash=zz', TOKEN, NOW)).ok, false);
     assertEquals((await validateInitData(await launch(base()), '', NOW)).ok, false);
-    const { user: _u, ...noUser } = base();
+    const noUser: Record<string, string> = base();
+    delete noUser.user;
     assertEquals(await validateInitData(await launch(noUser), TOKEN, NOW), { ok: false, reason: 'no_user' });
 });

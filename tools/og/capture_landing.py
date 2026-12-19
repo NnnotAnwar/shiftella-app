@@ -1,17 +1,18 @@
 """Fresh Czech screenshots for the landing page (shiftella.app) and the link preview.
 
-Starts the screenshot harness (fake Supabase, invented demo café, clock pinned to
-10:30, owner Petra), then writes:
+Starts the screenshot harness (fake Supabase, invented demo café in its tidy
+"showcase" state, clock pinned to 10:30, owner Petra), then writes:
 
     public/landing/dashboard-{960,1600}.webp      Home on a 1280x800 laptop
-    public/landing/rota-{960,1600}.webp           the roster grid, same size
     public/landing/mobile-home-framed-{360,720}.webp
                                                   Home on an iPhone (393x852 pt, the real
-                                                  safe areas) inside an iPhone frame
-                                                  (tools/og/device.js, the promo video's),
-                                                  transparent around the device
+                                                  safe areas) as it opens, inside an
+                                                  iPhone frame
+    public/landing/rota-tablet-{960,1600}.webp    the roster grid on an iPad in landscape
+                                                  (1194x834 pt), inside an iPad frame
 
-and then re-renders public/og-image.png (tools/og/render_og.py) from them.
+The frames are tools/og/device.js (the promo video's), transparent around the
+device. Then it re-renders public/og-image.png (tools/og/render_og.py).
 
     python3 tools/og/capture_landing.py
 
@@ -30,7 +31,7 @@ from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT / "tools/screenshots"))
-import capture  # noqa: E402  (the harness helpers: prefs, settle, go, scroll_to_text)
+import capture  # noqa: E402  (the harness helpers: prefs, go, scroll_to_text)
 from run import wait_for_port  # noqa: E402
 
 PORT = int(os.environ.get("SCREENSHOT_PORT", "5199"))
@@ -46,16 +47,26 @@ IPHONE = {
     "has_touch": True,
     "user_agent": capture.MOBILE["user_agent"],
 }
-# iPhone 15: status bar 59 pt, home indicator 34 pt — the app pads for them itself.
-SAFE_AREA = {"top": 59, "bottom": 34, "left": 0, "right": 0}
+IPAD_LANDSCAPE = {
+    "viewport": {"width": 1194, "height": 834},
+    "device_scale_factor": 2,
+    "has_touch": True,
+    "user_agent": (
+        "Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 "
+        "(KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"
+    ),
+}
+# Status bar + home indicator, in pt: the app pads for them itself.
+SAFE_IPHONE = {"top": 59, "bottom": 34, "left": 0, "right": 0}
+SAFE_IPAD = {"top": 24, "bottom": 20, "left": 0, "right": 0}
 
 FRAME_HTML = """<!doctype html><html><head><meta charset="utf-8">
 <link rel="stylesheet" href="../device.css">
-<style>html,body{margin:0;background:transparent} #stage{display:inline-block;padding:6px}
+<style>html,body{margin:0;background:transparent} #stage{display:inline-block;padding:8px}
 .dev{box-shadow:0 0 0 1.5px rgba(255,255,255,.10) inset,0 0 0 2px #05040d}</style></head>
 <body><div id="stage"></div><script src="../device.js"></script><script>
-const d = new Device('iphone', %HEIGHT%);
-d.setClock('10:30');
+const d = new Device('%KIND%', %SIZE%, %BYWIDTH%);
+d.setClock('10:30', 'čt 10. 12.');
 document.getElementById('stage').appendChild(d.root);
 d.setSrc('%SRC%').then(() => { document.body.dataset.ready = '1'; });
 </script></body></html>"""
@@ -83,45 +94,53 @@ def main() -> int:
         with sync_playwright() as p:
             b = p.chromium.launch()
 
-            def context(opts: dict):
+            def context(opts: dict, safe: dict | None = None):
                 ctx = b.new_context(locale="cs-CZ", timezone_id="Europe/Prague", color_scheme="light",
                                     reduced_motion="reduce", service_workers="block", **opts)
                 ctx.add_init_script(capture.PREFS_SCRIPT.replace("%THEME%", "light").replace("%LANG%", "cs"))
-                return ctx
+                page = ctx.new_page()
+                if safe:
+                    ctx.new_cdp_session(page).send("Emulation.setSafeAreaInsetsOverride", {"insets": safe})
+                return ctx, page
 
-            # Laptop: Home and the roster grid.
-            ctx = context(LAPTOP)
-            page = ctx.new_page()
+            # Laptop: Home.
+            ctx, page = context(LAPTOP)
             capture.go(page, BASE, "/")
             page.screenshot(path=str(TMP / "dashboard.png"))
-            capture.go(page, BASE, "/schedule")
-            capture.scroll_to_text(page, capture.TEXT["brush"])
-            page.screenshot(path=str(TMP / "rota.png"))
             ctx.close()
 
-            # iPhone with its safe areas, so nothing sits under the island or the home bar.
-            ctx = context(IPHONE)
-            page = ctx.new_page()
-            ctx.new_cdp_session(page).send("Emulation.setSafeAreaInsetsOverride", {"insets": SAFE_AREA})
+            # iPhone: Home as it opens (top of the screen, no scrolling).
+            ctx, page = context(IPHONE, SAFE_IPHONE)
             capture.go(page, BASE, "/")
             page.screenshot(path=str(TMP / "phone-screen.png"))
             ctx.close()
 
-            # The frame: a transparent page with the device, screenshot of just the device.
-            ctx = b.new_context(viewport={"width": 900, "height": 1700}, device_scale_factor=2)
-            page = ctx.new_page()
-            html = FRAME_HTML.replace("%HEIGHT%", "800").replace("%SRC%", (TMP / "phone-screen.png").as_uri())
-            # .tmp/frame.html loads ../device.js and ../device.css (next to this script).
-            (TMP / "frame.html").write_text(html)
-            page.goto((TMP / "frame.html").as_uri())
-            page.wait_for_function("document.body.dataset.ready === '1'")
-            page.locator("#stage").screenshot(path=str(TMP / "phone.png"), omit_background=True)
+            # iPad in landscape: the roster grid.
+            ctx, page = context(IPAD_LANDSCAPE, SAFE_IPAD)
+            capture.go(page, BASE, "/schedule")
+            capture.scroll_to_text(page, capture.TEXT["brush"], offset=40)
+            page.screenshot(path=str(TMP / "tablet-screen.png"))
             ctx.close()
+
+            # The frames: a transparent page with the device; screenshot of just the device.
+            def frame(kind: str, size: int, by_width: bool, src: str, out: str) -> None:
+                ctx = b.new_context(viewport={"width": 1800, "height": 1700}, device_scale_factor=2)
+                page = ctx.new_page()
+                html = (FRAME_HTML.replace("%KIND%", kind).replace("%SIZE%", str(size))
+                        .replace("%BYWIDTH%", "true" if by_width else "false").replace("%SRC%", (TMP / src).as_uri()))
+                (TMP / "frame.html").write_text(html)  # loads ../device.js + ../device.css
+                page.goto((TMP / "frame.html").as_uri())
+                page.wait_for_function("document.body.dataset.ready === '1'")
+                page.locator("#stage").screenshot(path=str(TMP / out), omit_background=True)
+                ctx.close()
+
+            frame("iphone", 800, False, "phone-screen.png", "phone.png")
+            frame("ipadL", 820, True, "tablet-screen.png", "tablet.png")
             b.close()
 
         webp(Image.open(TMP / "dashboard.png").convert("RGB"), "dashboard", (960, 1600))
-        webp(Image.open(TMP / "rota.png").convert("RGB"), "rota", (960, 1600))
         webp(Image.open(TMP / "phone.png").convert("RGBA"), "mobile-home-framed", (360, 720))
+        webp(Image.open(TMP / "tablet.png").convert("RGBA"), "rota-tablet", (960, 1600))
     finally:
         server.terminate()
         server.wait(timeout=10)

@@ -15,3 +15,9 @@
   background: rgba(255,255,255,.55); opacity: 0; pointer-events: none; z-index: 3; }
 .dev-ripple { position: absolute; left: 0; top: 0; border-radius: 50%; border-style: solid; border-color: #4f46e5;
   background: rgba(79,70,229,.22); opacity: 0; pointer-events: none; z-index: 2; }
+/* Status-bar icons on one line: text and SVGs centred on the same axis (the iPad's
+   "100 %" otherwise sat above its icons, the Wi-Fi below). */
+.dev-icons { line-height: 1; }
+.dev-icons i { display: flex; align-items: center; }
+.dev-icons i svg { display: block; }
+.dev-icons b { display: block; line-height: 1; }

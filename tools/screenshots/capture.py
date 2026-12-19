@@ -57,6 +57,8 @@ PREFS_SCRIPT = """
     localStorage.setItem('theme', '%THEME%');
     localStorage.setItem('combo-key', 'lilac-indigo');
     localStorage.setItem('schedule-view', 'grid');
+    // The tidy showcase data (no labour-law warnings, Home leads with the team board), see fake/demoData.ts.
+    localStorage.setItem('demo-showcase', '1');
     // Notifications were already looked at (no stale unread dot).
     localStorage.setItem('notifications_seen_at:00000000-0000-4000-8001-000000000001', new Date().toISOString());
   } catch (e) {}

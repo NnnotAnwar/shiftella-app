@@ -121,6 +121,24 @@ function demoOrgScenario(): string | null {
     }
 }
 
+/**
+ * Showcase scenario for the README / landing / store screenshots only:
+ * `localStorage['demo-showcase']` = '1'. The same café, tidied up so the pictures
+ * show the main features calmly: everyday 8-hour shifts (no 12-hour days, no
+ * 13-hour stocktake), everyone on a standard full-time contract (no DPP / DPČ
+ * limits, no part-time overtime) — so the rota carries no labour-law warnings —
+ * all announcements read and last night's handover already read, so Home leads
+ * with the live team board. The public demo never sets it.
+ */
+function showcaseScenario(): boolean {
+    try {
+        return localStorage.getItem('demo-showcase') === '1';
+    } catch {
+        return false;
+    }
+}
+const SHOWCASE = showcaseScenario();
+
 // --- Date helpers (local time = Europe/Prague in the harness) ----------------------
 const pad = (n: number) => String(n).padStart(2, '0');
 const ymd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -185,7 +203,10 @@ const kindOn = (plan: Plan, d: Date): Kind => {
     const dow = (d.getDay() + 6) % 7; // 0 = Monday
     return (weekA(d) ? plan.a : plan.b)[dow] as Kind;
 };
-const timesFor = (plan: Plan, kind: Kind): [string, string] => (kind === 'D' ? HOURS[plan.loc] : TIMES[kind as keyof typeof TIMES]);
+/** Showcase: a "D" day is an everyday 8-hour shift from opening, not the whole 12-hour day. */
+const SHOWCASE_DAY: Record<string, [string, string]> = { [L.mala]: ['08:00', '16:00'], [L.karlin]: ['08:00', '16:00'], [L.vino]: ['09:00', '17:00'] };
+const timesFor = (plan: Plan, kind: Kind): [string, string] =>
+    kind === 'D' ? (SHOWCASE ? SHOWCASE_DAY[plan.loc] : HOURS[plan.loc]) : TIMES[kind as keyof typeof TIMES];
 
 // --- Build ----------------------------------------------------------------------------
 export function buildDemoData(): Tables {
@@ -328,7 +349,7 @@ export function buildDemoData(): Tables {
     // One over-long day (07:00–21:00 = 13 h net) on Jakub's next free day at least three
     // days out — the rota flags shifts over 12 h (labour code § 83).
     const jakubPlan = PLANS.find((p) => p.user === P.jakub)!;
-    for (let d = addDays(today, 3); d < rotaEnd; d = addDays(d, 1)) {
+    for (let d = addDays(today, 3); !SHOWCASE && d < rotaEnd; d = addDays(d, 1)) {
         if (kindOn(jakubPlan, d) !== '.' || onLeave(P.jakub, ymd(d))) continue;
         scheduled_shifts.push({
             id: id(6, ++n),
@@ -476,7 +497,7 @@ export function buildDemoData(): Tables {
     ];
     // The newest one is still unread, so Home shows its banner.
     const announcement_reads: Row[] = announcements
-        .filter((a) => a.id !== id(11, 2))
+        .filter((a) => SHOWCASE || a.id !== id(11, 2))
         .map((a, i) => ({ id: id(12, i + 1), announcement_id: a.id, user_id: P.petra, organization_id: ORG, read_at: daysAgo(1) }));
 
     const open_shifts: Row[] = [
@@ -566,7 +587,7 @@ export function buildDemoData(): Tables {
     const org_leave_settings: Row[] = [
         { organization_id: ORG, enabled_kinds: ['vacation', 'sick', 'ocr', 'comp_time', 'unpaid', 'doctor', 'other'], weekly_hours: 40, vacation_weeks: 4, holiday_comp_time: true, working_time_account: false, updated_at: created },
     ];
-    const member_leave: Row[] = [
+    const member_leave: Row[] = SHOWCASE ? [] : [
         { user_id: P.lukas, organization_id: ORG, weekly_hours: 30, vacation_hours: null, contract_type: 'hpp', updated_at: created },
         { user_id: P.klara, organization_id: ORG, weekly_hours: null, vacation_hours: null, contract_type: 'dpp', updated_at: created },
         { user_id: P.ondrej, organization_id: ORG, weekly_hours: null, vacation_hours: null, contract_type: 'dpp', updated_at: created },
@@ -698,7 +719,10 @@ export function buildDemoData(): Tables {
         announcements,
         announcement_reads,
         shift_notes,
-        shift_note_reads: [],
+        // Showcase: the owner has already read last night's handover (Home leads with the board).
+        shift_note_reads: SHOWCASE
+            ? shift_notes.filter((x) => x.handover).map((x) => ({ note_id: x.id, user_id: P.petra, organization_id: ORG }))
+            : [],
         open_shifts,
         shift_templates,
         coverage_requirements,

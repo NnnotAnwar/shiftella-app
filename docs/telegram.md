@@ -11,7 +11,9 @@ Shiftella's Telegram bot sends the same notifications as push, plus team announc
 | Europe/Prague calendar math | `supabase/functions/_shared/prague.ts` |
 | Notifications fan-out | `send-push` (FCM unchanged; Telegram added) |
 | Settings block | `src/features/notifications/telegram/` |
-| Webhook + command menus | `tools/telegram-setup.sh` |
+| Webhook + command menus + Mini App menu button | `tools/telegram-setup.sh` |
+| Mini App backend | `supabase/functions/telegram-app/` (`index.ts`, launch-data check in `initData.ts`) |
+| Mini App page (`/tg`) | `src/features/telegram/` |
 
 > **One bot per environment.** A bot has exactly one webhook, so prod and preprod each need their own bot (for example `ShiftellaBot` for prod and `ShiftellaDevBot` for preprod). Each environment gets its own three secrets and its own `VITE_TELEGRAM_BOT_USERNAME`.
 
@@ -68,11 +70,13 @@ Apply `20261124150000_telegram_bot.sql`. It creates:
 ```sh
 supabase functions deploy telegram-webhook --no-verify-jwt --project-ref <project-ref>
 supabase functions deploy send-push        --no-verify-jwt --project-ref <project-ref>
+supabase functions deploy telegram-app     --no-verify-jwt --project-ref <project-ref>
 ```
 
 | Function | verify_jwt | Why |
 |---|---|---|
 | `telegram-webhook` | **false** | Telegram sends no JWT. The `X-Telegram-Bot-Api-Secret-Token` header is checked in constant time, and anything else gets 401. |
+| `telegram-app` | **false** | The Mini App has no Supabase session. The Telegram-signed launch data (`X-Telegram-Init-Data`) is checked against the bot token; anything else gets 401. |
 | `send-push` | **false** (unchanged) | Database Webhooks. Redeploy it: it now imports `_shared/notify.ts` + `_shared/telegram.ts`. |
 
 `send-push` needs no new webhooks. The existing ones on `shift_audit_log`, `name_change_requests` and `announcements` now also reach Telegram. Without `TELEGRAM_BOT_TOKEN`, `send-push` skips Telegram silently.
@@ -189,15 +193,27 @@ Notifications cover every event `send-push` handles, plus announcements with the
 - Logs carry only error classes: no chat text, names or ids.
 - User errors and unexpected failures return **200**, so Telegram does not retry them. Only a bad or missing secret gets **401**.
 
+## 7a. Mini App
+
+The bot's **menu button** (left of the message box, label *Shiftella*) opens `/tg` of the same environment inside Telegram: my shifts for 14 days (with *Confirm all*), hours this month, today's team, open shifts with *Take it*, and — for those who may decide — requests with *Approve / Decline*. Managers also see today's brief. There is **no clock-in or clock-out** (product rule, same as the bot).
+
+- **Identity.** Telegram appends signed launch data (`#tgWebAppData=…`) to the URL. The page sends it as `X-Telegram-Init-Data` to `telegram-app`, which checks the HMAC with the bot token (`WebAppData` key) and that it is at most 24 hours old. Its user id is the private chat id, so it maps to `telegram_links.chat_id` and every read and action runs through the same act-as RPCs and rules as the bot. No Supabase session is created.
+- **Not linked / Free plan.** The page says how to link (Settings → Notifications → Telegram) or that it is a Team-plan feature.
+- **No Telegram script.** CSP allows only our own scripts, so the page talks to Telegram itself (`TelegramWebviewProxy` / `window.external.notify` / `postMessage`) for *ready*, *expand*, haptics and opening links, and reads theme colours from the launch URL.
+- **Where it works.** Telegram for iOS, Android, macOS and desktop open it in their own webview. **Telegram Web** (web.telegram.org) embeds it in an iframe, which `frame-ancestors 'none'` and `X-Frame-Options: DENY` block — not supported in v1.
+- **Preprod.** `dev.shiftella.app` is behind basic auth, which a webview can't answer, so `/tg`, `/assets/*`, icons and the manifest skip it (`deploy/hetzner/shiftella.caddy`). Reinstall the site file on the server after changing it.
+- **Menu button.** Set by `tools/telegram-setup.sh` (`setChatMenuButton`, URL by project ref) — rerun `bash tools/telegram-connect.sh prod|dev` to add it.
+- **Demo.** The demo build opens it at `/demo/index.html#/tg?demo=1` (fake backend, no Telegram).
+
 ## 8. How to test
 
 **Automated:**
 
 ```sh
 # Deno (from a copy — the root package.json confuses Deno's npm resolution)
-cp -R supabase/functions /tmp/fn-tg && cd /tmp/fn-tg && deno check telegram-webhook/index.ts send-push/index.ts && deno test
+cp -R supabase/functions /tmp/fn-tg && cd /tmp/fn-tg && deno check telegram-webhook/index.ts telegram-app/index.ts send-push/index.ts && deno test
 # App
-corepack yarn test src/features/notifications/telegram
+corepack yarn test src/features/notifications/telegram src/features/telegram
 ```
 
 **Manual, on preprod with the dev bot:**
@@ -218,6 +234,7 @@ corepack yarn test src/features/notifications/telegram
 8. **Unlink.**
    - `/stop` in the chat, or **Disconnect** in Settings: "Telegram unlinked" in the activity log.
    - Blocking the bot in Telegram unlinks it at the next notification.
-9. **Webhook auth.** `curl -X POST https://<ref>.supabase.co/functions/v1/telegram-webhook -d '{}'` → **401**.
+9. **Mini App.** Tap the **Shiftella** menu button: the page opens in Telegram's theme and language with your shifts, hours and today's team. *Take it* on an open shift → toast + the card shows it's yours. As an admin, approve a request there and see it approved in the app. `curl -X POST https://<ref>.supabase.co/functions/v1/telegram-app -d '{"op":"home"}'` → **401**.
+10. **Webhook auth.** `curl -X POST https://<ref>.supabase.co/functions/v1/telegram-webhook -d '{}'` → **401**.
 
 **Logs:** Supabase Dashboard → Edge Functions → `telegram-webhook` / `send-push` → Logs.

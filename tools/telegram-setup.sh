@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
-# Telegram bot setup: webhook + command menus + descriptions (EN + CS + SK + UK).
+# Telegram bot setup: webhook + command menus + Mini App menu button +
+# descriptions (EN + CS + SK + UK).
 # Idempotent — safe to re-run. See docs/telegram.md.
 #
 #   TELEGRAM_BOT_TOKEN=… TELEGRAM_WEBHOOK_SECRET=… SUPABASE_PROJECT_REF=… \
@@ -79,6 +80,14 @@ call setMyCommands '{"language_code":"uk","commands":[
   {"command":"language","description":"Змінити мову бота"},
   {"command":"help","description":"Що я вмію"},
   {"command":"stop","description":"Від’єднати цей чат"}]}'
+
+# Menu button (left of the message box) → the Mini App of THIS environment.
+case "$SUPABASE_PROJECT_REF" in
+  dcqvipzjqxpbaymaxhxu) APP_URL=https://shiftella.app ;;
+  fusnqxykhdzcvhqbsevb) APP_URL=https://dev.shiftella.app ;;
+  *) APP_URL="${APP_URL:-https://shiftella.app}" ;;
+esac
+call setChatMenuButton "{\"menu_button\":{\"type\":\"web_app\",\"text\":\"Shiftella\",\"web_app\":{\"url\":\"${APP_URL}/tg\"}}}"
 
 call setMyDescription '{"description":"Shiftella in Telegram: shift and schedule notifications, team announcements, your hours, and approving requests with one tap. Link it from the app: Settings → Notifications → Telegram."}'
 call setMyDescription '{"language_code":"cs","description":"Shiftella v Telegramu: oznámení o směnách a rozpisu, novinky z týmu, vaše hodiny a schvalování žádostí jedním klepnutím. Propojíte v aplikaci: Nastavení → Oznámení → Telegram."}'

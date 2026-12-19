@@ -12,6 +12,7 @@ import { openFeedback } from '@features/feedback/feedbackSignal';
 import { useTheme } from '@app/providers/ThemeContext';
 import { usePreferences } from '@shared/preferences/PreferencesContext';
 import { getFullInitials } from '@shared/utils/getInitials';
+import { AvatarPhoto } from '@shared/avatars/AvatarPhoto';
 import { useBackHandler } from '@shared/hooks/useBackHandler';
 import { useNavItems, NAV_SECTIONS, SECTION_LABEL_KEYS } from '../navigation';
 import { LANGUAGES } from '@shared/i18n/translations';
@@ -148,8 +149,8 @@ export function BottomNav() {
                                         onClick={() => setMenuOpen(false)}
                                         className="flex items-center gap-3 p-4 rounded-2xl bg-white/70 dark:bg-white/5 border-2 border-gray-200 dark:border-white/20 hover:bg-gray-100 dark:hover:bg-white/10 transition-colors"
                                     >
-                                        <div className="w-14 h-14 rounded-full bg-emerald-100 dark:bg-emerald-900/40 border-2 border-white dark:border-white/10 ring-1 ring-white/60 dark:ring-white/20 shadow-md flex items-center justify-center text-emerald-700 dark:text-emerald-400 text-title shrink-0">
-                                            {getFullInitials(user.first_name, user.last_name)}
+                                        <div className="w-14 h-14 rounded-full bg-emerald-100 dark:bg-emerald-900/40 border-2 border-white dark:border-white/10 ring-1 ring-white/60 dark:ring-white/20 shadow-md flex items-center justify-center text-emerald-700 dark:text-emerald-400 text-title shrink-0 overflow-hidden">
+                                            <AvatarPhoto userId={user.id}>{getFullInitials(user.first_name, user.last_name)}</AvatarPhoto>
                                         </div>
                                         <div className="min-w-0">
                                             <p className="text-body-strong text-gray-900 dark:text-white truncate">{fullName}</p>

@@ -34,3 +34,22 @@ export async function removeDocumentFiles(admin: SupabaseClient, paths: string[]
     }
     return paths.length;
 }
+
+// --- Profile photos (`avatars` bucket, <org>/<user>/<random>.webp) -----------------
+
+export const AVATARS_BUCKET = 'avatars';
+
+/** Every profile photo a member has stored (normally one). */
+export async function avatarPaths(admin: SupabaseClient, userId: string, orgId: string | null): Promise<string[]> {
+    if (!orgId) return [];
+    const folder = `${orgId}/${userId}`;
+    const { data: files } = await admin.storage.from(AVATARS_BUCKET).list(folder, { limit: 100 });
+    return ((files ?? []) as { name: string }[]).filter((f) => f.name).map((f) => `${folder}/${f.name}`);
+}
+
+/** Remove profile photos (best effort). */
+export async function removeAvatarFiles(admin: SupabaseClient, paths: string[]): Promise<void> {
+    if (paths.length === 0) return;
+    const { error } = await admin.storage.from(AVATARS_BUCKET).remove(paths);
+    if (error) console.error('[avatars] remove failed', error.message);
+}

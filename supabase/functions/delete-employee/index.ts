@@ -15,7 +15,7 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { syncSeats } from '../_shared/billing.ts';
-import { memberDocumentPaths, removeDocumentFiles } from '../_shared/documents.ts';
+import { avatarPaths, memberDocumentPaths, removeAvatarFiles, removeDocumentFiles } from '../_shared/documents.ts';
 
 const corsHeaders = {
     'Access-Control-Allow-Origin': '*',
@@ -99,6 +99,7 @@ Deno.serve(async (req) => {
         //    cascades to profiles + shifts. A failed delete takes the entry back.
         //    Their documents' files are listed first (the rows cascade away).
         const docPaths = await memberDocumentPaths(admin, targetId, targetProfile.organization_id);
+        const photoPaths = await avatarPaths(admin, targetId, targetProfile.organization_id);
         const { data: logId } = await admin.rpc('log_member_event', {
             p_org: targetProfile.organization_id,
             p_action: 'member_removed',
@@ -112,8 +113,9 @@ Deno.serve(async (req) => {
             return json({ error: 'Could not delete the account. Try again.' }, 400);
         }
 
-        // GDPR: their contracts / certificates go with them.
+        // GDPR: their contracts / certificates and profile photo go with them.
         await removeDocumentFiles(admin, docPaths);
+        await removeAvatarFiles(admin, photoPaths);
 
         // Business bills per member — keep the Stripe quantity in step (best effort).
         await syncSeats(admin, targetProfile.organization_id);

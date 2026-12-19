@@ -16,6 +16,8 @@ const KioskMemberSchema = z.object({
     id: z.string(),
     name: z.string(),
     has_pin: z.boolean(),
+    // Profile photo path (since 20261219160000; absent from an older server).
+    avatar: z.string().nullable().optional(),
 });
 export type KioskMember = z.infer<typeof KioskMemberSchema>;
 
@@ -150,6 +152,14 @@ export const kioskService = {
         kioskRpc('kiosk_clock', { p_token: token, p_user: userId, p_pin: pin }, KioskClockSchema),
     /** Who is at work here + today's published rota (unless the device hides it). */
     board: (token: string) => kioskRpc('kiosk_board', { p_token: token }, KioskBoardSchema),
+    /** Short-lived links to members' photos (the tablet can't read the private bucket). */
+    async avatarLinks(token: string, paths: string[]): Promise<Record<string, string>> {
+        if (paths.length === 0) return {};
+        const { data, error } = await kioskClient().functions.invoke('kiosk-avatars', { body: { token, paths } });
+        if (error || !data || typeof data !== 'object') return {};
+        const urls = (data as { urls?: unknown }).urls;
+        return urls && typeof urls === 'object' ? (urls as Record<string, string>) : {};
+    },
 
     // --- managers: devices -------------------------------------------------------------
     /** A pending kiosk for a location + its one-time pairing code (valid 10 min). */

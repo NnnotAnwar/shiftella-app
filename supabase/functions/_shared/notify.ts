@@ -9,19 +9,29 @@
 
 import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { pragueDate, pragueMidnight } from './prague.ts';
+import { clockExtra, digestBodyExtra, docDateExtra, documentExpiringExtra, monthNameExtra, renderExtra } from './notify_sk_uk.ts';
 
 export type PrefCategory = 'shifts' | 'account' | 'requests';
-/** The languages server copy is written in. */
-export type Lang = 'en' | 'cs';
+/** The languages server copy is written in (sk + uk live in notify_sk_uk.ts). */
+export type Lang = 'en' | 'cs' | 'sk' | 'uk';
+/** The two languages every message has; sk falls back to cs, uk to en. */
+export type BaseLang = 'en' | 'cs';
 
-/**
- * A stored / client language code → the copy language. The app also speaks
- * Slovak and Ukrainian, but server copy (push, Telegram, calendar) exists in
- * cs + en only: Slovak falls back to Czech, everything else to English.
- */
+/** A stored / client language code → the copy language (anything unknown → English). */
 export function normalizeLang(code: string | null | undefined): Lang {
-    return /^(cs|sk)\b/i.test(code ?? '') ? 'cs' : 'en';
+    const c = (code ?? '').toLowerCase();
+    if (/^cs\b/.test(c)) return 'cs';
+    if (/^sk\b/.test(c)) return 'sk';
+    if (/^(uk|ua)\b/.test(c)) return 'uk';
+    return 'en';
 }
+
+/** sk → cs, uk → en: the fallback for copy that exists in cs + en only. */
+export function baseLang(lang: Lang): BaseLang {
+    return lang === 'cs' || lang === 'sk' ? 'cs' : 'en';
+}
+
+const isExtra = (lang: Lang): lang is 'sk' | 'uk' => lang === 'sk' || lang === 'uk';
 
 /**
  * A notification to deliver. `key` + `vars` are localized per recipient at send
@@ -47,7 +57,7 @@ export interface PushMessage {
 
 // --- Push string localization (mirrors the client's notif.* keys) -------------
 
-const MONTHS: Record<Lang, string[]> = {
+const MONTHS: Record<BaseLang, string[]> = {
     en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
     // Nominative = accusative for months ("rozpis na leden").
     cs: ['leden', 'únor', 'březen', 'duben', 'květen', 'červen', 'červenec', 'srpen', 'září', 'říjen', 'listopad', 'prosinec'],
@@ -55,6 +65,7 @@ const MONTHS: Record<Lang, string[]> = {
 
 /** "2027-01-01" → "January" / "leden" ('' when unreadable). */
 export function monthName(day: string, lang: Lang): string {
+    if (isExtra(lang)) return monthNameExtra(day, lang);
     const m = /^\d{4}-(\d{2})/.exec(day);
     const i = m ? Number(m[1]) - 1 : -1;
     return MONTHS[lang][i] ?? '';
@@ -68,12 +79,12 @@ function csPlural(n: number, one: string, few: string, many: string): string {
 }
 
 /** Localized "N shifts". */
-function shiftsCount(n: number, lang: Lang): string {
+function shiftsCount(n: number, lang: BaseLang): string {
     return lang === 'cs' ? `${n} ${csPlural(n, 'směna', 'směny', 'směn')}` : `${n} shift${n === 1 ? '' : 's'}`;
 }
 
 // Absence types (mirror KIND_KEYS in src/features/schedule/timeOffShared.ts).
-const KIND_ACC: Record<Lang, Record<string, string>> = {
+const KIND_ACC: Record<BaseLang, Record<string, string>> = {
     en: {
         vacation: 'vacation', sick: 'sick leave', other: 'leave', ocr: 'family care leave (OČR)', comp_time: 'time off in lieu',
         unpaid: 'unpaid leave', doctor: 'a doctor\'s visit', sick_day: 'a sick day', business_trip: 'a business trip',
@@ -85,7 +96,7 @@ const KIND_ACC: Record<Lang, Record<string, string>> = {
         home_office: 'home office', parental: 'mateřskou / rodičovskou', obstacle: 'překážku na straně zaměstnavatele',
     },
 };
-const KIND_NOM: Record<Lang, Record<string, string>> = {
+const KIND_NOM: Record<BaseLang, Record<string, string>> = {
     en: {
         vacation: 'vacation', sick: 'sick leave', other: 'leave', ocr: 'family care leave (OČR)', comp_time: 'time off in lieu',
         unpaid: 'unpaid leave', doctor: 'doctor\'s visit', sick_day: 'sick day', business_trip: 'business trip',
@@ -100,6 +111,7 @@ const KIND_NOM: Record<Lang, Record<string, string>> = {
 
 /** "8:00" / "08:00" — a time of day in Prague (the app's business time zone). */
 export function pragueClock(iso: string, lang: Lang): string {
+    if (isExtra(lang)) return clockExtra(iso, lang);
     try {
         return new Intl.DateTimeFormat(lang === 'cs' ? 'cs-CZ' : 'en-GB', {
             timeZone: 'Europe/Prague',
@@ -114,6 +126,7 @@ export function pragueClock(iso: string, lang: Lang): string {
 
 /** The morning digest's body: "5 shifts · 4 people · 1 open shift · 2 requests waiting". */
 export function digestBody(v: { shifts?: number; people?: number; open?: number; requests?: number }, lang: Lang): string {
+    if (isExtra(lang)) return digestBodyExtra(v, lang);
     const cs = lang === 'cs';
     const n = (k: unknown) => Math.max(0, Number(k) || 0);
     const parts: string[] = [];
@@ -133,7 +146,7 @@ export function digestBody(v: { shifts?: number; people?: number; open?: number;
 }
 
 // Employee document types (mirror DOC_TYPES in src/features/documents/documentTypes.ts).
-const DOC_TYPE: Record<Lang, Record<string, string>> = {
+const DOC_TYPE: Record<BaseLang, Record<string, string>> = {
     en: {
         contract: 'Employment contract', agreement: 'DPP / DPČ agreement', health_card: 'Health certificate',
         food_card: 'Food handler card', safety_training: 'Safety training (BOZP)', other: 'Document',
@@ -146,6 +159,7 @@ const DOC_TYPE: Record<Lang, Record<string, string>> = {
 
 /** "3. 2. 2027" / "3 Feb 2027" from a date-only "2027-02-03". */
 export function docDate(isoDay: string, lang: Lang): string {
+    if (isExtra(lang)) return docDateExtra(isoDay, lang);
     const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(isoDay);
     if (!m) return isoDay;
     const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
@@ -158,6 +172,7 @@ export function documentExpiringCopy(
     v: { who?: string; type?: string; name?: string; date?: string; days?: number },
     lang: Lang,
 ): { title: string; body: string } {
+    if (isExtra(lang)) return documentExpiringExtra(v, lang);
     const cs = lang === 'cs';
     const days = Number(v.days ?? 0);
     const type = String(v.type ?? 'other');
@@ -182,7 +197,7 @@ export function documentExpiringCopy(
 }
 
 // In-app feedback types (mirror FEEDBACK_KINDS in src/features/feedback/feedbackLogic.ts).
-const FEEDBACK_KIND: Record<Lang, Record<string, string>> = {
+const FEEDBACK_KIND: Record<BaseLang, Record<string, string>> = {
     en: { idea: 'Idea', bug: 'Bug', question: 'Question', praise: 'Praise' },
     cs: { idea: 'Nápad', bug: 'Chyba', question: 'Dotaz', praise: 'Pochvala' },
 };
@@ -196,8 +211,8 @@ export function feedbackCopy(
     v: { kind?: string; who?: string; org?: string; text?: string; priority?: boolean },
     lang: Lang,
 ): { title: string; body: string } {
-    const cs = lang === 'cs';
-    const kind = FEEDBACK_KIND[lang][String(v.kind ?? '')];
+    const cs = baseLang(lang) === 'cs';
+    const kind = FEEDBACK_KIND[baseLang(lang)][String(v.kind ?? '')];
     const who = [v.who || (cs ? 'Uživatel' : 'A user'), v.org ? `(${v.org})` : ''].filter(Boolean).join(' ');
     return {
         title: `${v.priority ? '⚡ Business · ' : '💬 '}${cs ? 'Zpětná vazba' : 'Feedback'}${kind ? ` · ${kind}` : ''}`,
@@ -206,11 +221,16 @@ export function feedbackCopy(
 }
 
 /** Render a notification's title + body for a recipient's language. */
-export function render(msg: PushMessage, lang: Lang): { title: string; body: string } {
+export function render(msg: PushMessage, language: Lang): { title: string; body: string } {
     if (msg.title !== undefined || msg.body !== undefined) {
         return { title: msg.title ?? '', body: msg.body ?? '' };
     }
     const v = msg.vars ?? {};
+    if (isExtra(language)) {
+        const extra = renderExtra(msg.key, v, language);
+        if (extra) return extra;
+    }
+    const lang = baseLang(language);
     const cs = lang === 'cs';
     const actor = String(v.actor ?? (cs ? 'Někdo' : 'Someone'));
     const who = String(v.who ?? (cs ? 'Člen týmu' : 'A team member'));
@@ -219,8 +239,8 @@ export function render(msg: PushMessage, lang: Lang): { title: string; body: str
     const n = Number(v.count ?? 1);
     const kind = String(v.kind ?? 'other');
     // Czech: "žádost o <accusative>" agrees with every kind (dovolenou, náhradní volno, návštěvu lékaře …).
-    const kindAcc = (l: Lang) => KIND_ACC[l][kind] ?? KIND_ACC[l].other;
-    const kindNom = (l: Lang) => KIND_NOM[l][kind] ?? KIND_NOM[l].other;
+    const kindAcc = (l: BaseLang) => KIND_ACC[l][kind] ?? KIND_ACC[l].other;
+    const kindNom = (l: BaseLang) => KIND_NOM[l][kind] ?? KIND_NOM[l].other;
     const range = String(v.range ?? '');
 
     switch (msg.key) {

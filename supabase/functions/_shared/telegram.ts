@@ -30,7 +30,7 @@ export function escapeHtml(s: unknown): string {
         .replace(/"/g, '&quot;');
 }
 
-// Czech (and Slovak) speakers get Czech; everyone else English.
+// cs / sk / uk speakers get their language; everyone else English.
 export { normalizeLang };
 
 /** Cut to `max` characters with an ellipsis (counts code points, never splits an emoji). */
@@ -61,7 +61,7 @@ export function appUrl(env: string | undefined = Deno.env.get('APP_URL')): strin
 //   c:<from base36 s>:<to base36 s>[:<week>] confirm my published shifts in [from, to);
 //                                   with <week> it came from the /shifts view, which
 //                                   is then redrawn (✓ marks) instead of just losing the button
-//   l:<cs|en>                       set the bot's language
+//   l:<cs|en|sk|uk>                 set the bot's language
 //   v:<s|h|t>:<offset>              page a view: shifts week (0…8 ahead), hours month
 //                                   (0…−12 back), today (0, refresh)
 // Each is followed by ":<sig>", sig = first 12 bytes of HMAC-SHA256(key,
@@ -93,7 +93,7 @@ export function encodeCallback(a: CallbackAction): string {
         return `d:${KIND_CODE[a.kind]}:${a.id.replace(/-/g, '').toLowerCase()}:${a.approve ? 'a' : 'r'}`;
     }
     if (a.type === 'lang') {
-        if (a.lang !== 'cs' && a.lang !== 'en') throw new Error('bad lang');
+        if (!['cs', 'en', 'sk', 'uk'].includes(a.lang)) throw new Error('bad lang');
         return `l:${a.lang}`;
     }
     if (a.type === 'nav') {
@@ -121,7 +121,7 @@ export function decodeCallback(payload: string): CallbackAction | null {
         const week = Number(m[3]);
         return inRange('shifts', week) ? { type: 'confirm', from, to, week } : null;
     }
-    m = /^l:(cs|en)$/.exec(payload);
+    m = /^l:(cs|en|sk|uk)$/.exec(payload);
     if (m) return { type: 'lang', lang: m[1] as Lang };
     m = /^v:([sht]):(-?\d{1,2})$/.exec(payload);
     if (m) {
@@ -233,15 +233,17 @@ export function sendMessage(chatId: number, text: string, extra: Record<string, 
 
 // --- Notifications → Telegram ------------------------------------------------------
 
-const TG_TEXT: Record<Lang, { open: string; confirm: string }> = {
-    en: { open: 'Open app', confirm: 'Confirm' },
-    cs: { open: 'Otevřít aplikaci', confirm: 'Potvrdit' },
+const TG_TEXT: Record<Lang, { open: string; confirm: string; announcement: string }> = {
+    en: { open: 'Open app', confirm: 'Confirm', announcement: 'Announcement' },
+    cs: { open: 'Otevřít aplikaci', confirm: 'Potvrdit', announcement: 'Oznámení' },
+    sk: { open: 'Otvoriť aplikáciu', confirm: 'Potvrdiť', announcement: 'Oznámenie' },
+    uk: { open: 'Відкрити застосунок', confirm: 'Підтвердити', announcement: 'Оголошення' },
 };
 
 /** The message text for a notification (HTML). Announcements carry their full body. */
 export function notificationText(msg: PushMessage, lang: Lang): string {
     if (msg.announcement) {
-        const title = escapeHtml(truncate(msg.announcement.title || (lang === 'cs' ? 'Oznámení' : 'Announcement'), 200));
+        const title = escapeHtml(truncate(msg.announcement.title || TG_TEXT[lang].announcement, 200));
         const body = escapeHtml(truncate(msg.announcement.body, 3500));
         return `📣 <b>${title}</b>${body ? `\n\n${body}` : ''}`;
     }

@@ -7,6 +7,7 @@
 //   /start <code>   link this chat (single-use code from the app)
 //   /start /help    how to link / what the bot can do
 //   /stop           unlink
+//   /language       bot language: cs / sk / uk / en (also the 🌐 menu button)
 //   /smeny /shifts  my published shifts, next 7 days (+ Confirm)
 //   /dnes /today    today's shift + who else is on
 //   /hodiny /hours  this month's worked hours (My hours rules) vs planned
@@ -49,6 +50,7 @@ import {
     formatToday,
     HOURS_MAX_MONTHS,
     isLinkCode,
+    LANGUAGE_NAMES,
     mainMenu,
     monthWindow,
     parseCommand,
@@ -324,14 +326,19 @@ async function setLanguage(chatId: number, lang: Lang) {
     return reply(chatId, copy(lang).languageSet, ctx ? menu(ctx) : {});
 }
 
-/** /language without an argument: two buttons, the current one marked ✓. */
+/** /language without an argument (or the 🌐 button): four buttons, the current one marked ✓. */
 async function languagePicker(chatId: number, current: Lang) {
-    const opt = async (lang: Lang, label: string): Promise<InlineButton> => ({
-        text: `${label}${lang === current ? ' ✓' : ''}`,
+    const opt = async (lang: Lang): Promise<InlineButton> => ({
+        text: `${LANGUAGE_NAMES[lang]}${lang === current ? ' ✓' : ''}`,
         callback_data: await nav(chatId, { type: 'lang', lang }),
     });
     return reply(chatId, `<b>${copy(current).languageTitle}</b>`, {
-        reply_markup: { inline_keyboard: [[await opt('cs', '🇨🇿 Čeština'), await opt('en', '🇬🇧 English')]] },
+        reply_markup: {
+            inline_keyboard: [
+                [await opt('cs'), await opt('sk')],
+                [await opt('uk'), await opt('en')],
+            ],
+        },
     });
 }
 
@@ -388,8 +395,9 @@ async function onMessage(msg: TgMessage) {
     if (parsed?.cmd === 'help') return ctx ? reply(chatId, c.help, menu(ctx)) : reply(chatId, `${c.help}\n\n${c.notLinked}`);
     if (!ctx) return reply(chatId, c.notLinked, { reply_markup: siteKeyboard() });
     // Language works on every plan — it only changes how the bot talks.
-    const switchTo = parseLanguageButton(msg.text);
-    if (switchTo) return setLanguage(chatId, switchTo);
+    const langButton = parseLanguageButton(msg.text);
+    if (langButton === 'picker') return languagePicker(chatId, lang);
+    if (langButton) return setLanguage(chatId, langButton);
     if (parsed?.cmd === 'language') {
         const chosen = parseLanguageArg(parsed.arg);
         return chosen ? setLanguage(chatId, chosen) : languagePicker(chatId, lang);

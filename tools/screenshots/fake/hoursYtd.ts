@@ -31,6 +31,13 @@ const WEEKLY: Record<string, number> = {
     'david.benes': 37,
 };
 const KLARA = 'klara.horakova';
+const showcase = () => {
+    try {
+        return localStorage.getItem('demo-showcase') === '1';
+    } catch {
+        return false;
+    }
+};
 const KLARA_YEAR_TARGET = 282;
 
 export function fakeHoursYtd(db: Tables, args: Row): Row[] {
@@ -61,7 +68,8 @@ export function fakeHoursYtd(db: Tables, args: Row): Row[] {
             for (const m of mondays) add(p.id, m, worked / Math.max(1, mondays.length));
             continue;
         }
-        const weekly = WEEKLY[username];
+        // Showcase screenshots (localStorage['demo-showcase']): nobody over 40 h a week.
+        const weekly = showcase() && WEEKLY[username] !== undefined ? Math.min(WEEKLY[username], 38) : WEEKLY[username];
         if (weekly !== undefined) {
             for (const m of mondays) add(p.id, m, weekly);
             continue;

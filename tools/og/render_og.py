@@ -1,5 +1,5 @@
 """Render public/og-image.png (1200x630, the link preview) from tools/og/og.html.
-Refresh the dashboard first: python3 tools/og/capture_dashboard.py
+Run by tools/og/capture_landing.py after it refreshes the landing screenshots.
 
     python3 tools/og/render_og.py
 """

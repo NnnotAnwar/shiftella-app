@@ -3,9 +3,12 @@
 import { deepStrictEqual, ok, strictEqual } from 'node:assert';
 import {
     calculateNetHours,
+    copy,
+    formatOpenShift,
     daysWindow,
     fmtDateRange,
     fmtHours,
+    fmtTime,
     formatHours,
     formatNews,
     formatRequest,
@@ -43,27 +46,34 @@ Deno.test('parseCommand: English commands only, @bot suffix, args, other bots, p
     strictEqual(parseCommand(undefined, 'x'), null);
 });
 
-Deno.test('mainMenu: persistent, localized, Requests only for reviewers, one-tap language switch', () => {
+Deno.test('mainMenu: persistent, localized, Requests only for reviewers, 🌐 language picker', () => {
     const en = mainMenu('en', true);
     strictEqual(en.is_persistent, true);
     strictEqual(en.resize_keyboard, true);
     deepStrictEqual(en.keyboard.map((r) => r.map((b) => b.text)), [
         ['📅 Shifts', '📍 Today'],
         ['⏱ Hours', '📣 News'],
-        ['📥 Requests'],
-        ['❓ Help', '🌐 Čeština'],
+        ['🙋 Open shifts', '📥 Requests'],
+        ['❓ Help', '🌐 Language'],
     ]);
     deepStrictEqual(mainMenu('cs', false).keyboard.map((r) => r.map((b) => b.text)), [
         ['📅 Směny', '📍 Dnes'],
         ['⏱ Hodiny', '📣 Oznámení'],
-        ['❓ Nápověda', '🌐 English'],
+        ['🙋 Volné směny'],
+        ['❓ Nápověda', '🌐 Jazyk'],
+    ]);
+    deepStrictEqual(mainMenu('uk', false).keyboard.map((r) => r.map((b) => b.text)), [
+        ['📅 Зміни', '📍 Сьогодні'],
+        ['⏱ Години', '📣 Оголошення'],
+        ['🙋 Вільні зміни'],
+        ['❓ Довідка', '🌐 Мова'],
     ]);
 });
 
-Deno.test('parseMenuButton: every label in both languages, nothing else', () => {
-    for (const lang of ['en', 'cs'] as const) {
+Deno.test('parseMenuButton: every label in every language, nothing else', () => {
+    for (const lang of ['en', 'cs', 'sk', 'uk'] as const) {
         const labels = mainMenu(lang, true).keyboard.flat().map((b) => b.text).filter((t) => !t.startsWith('🌐'));
-        deepStrictEqual(labels.map(parseMenuButton), ['shifts', 'today', 'hours', 'news', 'requests', 'help']);
+        deepStrictEqual(labels.map(parseMenuButton), ['shifts', 'today', 'hours', 'news', 'open', 'requests', 'help']);
     }
     strictEqual(parseMenuButton(' 📅 Shifts '), 'shifts');
     strictEqual(parseMenuButton('Shifts'), null);
@@ -72,14 +82,20 @@ Deno.test('parseMenuButton: every label in both languages, nothing else', () => 
     strictEqual(parseMenuButton(undefined), null);
 });
 
-Deno.test('language: the 🌐 button switches to the other language; /language args', () => {
+Deno.test('language: the 🌐 button opens the picker; old toggles still switch; /language args', () => {
+    // Keyboards sent before the picker still carry the one-tap toggle.
     strictEqual(parseLanguageButton('🌐 English'), 'en');
     strictEqual(parseLanguageButton(' 🌐 Čeština '), 'cs');
     strictEqual(parseLanguageButton('English'), null);
     strictEqual(parseLanguageButton(undefined), null);
-    // The button in each menu leads to the other language.
-    strictEqual(parseLanguageButton(mainMenu('cs', false).keyboard.flat().at(-1)!.text), 'en');
-    strictEqual(parseLanguageButton(mainMenu('en', false).keyboard.flat().at(-1)!.text), 'cs');
+    // The button in every menu opens the picker.
+    for (const lang of ['en', 'cs', 'sk', 'uk'] as const) {
+        strictEqual(parseLanguageButton(mainMenu(lang, false).keyboard.flat().at(-1)!.text), 'picker');
+    }
+    strictEqual(parseLanguageArg('sk'), 'sk');
+    strictEqual(parseLanguageArg('Slovenčina'), 'sk');
+    strictEqual(parseLanguageArg('UA'), 'uk');
+    strictEqual(parseLanguageArg('українська'), 'uk');
     deepStrictEqual(parseCommand('/language', 'x'), { cmd: 'language', arg: '' });
     deepStrictEqual(parseCommand('/lang cs', 'x'), { cmd: 'language', arg: 'cs' });
     strictEqual(parseLanguageArg('CS'), 'cs');
@@ -207,4 +223,47 @@ Deno.test('formatRequest: kinds, anonymity, no complaint text', () => {
     );
     ok(swap.startsWith('<b>Shift swap</b> · Ana → Bo\n'), swap);
     ok(swap.endsWith('08:00–16:00 · Bar'), swap);
+});
+
+Deno.test('sk / uk: every copy key exists, plurals and number formats', () => {
+    const keys = (o: object) => Object.keys(o).sort();
+    for (const lang of ['sk', 'uk'] as const) {
+        deepStrictEqual(keys(copy(lang)), keys(copy('en')));
+        deepStrictEqual(keys(copy(lang).decided), keys(copy('en').decided));
+        deepStrictEqual(keys(copy(lang).kind), keys(copy('en').kind));
+    }
+    strictEqual(copy('uk').confirmed(1), 'Підтверджено 1 зміну.');
+    strictEqual(copy('uk').confirmed(3), 'Підтверджено 3 зміни.');
+    strictEqual(copy('uk').confirmed(11), 'Підтверджено 11 змін.');
+    strictEqual(copy('uk').confirmed(21), 'Підтверджено 21 зміну.');
+    strictEqual(copy('sk').confirmed(2), 'Potvrdené 2 zmeny.');
+    strictEqual(copy('sk').requestsTitle(5), 'Na vaše rozhodnutie čaká 5 žiadostí');
+    strictEqual(fmtHours(82.5, 'uk'), '82,5 год');
+    strictEqual(fmtHours(82.5, 'sk'), '82,5 h');
+    strictEqual(fmtTime('2026-12-01T07:05:00Z', 'sk'), '8:05');
+    strictEqual(fmtTime('2026-12-01T07:05:00Z', 'uk'), '08:05');
+    strictEqual(fmtDateRange('2026-12-24', '2026-12-26', 'uk').includes('12'), true);
+});
+
+Deno.test('open shifts: /open command, card text, busy note, every language has the copy', () => {
+    deepStrictEqual(parseCommand('/open', 'x'), { cmd: 'open', arg: '' });
+    deepStrictEqual(parseCommand('/openshifts', 'x'), { cmd: 'open', arg: '' });
+    const card = formatOpenShift(
+        { id: 'x', starts_at: '2026-12-25T08:00:00Z', ends_at: '2026-12-25T14:00:00Z', location: 'Vinohrady', role: 'Barista', note: 'Bring <keys>' },
+        'cs',
+    );
+    strictEqual(card, '🙋 <b>pá 25. 12. · 9:00–15:00</b> · Vinohrady · Barista\n<i>Bring &lt;keys&gt;</i>');
+    ok(formatOpenShift({ id: 'x', starts_at: '2026-12-25T08:00:00Z', ends_at: '2026-12-25T14:00:00Z', busy: true }, 'uk').includes('⚠️ у цей час у вас зміна'));
+    for (const lang of ['en', 'cs', 'sk', 'uk'] as const) {
+        deepStrictEqual(Object.keys(copy(lang).claim).sort(), ['busy', 'error', 'not_allowed', 'not_found', 'ok', 'past', 'taken']);
+        ok(copy(lang).help.includes('/open'));
+    }
+});
+
+Deno.test('brief: /brief and its Czech/Slovak aliases, copy in every language', () => {
+    for (const c of ['/brief', '/prehled', '/prehlad']) deepStrictEqual(parseCommand(c, 'x'), { cmd: 'brief', arg: '' });
+    for (const lang of ['en', 'cs', 'sk', 'uk'] as const) {
+        ok(copy(lang).briefOnly.length > 0);
+        ok(copy(lang).help.includes('/brief'));
+    }
 });

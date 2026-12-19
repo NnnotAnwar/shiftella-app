@@ -7,6 +7,7 @@ import { defineConfig, type Alias, type Plugin } from 'vite';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import appConfig from '../../vite.config';
+import { stripLandingSeo } from './demoHtml';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../..');
@@ -63,11 +64,14 @@ function fakeSupabase(): Plugin {
     };
 }
 
-/** The demo page is not a landing page: keep it out of search results. */
+/** The demo page is not a landing page: keep it out of search results (see demoHtml.ts). */
 function demoHtml(): Plugin {
     return {
         name: 'demo:noindex',
-        transformIndexHtml: () => [{ tag: 'meta', attrs: { name: 'robots', content: 'noindex' }, injectTo: 'head' }],
+        transformIndexHtml: (html) => ({
+            html: stripLandingSeo(html),
+            tags: [{ tag: 'meta', attrs: { name: 'robots', content: 'noindex' }, injectTo: 'head' }],
+        }),
     };
 }
 

@@ -1,6 +1,6 @@
 // Deno tests for the reminder + digest copy (send-push / Telegram).
 //   cp -R supabase/functions /tmp/fn && cd /tmp/fn && deno test _shared/notify_test.ts
-import { deepStrictEqual, strictEqual } from 'node:assert';
+import { deepStrictEqual, ok, strictEqual } from 'node:assert';
 import { digestBody, feedbackCopy, messagesFromWebhook, pragueClock, render } from './notify.ts';
 
 Deno.test('pragueClock: Prague time, both languages (winter UTC+1)', () => {
@@ -106,4 +106,51 @@ Deno.test('feedback_new from a Business organization: marked as priority', async
     strictEqual(msgs[0].vars?.priority, 1);
     deepStrictEqual(render(msgs[0], 'cs'), { title: '⚡ Business · Zpětná vazba · Dotaz', body: 'Jana Nová (Síť kaváren) — Setup call?' });
     deepStrictEqual(render(msgs[0], 'en'), { title: '⚡ Business · Feedback · Question', body: 'Jana Nová (Síť kaváren) — Setup call?' });
+});
+
+Deno.test('render: Slovak and Ukrainian copy, cs / en fallback for owner-only keys', () => {
+    const msg = (key: string, vars: Record<string, string | number> = {}) => ({ userId: 'u', key, vars });
+    deepStrictEqual(render(msg('schedule_published', { actor: 'Petra', count: 5 }), 'uk'), {
+        title: 'Графік опубліковано',
+        body: 'Petra опублікував(ла) ваш графік — 5 змін. Підтвердьте в застосунку, що ви його прочитали.',
+    });
+    deepStrictEqual(render(msg('schedule_published', { actor: 'Petra', count: 3 }), 'sk'), {
+        title: 'Rozpis zverejnený',
+        body: 'Petra zverejnil(a) váš rozpis — 3 zmeny. Potvrďte v aplikácii, že ste ho prečítali.',
+    });
+    strictEqual(render(msg('timeoff_requested', { who: 'Jana', kind: 'vacation', range: '2026-12-24' }), 'sk').body, 'Jana žiada o dovolenku: 2026-12-24.');
+    strictEqual(render(msg('timeoff_requested', { who: 'Jana', kind: 'comp_time', range: '2026-12-24' }), 'uk').body, 'Jana просить відгул: 2026-12-24.');
+    strictEqual(render(msg('shift_reminder', { start: '2026-12-01T07:00:00Z', loc: 'Karlín' }), 'uk').body, 'Ваша зміна починається о 08:00 · Karlín.');
+    strictEqual(render(msg('daily_digest', { shifts: 22, people: 21, open: 1, requests: 2 }), 'uk').body, '22 зміни · 21 людина · 1 вільна зміна · 2 запити чекають');
+    strictEqual(render(msg('daily_digest', { shifts: 0, requests: 5 }), 'sk').body, 'dnes žiadne zmeny · 5 žiadostí čaká');
+    // Owner-only feedback alerts fall back: sk → cs, uk → en.
+    strictEqual(render(msg('feedback_new', { kind: 'bug', who: 'A' }), 'sk').title, '💬 Zpětná vazba · Chyba');
+    strictEqual(render(msg('feedback_new', { kind: 'bug', who: 'A' }), 'uk').title, '💬 Feedback · Bug');
+    // Every keyed message has sk + uk copy (nothing silently falls back to cs / en).
+    for (const key of ['create', 'update', 'delete', 'late', 'schedule_updated', 'schedule_removed', 'swap_taken', 'swap_requested',
+        'swap_approved', 'swap_declined', 'request_submitted', 'request_approved', 'request_declined', 'name_request_new',
+        'timeoff_approved', 'timeoff_declined', 'rota_ack_reminder', 'document_expiring', 'profile_updated']) {
+        for (const lang of ['sk', 'uk'] as const) {
+            const r = render(msg(key), lang);
+            const base = render(msg(key), lang === 'sk' ? 'cs' : 'en');
+            ok(r.title && `${r.title}|${r.body}` !== `${base.title}|${base.body}`, `${key} ${lang}`);
+        }
+    }
+});
+
+Deno.test('open shifts: posted → member with a Take it id; claimed → the poster', async () => {
+    const det = { open_shift_id: '0f8fad5b-d9cb-469f-a165-70867728950e', starts_at: '2026-12-25T08:00:00Z', ends_at: '2026-12-25T14:00:00Z', location_name: 'Vinohrady', shift_role: 'Barista', taker_name: 'Klára' };
+    const posted = await messagesFromWebhook(null as never, 'shift_audit_log', { target_user_id: 'm1', action: 'open_shift_posted', details: det });
+    strictEqual(posted.length, 1);
+    deepStrictEqual(posted[0].claim, { id: det.open_shift_id });
+    strictEqual(posted[0].category, 'shifts');
+    deepStrictEqual(render(posted[0], 'cs'), { title: 'Volná směna', body: 'pá 25. 12. 9:00–15:00 · Vinohrady · Barista. Vezmete si ji?' });
+    deepStrictEqual(render(posted[0], 'en'), { title: 'Open shift', body: 'Fri 25 Dec 09:00–15:00 · Vinohrady · Barista. Want it?' });
+    strictEqual(render(posted[0], 'uk').title, 'Вільна зміна');
+    strictEqual(render(posted[0], 'sk').body, 'pi 25. 12. 9:00–15:00 · Vinohrady · Barista. Vezmete si ju?');
+    const claimed = await messagesFromWebhook(null as never, 'shift_audit_log', { target_user_id: 'boss', action: 'open_shift_claimed', details: det });
+    strictEqual(claimed[0].claim, undefined);
+    strictEqual(render(claimed[0], 'cs').body, 'Klára si vzal(a) směnu pá 25. 12. 9:00–15:00 · Vinohrady. Přidejte ji do rozpisu.');
+    // The audit trigger's own org-wide row (no target) notifies nobody.
+    deepStrictEqual(await messagesFromWebhook(null as never, 'shift_audit_log', { target_user_id: null, action: 'open_shift_posted', details: det }), []);
 });

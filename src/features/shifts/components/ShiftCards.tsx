@@ -1,4 +1,5 @@
 import { motion, AnimatePresence, type Variants } from 'framer-motion';
+import { AvatarPhoto } from '@shared/avatars/AvatarPhoto';
 import { ArrowBendUpLeftIcon, UsersIcon, ClockCountdownIcon } from '@phosphor-icons/react';
 import { type ShiftDisplayData } from '@shared/types';
 import { getRoleBadgeColor } from '@/shared/utils/roleColors';
@@ -38,7 +39,7 @@ const itemVariants: Variants = {
 function MovedFrom({ from }: { from?: string }) {
   const t = useTranslation();
   return (
-    <span className="inline-flex items-center gap-1 text-micro font-bold text-ink dark:text-white normal-case tracking-normal">
+    <span className="inline-flex min-w-0 items-center gap-1 font-semibold text-ink dark:text-white">
       <ArrowBendUpLeftIcon weight="bold" className="size-3 shrink-0" />
       <span className="truncate">{from ? t('shifts.movedFrom', { location: from }) : t('shifts.moved')}</span>
     </span>
@@ -95,90 +96,109 @@ export function ShiftCards({ locationName, shifts, userShift, onSelectUser }: Sh
   );
 }
 
-/** The worker's role: their organization role, else the translated level (see boardRole).
- * A long role ("Operations manager") wraps by word inside its 45 % instead of being cut. */
-function RoleChip({ shift }: { shift: ShiftDisplayData }) {
-  const base = 'ml-2 max-w-[45%] shrink-0 whitespace-normal break-words text-right leading-tight rounded-lg px-2 py-0.5 text-micro';
+/** The worker's role as quiet coloured text (organization role colour, else the level's). */
+function RoleText({ shift }: { shift: ShiftDisplayData }) {
+  const label = shift.roleLabel ?? shift.role;
   if (shift.roleColor) {
     return (
-      <span className={base} style={{ backgroundColor: `${shift.roleColor}24`, color: shift.roleColor }}>
-        {shift.roleLabel ?? shift.role}
+      <span className="truncate font-medium" style={{ color: shift.roleColor }}>
+        {label}
       </span>
     );
   }
-  return <span className={`${base} ${getRoleBadgeColor(shift.role)}`}>{shift.roleLabel ?? shift.role}</span>;
+  // Only the text colour of the level's badge palette (no pill).
+  const text = getRoleBadgeColor(shift.role)
+    .split(/\s+/)
+    .filter((c) => /^(dark:)?text-/.test(c))
+    .join(' ');
+  return <span className={`truncate font-medium ${text}`}>{label}</span>;
 }
 
-/** Start-time chip shared by every row; the accent fill marks your own shift. */
-function TimeChip({ time, own }: { time?: string; own: boolean }) {
+/** The person's photo (or initials); your own gets the accent ring. */
+function BoardAvatar({ shift, own }: { shift: ShiftDisplayData; own: boolean }) {
+  const initials = shift.name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w.charAt(0).toUpperCase())
+    .join('');
   return (
-    <div
-      className={`flex h-9 min-w-12 shrink-0 items-center justify-center rounded-lg px-1.5 text-white ${
-        own ? 'bg-emerald-500 shadow-md shadow-emerald-500/25' : 'bg-slate-ink/85 dark:bg-white/10'
+    <span
+      className={`flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full text-caption font-bold ${
+        own
+          ? 'bg-emerald-500 text-white ring-2 ring-emerald-500/30'
+          : 'bg-slate-ink/8 text-ink-soft dark:bg-white/10 dark:text-slate-300'
       }`}
     >
-      <span className="text-metric-sm whitespace-nowrap">{time ?? '--:--'}</span>
-    </div>
+      <AvatarPhoto userId={shift.userId}>{initials || '?'}</AvatarPhoto>
+    </span>
   );
 }
 
-/**
- * UI for YOUR OWN active shift card — always accent-tinted; a move adds the
- * monochrome stripe + chip instead of recolouring the whole card.
- */
-function UserShiftCard({ userShift, onSelectUser }: { userShift: NonNullable<ShiftCardsProps['userShift']>; onSelectUser?: (userId: string) => void }) {
-  const t = useTranslation();
-  const isChange = !!userShift.isChangeLocation;
-  const clickable = !!(onSelectUser && userShift.userId);
-
+/** Start-time chip (rounded, like before); the accent fill marks your own shift. */
+function TimeChip({ time, own }: { time?: string; own: boolean }) {
   return (
-    <div
-      onClick={clickable ? () => onSelectUser!(userShift.userId!) : undefined}
-      className={`flex items-center gap-2.5 rounded-xl bg-white/85 p-1.5 ring-1 ring-emerald-500/20 transition-all dark:bg-white/8 dark:ring-emerald-400/20 ${isChange ? MOVED_STRIPE : ''} ${clickable ? 'cursor-pointer hover:bg-white active:scale-[0.99] dark:hover:bg-white/12' : ''}`}
+    <span
+      className={`flex h-8 min-w-13 shrink-0 items-center justify-center rounded-[10px] px-2 ring-1 ring-inset backdrop-blur-sm ${
+        own
+          ? 'bg-emerald-500/80 text-white ring-white/25 shadow-md shadow-emerald-500/25 dark:bg-emerald-400/70'
+          : 'bg-emerald-500/10 text-emerald-800 ring-emerald-500/20 dark:bg-emerald-400/12 dark:text-emerald-100 dark:ring-emerald-300/20'
+      }`}
     >
-      <TimeChip time={userShift.start} own />
-
-      <div className="flex min-w-0 flex-1 items-center justify-between">
-        <div className="flex min-w-0 flex-col">
-          {isChange ? (
-            <MovedFrom from={userShift.previousLocationName} />
-          ) : (
-            <p className="text-eyebrow text-emerald-600 dark:text-emerald-300">{t('shifts.yourShift')}</p>
-          )}
-          <p className="mt-0.5 truncate text-sm font-semibold leading-tight text-ink dark:text-white">{userShift.name}</p>
-        </div>
-
-        <RoleChip shift={userShift} />
-      </div>
-    </div>
+      <span className="text-metric-sm whitespace-nowrap tabular-nums">{time ?? '--:--'}</span>
+    </span>
   );
 }
 
 /**
- * UI for a COLLEAGUE'S shift card — neutral surface (never accent, to avoid being
- * mistaken for your own), with the same monochrome move indicator.
+ * One person on the board: photo · name over role (and "↪ from X" after a
+ * move) · start time on the right. Your own row is accent-tinted.
  */
-function AssignedShiftCard({ shift, onSelectUser }: { shift: ShiftDisplayData; onSelectUser?: (userId: string) => void }) {
-  const isChange = !!(shift.isChangeLocation || shift.previousLocationName);
+function PersonRow({
+  shift,
+  own,
+  moved,
+  onSelectUser,
+}: {
+  shift: ShiftDisplayData;
+  own: boolean;
+  moved: boolean;
+  onSelectUser?: (userId: string) => void;
+}) {
+  const t = useTranslation();
   const clickable = !!(onSelectUser && shift.userId);
-
   return (
     <div
       onClick={clickable ? () => onSelectUser!(shift.userId!) : undefined}
-      className={`flex items-center gap-2.5 rounded-xl bg-white/55 p-1.5 ring-1 ring-ink/5 transition-all dark:bg-white/4 dark:ring-white/6 ${isChange ? MOVED_STRIPE : ''} ${clickable ? 'cursor-pointer hover:bg-white/80 active:scale-[0.99] dark:hover:bg-white/8' : ''}`}
+      className={`flex items-center gap-2.5 rounded-xl px-2 py-1.5 ring-1 transition-all ${
+        own
+          ? 'bg-emerald-500/8 ring-emerald-500/25 dark:bg-emerald-400/10 dark:ring-emerald-400/25'
+          : 'bg-white/55 ring-ink/5 dark:bg-white/4 dark:ring-white/6'
+      } ${moved ? MOVED_STRIPE : ''} ${clickable ? 'cursor-pointer hover:bg-white/80 active:scale-[0.99] dark:hover:bg-white/8' : ''}`}
     >
-      <TimeChip time={shift.start} own={false} />
-
-      <div className="flex min-w-0 flex-1 items-center justify-between">
-        <div className="flex min-w-0 flex-col">
-          {isChange && <MovedFrom from={shift.previousLocationName} />}
-          <p className="truncate text-sm font-semibold leading-tight text-ink dark:text-white">{shift.name}</p>
-        </div>
-
-        <RoleChip shift={shift} />
+      <BoardAvatar shift={shift} own={own} />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <p className="truncate text-sm font-semibold leading-snug text-ink dark:text-white">
+          {shift.name}
+          {own && <span className="ml-1.5 text-caption font-medium text-emerald-600 dark:text-emerald-300">· {t('shifts.you')}</span>}
+        </p>
+        {/* Role, then "↪ from X" — wraps to its own line on a narrow phone instead of cutting. */}
+        <p className="flex min-w-0 flex-wrap items-center gap-x-2 text-caption leading-snug">
+          <RoleText shift={shift} />
+          {moved && <MovedFrom from={shift.previousLocationName} />}
+        </p>
       </div>
+      <TimeChip time={shift.start} own={own} />
     </div>
   );
+}
+
+function UserShiftCard({ userShift, onSelectUser }: { userShift: NonNullable<ShiftCardsProps['userShift']>; onSelectUser?: (userId: string) => void }) {
+  return <PersonRow shift={userShift} own moved={!!userShift.isChangeLocation} onSelectUser={onSelectUser} />;
+}
+
+function AssignedShiftCard({ shift, onSelectUser }: { shift: ShiftDisplayData; onSelectUser?: (userId: string) => void }) {
+  return <PersonRow shift={shift} own={false} moved={!!(shift.isChangeLocation || shift.previousLocationName)} onSelectUser={onSelectUser} />;
 }
 
 function UnassignedShiftCard({ shift }: { shift: ShiftDisplayData }) {
@@ -187,9 +207,11 @@ function UnassignedShiftCard({ shift }: { shift: ShiftDisplayData }) {
       <div className="flex h-9 min-w-12 shrink-0 items-center justify-center rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-300">
         <ClockCountdownIcon weight="bold" className="size-4" />
       </div>
-      <div className="flex min-w-0 flex-1 items-center justify-between">
-        <p className="truncate text-sm font-semibold text-ink dark:text-white">{shift.name}</p>
-        <RoleChip shift={shift} />
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <p className="truncate text-sm font-semibold leading-tight text-ink dark:text-white">{shift.name}</p>
+        <p className="flex min-w-0 text-caption">
+          <RoleText shift={shift} />
+        </p>
       </div>
     </div>
   );

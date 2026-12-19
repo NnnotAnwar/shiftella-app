@@ -76,6 +76,13 @@
  * a faint accent tint — not a flat hairline. Give the element a `rounded-*`
  * so the edge follows its corners.
  */
+/* Full-screen height for pages that should fit without scrolling (sign-in,
+   loaders). body already pads the bottom safe area (home bar / gesture bar), so
+   a plain 100dvh plus that padding made these pages scroll by the inset. */
+@utility min-h-viewport {
+  min-height: calc(100dvh - env(safe-area-inset-bottom, 0px));
+}
+
 @utility glass {
   /* `relative` anchors the ::before edge, but only as a zero-specificity
      fallback — an explicit sticky / fixed / absolute on the same element must

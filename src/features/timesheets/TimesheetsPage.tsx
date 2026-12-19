@@ -31,6 +31,7 @@ import { ActionButtons } from '@features/admin/components/ActionButtons';
 import { ConfirmDialog } from '@features/admin/components/Modal';
 import { UserProfileModal } from '@features/profile/components/UserProfileModal';
 import { getFullInitials } from '@shared/utils/getInitials';
+import { AvatarPhoto } from '@shared/avatars/AvatarPhoto';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
 import { type Shift, type Profile } from '@shared/types';
 import { shiftHours, fmtHours, fmtDuration, shiftGrossHours, shiftBreakHours } from '@features/shifts/shiftStats';
@@ -486,7 +487,7 @@ function TimesheetsInner() {
                 help={<HelpLink article="timesheets" />}
                 actions={
                     <>
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                             {selected ? (
                                 <ExportMenu
                                     open={exportOpen}
@@ -579,8 +580,8 @@ function TimesheetsInner() {
                                 header: t('admin.colEmployee'),
                                 render: (m) => (
                                     <div className="flex items-center gap-2.5 min-w-0">
-                                        <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-emerald-100 dark:bg-emerald-900/40 border-2 border-white dark:border-white/10 flex items-center justify-center text-emerald-700 dark:text-emerald-400 text-micro shrink-0">
-                                            {getFullInitials(m.first_name, m.last_name)}
+                                        <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-emerald-100 dark:bg-emerald-900/40 border-2 border-white dark:border-white/10 flex items-center justify-center text-emerald-700 dark:text-emerald-400 text-micro shrink-0 overflow-hidden">
+                                            <AvatarPhoto userId={m.id}>{getFullInitials(m.first_name, m.last_name)}</AvatarPhoto>
                                         </div>
                                         <div className="min-w-0">
                                             <p className="text-body-strong text-gray-900 dark:text-white break-words sm:truncate">{memberName(m)}</p>
@@ -627,8 +628,8 @@ function TimesheetsInner() {
                             className="flex items-center gap-3 min-w-0 flex-1 text-left rounded-xl -m-1 p-1 hover:bg-gray-50 dark:hover:bg-white/5 transition-colors"
                             aria-label={`View ${memberName(selected)}'s profile`}
                         >
-                            <div className="w-10 h-10 rounded-full bg-emerald-100 dark:bg-emerald-900/40 border-2 border-white dark:border-white/10 flex items-center justify-center text-emerald-700 dark:text-emerald-400 text-xs font-bold shrink-0">
-                                {getFullInitials(selected.first_name, selected.last_name)}
+                            <div className="w-10 h-10 rounded-full bg-emerald-100 dark:bg-emerald-900/40 border-2 border-white dark:border-white/10 flex items-center justify-center text-emerald-700 dark:text-emerald-400 text-xs font-bold shrink-0 overflow-hidden">
+                                <AvatarPhoto userId={selected.id}>{getFullInitials(selected.first_name, selected.last_name)}</AvatarPhoto>
                             </div>
                             <div className="min-w-0 flex-1">
                                 <p className="text-body-strong text-gray-900 dark:text-white truncate">{memberName(selected)}</p>

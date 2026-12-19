@@ -4,7 +4,7 @@ Living plan for **Shiftella**. Direction, not commitments — dates and scope
 change. Concrete work is tracked as **GitHub Issues** grouped into **Milestones**;
 this file is the high-level story, plus a large **idea backlog** to draw from.
 
-_Last updated: December 16, 2026 · current version 1.16.4 “Hradec”._
+_Last updated: December 19, 2026 · current version 1.17.0 “Chomutov”._
 
 ---
 
@@ -14,6 +14,26 @@ _Nothing yet._
 
 ## ✅ Shipped (recent highlights)
 
+- **v1.17 “Chomutov”** (1.17.0) — **faces and a smarter Telegram bot**:
+  - **Profile pictures** — everyone gets a hand-drawn face (“Notionists” by
+    Zoish, CC0) instead of initials; tap your picture in the profile to pick one
+    of 23 faces or upload a photo (cropped to 256 px, private storage). Shown on
+    the Home board, menus, Team, Timesheets, Requests and the kiosk. A manager
+    can remove an unsuitable photo of someone they manage.
+  - **Home board rows** — picture, name and role on one line, the time in a
+    tinted chip; a long role no longer wraps into a two-line badge.
+  - **Telegram in Slovak and Ukrainian** — the bot, push and Telegram
+    notifications now speak all four app languages.
+  - **Open shifts reach people** — a posted open shift notifies everyone who
+    can take it (push + Telegram, “🙋 Take it” right in the chat); the manager
+    learns who took it.
+  - **Manager morning brief** — at 07:00 (and `/brief`) managers get today's
+    shifts, who is away, unfilled open shifts, forgotten clock-outs and waiting
+    requests.
+  - Fixes: the sign-in page no longer scrolls on phones; the open-shift card
+    no longer squeezes its title on narrow phones; kiosk names fit on phones;
+    the Timesheets toolbar wraps on 320 px screens; Android build reaches
+    portrait-only and touchless devices again.
 - **v1.16 “Hradec”** (1.16.0 – 1.16.4) — **Czech labour law and new plans**:
   - **Czech labour law — warns, never blocks** (docs/labour-law.md):
     - **Contract types** HPP / DPP / DPČ per person (Team → edit member, or the

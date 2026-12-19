@@ -7,6 +7,9 @@ import { formatClock } from '@shared/utils/date';
 import { DEMO_KIOSK_PIN, DEMO_KIOSK_TOKEN, IS_DEMO_BUILD } from '@shared/demoBuild';
 import { PinPad } from './PinPad';
 import { useKioskLive } from './useKioskLive';
+import { useKioskAvatars, type KioskAvatars } from './useKioskAvatars';
+import { defaultPreset, presetFromPath } from '@shared/avatars/presets';
+import { PresetAvatar } from '@shared/avatars/PresetAvatar';
 import { kioskToken } from './kioskToken';
 import { canScanPairQr, scanPairQr } from './kioskScan';
 import { KioskOfflineError, kioskService, type KioskBoardShift, type KioskMember } from './kioskService';
@@ -130,6 +133,7 @@ export function KioskPage() {
         retry: false,
     });
     const showBoard = !!(info.data?.ok && info.data.device.show_board);
+    const avatars = useKioskAvatars(token, info.data?.ok ? info.data.members : undefined);
     const board = useQuery({
         queryKey: ['kiosk', 'board', token],
         queryFn: () => kioskService.board(token!),
@@ -359,7 +363,7 @@ export function KioskPage() {
             <div className="flex-1 flex flex-col gap-4 short:gap-2 px-5 pb-5 short:pb-2 sm:px-8">
                 <Tabs tab={tab} setTab={setTab} t={t} />
                 <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-                    <TodayList sections={todaySections(boardData, data.location)} clock={clockFmt} t={t} />
+                    <TodayList sections={todaySections(boardData, data.location)} clock={clockFmt} t={t} avatars={avatars} />
                 </div>
             </div>
         );
@@ -392,8 +396,10 @@ export function KioskPage() {
                                 <button
                                     type="button"
                                     onClick={() => void tapMember(m)}
-                                    className="glass flex h-full min-h-24 short:min-h-16 w-full flex-col items-start justify-center gap-1 rounded-2xl px-4 py-3 short:py-2 text-left transition-transform active:scale-[0.97]"
+                                    className="glass flex h-full min-h-24 short:min-h-16 w-full flex-col items-start gap-2 rounded-2xl px-4 py-3 short:py-2 text-left transition-transform active:scale-[0.97] sm:flex-row sm:items-center sm:gap-3"
                                 >
+                                    <KioskAvatar id={m.id} avatars={avatars} className="size-10 sm:size-12 short:size-10" />
+                                    <span className="flex min-w-0 flex-1 flex-col items-start gap-1">
                                     <span className="font-display text-xl sm:text-2xl font-bold leading-tight break-words">{m.name}</span>
                                     {presentSince.has(m.id) ? (
                                         <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700 dark:text-emerald-400">
@@ -403,6 +409,7 @@ export function KioskPage() {
                                     ) : !m.has_pin ? (
                                         <span className="text-sm text-amber-700 dark:text-amber-400">{t('kiosk.noPin')}</span>
                                     ) : null}
+                                    </span>
                                 </button>
                             </li>
                         ))}
@@ -663,7 +670,31 @@ const STATUS_CHIP: Record<KioskBoardShift['status'], string> = {
  * Today's published rota — this location, or (board scope "organization") every
  * location with people today, own first and highlighted, like the home screen.
  */
-function TodayList({ sections, clock, t }: { sections: TodaySection[]; clock: (iso: string) => string; t: TFn }) {
+/** A member's photo, their ready-made picture, or the one derived from their id. */
+function KioskAvatar({ id, avatars, className }: { id: string; avatars: KioskAvatars; className: string }) {
+    const url = avatars.photos.get(id);
+    return (
+        <span aria-hidden className={`flex shrink-0 items-center justify-center overflow-hidden rounded-full ${className}`}>
+            {url ? (
+                <img src={url} alt="" draggable={false} className="size-full object-cover" />
+            ) : (
+                <PresetAvatar preset={presetFromPath(avatars.paths.get(id)) ?? defaultPreset(id)} />
+            )}
+        </span>
+    );
+}
+
+function TodayList({
+    sections,
+    clock,
+    t,
+    avatars,
+}: {
+    sections: TodaySection[];
+    clock: (iso: string) => string;
+    t: TFn;
+    avatars: KioskAvatars;
+}) {
     const many = sections.length > 1;
     return (
         <div className={`grid grid-cols-1 gap-4 ${many ? 'lg:grid-cols-2' : ''}`}>
@@ -687,14 +718,24 @@ function TodayList({ sections, clock, t }: { sections: TodaySection[]; clock: (i
                             )}
                         </header>
                     )}
-                    <SectionRows sec={sec} clock={clock} t={t} />
+                    <SectionRows sec={sec} clock={clock} t={t} avatars={avatars} />
                 </section>
             ))}
         </div>
     );
 }
 
-function SectionRows({ sec, clock, t }: { sec: TodaySection; clock: (iso: string) => string; t: TFn }) {
+function SectionRows({
+    sec,
+    clock,
+    t,
+    avatars,
+}: {
+    sec: TodaySection;
+    clock: (iso: string) => string;
+    t: TFn;
+    avatars: KioskAvatars;
+}) {
     if (sec.rows.length === 0 && sec.alsoAtWork.length === 0) {
         return <p className="py-10 text-center text-lg text-ink-soft dark:text-slate-400">{t('kiosk.todayEmpty')}</p>;
     }
@@ -702,6 +743,7 @@ function SectionRows({ sec, clock, t }: { sec: TodaySection; clock: (iso: string
         <ul className="glass divide-y divide-ink/5 overflow-hidden rounded-2xl dark:divide-white/5">
             {sec.alsoAtWork.map((p) => (
                 <li key={`p-${p.id}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3">
+                    <KioskAvatar id={p.id} avatars={avatars} className="size-10 text-sm" />
                     <span className="min-w-0 flex-1 font-display text-xl font-bold break-words">{p.name}</span>
                     <span className={`rounded-full px-3 py-1 text-sm font-semibold tabular-nums ${STATUS_CHIP.arrived}`}>
                         {t('kiosk.atWorkSince', { time: clock(p.since) })}
@@ -710,6 +752,7 @@ function SectionRows({ sec, clock, t }: { sec: TodaySection; clock: (iso: string
             ))}
             {sec.rows.map((s) => (
                 <li key={`${s.user_id}-${s.starts_at}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3">
+                    <KioskAvatar id={s.user_id} avatars={avatars} className="size-10 text-sm" />
                     <span className="min-w-0 flex-1 font-display text-xl font-bold break-words">{s.name}</span>
                     <span className="text-lg font-semibold tabular-nums">
                         {clock(s.starts_at)}–{clock(s.ends_at)}

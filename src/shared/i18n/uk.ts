@@ -1078,6 +1078,7 @@ export const uk: PartialDictionary = {
     'avatar.add': 'Додати фото профілю',
     'avatar.pickTitle': 'Оберіть зображення або завантажте своє фото',
     'avatar.upload': 'Завантажити фото',
+    'avatar.face': 'Зображення {n}',
     'avatar.change': 'Змінити фото профілю',
     'avatar.remove': 'Видалити фото',
     'avatar.saved': 'Фото профілю збережено',

@@ -273,10 +273,10 @@ export function buildDemoData(): Tables {
         person(P.veronika, 'veronika.pokorna', 'Veronika', 'Pokorná', 'Employee', R.employee, P.tomas),
         person(P.david, 'david.benes', 'David', 'Beneš', 'Supervisor', R.supervisor, P.martin),
     ];
-    // Everyone in the demo has a ready-made profile picture (preset:<key>, src/shared/avatars/presets.tsx).
+    // Everyone in the demo has a ready-made profile picture (preset:<key>, src/shared/avatars/presets.ts).
     const DEMO_AVATARS: Record<string, string> = {
-        [P.petra]: 'sun', [P.tomas]: 'coffee', [P.jana]: 'flower', [P.martin]: 'mountains', [P.eva]: 'cat', [P.lukas]: 'cookie',
-        [P.klara]: 'butterfly', [P.ondrej]: 'bicycle', [P.tereza]: 'music', [P.jakub]: 'rocket', [P.veronika]: 'leaf', [P.david]: 'dog',
+        [P.petra]: 'f05', [P.tomas]: 'f03', [P.jana]: 'f10', [P.martin]: 'f13', [P.eva]: 'f04', [P.lukas]: 'f01',
+        [P.klara]: 'f12', [P.ondrej]: 'f08', [P.tereza]: 'f14', [P.jakub]: 'f15', [P.veronika]: 'f21', [P.david]: 'f17',
     };
     for (const p of profiles) p.avatar_path = DEMO_AVATARS[p.id as string] ? `preset:${DEMO_AVATARS[p.id as string]}` : null;
     const baseRole = (uid: string) => profiles.find((p) => p.id === uid)!.role as string;

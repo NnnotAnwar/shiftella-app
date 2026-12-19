@@ -123,14 +123,14 @@ export function AvatarPicker({ userId }: { userId: string }) {
                         )}
                     </button>
                 </li>
-                {AVATAR_PRESETS.map((p) => (
+                {AVATAR_PRESETS.map((p, i) => (
                     <li key={p.key}>
                         <button
                             type="button"
                             onClick={() => void onPreset(p.key)}
                             disabled={!!busy}
                             aria-pressed={current === `${PRESET_PREFIX}${p.key}`}
-                            aria-label={p.key}
+                            aria-label={t('avatar.face', { n: i + 1 })}
                             className={`${tile} ${ring(current === `${PRESET_PREFIX}${p.key}`)}`}
                         >
                             <PresetAvatar preset={p} />

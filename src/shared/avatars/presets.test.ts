@@ -9,7 +9,7 @@ describe('avatar presets', () => {
     });
 
     it('reads a stored choice', () => {
-        expect(presetFromPath('preset:cat')?.key).toBe('cat');
+        expect(presetFromPath('preset:f03')?.key).toBe('f03');
         expect(presetFromPath('preset:nope')).toBeNull();
         expect(presetFromPath('org/user/a.webp')).toBeNull();
         expect(presetFromPath(null)).toBeNull();
@@ -17,7 +17,7 @@ describe('avatar presets', () => {
 
     it('tells photos from presets', () => {
         expect(isPhotoPath('org/user/a.webp')).toBe(true);
-        expect(isPhotoPath('preset:cat')).toBe(false);
+        expect(isPhotoPath('preset:f03')).toBe(false);
         expect(isPhotoPath(null)).toBe(false);
     });
 
@@ -25,6 +25,7 @@ describe('avatar presets', () => {
         const id = '8b0f6c1e-0000-4000-8000-000000000001';
         expect(defaultPreset(id)).toBe(defaultPreset(id));
         const seen = new Set(Array.from({ length: 60 }, (_, i) => defaultPreset(`user-${i}`).key));
-        expect(seen.size).toBeGreaterThan(10);
+        expect(seen.size).toBeGreaterThan(12);
+        expect(AVATAR_PRESETS).toHaveLength(23);
     });
 });

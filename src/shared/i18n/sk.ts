@@ -1079,6 +1079,7 @@ export const sk: PartialDictionary = {
     'avatar.add': 'Pridať profilovú fotku',
     'avatar.pickTitle': 'Vyberte obrázok alebo nahrajte svoju fotku',
     'avatar.upload': 'Nahrať fotku',
+    'avatar.face': 'Obrázok {n}',
     'avatar.change': 'Zmeniť profilovú fotku',
     'avatar.remove': 'Odstrániť fotku',
     'avatar.saved': 'Profilová fotka uložená',

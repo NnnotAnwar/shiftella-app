@@ -1205,8 +1205,164 @@ const auth = new Proxy(authImpl, {
     get: (target, key: string) => target[key] ?? (() => ok({ session: currentSession(), user: currentSession()?.user ?? null })),
 });
 
+// --- Telegram Mini App (/tg) --------------------------------------------------------
+// Mirrors supabase/functions/telegram-app for the demo: the demo person "opened it
+// from Telegram". Same shapes as the function; no clock-in (product rule).
+/** Who "opened it from Telegram": the signed-in profile (e2e picks one with signIn), else the demo person. */
+const tgProfile = (): Row | null => currentProfile() ?? profileById(DEMO_USER_ID) ?? db.profiles[0] ?? null;
+const tgMe = () => String(tgProfile()?.id ?? DEMO_USER_ID);
+const TG_RANK: Record<string, number> = { Employee: 0, Supervisor: 10, Manager: 20, Admin: 30, 'Head Admin': 40, Owner: 50, Superadmin: 60 };
+const tgRank = () => TG_RANK[String(tgProfile()?.role ?? 'Employee')] ?? 0;
+const tgDayBounds = (offsetDays = 0) => {
+    const from = new Date();
+    from.setHours(0, 0, 0, 0);
+    from.setDate(from.getDate() + offsetDays);
+    return from;
+};
+const tgNet = (rows: { a: string; b: string | null }[]) =>
+    Math.round(
+        rows.reduce((sum, r) => {
+            const h = ((r.b ? Date.parse(r.b) : Date.now()) - Date.parse(r.a)) / 3_600_000;
+            return sum + Math.max(0, h > 6 ? h - 0.5 : h);
+        }, 0) * 10,
+    ) / 10;
+/** The demo's UI language (what the Mini App would get as the bot's language). */
+const demoLanguage = () => readStorage(() => localStorage, 'language') ?? 'cs';
+const locNameOf = (id: unknown) => (db.locations.find((l) => l.id === id)?.name as string | undefined) ?? null;
+
+function tgAppHome(): Row {
+    const me = tgMe();
+    const org = tgProfile()?.organization_id;
+    const now = Date.now();
+    const in14 = tgDayBounds(14).getTime();
+    const todayFrom = tgDayBounds(0).getTime();
+    const todayTo = tgDayBounds(1).getTime();
+    const monthFrom = new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime();
+    const monthTo = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 1).getTime();
+    const published = db.scheduled_shifts.filter((s) => s.organization_id === org && s.published !== false);
+    const confirmed = new Set(((db.shift_confirmations ?? []) as Row[]).map((c) => c.scheduled_shift_id));
+    const slot = (s: Row) => ({ starts_at: s.starts_at as string, ends_at: s.ends_at as string, all_day: !!s.all_day, location: locNameOf(s.location_id) });
+    const today = published
+        .filter((s) => Date.parse(s.starts_at as string) < todayTo && Date.parse(s.ends_at as string) > todayFrom)
+        .sort((a, b) => cmp(a.starts_at, b.starts_at));
+    const mine = today.filter((s) => s.user_id === me);
+    const myLocs = new Set(mine.map((s) => s.location_id));
+    const team = today.filter((s) => s.user_id !== me && myLocs.has(s.location_id)).map((s) => ({ name: nameOf(s.user_id) ?? '—', ...slot(s) }));
+    const inMonth = (iso: unknown) => Date.parse(String(iso)) >= monthFrom && Date.parse(String(iso)) < monthTo;
+    const worked = db.shifts.filter((s) => s.user_id === me && inMonth(s.started_at));
+    const planned = published.filter((s) => s.user_id === me && inMonth(s.starts_at));
+    const manager = tgRank() >= 20;
+    const day = new Date().toISOString().slice(0, 10);
+    const openRows = ((db.open_shifts ?? []) as Row[]).filter((o) => o.organization_id === org && !o.claimed_by && Date.parse(o.starts_at as string) > now);
+    const pendingTimeOff = db.time_off.filter((t) => t.organization_id === org && t.status === 'pending' && t.user_id !== me);
+    const pendingNames = db.name_change_requests.filter((n) => n.organization_id === org && n.status === 'pending' && n.user_id !== me);
+    const takenSwaps = db.shift_swaps.filter((w) => w.organization_id === org && w.status === 'taken' && w.from_user !== me && w.taker_id !== me);
+    const canReview = tgRank() >= 30;
+    const requests = canReview
+        ? [
+              ...pendingTimeOff.map((t) => ({ kind: 'timeoff', id: t.id, who: nameOf(t.user_id), type: t.kind, starts_on: t.starts_on, ends_on: t.ends_on })),
+              ...pendingNames.map((n) => ({
+                  kind: 'name',
+                  id: n.id,
+                  who: nameOf(n.user_id),
+                  from: `${n.current_first_name} ${n.current_last_name}`,
+                  to: `${n.requested_first_name} ${n.requested_last_name}`,
+              })),
+              ...takenSwaps.map((w) => {
+                  const sh = db.scheduled_shifts.find((s) => s.id === w.shift_id);
+                  return { kind: 'swap', id: w.id, who: nameOf(w.from_user), taker: nameOf(w.taker_id), ...(sh ? slot(sh) : {}) };
+              }),
+          ]
+        : [];
+    return {
+        me: { first_name: tgProfile()?.first_name ?? null, language: demoLanguage(), can_review: canReview },
+        shifts: published
+            .filter((s) => s.user_id === me && Date.parse(s.ends_at as string) > now && Date.parse(s.starts_at as string) < in14)
+            .sort((a, b) => cmp(a.starts_at, b.starts_at))
+            .map((s) => ({ id: s.id, ...slot(s), confirmed: confirmed.has(s.id) })),
+        today: { mine: mine.map(slot), team },
+        hours: {
+            month: new Date(monthFrom).toISOString(),
+            worked: tgNet(worked.map((s) => ({ a: s.started_at as string, b: (s.ended_at as string | null) ?? null }))),
+            worked_shifts: worked.length,
+            planned: tgNet(planned.filter((s) => !s.all_day).map((s) => ({ a: s.starts_at as string, b: s.ends_at as string }))),
+            planned_shifts: planned.length,
+        },
+        open: openRows
+            .sort((a, b) => cmp(a.starts_at, b.starts_at))
+            .slice(0, 10)
+            .map((o) => ({
+                id: o.id,
+                starts_at: o.starts_at,
+                ends_at: o.ends_at,
+                role: o.role ?? null,
+                note: o.note ?? null,
+                location: locNameOf(o.location_id),
+                busy: published.some((s) => s.user_id === me && cmp(s.starts_at, o.ends_at) < 0 && cmp(s.ends_at, o.starts_at) > 0),
+            })),
+        brief: manager
+            ? {
+                  day,
+                  shifts: today.map((s) => ({ name: nameOf(s.user_id) ?? '—', ...slot(s) })),
+                  away: db.time_off
+                      .filter((t) => t.organization_id === org && t.status === 'approved' && (t.starts_on as string) <= day && day <= (t.ends_on as string))
+                      .map((t) => ({ name: nameOf(t.user_id) ?? '—', kind: t.kind, until: t.ends_on })),
+                  open: openRows
+                      .filter((o) => Date.parse(o.starts_at as string) < todayTo)
+                      .map((o) => ({ starts_at: o.starts_at, ends_at: o.ends_at, location: locNameOf(o.location_id), role: o.role ?? null })),
+                  forgot: db.shifts
+                      .filter((s) => s.organization_id === org && !s.ended_at && Date.parse(s.started_at as string) < todayFrom)
+                      .map((s) => ({ name: nameOf(s.user_id) ?? '—', started_at: s.started_at })),
+                  requests: canReview ? pendingTimeOff.length + pendingNames.length + takenSwaps.length : null,
+              }
+            : null,
+        requests,
+    };
+}
+
+function tgApp(body: Row): unknown {
+    switch (body.op) {
+        case 'home':
+            return tgAppHome();
+        case 'claim': {
+            const o = ((db.open_shifts ?? []) as Row[]).find((x) => x.id === body.id);
+            if (!o) return { result: 'not_found' };
+            if (o.claimed_by === tgMe()) return { result: 'ok' };
+            if (o.claimed_by) return { result: 'taken' };
+            if (tgRank() >= 20) return { result: 'not_allowed' };
+            Object.assign(o, { claimed_by: tgMe(), claimed_at: nowIso() });
+            return done({ result: 'ok' });
+        }
+        case 'confirm': {
+            const me = tgMe();
+            const from = Date.parse(String(body.from));
+            const to = Date.parse(String(body.to));
+            const conf = (db.shift_confirmations ??= []) as Row[];
+            const have = new Set(conf.map((c) => c.scheduled_shift_id));
+            const rows = db.scheduled_shifts.filter(
+                (s) => s.user_id === me && s.published !== false && Date.parse(s.starts_at as string) >= from && Date.parse(s.starts_at as string) < to && !have.has(s.id),
+            );
+            for (const s of rows) conf.push({ scheduled_shift_id: s.id, user_id: me, organization_id: s.organization_id, confirmed_at: nowIso() });
+            return done({ result: 'ok', count: rows.length });
+        }
+        case 'decide': {
+            if (tgRank() < 30) return { result: 'not_allowed' };
+            const table = body.kind === 'timeoff' ? 'time_off' : body.kind === 'name' ? 'name_change_requests' : body.kind === 'swap' ? 'shift_swaps' : null;
+            const row = table ? (db[table] ?? []).find((r) => r.id === body.id) : null;
+            if (!row) return { result: 'not_found' };
+            if (row.status !== 'pending' && row.status !== 'taken') return { result: 'already' };
+            Object.assign(row, { status: body.approve ? 'approved' : 'declined', reviewed_at: nowIso() });
+            return done({ result: 'ok' });
+        }
+        default:
+            return { error: 'bad_request' };
+    }
+}
+
 // --- Edge Functions ---------------------------------------------------------------
 const functionsImpl: Record<string, (body: Row) => unknown> = {
+    // Telegram Mini App backend (see tgApp above).
+    'telegram-app': (body) => tgApp(body),
     // Kiosk photos: blob: links to what this tab uploaded (no Storage in the fake).
     'kiosk-avatars': (body) => {
         const urls: Record<string, string> = {};

@@ -4,7 +4,7 @@ Living plan for **Shiftella**. Direction, not commitments — dates and scope
 change. Concrete work is tracked as **GitHub Issues** grouped into **Milestones**;
 this file is the high-level story, plus a large **idea backlog** to draw from.
 
-_Last updated: December 19, 2026 · current version 1.17.0 “Chomutov”._
+_Last updated: December 19, 2026 · current version 1.17.1 “Chomutov”._
 
 ---
 
@@ -14,7 +14,7 @@ _Nothing yet._
 
 ## ✅ Shipped (recent highlights)
 
-- **v1.17 “Chomutov”** (1.17.0) — **faces and a smarter Telegram bot**:
+- **v1.17 “Chomutov”** (1.17.0 – 1.17.1) — **faces and a smarter Telegram bot**:
   - **Profile pictures** — everyone gets a hand-drawn face (“Notionists” by
     Zoish, CC0) instead of initials; tap your picture in the profile to pick one
     of 23 faces or upload a photo (cropped to 256 px, private storage). Shown on
@@ -34,6 +34,12 @@ _Nothing yet._
     no longer squeezes its title on narrow phones; kiosk names fit on phones;
     the Timesheets toolbar wraps on 320 px screens; Android build reaches
     portrait-only and touchless devices again.
+  - 1.17.1: **Telegram Mini App** — the bot's *Shiftella* menu button opens
+    `/tg` inside Telegram: my shifts for 14 days (Confirm all), hours this
+    month, today's team, open shifts with *Take it*, requests with
+    *Approve / Decline* and the manager brief. Signed Telegram launch data is
+    the auth (`telegram-app` function); no clock-in, as in the bot. Fresh,
+    warning-free screenshots on the landing page and in the README.
 - **v1.16 “Hradec”** (1.16.0 – 1.16.4) — **Czech labour law and new plans**:
   - **Czech labour law — warns, never blocks** (docs/labour-law.md):
     - **Contract types** HPP / DPP / DPČ per person (Team → edit member, or the

@@ -96,7 +96,11 @@ shiftella.app {
 # --- Preprod (private) --------------------------------------------------------
 dev.shiftella.app {
 	header X-Robots-Tag "noindex, nofollow"
-	basic_auth {
+	# The Telegram Mini App (/tg) opens inside Telegram's webview, which can't
+	# answer a password prompt: /tg and the static files it loads skip basic auth.
+	# Its data still needs a Telegram-signed launch (telegram-app function).
+	@locked not path /tg /tg/* /assets/* /favicon.svg /icons/* /manifest.webmanifest
+	basic_auth @locked {
 		anwar __DEV_AUTH_HASH__
 	}
 	# Preprod Supabase: fusnqxykhdzcvhqbsevb. CSP enforced here first.

@@ -7,7 +7,7 @@ export function RoleGuard() {
 
     // 1. Wait until we actually know who the user is
     if (isLoading || isAuthChecking) {
-        return <div className="flex min-h-dvh items-center justify-center">Loading...</div>;
+        return <div className="flex min-h-viewport items-center justify-center">Loading...</div>;
     }
 
     // 2. Gate on the role hierarchy (Manager+). is_admin is legacy and was

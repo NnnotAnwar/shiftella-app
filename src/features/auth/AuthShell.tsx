@@ -85,7 +85,7 @@ function BackHome() {
  */
 export function AuthShell({ title, eyebrow, children, below }: { title: string; eyebrow: string; children: ReactNode; below?: ReactNode }) {
     return (
-        <div className="relative min-h-dvh flex items-center justify-center overflow-hidden px-4 pb-6 pt-[calc(3.25rem+env(safe-area-inset-top,0px))] sm:pb-10 sm:pt-10">
+        <div className="relative min-h-viewport flex items-center justify-center overflow-hidden px-4 pb-6 pt-[calc(3.25rem+env(safe-area-inset-top,0px))] sm:pb-10 sm:pt-10">
             {/* Ambient brand glow */}
             <div className="pointer-events-none absolute -top-24 -left-24 w-80 h-80 rounded-full bg-emerald-500/20 blur-3xl" />
             <div className="pointer-events-none absolute -bottom-32 -right-20 w-96 h-96 rounded-full bg-emerald-400/10 blur-3xl" />

@@ -22,6 +22,12 @@ subscription was canceled → Free; the dashboard shows the one-time "ended"
 dialog) or `cancel_scheduled` (switched to Free, ends at the period end);
 without it the org pays for Business (the README shots). By hand: set `localStorage['demo-billing']` and reload.
 
+The capture scripts (this one and `tools/og/capture_landing.py`, which makes the
+landing images and the link preview) shoot the tidy **showcase** state of the café:
+`localStorage['demo-showcase'] = '1'` — everyday 8-hour shifts, standard contracts,
+no labour-law warnings, Home leading with the team board. The public demo and E2E
+never set it, so their data (with the warnings) stays as it is.
+
 `--demo-org fresh` shows Home as a brand-new owner sees it (setup checklist with
 "Vyzkoušet s ukázkovými daty"); `--demo-org on` as an org holding demo data (the
 demo banner with "Smazat ukázková data"). By hand: `localStorage['demo-org']`.

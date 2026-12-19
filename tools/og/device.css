@@ -1,0 +1,23 @@
+.dev { position: relative; box-sizing: border-box; background: linear-gradient(145deg, #2b2a3a, #0c0b16 55%, #1d1c2b);
+  box-shadow: 0 50px 110px rgba(5,3,30,.55), 0 0 0 1.5px rgba(255,255,255,.10) inset, 0 0 0 2px #05040d; }
+.dev .key { position: absolute; border-radius: 3px; background: linear-gradient(90deg, #1b1a28, #3a3950); }
+.dev-screen { position: relative; overflow: hidden; background: #f4f4fb; }
+.dev-screen img { position: absolute; left: 0; top: 0; }
+.dev-status { position: absolute; left: 0; right: 0; top: 0; color: #0b0b14; pointer-events: none; }
+.dev-clock { position: absolute; text-align: center; font-family: "SF Pro Text", Inter, system-ui, sans-serif; font-weight: 600; letter-spacing: -0.01em; }
+.dev-icons { position: absolute; display: flex; align-items: center; fill: currentColor; color: #0b0b14; }
+.dev-icons i { display: block; height: 100%; }
+.dev-icons b { font-family: Inter, sans-serif; font-weight: 600; }
+.dev-island { position: absolute; left: 50%; background: #000; }
+.dev-home { position: absolute; left: 50%; background: rgba(10,10,20,.82); }
+/* Tap indicator: fingertip dot (indigo ring, white halo: reads on light UI and on indigo buttons) + press ripple */
+.dev-dot { position: absolute; left: 0; top: 0; border-radius: 50%; border-style: solid; border-color: #4338ca;
+  background: rgba(255,255,255,.55); opacity: 0; pointer-events: none; z-index: 3; }
+.dev-ripple { position: absolute; left: 0; top: 0; border-radius: 50%; border-style: solid; border-color: #4f46e5;
+  background: rgba(79,70,229,.22); opacity: 0; pointer-events: none; z-index: 2; }
+/* Status-bar icons on one line: text and SVGs centred on the same axis (the iPad's
+   "100 %" otherwise sat above its icons, the Wi-Fi below). */
+.dev-icons { line-height: 1; }
+.dev-icons i { display: flex; align-items: center; }
+.dev-icons i svg { display: block; }
+.dev-icons b { display: block; line-height: 1; }

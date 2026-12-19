@@ -140,7 +140,7 @@ function Hero({ c }: { c: LandingCopy }) {
                     srcSet="/landing/mobile-home-framed-360.webp 360w, /landing/mobile-home-framed-720.webp 720w"
                     sizes="(min-width: 640px) 192px, 31vw"
                     width={720}
-                    height={1487}
+                    height={1488}
                     alt={h.phoneAlt}
                     className="absolute -bottom-4 -left-3 block h-auto w-[31%] max-w-48 drop-shadow-[0_24px_40px_rgba(20,14,60,0.45)] sm:-left-6 dark:brightness-95"
                 />
@@ -238,19 +238,19 @@ function Steps({ c }: { c: LandingCopy }) {
                         </li>
                     ))}
                 </ol>
-                <div data-reveal className="glass rounded-2xl p-1.5 [--glass-shadow:var(--shadow-glass-lg)] sm:p-2">
-                    <img
-                        src="/landing/rota-960.webp"
-                        srcSet="/landing/rota-960.webp 960w, /landing/rota-1600.webp 1600w"
-                        sizes="(min-width: 1024px) 680px, 92vw"
-                        width={1600}
-                        height={1000}
-                        alt={s.imgAlt}
-                        loading="lazy"
-                        decoding="async"
-                        className="block h-auto w-full rounded-xl dark:brightness-95"
-                    />
-                </div>
+                {/* The rota on an iPad in landscape, in the same device frame as the hero phone. */}
+                <img
+                    data-reveal
+                    src="/landing/rota-tablet-960.webp"
+                    srcSet="/landing/rota-tablet-960.webp 960w, /landing/rota-tablet-1600.webp 1600w"
+                    sizes="(min-width: 1024px) 680px, 92vw"
+                    width={1600}
+                    height={1144}
+                    alt={s.imgAlt}
+                    loading="lazy"
+                    decoding="async"
+                    className="block h-auto w-full drop-shadow-[0_24px_40px_rgba(20,14,60,0.3)] dark:brightness-95"
+                />
             </div>
         </section>
     );

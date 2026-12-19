@@ -4,6 +4,26 @@ What changed in Shiftella for its users, newest first. The same notes, in Czech,
 
 <!-- Generated from the published What’s new posts (npx jiti tools/update-changelog.ts) — do not edit by hand. -->
 
+## 1.17.0 “Chomutov” — 2026-12-19
+
+**Faces and a smarter Telegram.** Everyone has a picture, open shifts reach people and managers get a morning brief.
+
+### New
+
+- Profile pictures: instead of initials everyone has a hand-drawn face. In your Profile, tap your picture to pick another of 23 faces or upload your photo.
+- Pictures show on Home, in the menu, on Team, Timesheets, Requests and the kiosk.
+- Telegram speaks Slovak and Ukrainian, like the app's notifications.
+- A new open shift reaches everyone who can take it, and in Telegram you take it with “🙋 I'll take it”. The manager learns who took it.
+- Morning brief for managers in Telegram at 7:00 (and with /brief): who works today, who is away, unfilled open shifts, forgotten clock-outs and waiting requests.
+
+### Improved
+
+- Home rows are tidier: picture, name and role, the time in a coloured chip. A long role no longer wraps.
+
+### Fixed
+
+- The sign-in page no longer scrolls on phones, and the open-shift card no longer squeezes its title on narrow phones.
+
 ## 1.16.4 — 2026-12-16
 
 **Lighter Android app.** The Android app is smaller and scans the kiosk QR code without camera permission.

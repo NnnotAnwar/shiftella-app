@@ -4,6 +4,15 @@ What changed in Shiftella for its users, newest first. The same notes, in Czech,
 
 <!-- Generated from the published What’s new posts (npx jiti tools/update-changelog.ts) — do not edit by hand. -->
 
+## 1.17.1 — 2026-12-19
+
+**Shiftella right inside Telegram.** The Shiftella button in our bot opens your shifts, hours and today's team right inside Telegram.
+
+### New
+
+- The Shiftella button next to the message box in the bot opens the app right inside Telegram: your shifts for the next 14 days with Confirm all, your hours this month and who is on shift today.
+- Take an open shift with one tap. Those who decide requests can approve or decline them there, and managers also see today's brief.
+
 ## 1.17.0 “Chomutov” — 2026-12-19
 
 **Faces and a smarter Telegram.** Everyone has a picture, open shifts reach people and managers get a morning brief.

@@ -53,6 +53,8 @@ export interface PushMessage {
     announcement?: { title: string; body: string };
     /** Offer "Confirm" for the recipient's published shifts starting in [from, to) (ISO). */
     confirm?: { from: string; to: string };
+    /** Offer "Take it" for this open shift (open_shift_posted). */
+    claim?: { id: string };
 }
 
 // --- Push string localization (mirrors the client's notif.* keys) -------------
@@ -122,6 +124,22 @@ export function pragueClock(iso: string, lang: Lang): string {
     } catch {
         return '';
     }
+}
+
+/** "pá 25. 12. 9:00–15:00" / "Fri 25 Dec 09:00–15:00" in Prague; '' when unreadable. */
+export function shiftWhen(start: string | undefined, end: string | undefined, lang: Lang): string {
+    if (!start) return '';
+    const d = new Date(start);
+    if (Number.isNaN(d.getTime())) return '';
+    const locale = { cs: 'cs-CZ', en: 'en-GB', sk: 'sk-SK', uk: 'uk-UA' }[lang];
+    const day = new Intl.DateTimeFormat(locale, {
+        timeZone: 'Europe/Prague',
+        weekday: 'short',
+        day: 'numeric',
+        month: lang === 'en' ? 'short' : 'numeric',
+    }).format(d).replace(/,/g, '');
+    const times = end ? `${pragueClock(start, lang)}–${pragueClock(end, lang)}` : pragueClock(start, lang);
+    return `${day} ${times}`;
 }
 
 /** The morning digest's body: "5 shifts · 4 people · 1 open shift · 2 requests waiting". */
@@ -370,6 +388,20 @@ export function render(msg: PushMessage, language: Lang): { title: string; body:
                 ? { title: ok ? 'Žádost schválena' : 'Žádost zamítnuta', body: `Vaše žádost${what ? ` ${v.kind === 'role' ? what : `„${what}“`}` : ''} byla ${ok ? 'schválena' : 'zamítnuta'}.` }
                 : { title: ok ? 'Request approved' : 'Request declined', body: `Your request${what ? ` ${v.kind === 'role' ? what : `“${what}”`}` : ''} was ${ok ? 'approved' : 'declined'}.` };
         }
+        case 'open_shift_posted': {
+            const when = shiftWhen(v.start as string | undefined, v.end as string | undefined, lang);
+            const what = [when, loc, v.role ? String(v.role) : ''].filter(Boolean).join(' · ');
+            return cs
+                ? { title: 'Volná směna', body: `${what}. Vezmete si ji?` }
+                : { title: 'Open shift', body: `${what}. Want it?` };
+        }
+        case 'open_shift_claimed': {
+            const when = shiftWhen(v.start as string | undefined, v.end as string | undefined, lang);
+            const what = [when, loc].filter(Boolean).join(' · ');
+            return cs
+                ? { title: 'Volná směna obsazena', body: `${v.taker || 'Kolega'} si vzal(a) směnu ${what}. Přidejte ji do rozpisu.` }
+                : { title: 'Open shift taken', body: `${v.taker || 'A colleague'} took the shift ${what}. Add it to the rota.` };
+        }
         case 'name_request_new':
             return cs
                 ? { title: 'Nová žádost o změnu jména', body: 'Člen týmu požádal o změnu jména.' }
@@ -591,6 +623,33 @@ export async function messagesFromWebhook(admin: SupabaseClient, table: string, 
                     category: 'requests',
                 }];
             }
+            case 'open_shift_posted':
+                return [{
+                    userId: target,
+                    key: 'open_shift_posted',
+                    vars: {
+                        start: (details.starts_at as string) || '',
+                        end: (details.ends_at as string) || '',
+                        loc: (details.location_name as string) || '',
+                        role: (details.shift_role as string) || '',
+                    },
+                    route: '/schedule',
+                    category: 'shifts',
+                    claim: typeof details.open_shift_id === 'string' ? { id: details.open_shift_id } : undefined,
+                }];
+            case 'open_shift_claimed':
+                return [{
+                    userId: target,
+                    key: 'open_shift_claimed',
+                    vars: {
+                        taker: (details.taker_name as string) || '',
+                        start: (details.starts_at as string) || '',
+                        end: (details.ends_at as string) || '',
+                        loc: (details.location_name as string) || '',
+                    },
+                    route: '/schedule',
+                    category: 'shifts',
+                }];
             case 'request_submitted':
             case 'request_approved':
             case 'request_declined':

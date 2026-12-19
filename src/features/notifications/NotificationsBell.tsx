@@ -20,6 +20,7 @@ import {
     ChatTextIcon,
     HourglassMediumIcon,
     ChatCircleTextIcon,
+    HandGrabbingIcon,
     type Icon,
 } from '@phosphor-icons/react';
 import type { ShiftAuditLog, ShiftSnapshot } from '@shared/types';
@@ -181,6 +182,16 @@ function describe(entry: ShiftAuditLog, t: Translate): { Icon: Icon; tint: strin
                 title: t(key, { what }),
                 detail: [self ? null : d.target_name, date].filter(Boolean).join(' · ') || undefined,
             };
+        }
+        case 'open_shift_posted':
+        case 'open_shift_claimed': {
+            // Posted → the members who could take it; claimed → the person who posted it.
+            const when = d.starts_at
+                ? [formatDateTime(d.starts_at), d.location_name, d.shift_role].filter(Boolean).join(' · ')
+                : d.location_name || undefined;
+            return entry.action === 'open_shift_posted'
+                ? { Icon: HandGrabbingIcon, tint: 'text-emerald-500', title: t('notif.openShiftPosted'), detail: when }
+                : { Icon: HandGrabbingIcon, tint: 'text-blue-500', title: t('notif.openShiftClaimed', { name: d.taker_name || '—' }), detail: when };
         }
         case 'swap_taken':
         case 'swap_requested':

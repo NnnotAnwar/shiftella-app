@@ -11,7 +11,7 @@ export { pragueDate, pragueMidnight, TZ };
 
 // --- Commands ------------------------------------------------------------------
 
-export type Command = 'start' | 'help' | 'stop' | 'shifts' | 'today' | 'hours' | 'news' | 'requests' | 'language' | 'unknown';
+export type Command = 'start' | 'help' | 'stop' | 'shifts' | 'today' | 'hours' | 'news' | 'requests' | 'open' | 'language' | 'unknown';
 
 // English commands only (the same in every language; the menu and replies are localized).
 const ALIASES: Record<string, Command> = {
@@ -24,6 +24,8 @@ const ALIASES: Record<string, Command> = {
     hours: 'hours',
     news: 'news',
     requests: 'requests',
+    open: 'open',
+    openshifts: 'open',
     language: 'language',
     lang: 'language',
 };
@@ -46,13 +48,13 @@ export function isLinkCode(arg: string): boolean {
 
 // --- Main menu (persistent reply keyboard) ---------------------------------------
 
-export type MenuCommand = 'shifts' | 'today' | 'hours' | 'news' | 'requests' | 'help';
+export type MenuCommand = 'shifts' | 'today' | 'hours' | 'news' | 'open' | 'requests' | 'help';
 
 const MENU_LABELS: Record<Lang, Record<MenuCommand, string>> = {
-    en: { shifts: '📅 Shifts', today: '📍 Today', hours: '⏱ Hours', news: '📣 News', requests: '📥 Requests', help: '❓ Help' },
-    cs: { shifts: '📅 Směny', today: '📍 Dnes', hours: '⏱ Hodiny', news: '📣 Oznámení', requests: '📥 Žádosti', help: '❓ Nápověda' },
-    sk: { shifts: '📅 Zmeny', today: '📍 Dnes', hours: '⏱ Hodiny', news: '📣 Oznámenia', requests: '📥 Žiadosti', help: '❓ Pomocník' },
-    uk: { shifts: '📅 Зміни', today: '📍 Сьогодні', hours: '⏱ Години', news: '📣 Оголошення', requests: '📥 Запити', help: '❓ Довідка' },
+    en: { shifts: '📅 Shifts', today: '📍 Today', hours: '⏱ Hours', news: '📣 News', open: '🙋 Open shifts', requests: '📥 Requests', help: '❓ Help' },
+    cs: { shifts: '📅 Směny', today: '📍 Dnes', hours: '⏱ Hodiny', news: '📣 Oznámení', open: '🙋 Volné směny', requests: '📥 Žádosti', help: '❓ Nápověda' },
+    sk: { shifts: '📅 Zmeny', today: '📍 Dnes', hours: '⏱ Hodiny', news: '📣 Oznámenia', open: '🙋 Voľné zmeny', requests: '📥 Žiadosti', help: '❓ Pomocník' },
+    uk: { shifts: '📅 Зміни', today: '📍 Сьогодні', hours: '⏱ Години', news: '📣 Оголошення', open: '🙋 Вільні зміни', requests: '📥 Запити', help: '❓ Довідка' },
 };
 
 export interface ReplyKeyboard {
@@ -76,7 +78,7 @@ export function mainMenu(lang: Lang, canReview: boolean): ReplyKeyboard {
         keyboard: [
             [{ text: l.shifts }, { text: l.today }],
             [{ text: l.hours }, { text: l.news }],
-            ...(canReview ? [[{ text: l.requests }]] : []),
+            [{ text: l.open }, ...(canReview ? [{ text: l.requests }] : [])],
             [{ text: l.help }, { text: LANGUAGE_BUTTON[lang] }],
         ],
         resize_keyboard: true,
@@ -142,6 +144,7 @@ const S = {
             '/today — today\'s shift and who else is on',
             '/hours — hours worked this month',
             '/news — latest announcements',
+            '/open — open shifts you can take',
             '/requests — requests waiting for your decision',
             '/language — change the bot\'s language',
             '/stop — disconnect this chat',
@@ -201,6 +204,20 @@ const S = {
         } as Record<string, string>,
         reqKind: { name: 'Name change', swap: 'Shift swap', role: 'Role request', complaint: 'Complaint', other: 'Request' } as Record<string, string>,
         anonymous: 'Anonymous',
+        openTitle: 'Open shifts',
+        noOpen: 'No open shifts right now.',
+        openCount: (n: number) => `🙋 Open shifts (${n})`,
+        busyNote: 'you\'re on a shift then',
+        moreOpenInApp: (n: number) => `…and ${n} more in the app.`,
+        claim: {
+            ok: '✓ It\'s yours. Your manager will add it to the rota.',
+            taken: 'Someone was faster — this shift is taken.',
+            busy: 'You already have a shift at that time.',
+            past: 'This shift has already started.',
+            not_found: 'This open shift no longer exists.',
+            not_allowed: 'Managers assign open shifts in the app.',
+            error: 'Something went wrong. Try it in the app.',
+        } as Record<string, string>,
     },
     cs: {
         welcome: (name: string) => `Hotovo${name ? `, ${name}` : ''}! Tento chat je propojený se Shiftellou.\nOznámení vám budu posílat sem — a vše ostatní najdete v menu dole.`,
@@ -219,6 +236,7 @@ const S = {
             '/today — dnešní směna a kdo je s vámi',
             '/hours — odpracované hodiny tento měsíc',
             '/news — nejnovější oznámení',
+            '/open — volné směny, které si můžete vzít',
             '/requests — žádosti, které čekají na vás',
             '/language — změnit jazyk bota',
             '/stop — odpojit tento chat',
@@ -279,6 +297,20 @@ const S = {
         } as Record<string, string>,
         reqKind: { name: 'Změna jména', swap: 'Výměna směny', role: 'Žádost o roli', complaint: 'Stížnost', other: 'Žádost' } as Record<string, string>,
         anonymous: 'Anonymně',
+        openTitle: 'Volné směny',
+        noOpen: 'Teď nejsou žádné volné směny.',
+        openCount: (n: number) => `🙋 Volné směny (${n})`,
+        busyNote: 'v tu dobu máte směnu',
+        moreOpenInApp: (n: number) => `…a ${n} ${csPlural(n, 'další', 'další', 'dalších')} v aplikaci.`,
+        claim: {
+            ok: '✓ Je vaše. Vedoucí ji přidá do rozpisu.',
+            taken: 'Někdo byl rychlejší — směna je obsazená.',
+            busy: 'V tu dobu už máte směnu.',
+            past: 'Tato směna už začala.',
+            not_found: 'Tato volná směna už neexistuje.',
+            not_allowed: 'Volné směny přiděluje vedoucí v aplikaci.',
+            error: 'Něco se pokazilo. Zkuste to v aplikaci.',
+        } as Record<string, string>,
     },
     sk: {
         welcome: (name: string) => `Hotovo${name ? `, ${name}` : ''}! Tento chat je prepojený so Shiftellou.\nUpozornenia vám budem posielať sem — a všetko ostatné nájdete v menu dole.`,
@@ -297,6 +329,7 @@ const S = {
             '/today — dnešná zmena a kto je s vami',
             '/hours — odpracované hodiny tento mesiac',
             '/news — najnovšie oznámenia',
+            '/open — voľné zmeny, ktoré si môžete vziať',
             '/requests — žiadosti, ktoré čakajú na vás',
             '/language — zmeniť jazyk bota',
             '/stop — odpojiť tento chat',
@@ -357,6 +390,20 @@ const S = {
         } as Record<string, string>,
         reqKind: { name: 'Zmena mena', swap: 'Výmena zmeny', role: 'Žiadosť o rolu', complaint: 'Sťažnosť', other: 'Žiadosť' } as Record<string, string>,
         anonymous: 'Anonymne',
+        openTitle: 'Voľné zmeny',
+        noOpen: 'Teraz nie sú žiadne voľné zmeny.',
+        openCount: (n: number) => `🙋 Voľné zmeny (${n})`,
+        busyNote: 'v tom čase máte zmenu',
+        moreOpenInApp: (n: number) => `…a ${n} ${csPlural(n, 'ďalšia', 'ďalšie', 'ďalších')} v aplikácii.`,
+        claim: {
+            ok: '✓ Je vaša. Vedúci ju pridá do rozpisu.',
+            taken: 'Niekto bol rýchlejší — zmena je obsadená.',
+            busy: 'V tom čase už máte zmenu.',
+            past: 'Táto zmena už začala.',
+            not_found: 'Táto voľná zmena už neexistuje.',
+            not_allowed: 'Voľné zmeny prideľuje vedúci v aplikácii.',
+            error: 'Niečo sa pokazilo. Skúste to v aplikácii.',
+        } as Record<string, string>,
     },
     uk: {
         welcome: (name: string) => `Готово${name ? `, ${name}` : ''}! Цей чат тепер пов’язаний із Shiftella.\nСповіщення надходитимуть сюди, а все інше — у меню нижче.`,
@@ -375,6 +422,7 @@ const S = {
             '/today — сьогоднішня зміна і хто ще працює',
             '/hours — відпрацьовані години цього місяця',
             '/news — останні оголошення',
+            '/open — вільні зміни, які можна взяти',
             '/requests — запити, що чекають на ваше рішення',
             '/language — змінити мову бота',
             '/stop — від’єднати цей чат',
@@ -435,6 +483,20 @@ const S = {
         } as Record<string, string>,
         reqKind: { name: 'Зміна імені', swap: 'Обмін змінами', role: 'Запит на роль', complaint: 'Скарга', other: 'Запит' } as Record<string, string>,
         anonymous: 'Анонімно',
+        openTitle: 'Вільні зміни',
+        noOpen: 'Зараз вільних змін немає.',
+        openCount: (n: number) => `🙋 Вільні зміни (${n})`,
+        busyNote: 'у цей час у вас зміна',
+        moreOpenInApp: (n: number) => `…і ще ${n} у застосунку.`,
+        claim: {
+            ok: '✓ Зміна ваша. Керівник додасть її в графік.',
+            taken: 'Хтось був швидшим — зміну вже взяли.',
+            busy: 'У цей час у вас уже є зміна.',
+            past: 'Ця зміна вже почалася.',
+            not_found: 'Цієї вільної зміни вже немає.',
+            not_allowed: 'Вільні зміни призначає керівник у застосунку.',
+            error: 'Щось пішло не так. Спробуйте в застосунку.',
+        } as Record<string, string>,
     },
 };
 
@@ -649,4 +711,25 @@ export function formatRequest(r: PendingRequest, lang: Lang): string {
             return `<b>${c.reqKind[k]}</b> · ${who}${detail ? `\n${escapeHtml(truncate(detail, 200))}` : ''}`;
         }
     }
+}
+
+export interface OpenShiftRow {
+    id: string;
+    starts_at: string;
+    ends_at: string;
+    role?: string | null;
+    note?: string | null;
+    location?: string | null;
+    busy?: boolean;
+}
+
+/** One open shift as a short HTML card: when · where · role, the note, and "you're busy then". */
+export function formatOpenShift(o: OpenShiftRow, lang: Lang): string {
+    const c = copy(lang);
+    const head = `<b>${escapeHtml(fmtDay(o.starts_at, lang))} · ${escapeHtml(`${fmtTime(o.starts_at, lang)}–${fmtTime(o.ends_at, lang)}`)}</b>`;
+    const where = [o.location, o.role].filter(Boolean).map((x) => escapeHtml(x)).join(' · ');
+    const lines = [`🙋 ${head}${where ? ` · ${where}` : ''}`];
+    if (o.note) lines.push(`<i>${escapeHtml(truncate(o.note, 200))}</i>`);
+    if (o.busy) lines.push(`⚠️ ${escapeHtml(c.busyNote)}`);
+    return lines.join('\n');
 }

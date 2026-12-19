@@ -12,6 +12,7 @@
 //   /dnes /today    today's shift + who else is on
 //   /hodiny /hours  this month's worked hours (My hours rules) vs planned
 //   /oznameni /news latest 3 announcements
+//   /open           upcoming open shifts, each with 🙋 Take it (members)
 //   /zadosti /requests  pending requests I may decide, with Approve / Decline
 //   buttons         signed callback data → SECURITY DEFINER RPCs that act as
 //                   the linked user (the app's own permission + four-eyes rules)
@@ -32,6 +33,7 @@ import {
     normalizeLang,
     sendMessage,
     signCallback,
+    takeLabel,
     tgCall,
     timingSafeEqual,
     verifyCallback,
@@ -45,6 +47,7 @@ import {
     daysWindow,
     formatHours,
     formatNews,
+    formatOpenShift,
     formatRequest,
     formatShifts,
     formatToday,
@@ -60,6 +63,7 @@ import {
     SHIFTS_MAX_WEEKS,
     weekWindow,
     workedNetHours,
+    type OpenShiftRow,
     type PendingRequest,
     type ShiftRow,
 } from './bot.ts';
@@ -70,6 +74,7 @@ const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE
 const SECRET = Deno.env.get('TELEGRAM_WEBHOOK_SECRET') ?? '';
 const BOT_USERNAME = (Deno.env.get('TELEGRAM_BOT_USERNAME') ?? '').replace(/^@/, '');
 const MAX_REQUEST_CARDS = 5;
+const MAX_OPEN_CARDS = 5;
 
 // --- Telegram update shapes (only what we read) -----------------------------------
 
@@ -195,6 +200,9 @@ async function shiftsView(chatId: number, ctx: Ctx, week: number): Promise<View>
         week < SHIFTS_MAX_WEEKS ? { offset: week + 1, label: c.nextWeek } : null,
     );
     if (pager.length) keyboard.push(pager);
+    // Open shifts nobody has taken yet: one tap to the list (with Take it).
+    const open = await openShifts(chatId);
+    if (open.length > 0) keyboard.push([{ text: c.openCount(open.length), callback_data: await nav(chatId, { type: 'nav', view: 'open', offset: 0 }) }]);
     keyboard.push([{ text: c.openApp, url: `${appUrl()}/schedule` }]);
     return { text: formatShifts(rows, ctx.language, week === 0 ? undefined : win), keyboard: { inline_keyboard: keyboard } };
 }
@@ -355,6 +363,30 @@ async function onNews(chatId: number, ctx: Ctx) {
     });
 }
 
+/** Upcoming unclaimed open shifts in the member's organization (soonest first, at most 10). */
+async function openShifts(chatId: number): Promise<OpenShiftRow[]> {
+    const { data, error } = await admin.rpc('telegram_open_shifts', { p_chat_id: chatId });
+    if (error) throw new Error(`open: ${error.code ?? 'rpc'}`);
+    return (data ?? []) as OpenShiftRow[];
+}
+
+/** /open — a card per open shift; 🙋 Take it unless you're on a shift then. */
+async function onOpen(chatId: number, ctx: Ctx) {
+    const c = copy(ctx.language);
+    const items = await openShifts(chatId);
+    if (items.length === 0) return reply(chatId, c.noOpen, { reply_markup: openAppKeyboard(ctx.language, '/schedule') });
+    await reply(chatId, `<b>${escapeHtml(c.openTitle)}</b>`);
+    for (const o of items.slice(0, MAX_OPEN_CARDS)) {
+        const keyboard: InlineKeyboard = o.busy
+            ? { inline_keyboard: [] }
+            : { inline_keyboard: [[{ text: takeLabel(ctx.language), callback_data: await signCallback(SECRET, chatId, { type: 'claim', id: o.id }) }]] };
+        await reply(chatId, formatOpenShift(o, ctx.language), { reply_markup: keyboard });
+    }
+    if (items.length > MAX_OPEN_CARDS) {
+        await reply(chatId, escapeHtml(c.moreOpenInApp(items.length - MAX_OPEN_CARDS)), { reply_markup: openAppKeyboard(ctx.language, '/schedule') });
+    }
+}
+
 async function onRequests(chatId: number, ctx: Ctx) {
     const c = copy(ctx.language);
     if (!ctx.can_review) return reply(chatId, c.cantReview);
@@ -411,6 +443,7 @@ async function onMessage(msg: TgMessage) {
         case 'hours': return send(chatId, await hoursView(chatId, ctx, 0));
         case 'news': return onNews(chatId, ctx);
         case 'requests': return onRequests(chatId, ctx);
+        case 'open': return onOpen(chatId, ctx);
     }
 }
 
@@ -445,6 +478,29 @@ async function onCallback(q: TgCallbackQuery) {
     }
 
     if (!ctx.allowed) return answer(c.plan.replace(/<[^>]+>/g, ''));
+
+    if (action.type === 'nav' && action.view === 'open') {
+        await answer();
+        return onOpen(chatId, ctx);
+    }
+
+    if (action.type === 'claim') {
+        const { data, error } = await admin.rpc('telegram_claim_open_shift', { p_chat_id: chatId, p_id: action.id });
+        const code = error ? 'error' : String(data);
+        const text = c.claim[code] ?? c.claim.error;
+        await answer(text);
+        // Taken by me, by someone else, gone or past: the button has no further use.
+        if (code !== 'error' && code !== 'busy') {
+            await tgCall('editMessageText', {
+                chat_id: chatId,
+                message_id: msg.message_id,
+                text: `${escapeHtml(msg.text ?? '')}\n\n<b>${escapeHtml(text)}</b>`,
+                parse_mode: 'HTML',
+                reply_markup: { inline_keyboard: [] },
+            });
+        }
+        return;
+    }
 
     if (action.type === 'nav') {
         await answer();

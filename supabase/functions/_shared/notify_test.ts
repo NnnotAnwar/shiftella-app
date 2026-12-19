@@ -137,3 +137,20 @@ Deno.test('render: Slovak and Ukrainian copy, cs / en fallback for owner-only ke
         }
     }
 });
+
+Deno.test('open shifts: posted → member with a Take it id; claimed → the poster', async () => {
+    const det = { open_shift_id: '0f8fad5b-d9cb-469f-a165-70867728950e', starts_at: '2026-12-25T08:00:00Z', ends_at: '2026-12-25T14:00:00Z', location_name: 'Vinohrady', shift_role: 'Barista', taker_name: 'Klára' };
+    const posted = await messagesFromWebhook(null as never, 'shift_audit_log', { target_user_id: 'm1', action: 'open_shift_posted', details: det });
+    strictEqual(posted.length, 1);
+    deepStrictEqual(posted[0].claim, { id: det.open_shift_id });
+    strictEqual(posted[0].category, 'shifts');
+    deepStrictEqual(render(posted[0], 'cs'), { title: 'Volná směna', body: 'pá 25. 12. 9:00–15:00 · Vinohrady · Barista. Vezmete si ji?' });
+    deepStrictEqual(render(posted[0], 'en'), { title: 'Open shift', body: 'Fri 25 Dec 09:00–15:00 · Vinohrady · Barista. Want it?' });
+    strictEqual(render(posted[0], 'uk').title, 'Вільна зміна');
+    strictEqual(render(posted[0], 'sk').body, 'pi 25. 12. 9:00–15:00 · Vinohrady · Barista. Vezmete si ju?');
+    const claimed = await messagesFromWebhook(null as never, 'shift_audit_log', { target_user_id: 'boss', action: 'open_shift_claimed', details: det });
+    strictEqual(claimed[0].claim, undefined);
+    strictEqual(render(claimed[0], 'cs').body, 'Klára si vzal(a) směnu pá 25. 12. 9:00–15:00 · Vinohrady. Přidejte ji do rozpisu.');
+    // The audit trigger's own org-wide row (no target) notifies nobody.
+    deepStrictEqual(await messagesFromWebhook(null as never, 'shift_audit_log', { target_user_id: null, action: 'open_shift_posted', details: det }), []);
+});

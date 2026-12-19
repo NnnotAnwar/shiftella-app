@@ -62,8 +62,9 @@ export function appUrl(env: string | undefined = Deno.env.get('APP_URL')): strin
 //                                   with <week> it came from the /shifts view, which
 //                                   is then redrawn (✓ marks) instead of just losing the button
 //   l:<cs|en|sk|uk>                 set the bot's language
-//   v:<s|h|t>:<offset>              page a view: shifts week (0…8 ahead), hours month
-//                                   (0…−12 back), today (0, refresh)
+//   v:<s|h|t|o>:<offset>            page a view: shifts week (0…8 ahead), hours month
+//                                   (0…−12 back), today (0, refresh), open shifts (0)
+//   o:<uuid hex>                    take (claim) an open shift
 // Each is followed by ":<sig>", sig = first 12 bytes of HMAC-SHA256(key,
 // "<chat_id>|<payload>") base64url. Signing binds a button to the chat it was
 // sent to; the server re-checks every permission anyway.
@@ -72,18 +73,19 @@ export type RequestKind = 'timeoff' | 'name' | 'swap' | 'member';
 const KIND_CODE: Record<RequestKind, string> = { timeoff: 't', name: 'n', swap: 's', member: 'm' };
 const CODE_KIND: Record<string, RequestKind> = { t: 'timeoff', n: 'name', s: 'swap', m: 'member' };
 
-export type NavView = 'shifts' | 'hours' | 'today';
-const VIEW_CODE: Record<NavView, string> = { shifts: 's', hours: 'h', today: 't' };
-const CODE_VIEW: Record<string, NavView> = { s: 'shifts', h: 'hours', t: 'today' };
+export type NavView = 'shifts' | 'hours' | 'today' | 'open';
+const VIEW_CODE: Record<NavView, string> = { shifts: 's', hours: 'h', today: 't', open: 'o' };
+const CODE_VIEW: Record<string, NavView> = { s: 'shifts', h: 'hours', t: 'today', o: 'open' };
 /** Allowed offsets per view (anything else is rejected when decoding). */
-const VIEW_RANGE: Record<NavView, [number, number]> = { shifts: [0, 8], hours: [-12, 0], today: [0, 0] };
+const VIEW_RANGE: Record<NavView, [number, number]> = { shifts: [0, 8], hours: [-12, 0], today: [0, 0], open: [0, 0] };
 const inRange = (view: NavView, n: number) => Number.isInteger(n) && n >= VIEW_RANGE[view][0] && n <= VIEW_RANGE[view][1];
 
 export type CallbackAction =
     | { type: 'decide'; kind: RequestKind; id: string; approve: boolean }
     | { type: 'confirm'; from: Date; to: Date; week?: number }
     | { type: 'nav'; view: NavView; offset: number }
-    | { type: 'lang'; lang: Lang };
+    | { type: 'lang'; lang: Lang }
+    | { type: 'claim'; id: string };
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -91,6 +93,10 @@ export function encodeCallback(a: CallbackAction): string {
     if (a.type === 'decide') {
         if (!UUID_RE.test(a.id)) throw new Error('bad id');
         return `d:${KIND_CODE[a.kind]}:${a.id.replace(/-/g, '').toLowerCase()}:${a.approve ? 'a' : 'r'}`;
+    }
+    if (a.type === 'claim') {
+        if (!UUID_RE.test(a.id)) throw new Error('bad id');
+        return `o:${a.id.replace(/-/g, '').toLowerCase()}`;
     }
     if (a.type === 'lang') {
         if (!['cs', 'en', 'sk', 'uk'].includes(a.lang)) throw new Error('bad lang');
@@ -105,8 +111,12 @@ export function encodeCallback(a: CallbackAction): string {
     return `c:${s(a.from)}:${s(a.to)}${a.week !== undefined ? `:${a.week}` : ''}`;
 }
 
+const hexToUuid = (h: string) => `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+
 export function decodeCallback(payload: string): CallbackAction | null {
-    let m = /^d:([tnsm]):([0-9a-f]{32}):([ar])$/.exec(payload);
+    let m = /^o:([0-9a-f]{32})$/.exec(payload);
+    if (m) return { type: 'claim', id: hexToUuid(m[1]) };
+    m = /^d:([tnsm]):([0-9a-f]{32}):([ar])$/.exec(payload);
     if (m) {
         const h = m[2];
         const id = `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
@@ -123,7 +133,7 @@ export function decodeCallback(payload: string): CallbackAction | null {
     }
     m = /^l:(cs|en|sk|uk)$/.exec(payload);
     if (m) return { type: 'lang', lang: m[1] as Lang };
-    m = /^v:([sht]):(-?\d{1,2})$/.exec(payload);
+    m = /^v:([shto]):(-?\d{1,2})$/.exec(payload);
     if (m) {
         const view = CODE_VIEW[m[1]];
         const offset = Number(m[2]);
@@ -233,12 +243,15 @@ export function sendMessage(chatId: number, text: string, extra: Record<string, 
 
 // --- Notifications → Telegram ------------------------------------------------------
 
-const TG_TEXT: Record<Lang, { open: string; confirm: string; announcement: string }> = {
-    en: { open: 'Open app', confirm: 'Confirm', announcement: 'Announcement' },
-    cs: { open: 'Otevřít aplikaci', confirm: 'Potvrdit', announcement: 'Oznámení' },
-    sk: { open: 'Otvoriť aplikáciu', confirm: 'Potvrdiť', announcement: 'Oznámenie' },
-    uk: { open: 'Відкрити застосунок', confirm: 'Підтвердити', announcement: 'Оголошення' },
+const TG_TEXT: Record<Lang, { open: string; confirm: string; announcement: string; take: string }> = {
+    en: { open: 'Open app', confirm: 'Confirm', announcement: 'Announcement', take: '🙋 I\'ll take it' },
+    cs: { open: 'Otevřít aplikaci', confirm: 'Potvrdit', announcement: 'Oznámení', take: '🙋 Beru' },
+    sk: { open: 'Otvoriť aplikáciu', confirm: 'Potvrdiť', announcement: 'Oznámenie', take: '🙋 Beriem' },
+    uk: { open: 'Відкрити застосунок', confirm: 'Підтвердити', announcement: 'Оголошення', take: '🙋 Беру' },
 };
+
+/** The "take it" label (also used by the bot's open-shift cards). */
+export const takeLabel = (lang: Lang) => TG_TEXT[lang].take;
 
 /** The message text for a notification (HTML). Announcements carry their full body. */
 export function notificationText(msg: PushMessage, lang: Lang): string {
@@ -251,9 +264,16 @@ export function notificationText(msg: PushMessage, lang: Lang): string {
     return [title && `<b>${escapeHtml(title)}</b>`, body && escapeHtml(body)].filter(Boolean).join('\n');
 }
 
-/** Buttons under a notification: Confirm (signed, when offered) + Open app. */
-export function notificationKeyboard(msg: PushMessage, lang: Lang, confirmData: string | null, baseUrl: string): InlineKeyboard {
+/** Buttons under a notification: Take it / Confirm (signed, when offered) + Open app. */
+export function notificationKeyboard(
+    msg: PushMessage,
+    lang: Lang,
+    confirmData: string | null,
+    baseUrl: string,
+    claimData: string | null = null,
+): InlineKeyboard {
     const row: InlineButton[] = [];
+    if (claimData) row.push({ text: TG_TEXT[lang].take, callback_data: claimData });
     if (confirmData) row.push({ text: `✓ ${TG_TEXT[lang].confirm}`, callback_data: confirmData });
     const route = msg.route && msg.route.startsWith('/') ? msg.route : '/';
     row.push({ text: TG_TEXT[lang].open, url: `${baseUrl}${route}` });
@@ -323,11 +343,12 @@ export async function sendTelegramNotification(
             msg.confirm && secret
                 ? await signCallback(secret, link.chat_id, { type: 'confirm', from: new Date(msg.confirm.from), to: new Date(msg.confirm.to) })
                 : null;
+        const claimData = msg.claim && secret ? await signCallback(secret, link.chat_id, { type: 'claim', id: msg.claim.id }) : null;
 
         const res = await sendMessage(
             link.chat_id,
             notificationText(msg, lang),
-            { reply_markup: notificationKeyboard(msg, lang, confirmData, appUrl()) },
+            { reply_markup: notificationKeyboard(msg, lang, confirmData, appUrl(), claimData) },
             { fetchImpl: opts.fetchImpl },
         );
         if (res.ok) return { sent: 1 };

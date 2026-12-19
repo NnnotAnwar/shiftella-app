@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { roleLabel } from '@shared/auth/permissions';
+import { useState, type ReactNode } from 'react';
+import { canManageMember, roleLabel } from '@shared/auth/permissions';
 import { RoleBadge } from '@shared/components/RoleBadge';
 import {
   AtIcon,
@@ -13,6 +13,8 @@ import { getFullInitials, getFullName } from '@shared/utils/getInitials';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
 import { ShiftStatusBadge } from './ShiftStatusBadge';
 import { visibleEmail } from '@shared/utils/demoEmail';
+import { AvatarEditor, AvatarPicker, AvatarRemoveButton } from '@shared/avatars/AvatarEditor';
+import { useAuthContext } from '@features/auth/AuthContext';
 
 const cardClass =
   'glass rounded-2xl';
@@ -50,22 +52,39 @@ export function ProfileView({
   showHeader?: boolean;
 }) {
   const t = useTranslation();
+  const { user } = useAuthContext();
+  const isSelf = !!user && user.id === profile.id;
+  const [picking, setPicking] = useState(false);
   return (
     <div className="space-y-4">
       <ShiftStatusBadge userId={profile.id} />
 
       {showHeader && (
-        <div className={`${cardClass} p-4 flex items-center gap-4`}>
-          <div className="w-14 h-14 rounded-full bg-emerald-100 dark:bg-emerald-900/40 border-2 border-white dark:border-white/10 flex items-center justify-center text-emerald-700 dark:text-emerald-400 text-lg font-bold shrink-0">
-            {getFullInitials(profile.first_name, profile.last_name)}
-          </div>
-          <div className="min-w-0">
-            <h2 className="text-title text-gray-900 dark:text-white truncate">{getFullName(profile)}</h2>
-            <div className="flex items-center gap-2 mt-1 flex-wrap">
-              <RoleBadge profile={profile} />
-              <span className="text-caption text-gray-400 normal-case">@{profile.username}</span>
+        <div className={`${cardClass} p-4`}>
+          <div className="flex items-center gap-4">
+            <AvatarEditor
+              userId={profile.id}
+              initials={getFullInitials(profile.first_name, profile.last_name)}
+              isSelf={isSelf}
+              open={picking}
+              onToggle={() => setPicking((v) => !v)}
+            />
+            <div className="min-w-0">
+              <h2 className="text-title text-gray-900 dark:text-white truncate">{getFullName(profile)}</h2>
+              <div className="flex items-center gap-2 mt-1 flex-wrap">
+                <RoleBadge profile={profile} />
+                <span className="text-caption text-gray-400 normal-case">@{profile.username}</span>
+              </div>
+              {(isSelf || (!!user && canManageMember(user, profile))) && (
+                <AvatarRemoveButton userId={profile.id} isSelf={isSelf} />
+              )}
             </div>
           </div>
+          {isSelf && picking && (
+            <div className="mt-4 border-t border-gray-100 pt-3 dark:border-white/10">
+              <AvatarPicker userId={profile.id} />
+            </div>
+          )}
         </div>
       )}
 

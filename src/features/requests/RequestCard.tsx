@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { AvatarPhoto } from '@shared/avatars/AvatarPhoto';
 import { CheckIcon, WarningIcon, XIcon, ArrowRightIcon, EyeSlashIcon } from '@phosphor-icons/react';
 import { Button } from '@shared/components/Button';
 import { Textarea } from '@shared/components/Input';
@@ -95,8 +96,12 @@ export function RequestCard({
         <li className="glass rounded-2xl p-3">
             <div className="flex items-start gap-2.5">
                 {showPerson && (
-                    <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-emerald-500/12 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
-                        {item.personName ? initials(item.personName) : <EyeSlashIcon weight="bold" className="size-3.5" />}
+                    <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-emerald-500/12 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+                        {item.personName ? (
+                            <AvatarPhoto userId={item.userId}>{initials(item.personName)}</AvatarPhoto>
+                        ) : (
+                            <EyeSlashIcon weight="bold" className="size-3.5" />
+                        )}
                     </span>
                 )}
                 <div className="min-w-0 flex-1">

@@ -14,6 +14,7 @@ import { useAuthContext } from '@features/auth/AuthContext';
 import { useShiftContext } from '@features/shifts/ShiftContext';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
 import { getFullInitials } from '@shared/utils/getInitials';
+import { AvatarPhoto } from '@shared/avatars/AvatarPhoto';
 import { roleLabel } from '@shared/auth/permissions';
 import { useNavItems, NAV_SECTIONS, SECTION_LABEL_KEYS, type ResolvedNavItem } from '../navigation';
 import { NAV_PILL_CLASS, NAV_PILL_DOT } from '@features/billing/navPill';
@@ -449,8 +450,8 @@ function CollapsedRail({
       {user && (
         <RailTip label={`${user.first_name || user.username} · ${t('nav.profile')}`}>
           <Link to="/profile" aria-label={t('nav.profile')} className={`${RAIL_BTN} ${RAIL_IDLE}`}>
-            <span className="size-6.5 rounded-full bg-linear-to-br from-emerald-400 to-emerald-600 ring-2 ring-white dark:ring-white/15 flex items-center justify-center text-white text-[10px] font-display font-bold">
-              {getFullInitials(user.first_name, user.last_name)}
+            <span className="size-6.5 rounded-full bg-linear-to-br from-emerald-400 to-emerald-600 ring-2 ring-white dark:ring-white/15 flex items-center justify-center text-white text-[10px] font-display font-bold overflow-hidden">
+              <AvatarPhoto userId={user.id}>{getFullInitials(user.first_name, user.last_name)}</AvatarPhoto>
             </span>
           </Link>
         </RailTip>
@@ -594,8 +595,8 @@ export function Sidebar({ onLocationSelect, onOpenSearch }: SidebarProps) {
                   to="/profile"
                   className="flex items-center gap-2.5 mb-3 px-2 py-1.5 rounded-lg hover:bg-white/60 dark:hover:bg-white/5 transition-colors"
                 >
-                  <div className="size-8 rounded-full bg-linear-to-br from-emerald-400 to-emerald-600 ring-2 ring-white dark:ring-white/15 shadow-sm shadow-emerald-500/25 flex items-center justify-center text-white text-[11px] font-display font-bold shrink-0">
-                    {getFullInitials(user.first_name, user.last_name)}
+                  <div className="size-8 rounded-full bg-linear-to-br from-emerald-400 to-emerald-600 ring-2 ring-white dark:ring-white/15 shadow-sm shadow-emerald-500/25 flex items-center justify-center text-white text-[11px] font-display font-bold shrink-0 overflow-hidden">
+                    <AvatarPhoto userId={user.id}>{getFullInitials(user.first_name, user.last_name)}</AvatarPhoto>
                   </div>
                   <div className="min-w-0">
                     <div className="font-display text-sm font-bold tracking-[-0.01em] text-ink dark:text-white truncate leading-tight">

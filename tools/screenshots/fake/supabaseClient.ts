@@ -532,7 +532,25 @@ function kioskDevice(token: unknown): Row | null {
 }
 const kioskRows = (orgId: unknown) => kioskTable().filter((d) => d.organization_id === orgId && !d.revoked_at);
 
+/** Profile photos uploaded in this tab (the fake has no Storage). */
+const fakeFiles = new Map<string, Blob>();
+
 const rpcs: Record<string, (args: Row) => unknown> = {
+    // Profile photos (migration 20261219160000).
+    set_my_avatar: ({ p_path }) => {
+        const me = currentProfile();
+        if (!me) return null;
+        const old = (me as Row).avatar_path ?? null;
+        (me as Row).avatar_path = p_path;
+        return old === p_path ? null : old;
+    },
+    remove_avatar: ({ p_user }) => {
+        const p = db.profiles.find((x) => x.id === p_user) as Row | undefined;
+        if (!p) return null;
+        const old = p.avatar_path ?? null;
+        p.avatar_path = null;
+        return old;
+    },
     // Superadmin org switcher (the real server refuses anyone else).
     superadmin_org_list: () =>
         db.organizations.map((o) => {
@@ -873,7 +891,7 @@ const rpcs: Record<string, (args: Row) => unknown> = {
         const roster = new Set(db.location_roster.filter((r) => r.location_id === d.location_id).map((r) => r.user_id));
         const members = db.profiles
             .filter((p) => p.organization_id === d.organization_id && p.role !== 'Superadmin' && (roster.size === 0 || roster.has(p.id)))
-            .map((p) => ({ id: p.id, name: kioskName(p), has_pin: pins.has(p.id) }))
+            .map((p) => ({ id: p.id, name: kioskName(p), has_pin: pins.has(p.id), avatar: ((p as Row).avatar_path as string | null) ?? null }))
             .sort((a, b) => a.name.localeCompare(b.name, 'cs'));
         return done({
             ok: true,
@@ -1189,6 +1207,15 @@ const auth = new Proxy(authImpl, {
 
 // --- Edge Functions ---------------------------------------------------------------
 const functionsImpl: Record<string, (body: Row) => unknown> = {
+    // Kiosk photos: blob: links to what this tab uploaded (no Storage in the fake).
+    'kiosk-avatars': (body) => {
+        const urls: Record<string, string> = {};
+        for (const p of (body.paths as string[]) ?? []) {
+            const f = fakeFiles.get(p);
+            if (f) urls[p] = URL.createObjectURL(f);
+        }
+        return { urls };
+    },
     // Username sign-in returns tokens the client adopts with setSession().
     'username-login': (body) => {
         const p = e2e ? findByLogin(String(body.username ?? '')) : profileById(DEMO_USER_ID);
@@ -1267,9 +1294,19 @@ export const supabase: any = {
     },
     storage: {
         from: () => ({
-            upload: () => ok({ path: 'demo' }),
+            upload: (path: string, body: Blob) => {
+                fakeFiles.set(path, body);
+                return ok({ path });
+            },
+            download: (path: string) => {
+                const f = fakeFiles.get(path);
+                return Promise.resolve(f ? { data: f, error: null } : { data: null, error: { message: 'Object not found' } });
+            },
             getPublicUrl: () => ({ data: { publicUrl: '' } }),
-            remove: () => ok([]),
+            remove: (paths: string[] = []) => {
+                for (const p of paths) fakeFiles.delete(p);
+                return ok([]);
+            },
             createSignedUrl: () => ok({ signedUrl: 'about:blank' }),
         }),
     },

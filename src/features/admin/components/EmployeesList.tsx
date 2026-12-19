@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { BuildingsIcon, EnvelopeSimpleIcon } from '@phosphor-icons/react';
 import type { Profile, User } from '@/shared/types';
 import { getFullInitials } from '@/shared/utils/getInitials';
+import { AvatarPhoto } from '@shared/avatars/AvatarPhoto';
 import { DataTable, type Column } from '@/shared/components/DataTable';
 import { canManageMember, RANK } from '@shared/auth/permissions';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
@@ -63,8 +64,8 @@ function EmployeeIdentity({ employee, isSelf, contract }: { employee: Profile; i
     const t = useTranslation();
     return (
         <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-emerald-100 dark:bg-emerald-900/40 border-2 border-white dark:border-white/10 flex items-center justify-center text-emerald-700 dark:text-emerald-400 text-micro shrink-0">
-                {getFullInitials(employee.first_name, employee.last_name)}
+            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-emerald-100 dark:bg-emerald-900/40 border-2 border-white dark:border-white/10 flex items-center justify-center text-emerald-700 dark:text-emerald-400 text-micro shrink-0 overflow-hidden">
+                <AvatarPhoto userId={employee.id}>{getFullInitials(employee.first_name, employee.last_name)}</AvatarPhoto>
             </div>
             <div className="min-w-0">
                 <div className="flex flex-wrap lg:flex-nowrap items-center gap-x-1.5 gap-y-0.5 min-w-0">

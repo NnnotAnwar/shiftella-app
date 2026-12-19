@@ -424,6 +424,11 @@ verify_jwt = false
 enabled = true
 verify_jwt = false
 
+# Kiosk tablet photos (no session — the kiosk token in the body is the auth).
+[functions.kiosk-avatars]
+enabled = true
+verify_jwt = false
+
 [analytics]
 enabled = true
 port = 54327

@@ -2,7 +2,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useState } from 'react';
 import { useAuthContext } from '@features/auth/AuthContext';
 import { supabase } from '@shared/api/supabaseClient';
-import { INTL_LOCALE, isLanguage, translate, type Language, type TranslationKey } from '@shared/i18n/translations';
+import { INTL_LOCALE, isLanguage, isLanguageLoaded, loadLanguage, translate, type Language, type TranslationKey } from '@shared/i18n/translations';
 import { setTimeFormatPreference, setLocalePreference, type TimeFormat } from '@shared/utils/date';
 import { demoContentLanguage, IS_DEMO_BUILD } from '@shared/demoBuild';
 import { browserLanguages, detectLanguage } from './detectLanguage';
@@ -41,6 +41,35 @@ function readLanguage(): Language {
  */
 export function applyInitialHtmlLang(): void {
     document.documentElement.lang = INTL_LOCALE[readLanguage()];
+}
+/**
+ * Fetch the starting language's strings before the first render, so a Slovak or
+ * Ukrainian visitor never sees a flash of Czech / English. Never rejects: offline,
+ * the app simply starts in the base language and retries on the next change.
+ */
+export function preloadInitialLanguage(): Promise<void> {
+    return loadLanguage(readLanguage()).catch(() => undefined);
+}
+
+/**
+ * Loads `language`'s strings when they are not in yet and re-renders once they
+ * arrive. Returns whether they are in; until then `translate` uses the base language.
+ */
+export function useLanguageStrings(language: Language): boolean {
+    const [, arrived] = useReducer((n: number) => n + 1, 0);
+    const ready = isLanguageLoaded(language);
+    useEffect(() => {
+        if (ready) return;
+        let live = true;
+        loadLanguage(language).then(
+            () => live && arrived(),
+            () => undefined,
+        );
+        return () => {
+            live = false;
+        };
+    }, [language, ready]);
+    return ready;
 }
 function readTimeFormat(): TimeFormat {
     return localStorage.getItem(STORAGE.timeFormat) === '12h' ? '12h' : '24h';
@@ -106,6 +135,7 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
         [userId],
     );
 
+    const stringsReady = useLanguageStrings(language);
     const t = useCallback<PreferencesContextType['t']>(
         (key, vars) => {
             let str = translate(language, key);
@@ -114,7 +144,9 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
             }
             return str;
         },
-        [language],
+        // stringsReady: a new t once a lazy language's strings arrive, so screens re-render with them.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [language, stringsReady],
     );
 
     const value = useMemo(

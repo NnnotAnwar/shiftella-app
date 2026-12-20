@@ -7,7 +7,6 @@ import { popBackHandler } from './shared/hooks/useBackHandler';
 
 // Providers (Global State)
 import { AuthProvider } from './features/auth/AuthContext';
-import { ShiftProvider } from './features/shifts/ShiftContext';
 import { ThemeProvider } from './app/providers/ThemeContext';
 import { PreferencesProvider } from './shared/preferences/PreferencesContext';
 
@@ -19,7 +18,6 @@ const queryClient = new QueryClient({
 });
 
 // App Shell (eager — it is the persistent frame around every page).
-import { AppShell } from './app/layout/AppShell';
 import { RoleGuard } from './features/auth/RoleGuards';
 import { ProtectedRoute, PublicRoute } from './app/router/RouteGuards';
 import { ErrorBoundary } from './shared/components/ErrorBoundary';
@@ -55,6 +53,9 @@ function ToDemo() {
 
 // Lazy page chunks. Named exports are mapped to a `default` for React.lazy.
 // Public landing page for signed-out web visitors — its own chunk, never loaded for signed-in users.
+// The signed-in shell (shift state, nav, header, notifications, command palette and
+// their icons) is lazy too, so the landing page, docs and sign-in don't download it.
+const SignedInShell = lazy(() => import('./app/layout/SignedInShell').then((m) => ({ default: m.SignedInShell })));
 const LandingPage = lazy(() => import('./features/landing/LandingPage').then((m) => ({ default: m.LandingPage })));
 const HomePage = lazy(() => import('./app/layout/HomePage').then((m) => ({ default: m.HomePage })));
 const LoginPage = lazy(() => import('./features/auth/LoginPage').then((m) => ({ default: m.LoginPage })));
@@ -197,7 +198,6 @@ export default function App() {
           <ThemeProvider>
             <AuthProvider>
               <PreferencesProvider>
-                <ShiftProvider>
                   <BackButtonHandler />
                   <KioskBoot />
                   <AppLinkHandler />
@@ -237,7 +237,7 @@ export default function App() {
                       {/* PROTECTED: requires a session; redirects to "/login" otherwise.
                           Signed-out web visitors at "/" get the landing page instead (native: login). */}
                       <Route element={<ProtectedRoute landing={<LandingPage />} />}>
-                        <Route path="/" element={<AppShell />}>
+                        <Route path="/" element={<SignedInShell />}>
                           <Route index element={<HomePage />} />
                           <Route path="overview" element={<OverviewPage />} />
                           <Route path="announcements" element={<AnnouncementsPage />} />
@@ -277,7 +277,6 @@ export default function App() {
                       <Route path="*" element={<Navigate to="/" replace />} />
                     </Routes>
                   </Suspense>
-                </ShiftProvider>
               </PreferencesProvider>
             </AuthProvider>
           </ThemeProvider>

@@ -17,7 +17,7 @@ export interface LandingCopy {
     hero: { eyebrow: string; title: string; titleAccent: string; sub: string; cta: string; demo: string; trust: string[]; imgAlt: string; phoneAlt: string; demoBadge: string };
     problem: { eyebrow: string; title: string; before: string; after: string; rows: { before: string; after: string }[] };
     features: { eyebrow: string; title: string; sub: string; tryKiosk: string; items: { icon: FeatureIcon; title: string; body: string }[] };
-    /** The labour-law block: rule chips, a sample rota warning, holidays and the free Czech tools (src/seo/). */
+    /** The labour-law block: rule chips, a sample rota warning, holidays and the free tools (/docs). */
     law: {
         eyebrow: string;
         title: string;
@@ -99,7 +99,7 @@ const cs: LandingCopy = {
         description:
             'Rozpis směn, který hlídá zákoník práce: odpočinek, DPP a DPČ, svátky. Docházka v telefonu, výměny směn a podklady pro mzdy pro kavárny, obchody a ordinace. 30 dní zdarma, bez karty.',
     },
-    nav: { features: 'Funkce', law: 'Zákoník práce', pricing: 'Ceník', tools: 'Nástroje', faq: 'Otázky', signIn: 'Přihlásit se', skip: 'Přeskočit na obsah', menu: 'Hlavní navigace' },
+    nav: { features: 'Funkce', law: 'Zákoník práce', pricing: 'Ceník', tools: 'Dokumentace', faq: 'Otázky', signIn: 'Přihlásit se', skip: 'Přeskočit na obsah', menu: 'Hlavní navigace' },
     hero: {
         eyebrow: 'Pro kavárny, obchody i ordinace',
         title: 'Rozpis směn podle zákoníku práce',
@@ -260,7 +260,7 @@ const cs: LandingCopy = {
         legal: 'Právní informace',
         deleteAccount: 'Smazání účtu',
         demo: 'Ukázka',
-        allTools: 'Všechny nástroje',
+        allTools: 'Celá dokumentace',
         privacy: 'Ochrana soukromí',
         terms: 'Podmínky',
         dpa: 'Zpracování údajů',
@@ -277,7 +277,7 @@ const en: LandingCopy = {
         description:
             'A rota that watches the Czech Labour Code: rest periods, DPP and DPČ, public holidays. Clock-in on the phone, shift swaps and payroll data for cafés, shops and clinics. 30 days free, no card.',
     },
-    nav: { features: 'Features', law: 'Labour law', pricing: 'Pricing', tools: 'Tools', faq: 'FAQ', signIn: 'Sign in', skip: 'Skip to content', menu: 'Main navigation' },
+    nav: { features: 'Features', law: 'Labour law', pricing: 'Pricing', tools: 'Docs', faq: 'FAQ', signIn: 'Sign in', skip: 'Skip to content', menu: 'Main navigation' },
     hero: {
         eyebrow: 'For cafés, shops and clinics',
         title: 'Shift rotas that follow Czech labour law',
@@ -334,7 +334,7 @@ const en: LandingCopy = {
         example: { person: 'Petra · DPP', shifts: ['Mon 14:00–23:00', 'Tue 07:00–15:00'], warning: 'Only 8 h rest between shifts (min. 11 h)', note: 'Warning in the rota' },
         holidays: 'Public holidays are in the rota in advance. Hours worked on a holiday go into time off in lieu by themselves, and the payroll data includes overtime and DPP/DPČ hours.',
         planNote: 'Labour-law warnings are in the Team and Business plans.',
-        toolsTitle: 'Free tools (in Czech)',
+        toolsTitle: 'Free tools',
         tools: ['DPP calculator', 'Holidays and working-time fund', 'Rota template (Excel)'],
         allTools: 'All tools and guides',
     },
@@ -432,13 +432,13 @@ const en: LandingCopy = {
     },
     footer: {
         tagline: 'Rota, time tracking and timesheets for small teams.',
-        tools: 'Free tools (CZ)',
+        tools: 'Free tools',
         product: 'Product',
         toolsCol: 'Tools (CZ)',
         legal: 'Legal',
         deleteAccount: 'Delete account',
         demo: 'Demo',
-        allTools: 'All tools',
+        allTools: 'All documentation',
         privacy: 'Privacy',
         terms: 'Terms',
         dpa: 'Data processing',
@@ -456,7 +456,7 @@ const sk: LandingCopy = {
         description:
             'Rozpis zmien, ktorý stráži český Zákonník práce: odpočinok, DPP a DPČ, sviatky. Dochádzka v telefóne, výmeny zmien a podklady pre mzdy pre kaviarne, obchody a ambulancie. 30 dní zadarmo, bez karty.',
     },
-    nav: { features: 'Funkcie', law: 'Zákonník práce', pricing: 'Cenník', tools: 'Nástroje', faq: 'Otázky', signIn: 'Prihlásiť sa', skip: 'Preskočiť na obsah', menu: 'Hlavná navigácia' },
+    nav: { features: 'Funkcie', law: 'Zákonník práce', pricing: 'Cenník', tools: 'Dokumentácia', faq: 'Otázky', signIn: 'Prihlásiť sa', skip: 'Preskočiť na obsah', menu: 'Hlavná navigácia' },
     hero: {
         eyebrow: 'Pre kaviarne, obchody aj ambulancie',
         title: 'Rozpis zmien podľa českého Zákonníka práce',
@@ -513,7 +513,7 @@ const sk: LandingCopy = {
         example: { person: 'Petra · DPP', shifts: ['Po 14:00–23:00', 'Ut 07:00–15:00'], warning: 'Len 8 h odpočinku medzi zmenami (min. 11 h)', note: 'Upozornenie v rozpise' },
         holidays: 'Sviatky sú v rozpise vopred. Hodiny odpracované vo sviatok sa samy pripíšu do náhradného voľna a podklady pre mzdy obsahujú nadčasy aj hodiny na DPP a DPČ.',
         planNote: 'Upozornenia podľa Zákonníka práce sú v tarifoch Team a Business.',
-        toolsTitle: 'Nástroje zadarmo (v češtine)',
+        toolsTitle: 'Nástroje zadarmo',
         tools: ['Kalkulačka DPP', 'Sviatky a fond pracovného času', 'Šablóna rozpisu zmien (Excel)'],
         allTools: 'Všetky nástroje a sprievodcovia',
     },
@@ -611,13 +611,13 @@ const sk: LandingCopy = {
     },
     footer: {
         tagline: 'Rozpis zmien, dochádzka a výkazy pre malé tímy.',
-        tools: 'Nástroje zdarma (CZ)',
+        tools: 'Nástroje zadarmo',
         product: 'Produkt',
         toolsCol: 'Nástroje (CZ)',
         legal: 'Právne informácie',
         deleteAccount: 'Zmazanie účtu',
         demo: 'Ukážka',
-        allTools: 'Všetky nástroje',
+        allTools: 'Celá dokumentácia',
         privacy: 'Ochrana súkromia',
         terms: 'Podmienky',
         dpa: 'Spracúvanie údajov',
@@ -634,7 +634,7 @@ const uk: LandingCopy = {
         description:
             'Графік змін, що стежить за чеським Трудовим кодексом: відпочинок, DPP і DPČ, свята. Відмітки приходу в телефоні, обмін змінами й дані для зарплати для кав’ярень, магазинів і клінік. 30 днів безкоштовно, без картки.',
     },
-    nav: { features: 'Можливості', law: 'Трудове право', pricing: 'Ціни', tools: 'Інструменти', faq: 'Питання', signIn: 'Увійти', skip: 'Перейти до змісту', menu: 'Головна навігація' },
+    nav: { features: 'Можливості', law: 'Трудове право', pricing: 'Ціни', tools: 'Документація', faq: 'Питання', signIn: 'Увійти', skip: 'Перейти до змісту', menu: 'Головна навігація' },
     hero: {
         eyebrow: 'Для кав’ярень, магазинів і клінік',
         title: 'Графік змін за чеським Трудовим кодексом',
@@ -691,7 +691,7 @@ const uk: LandingCopy = {
         example: { person: 'Петра · DPP', shifts: ['Пн 14:00–23:00', 'Вт 07:00–15:00'], warning: 'Лише 8 год відпочинку між змінами (мін. 11 год)', note: 'Попередження в графіку' },
         holidays: 'Свята є в графіку заздалегідь. Години, відпрацьовані у свято, самі додаються до відгулу (náhradní volno), а дані для зарплати містять понаднормові та години за DPP і DPČ.',
         planNote: 'Попередження за Трудовим кодексом є в тарифах Team і Business.',
-        toolsTitle: 'Безкоштовні інструменти (чеською)',
+        toolsTitle: 'Безкоштовні інструменти',
         tools: ['Калькулятор DPP', 'Свята й фонд робочого часу', 'Шаблон графіка змін (Excel)'],
         allTools: 'Усі інструменти й посібники',
     },
@@ -789,13 +789,13 @@ const uk: LandingCopy = {
     },
     footer: {
         tagline: 'Графік змін, облік часу й табелі для малих команд.',
-        tools: 'Безкоштовні інструменти (CZ)',
+        tools: 'Безкоштовні інструменти',
         product: 'Продукт',
         toolsCol: 'Інструменти (CZ)',
         legal: 'Юридична інформація',
         deleteAccount: 'Видалення акаунта',
         demo: 'Демо',
-        allTools: 'Усі інструменти',
+        allTools: 'Уся документація',
         privacy: 'Конфіденційність',
         terms: 'Умови',
         dpa: 'Обробка даних',

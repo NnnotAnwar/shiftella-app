@@ -4,7 +4,6 @@ import { Capacitor } from '@capacitor/core';
 import {
     ArrowRightIcon,
     ArrowsLeftRightIcon,
-    ArrowUpRightIcon,
     BellRingingIcon,
     CalculatorIcon,
     CalendarStarIcon,
@@ -59,11 +58,11 @@ const CONTAINER = 'mx-auto w-full max-w-6xl px-4 sm:px-6';
 
 const AUDIENCE_ICONS: Record<AudienceIcon, Icon> = { cafe: CoffeeIcon, shop: StorefrontIcon, clinic: StethoscopeIcon };
 
-/** The free Czech tools (static pages, src/seo/pages.ts), in the order of `law.tools`. */
+/** The free tools on /docs (in the reader's language), in the order of `law.tools`. */
 const TOOL_LINKS: { href: string; icon: Icon }[] = [
-    { href: '/nastroje/kalkulacka-dpp.html', icon: CalculatorIcon },
-    { href: '/nastroje/svatky-a-fond-pracovni-doby.html', icon: CalendarStarIcon },
-    { href: '/nastroje/sablona-rozpis-smen.html', icon: FileXlsIcon },
+    { href: '/docs/dpp-calculator', icon: CalculatorIcon },
+    { href: '/docs/holidays', icon: CalendarStarIcon },
+    { href: '/docs/rota-template', icon: FileXlsIcon },
 ];
 
 const FEATURE_ICONS: Record<FeatureIcon, Icon> = {
@@ -301,19 +300,19 @@ function Law({ c }: { c: LandingCopy }) {
                                 const ToolGlyph = tool.icon;
                                 return (
                                     <li key={tool.href}>
-                                        <a href={tool.href} className={`group flex items-center gap-2.5 py-2.5 text-meta font-semibold text-ink dark:text-white ${FOCUS}`}>
+                                        <Link to={tool.href} className={`group flex items-center gap-2.5 py-2.5 text-meta font-semibold text-ink dark:text-white ${FOCUS}`}>
                                             <ToolGlyph weight="duotone" aria-hidden="true" className="size-4.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
                                             <span className="flex-1">{l.tools[i]}</span>
                                             <ArrowRightIcon weight="bold" aria-hidden="true" className="size-3.5 text-ink-soft transition-transform group-hover:translate-x-0.5 dark:text-slate-400" />
-                                        </a>
+                                        </Link>
                                     </li>
                                 );
                             })}
                         </ul>
-                        <a href="/nastroje/" className={`mt-1 inline-flex items-center gap-1 text-meta font-semibold text-emerald-700 hover:underline dark:text-emerald-400 ${FOCUS}`}>
+                        <Link to="/docs" className={`mt-1 inline-flex items-center gap-1 text-meta font-semibold text-emerald-700 hover:underline dark:text-emerald-400 ${FOCUS}`}>
                             {l.allTools}
-                            <ArrowUpRightIcon weight="bold" aria-hidden="true" className="size-3.5" />
-                        </a>
+                            <ArrowRightIcon weight="bold" aria-hidden="true" className="size-3.5" />
+                        </Link>
                     </nav>
                 </div>
             </div>
@@ -449,7 +448,7 @@ function Footer({ c, operator }: { c: LandingCopy; operator: string | null }) {
         },
         {
             title: f.toolsCol,
-            links: [...TOOL_LINKS.map((tool, i) => ({ label: c.law.tools[i], href: tool.href })), { label: f.allTools, href: '/nastroje/' }],
+            links: [...TOOL_LINKS.map((tool, i) => ({ label: c.law.tools[i], to: tool.href })), { label: f.allTools, to: '/docs' }],
         },
         {
             title: f.legal,

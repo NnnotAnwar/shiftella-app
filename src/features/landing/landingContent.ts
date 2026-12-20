@@ -73,7 +73,7 @@ export interface LandingCopy {
     final: { title: string; sub: string; cta: string };
     /** Free beta: replaces the trial wording on the sign-up buttons and the final call. */
     beta: { cta: string; finalSub: string; trust: string; metaDescription: string };
-    footer: { tagline: string; privacy: string; terms: string; dpa: string; contact: string; signIn: string; signUp: string; madeBy: string };
+    footer: { tagline: string; tools: string; privacy: string; terms: string; dpa: string; contact: string; signIn: string; signUp: string; madeBy: string };
 }
 
 const cs: LandingCopy = {
@@ -211,6 +211,7 @@ const cs: LandingCopy = {
     },
     footer: {
         tagline: 'Rozpis směn, docházka a výkazy pro malé týmy.',
+        tools: 'Nástroje zdarma',
         privacy: 'Ochrana soukromí',
         terms: 'Podmínky',
         dpa: 'Zpracování údajů',
@@ -356,6 +357,7 @@ const en: LandingCopy = {
     },
     footer: {
         tagline: 'Rota, time tracking and timesheets for small teams.',
+        tools: 'Free tools (CZ)',
         privacy: 'Privacy',
         terms: 'Terms',
         dpa: 'Data processing',
@@ -502,6 +504,7 @@ const sk: LandingCopy = {
     },
     footer: {
         tagline: 'Rozpis zmien, dochádzka a výkazy pre malé tímy.',
+        tools: 'Nástroje zdarma (CZ)',
         privacy: 'Ochrana súkromia',
         terms: 'Podmienky',
         dpa: 'Spracúvanie údajov',
@@ -647,6 +650,7 @@ const uk: LandingCopy = {
     },
     footer: {
         tagline: 'Графік змін, облік часу й табелі для малих команд.',
+        tools: 'Безкоштовні інструменти (CZ)',
         privacy: 'Конфіденційність',
         terms: 'Умови',
         dpa: 'Обробка даних',

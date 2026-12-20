@@ -87,7 +87,8 @@ export default defineConfig({
     publicDir: DEMO ? false : undefined,
     define: { ...appConfig.define, 'import.meta.env.VITE_DEMO_BUILD': JSON.stringify(DEMO ? '1' : '') },
     plugins: [fakeSupabase(), ...(appConfig.plugins ?? []), ...(E2E || DEMO ? [] : [pinnedClock()]), ...(DEMO ? [demoHtml()] : [])],
-    build: { ...appConfig.build, outDir: DEMO ? 'dist/demo' : 'dist-e2e', emptyOutDir: true },
+    // Only the app: the static SEO pages (appConfig's extra inputs) stay in the main build.
+    build: { ...appConfig.build, rollupOptions: { output: appConfig.build?.rollupOptions?.output }, outDir: DEMO ? 'dist/demo' : 'dist-e2e', emptyOutDir: true },
     resolve: { alias: appAliases },
     server: { port: Number(process.env.SCREENSHOT_PORT ?? 5199), strictPort: true, host: '127.0.0.1' },
     clearScreen: false,

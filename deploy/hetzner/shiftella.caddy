@@ -71,9 +71,11 @@
 	# Client-side routes: SPA fallback; index.html always revalidated so a
 	# deploy is picked up at once. (No service worker today; if one is added,
 	# give sw.js this treatment too.)
+	# A folder's index.html is served too (/nastroje/ → the static tools hub,
+	# see src/seo/pages.ts).
 	handle {
 		header Cache-Control "no-cache"
-		try_files {path} /index.html
+		try_files {path} {path}/index.html /index.html
 		file_server
 	}
 }

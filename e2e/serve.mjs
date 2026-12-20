@@ -55,7 +55,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const csp = cspFromCaddy();
     createServer(async (req, res) => {
         const { pathname } = new URL(req.url ?? '/', 'http://localhost');
-        let file = await fileFor(pathname);
+        let file = (await fileFor(pathname)) ?? (await fileFor(path.join(pathname, 'index.html')));
         // Like Caddy: a missing hashed asset is a real 404, never index.html.
         if (!file && pathname.startsWith('/assets/')) {
             res.writeHead(404).end();

@@ -177,6 +177,15 @@ function BackButtonHandler() {
   return null;
 }
 
+
+/** Full-page load of a static file the SPA router caught (no history entry). */
+function StaticPage({ href }: { href: string }) {
+    useEffect(() => {
+        window.location.replace(href);
+    }, [href]);
+    return null;
+}
+
 export default function App() {
   return (
     // reducedMotion="user": with the OS "reduce motion" setting on, framer-motion
@@ -258,6 +267,9 @@ export default function App() {
                       </Route>
 
                       {/* FALLBACK: any unknown URL -> Home (then guards take over). */}
+                      {/* Static tools hub (src/seo/): until the server serves folder
+                          index files, the SPA fallback lands here — hop to the file. */}
+                      <Route path="/nastroje" element={<StaticPage href="/nastroje/index.html" />} />
                       <Route path="*" element={<Navigate to="/" replace />} />
                     </Routes>
                   </Suspense>

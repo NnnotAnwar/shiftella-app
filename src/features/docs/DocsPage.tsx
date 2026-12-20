@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
     ArrowLeftIcon,
@@ -8,6 +8,7 @@ import {
     CalculatorIcon,
     CalendarStarIcon,
     CaretDownIcon,
+    CheckIcon,
     FileXlsIcon,
     LightbulbIcon,
     PlayCircleIcon,
@@ -20,10 +21,11 @@ import { SearchInput } from '@shared/components/SearchInput';
 import { demoUrlAt, openDemoInApp } from '@shared/demoBuild';
 import { useDocumentMeta } from '@shared/hooks/useDocumentMeta';
 import { usePreferences } from '@shared/preferences/PreferencesContext';
-import { TRIAL_DAYS } from '@features/billing/plans';
+import { PLAN_ORDER, requiredPlan, TRIAL_DAYS, type Plan } from '@features/billing/plans';
 import { useFreeBeta } from '@features/billing/useBilling';
 import { HelpRichText } from '@features/help/HelpArticleBody';
 import { asLabel } from '@features/help/helpLogic';
+import type { HelpArticleId } from '@features/help/types';
 import { fill, LANDING, withFreeBeta } from '@features/landing/landingContent';
 import { SiteHeader } from '@features/landing/SiteHeader';
 import { DOCS, type DocsCopy } from './docsContent';
@@ -42,7 +44,9 @@ import {
     type ToolSlug,
 } from './docsIndex';
 import { DocsText } from './DocsText';
-import { LiveDemo } from './LiveDemo';
+import { ARTICLE_PLANS, limitLine, minPlan, PLANS_COPY } from './docsPlans';
+import { PLAYGROUNDS } from './playgrounds';
+import { PlaygroundFrame } from './playgrounds/kit';
 import { GUIDES, type Guide } from './guides';
 import { DppCalculator } from './tools/DppCalculator';
 import { HolidaysTool } from './tools/HolidaysTool';
@@ -70,8 +74,9 @@ function DemoLink({ route, className, children }: { route?: string; className: s
  * --- DOCS (/docs, /docs/:slug — public, all four languages) ---
  * The app's documentation: a how-to for every feature (the help articles),
  * then the labour-law guides and the free tools, laid out like documentation: a contents sidebar on wide screens, the page beside
- * it. Every help article has the live demo beside its steps (a sample café,
- * nothing saved), opened on the screen the article is about (LiveDemo).
+ * it. A how-to can carry a try-it block under its steps — just that feature,
+ * rebuilt from the app's logic with sample data (playgrounds/) — and every
+ * one links to the full demo on its screen, in a new tab.
  */
 export function DocsPage() {
     const { slug } = useParams();
@@ -267,6 +272,7 @@ function Card({ to, icon: CardIcon, eyebrow, title, text }: { to: string; icon: 
 function ItemRow({ item, c, showKind, compact }: { item: DocsItem; c: DocsCopy; showKind?: boolean; compact?: boolean }) {
     const { language, t } = usePreferences();
     const managers = item.kind === 'article' && !!item.article.audience;
+    const plan = item.kind === 'article' ? minPlan(ARTICLE_PLANS[item.article.id]) : 'free';
     return (
         <Link
             to={docsPath(item)}
@@ -277,6 +283,9 @@ function ItemRow({ item, c, showKind, compact }: { item: DocsItem; c: DocsCopy; 
                     <span className="text-meta font-semibold text-ink group-hover:text-emerald-700 dark:text-white dark:group-hover:text-emerald-300">{itemTitle(item, c, language)}</span>
                     {managers && (
                         <span className="rounded-full bg-ink/5 px-1.5 py-px text-caption font-semibold text-ink-soft dark:bg-white/8 dark:text-slate-400">{t('help.forManagers')}</span>
+                    )}
+                    {plan !== 'free' && (
+                        <span className="rounded-full bg-emerald-500/10 px-1.5 py-px text-caption font-semibold text-emerald-800 dark:text-emerald-200">{t(`billing.plan.${plan}`)}</span>
                     )}
                     {showKind && <span className="text-caption text-ink-soft/80 dark:text-slate-500">{c.kind[item.kind]}</span>}
                 </span>
@@ -496,12 +505,56 @@ function GuidePage({ guide, c }: { guide: Guide; c: DocsCopy }) {
     );
 }
 
+/** Which plans the article's feature is on — from the app's plan catalog (docsPlans.ts). */
+function PlanAvailability({ id }: { id: HelpArticleId }) {
+    const { language, t } = usePreferences();
+    const { freeBeta } = useFreeBeta();
+    const p = ARTICLE_PLANS[id];
+    const min = minPlan(p);
+    const pc = PLANS_COPY[language];
+    const planName = (plan: Plan) => t(`billing.plan.${plan}`);
+    const lines = [
+        min === 'free' ? pc.all : fill(pc.from, { plan: planName(min) }),
+        ...(p?.parts ?? []).map((x) => fill(pc.part, { what: x.what[language], plan: planName(requiredPlan(x.needs)) })),
+        ...(p?.limits ? [limitLine(pc, p.limits)] : []),
+        ...(freeBeta ? [pc.beta] : []),
+    ];
+    return (
+        <div className="mt-3 max-w-2xl rounded-xl bg-white/50 px-3 py-2 ring-1 ring-ink/5 dark:bg-white/4 dark:ring-white/6">
+            <p className="flex flex-wrap items-center gap-1.5">
+                <span className="mr-0.5 text-caption font-semibold text-ink dark:text-white">{pc.label}:</span>
+                {PLAN_ORDER.map((plan) => {
+                    const on = PLAN_ORDER.indexOf(plan) >= PLAN_ORDER.indexOf(min);
+                    return (
+                        <span
+                            key={plan}
+                            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-caption font-semibold ${
+                                on ? 'bg-emerald-500/12 text-emerald-800 dark:text-emerald-200' : 'bg-ink/4 text-ink-soft/70 line-through dark:bg-white/5 dark:text-slate-500'
+                            }`}
+                        >
+                            {on && <CheckIcon weight="bold" aria-hidden="true" className="size-3" />}
+                            {planName(plan)}
+                            {!on && <span className="sr-only"> ✕</span>}
+                        </span>
+                    );
+                })}
+            </p>
+            <ul className="mt-1.5 space-y-0.5 text-caption text-pretty text-ink-soft dark:text-slate-400">
+                {lines.map((line) => (
+                    <li key={line}>{line}</li>
+                ))}
+            </ul>
+        </div>
+    );
+}
+
 function ArticlePage({ item, c }: { item: Extract<DocsItem, { kind: 'article' }>; c: DocsCopy }) {
     const { language, t } = usePreferences();
     const a = item.article.content[language];
     const screen = item.article.routeLabel ? asLabel(t(item.article.routeLabel)) : null;
     const topic = DOCS_TOPICS.find((tp) => tp.topic === item.topic)!;
     const siblings = topic.items.filter((s) => s.slug !== item.slug);
+    const Playground = PLAYGROUNDS[item.article.id];
 
     return (
         <>
@@ -518,9 +571,10 @@ function ArticlePage({ item, c }: { item: Extract<DocsItem, { kind: 'article' }>
                 <p className="mt-2 max-w-2xl text-body leading-relaxed text-pretty text-ink-soft dark:text-slate-400">
                     <HelpRichText text={a.summary} />
                 </p>
+                <PlanAvailability id={item.article.id} />
             </header>
 
-            <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_24rem] xl:items-start">
+            <div>
                 <div className="glass rounded-2xl p-4">
                     <ol className="space-y-2.5">
                         {a.steps.map((step, i) => (
@@ -545,8 +599,28 @@ function ArticlePage({ item, c }: { item: Extract<DocsItem, { kind: 'article' }>
                     )}
                 </div>
 
-                {/* LIVE DEMO — the real app on the sample café, opened on the screen the article is about. */}
-                <LiveDemo key={item.slug} route={item.article.route} c={c} intro={screen ? fill(c.tryText, { screen }) : c.tryTextNoScreen} />
+                {/* TRY IT — just this feature, rebuilt from the app's logic with sample data (playgrounds/). */}
+                {Playground && (
+                    <PlaygroundFrame key={item.slug} title={c.pgTitle} note={c.pgNote} reset={c.pgReset}>
+                        {() => (
+                            <Suspense fallback={<p className="py-6 text-center text-meta text-ink-soft dark:text-slate-400">{c.pgLoading}</p>}>
+                                <Playground />
+                            </Suspense>
+                        )}
+                    </PlaygroundFrame>
+                )}
+
+                {/* The whole app, on this screen, in a new tab. */}
+                <aside className="glass mt-4 flex flex-wrap items-center gap-3 rounded-2xl p-4">
+                    <p className="min-w-0 flex-1 basis-64 text-meta text-pretty text-ink-soft dark:text-slate-400">
+                        <span className="font-semibold text-ink dark:text-white">{c.tryTitle}. </span>
+                        {screen ? fill(c.tryText, { screen }) : c.tryTextNoScreen}
+                    </p>
+                    <DemoLink route={item.article.route} className={`${buttonClass({ variant: Playground ? 'secondary' : 'primary', size: 'md' })} ${FOCUS} shrink-0 max-sm:w-full`}>
+                        {c.tryButton}
+                        <ArrowUpRightIcon weight="bold" aria-hidden="true" className="size-4" />
+                    </DemoLink>
+                </aside>
             </div>
 
             {siblings.length > 0 && (

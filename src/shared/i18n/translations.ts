@@ -2265,7 +2265,7 @@ export const cs: Record<TranslationKey, string> = {
     'settings.telegram.disconnect': 'Odpojit',
     'settings.telegram.messages': 'Zprávy v Telegramu',
     'settings.telegram.announcements': 'Oznámení týmu',
-    'settings.telegram.linkedHint': 'V chatu zkuste /smeny, /dnes nebo /hodiny.',
+    'settings.telegram.linkedHint': 'V chatu zkuste /shifts, /today nebo /hours.',
     'settings.telegram.connected': 'Telegram propojen',
     'settings.telegram.disconnected': 'Telegram odpojen',
     'settings.telegram.error': 'Telegram se nepodařilo upravit. Zkuste to znovu.',

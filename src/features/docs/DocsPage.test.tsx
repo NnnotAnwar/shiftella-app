@@ -83,18 +83,42 @@ describe('DocsPage', () => {
         expect(document.title).toContain(c.metaTitle);
     });
 
-    it('a help article embeds the live demo on its screen, on request', async () => {
+    it('a help article links to the full demo on its screen', () => {
         setLanguage('cs');
         renderAt('/docs/rota-plan');
         const article = HELP_ARTICLES.find((a) => a.id === 'rota-plan')!;
-        const url = `/demo/index.html#${article.route}`;
         expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(article.content.cs.title);
-        // Nothing heavy loads until asked; full screen is always one click away.
-        expect(document.querySelector('iframe')).toBeNull();
-        expect(screen.getByRole('link', { name: /Celá obrazovka/ })).toHaveAttribute('href', url);
-        await userEvent.click(screen.getByRole('button', { name: /Spustit demo tady/ }));
-        const frame = screen.getByTitle('Živé demo Shiftelly');
-        expect(frame).toHaveAttribute('src', url);
+        expect(screen.getByRole('link', { name: /Vyzkoušet v demu/ })).toHaveAttribute('href', `/demo/index.html#${article.route}`);
+        // Core feature: on every plan.
+        expect(screen.getByText('Ve všech tarifech, i v bezplatném.')).toBeInTheDocument();
+    });
+
+    it('says which plan a gated feature needs, from the plan catalog', () => {
+        setLanguage('en');
+        renderAt('/docs/venue-network');
+        expect(screen.getByText('From the Team plan.')).toBeInTheDocument();
+        renderAt('/docs/analytics-activity');
+        expect(screen.getByText('From the Business plan.')).toBeInTheDocument();
+    });
+
+    it('the venue-network playground follows the app rule', async () => {
+        setLanguage('en');
+        renderAt('/docs/venue-network');
+        const pg = await screen.findByRole('region', { name: 'Try it' });
+        const user = userEvent.setup();
+        const q = within(pg);
+        // Save the café network, switch the check on, then clock in from mobile data.
+        await user.click(await q.findByRole('button', { name: /Use the network I'm connected to now/ }));
+        await user.click(q.getByRole('switch'));
+        await user.click(q.getByRole('radio', { name: 'Mobile data' }));
+        await user.click(q.getByRole('button', { name: 'Clock in' }));
+        expect(q.getByRole('status')).toHaveTextContent('Clock-in refused');
+        // Another phone on the same IPv6 network gets through once the IPv6 network is saved.
+        await user.click(q.getByRole('radio', { name: 'Café Wi-Fi over IPv6' }));
+        await user.click(q.getByRole('button', { name: /Use the network I'm connected to now/ }));
+        await user.click(q.getByRole('radio', { name: 'Café Wi-Fi, another phone (IPv6)' }));
+        await user.click(q.getByRole('button', { name: 'Clock in' }));
+        expect(q.getByRole('status')).toHaveTextContent('2001:db8:1:2::/64');
     });
 
     // ~42 pages per language: one test per language, with room for slow CI runners.

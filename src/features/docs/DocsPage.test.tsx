@@ -1,3 +1,4 @@
+import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -82,12 +83,18 @@ describe('DocsPage', () => {
         expect(document.title).toContain(c.metaTitle);
     });
 
-    it('a help article ends with "Try it in the demo" on its screen', () => {
+    it('a help article embeds the live demo on its screen, on request', async () => {
         setLanguage('cs');
         renderAt('/docs/rota-plan');
         const article = HELP_ARTICLES.find((a) => a.id === 'rota-plan')!;
+        const url = `/demo/index.html#${article.route}`;
         expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(article.content.cs.title);
-        expect(screen.getByRole('link', { name: /Vyzkoušet v demu/ })).toHaveAttribute('href', `/demo/index.html#${article.route}`);
+        // Nothing heavy loads until asked; full screen is always one click away.
+        expect(document.querySelector('iframe')).toBeNull();
+        expect(screen.getByRole('link', { name: /Celá obrazovka/ })).toHaveAttribute('href', url);
+        await userEvent.click(screen.getByRole('button', { name: /Spustit demo tady/ }));
+        const frame = screen.getByTitle('Živé demo Shiftelly');
+        expect(frame).toHaveAttribute('src', url);
     });
 
     // ~42 pages per language: one test per language, with room for slow CI runners.

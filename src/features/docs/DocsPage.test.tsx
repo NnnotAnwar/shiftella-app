@@ -10,10 +10,21 @@ import { DOCS_ITEMS, findDocsItem, searchDocs } from './docsIndex';
 import { DocsPage } from './DocsPage';
 import { GUIDES } from './guides';
 
-vi.mock('@shared/preferences/PreferencesContext', () => ({ usePreferences: vi.fn() }));
+vi.mock('@shared/preferences/PreferencesContext', () => {
+    const usePreferences = vi.fn();
+    // Playgrounds reuse app components that read t via useTranslation / useLanguageStrings.
+    return { usePreferences, useTranslation: () => usePreferences().t, useLanguageStrings: () => true };
+});
 vi.mock('@features/billing/useBilling', () => ({ useFreeBeta: () => ({ freeBeta: true, isLoading: false }) }));
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => false } }));
 vi.mock('@features/auth/AuthShell', () => ({ LanguageToggle: () => null, ThemeToggle: () => null }));
+
+// jsdom has no ResizeObserver; the analytics playground's charts observe their size.
+globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+} as unknown as typeof ResizeObserver;
 
 const tFor = (language: Language) => (key: TranslationKey) => translations[language][key] ?? translations.en[key];
 

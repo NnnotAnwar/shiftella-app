@@ -1,6 +1,6 @@
-import { useEffect } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { APP_NAME } from '@shared/brand';
+import { useDocumentMeta } from '@shared/hooks/useDocumentMeta';
 import { PageLoader } from '@shared/components/PageLoader';
 import { usePreferences } from '@shared/preferences/PreferencesContext';
 import { useAuthContext } from '@features/auth/AuthContext';
@@ -8,20 +8,6 @@ import { useFreeBeta } from '@features/billing/useBilling';
 import { LANDING, withFreeBeta } from '@features/landing/landingContent';
 import { SiteHeader } from '@features/landing/SiteHeader';
 import { UpdatesFeed } from './UpdatesFeed';
-
-/** Per-language <title> + meta description while the page is on screen. */
-function useDocumentMeta(title: string, description: string) {
-    useEffect(() => {
-        const meta = document.querySelector<HTMLMetaElement>('meta[name="description"]');
-        const prev = { title: document.title, description: meta?.content };
-        document.title = title;
-        if (meta) meta.content = description;
-        return () => {
-            document.title = prev.title;
-            if (meta && prev.description !== undefined) meta.content = prev.description;
-        };
-    }, [title, description]);
-}
 
 /**
  * --- WHAT'S NEW (/updates, public) ---

@@ -1377,7 +1377,7 @@ export const uk: PartialDictionary = {
     'docs.validUntil': 'Дійсний до',
     'docs.optional': 'необов’язково',
     'docs.noExpiry': 'Без терміну дії',
-    'docs.upload': 'Завантажити',
+    'docs.upload': 'Додати файл',
     'docs.uploaded': 'Документ завантажено',
     'docs.deleted': 'Документ видалено',
     'docs.download': 'Завантажити',

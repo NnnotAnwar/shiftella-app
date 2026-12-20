@@ -68,6 +68,16 @@ describe('LandingPage', () => {
         expect(document.title).toBe('static');
     });
 
+    it('has the labour-law block with the free tools, and the footer links account deletion', () => {
+        setLanguage('cs');
+        renderLanding();
+        expect(screen.getByRole('heading', { name: LANDING.cs.law.title })).toBeInTheDocument();
+        expect(screen.getAllByRole('link', { name: 'Kalkulačka DPP' })[0]).toHaveAttribute('href', '/docs/dpp-calculator');
+        expect(screen.getAllByRole('link', { name: 'Zákoník práce' })[0]).toHaveAttribute('href', '#law');
+        expect(screen.getByRole('link', { name: 'Smazání účtu' })).toHaveAttribute('href', '/delete-account');
+        expect(screen.getByRole('link', { name: new RegExp(LANDING.cs.hero.demoBadge) })).toHaveAttribute('href', '/demo/index.html');
+    });
+
     it('never renders in the native apps', () => {
         vi.mocked(Capacitor.isNativePlatform).mockReturnValue(true);
         setLanguage('cs');

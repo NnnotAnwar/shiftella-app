@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="cs">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="theme-color" content="#f5f4f9" />
+    <title>Kalkulačka DPP 2026 a 2027: limit 300 hodin a hranice pojištění | Shiftella</title>
+    <meta name="description" content="Spočítejte, kdy brigádník na DPP vyčerpá 300 hodin ročně a jestli průměrný měsíc dosáhne hranice pro sociální a zdravotní pojištění (12 000 Kč v roce 2026, 12 500 Kč v roce 2027)." />
+    <link rel="canonical" href="https://shiftella.app/nastroje/kalkulacka-dpp.html" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Shiftella" />
+    <meta property="og:locale" content="cs_CZ" />
+    <meta property="og:url" content="https://shiftella.app/nastroje/kalkulacka-dpp.html" />
+    <meta property="og:title" content="Kalkulačka DPP: limit 300 hodin a hranice pojištění" />
+    <meta property="og:description" content="Kdy brigádník vyčerpá 300 hodin a jestli se z jeho výdělku platí pojištění. Pro roky 2026 a 2027." />
+    <meta property="og:image" content="https://shiftella.app/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebApplication",
+            "name": "Kalkulačka DPP",
+            "url": "https://shiftella.app/nastroje/kalkulacka-dpp.html",
+            "applicationCategory": "BusinessApplication",
+            "operatingSystem": "Web",
+            "inLanguage": "cs",
+            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "CZK" }
+          },
+          {
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+              { "@type": "ListItem", "position": 1, "name": "Shiftella", "item": "https://shiftella.app/" },
+              { "@type": "ListItem", "position": 2, "name": "Nástroje", "item": "https://shiftella.app/nastroje/" },
+              { "@type": "ListItem", "position": 3, "name": "Kalkulačka DPP" }
+            ]
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "Kolik hodin lze odpracovat na DPP?",
+                "acceptedAnswer": { "@type": "Answer", "text": "Nejvýše 300 hodin v kalendářním roce u jednoho zaměstnavatele. Do limitu se sčítají všechny dohody o provedení práce u téhož zaměstnavatele." }
+              },
+              {
+                "@type": "Question",
+                "name": "Od jaké částky se z DPP platí pojištění?",
+                "acceptedAnswer": { "@type": "Answer", "text": "Pokud příjem z DPP u jednoho zaměstnavatele v kalendářním měsíci dosáhne rozhodného příjmu: 12 000 Kč v roce 2026 a 12 500 Kč v roce 2027. Pak se pojištění platí z celého příjmu za ten měsíc. Pod touto hranicí se sociální ani zdravotní pojištění neplatí." }
+              },
+              {
+                "@type": "Question",
+                "name": "Platí na DPP minimální mzda?",
+                "acceptedAnswer": { "@type": "Answer", "text": "Ano. Odměna z dohody nesmí být nižší než minimální mzda, v roce 2026 je to 134,40 Kč a v roce 2027 148,30 Kč za hodinu." }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
+    <script type="module" src="/src/seo/page.ts"></script>
+    <script type="module" src="/src/seo/dppPage.ts"></script>
+  </head>
+  <body>
+    <!-- seo:header -->
+    <main id="obsah" class="seo-container pt-8 sm:pt-12">
+      <nav aria-label="Drobečková navigace" class="text-meta text-ink-soft"><a href="/nastroje/" class="focus-ring hover:text-ink">Nástroje</a> <span aria-hidden="true">/</span> Kalkulačka DPP</nav>
+      <p class="seo-eyebrow mt-6">Dohoda o provedení práce · 2026 a 2027</p>
+      <h1 class="mt-2 max-w-3xl font-display text-3xl font-bold tracking-tight text-balance sm:text-4xl">Kalkulačka DPP: 300 hodin a hranice pojištění</h1>
+      <p class="mt-3 max-w-2xl text-base leading-relaxed text-ink-soft">Zadejte, kolik hodin má brigádník letos odpracováno a kolik hodin týdně plánujete. Kalkulačka ukáže, kdy narazí na limit 300 hodin a jestli jeho průměrný měsíc dosáhne hranice, od které se platí pojištění.</p>
+
+      <div class="mt-8 grid gap-6 lg:grid-cols-[1fr_1.05fr]">
+        <form id="dpp-form" class="seo-card grid content-start gap-4" novalidate>
+          <h2 class="font-display text-lg font-bold tracking-tight">Zadání</h2>
+          <label class="seo-field">
+            <span>Rok</span>
+            <select name="year" class="seo-input">
+              <option value="2026">2026</option>
+              <option value="2027">2027</option>
+            </select>
+          </label>
+          <div class="grid gap-4 min-[420px]:grid-cols-2">
+            <label class="seo-field">
+              <span>Letos odpracováno (hodin)</span>
+              <input name="worked" type="number" inputmode="decimal" min="0" step="0.5" value="120" class="seo-input" />
+            </label>
+            <label class="seo-field">
+              <span>Plán od</span>
+              <input name="from" type="date" class="seo-input" />
+            </label>
+            <label class="seo-field">
+              <span>Hodin týdně</span>
+              <input name="perWeek" type="number" inputmode="decimal" min="0" step="0.5" value="10" class="seo-input" />
+            </label>
+            <label class="seo-field">
+              <span>Odměna za hodinu (Kč)</span>
+              <input name="rate" type="number" inputmode="decimal" min="0" step="1" value="180" class="seo-input" />
+            </label>
+          </div>
+          <p class="text-caption text-ink-soft">Počítá se u jednoho zaměstnavatele. Nic se nikam neodesílá, výpočet běží ve vašem prohlížeči.</p>
+          <noscript><p class="seo-note" data-tone="warn">Kalkulačka potřebuje JavaScript. Pravidla najdete níže v textu.</p></noscript>
+        </form>
+
+        <section id="dpp-result" class="seo-card" aria-live="polite" aria-labelledby="res-title">
+          <h2 id="res-title" class="font-display text-lg font-bold tracking-tight">Výsledek</h2>
+          <h3 class="mt-4 text-eyebrow text-ink-soft">Limit 300 hodin</h3>
+          <dl class="mt-1">
+            <div class="seo-result"><dt>Zbývá do limitu</dt><dd id="r-remaining">–</dd></div>
+            <div class="seo-result"><dt>Plán do konce roku</dt><dd id="r-planned">–</dd></div>
+            <div class="seo-result"><dt>Limit vyčerpá</dt><dd id="r-limit">–</dd></div>
+          </dl>
+          <p id="r-hours-note" class="seo-note mt-3" data-tone="ok"></p>
+          <h3 class="mt-6 text-eyebrow text-ink-soft">Pojištění</h3>
+          <dl class="mt-1">
+            <div class="seo-result"><dt>Průměrný měsíc</dt><dd id="r-monthly">–</dd></div>
+            <div class="seo-result"><dt>Hranice pojištění</dt><dd id="r-threshold">–</dd></div>
+            <div class="seo-result"><dt>Nejvíc hodin měsíčně pod hranicí</dt><dd id="r-max">–</dd></div>
+          </dl>
+          <p id="r-insurance-note" class="seo-note mt-3" data-tone="ok"></p>
+          <p id="r-min-note" class="seo-note mt-3" data-tone="warn" hidden></p>
+        </section>
+      </div>
+
+      <article class="seo-prose mt-12">
+        <h2>Pravidla DPP v kostce</h2>
+        <ul>
+          <li><strong>300 hodin za kalendářní rok</strong> u jednoho zaměstnavatele. Do limitu se sčítají všechny dohody o provedení práce s tímto zaměstnavatelem. <span class="law">(§ 75 zákoníku práce)</span></li>
+          <li><strong>Pojištění</strong> se platí za měsíc, ve kterém příjem z DPP u jednoho zaměstnavatele dosáhne rozhodného příjmu: <strong>12 000 Kč v roce 2026</strong> a <strong>12 500 Kč v roce 2027</strong>. Pojištění se pak platí z celého příjmu za ten měsíc, ne jen z částky nad hranicí. Hranice je čtvrtina průměrné mzdy a mění se každý rok.</li>
+          <li><strong>Minimální mzda</strong> platí i pro dohody: <strong>134,40 Kč za hodinu v roce 2026</strong> a <strong>148,30 Kč v roce 2027</strong>.</li>
+          <li><strong>Příplatky</strong>: od října 2023 mají lidé na dohodu nárok na příplatky za práci ve svátek, v noci a o víkendu stejně jako zaměstnanci.</li>
+          <li><strong>Daň</strong>: v roce 2026 se z DPP pod hranicí pojištění u člověka bez podepsaného prohlášení strhává 15% srážková daň. Od roku 2027 srážková daň končí a nahrazuje ji 15% záloha na daň, výše daně zůstává stejná.</li>
+          <li><strong>Rozvrh směn</strong> musí brigádník dostat písemně aspoň <strong>3 dny předem</strong>, pokud se nedohodnete jinak. <span class="law">(§ 74 odst. 2 zákoníku práce)</span></li>
+          <li><strong>Odpočinek a přestávky</strong> platí stejně jako u zaměstnanců: aspoň 11 hodin mezi směnami, směna nejvýš 12 hodin, po 6 hodinách přestávka. Víc v průvodci <a href="/pruvodce/prestavky-a-odpocinek.html">Přestávky a odpočinek</a>.</li>
+          <li><strong>Dovolená</strong>: od roku 2024 mají na dovolenou nárok i lidé na dohodu, pokud dohoda trvala aspoň 4 týdny a odpracovali u zaměstnavatele v kalendářním roce aspoň 80 hodin.</li>
+        </ul>
+
+        <h2>Jak kalkulačka počítá</h2>
+        <p>Zbývající hodiny jsou 300 minus odpracované hodiny. Plán do konce roku je počet hodin týdně krát počet týdnů od zvoleného dne do 31. 12. Datum vyčerpání limitu je den, kdy plán dosáhne 300 hodin.</p>
+        <p>Průměrný měsíc je počet hodin týdně × odměna × 52 / 12. Rozhoduje ale skutečná výplata v každém jednotlivém měsíci: měsíc se 4 nebo 5 pátky dopadne jinak. Pokud jste blízko hranice, hlídejte jednotlivé měsíce, ne průměr.</p>
+
+        <h2>Co když limit nevyjde</h2>
+        <p>Když plán přesáhne 300 hodin, zbytek práce nejde odpracovat na další DPP u téhož zaměstnavatele. Možnosti jsou dohoda o pracovní činnosti (DPČ, v průměru nejvýš polovina týdenní pracovní doby, tedy 20 hodin při 40hodinovém týdnu; pojištění od 4 500 Kč měsíčně v roce 2026 a 5 000 Kč v roce 2027), pracovní poměr na kratší úvazek, nebo rozložit směny mezi víc lidí.</p>
+        <blockquote>Kalkulačka je orientační a nenahrazuje mzdovou účetní. Pravidla pro pojištění u více souběžných dohod a pro studenty a důchodce mají další výjimky.</blockquote>
+      </article>
+
+      <!-- seo:cta -->
+    </main>
+    <!-- seo:footer -->
+  </body>
+</html>

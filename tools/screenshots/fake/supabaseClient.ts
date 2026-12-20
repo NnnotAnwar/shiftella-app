@@ -536,6 +536,51 @@ const kioskRows = (orgId: unknown) => kioskTable().filter((d) => d.organization_
 const fakeFiles = new Map<string, Blob>();
 
 const rpcs: Record<string, (args: Row) => unknown> = {
+    // GDPR export (migration 20261220120000): the caller's own rows, one key per section.
+    export_my_data: () => {
+        const me = currentProfile();
+        if (!me) throw new Error('not signed in');
+        const uid = me.id;
+        const t = (name: string) => ((db as Record<string, Row[] | undefined>)[name] ?? []) as Row[];
+        const mine = (name: string, col = 'user_id') => t(name).filter((r) => r[col] === uid);
+        const org = db.organizations.find((o) => o.id === me.organization_id);
+        return {
+            exported_at: nowIso(),
+            user_id: uid,
+            profile: me,
+            organization: org ? { id: org.id, name: org.name } : null,
+            worked_shifts: mine('shifts'),
+            scheduled_shifts: mine('scheduled_shifts'),
+            shift_confirmations: mine('shift_confirmations'),
+            rota_acknowledgements: mine('rota_acknowledgements'),
+            rota_changes: mine('rota_changes'),
+            availability: mine('availability'),
+            time_off: mine('time_off'),
+            leave_settings: mine('member_leave'),
+            leave_adjustments: mine('leave_adjustments'),
+            swaps: t('shift_swaps').filter((w) => w.from_user === uid || w.to_user === uid || w.taker_id === uid),
+            open_shifts_claimed: mine('open_shifts', 'claimed_by'),
+            requests: mine('member_requests'),
+            name_change_requests: mine('name_change_requests'),
+            wages: mine('member_wages'),
+            payroll: mine('member_payroll'),
+            documents: mine('member_documents').map((d) => Object.fromEntries(Object.entries(d).filter(([k]) => k !== 'file_path'))),
+            locations: mine('location_roster'),
+            venue_network_exemptions: mine('location_network_exemptions'),
+            kiosk: { has_pin: mine('member_kiosk_pin').length > 0, wrong_pin_lockouts: [] },
+            announcements_posted: mine('announcements', 'author_id'),
+            announcements_read: mine('announcement_reads'),
+            shift_notes: mine('shift_notes', 'author_id'),
+            shift_notes_read: mine('shift_note_reads'),
+            notification_settings: mine('notification_preferences')[0] ?? null,
+            push_devices: [],
+            calendar_feed: { has_link: mine('calendar_feeds').length > 0 },
+            telegram: mine('telegram_links')[0] ?? null,
+            daily_digests: [],
+            activity_about_you: mine('shift_audit_log', 'target_user_id'),
+            feedback: mine('app_feedback'),
+        };
+    },
     // Profile photos (migration 20261219160000).
     set_my_avatar: ({ p_path }) => {
         const me = currentProfile();

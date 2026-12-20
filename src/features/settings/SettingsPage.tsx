@@ -171,7 +171,7 @@ export default function SettingsPage() {
     if (!user) return;
     setExporting(true);
     try {
-      await exportMyData(user.id);
+      await exportMyData();
     } catch (err) {
       toast(err instanceof Error ? err.message : t('common.actionFailed'), 'error');
     } finally {

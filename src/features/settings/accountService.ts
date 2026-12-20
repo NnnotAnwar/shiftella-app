@@ -6,38 +6,26 @@ import { supabase } from '@shared/api/supabaseClient';
 /**
  * --- ACCOUNT SERVICE (GDPR self-service) ---
  * Personal-data export and account self-deletion for the signed-in user.
- * The export reads only the caller's own rows (RLS-scoped); deletion goes
+ * The export is built on the server for the caller only; deletion goes
  * through the `delete-account` Edge Function, which erases the auth user and
  * cascades all their data.
  */
 
-/** Gather everything we hold about the current user into one JSON payload. */
-export async function buildMyDataExport(userId: string): Promise<string> {
-    const [profile, shifts, scheduled, timeOff, notifications, feedback] = await Promise.all([
-        supabase.from('profiles').select('*').eq('id', userId).maybeSingle(),
-        supabase.from('shifts').select('*').eq('user_id', userId).order('started_at', { ascending: false }),
-        supabase.from('scheduled_shifts').select('*').eq('user_id', userId).order('starts_at', { ascending: false }),
-        supabase.from('time_off').select('*').eq('user_id', userId).order('starts_on', { ascending: false }),
-        supabase.from('shift_audit_log').select('*').eq('target_user_id', userId).order('created_at', { ascending: false }),
-        supabase.from('app_feedback').select('kind, message, may_contact, route, app_version, language, user_agent, status, created_at').eq('user_id', userId).order('created_at', { ascending: false }),
-    ]);
-
-    const payload = {
-        exported_at: new Date().toISOString(),
-        user_id: userId,
-        profile: profile.data ?? null,
-        worked_shifts: shifts.data ?? [],
-        scheduled_shifts: scheduled.data ?? [],
-        time_off: timeOff.data ?? [],
-        notifications: notifications.data ?? [],
-        feedback: feedback.data ?? [],
-    };
-    return JSON.stringify(payload, null, 2);
+/**
+ * Gather everything we hold about the signed-in user into one JSON payload.
+ * Built on the server by `export_my_data()` (migration 20261220120000): every
+ * personal-data category (see MY_DATA_SECTIONS), including rows RLS hides from
+ * the member such as wages an admin set; no tokens or PIN hashes.
+ */
+export async function buildMyDataExport(): Promise<string> {
+    const { data, error } = await supabase.rpc('export_my_data');
+    if (error) throw new Error(error.message);
+    return JSON.stringify(data, null, 2);
 }
 
 /** Export the caller's data as a JSON file (native share sheet or web download). */
-export async function exportMyData(userId: string): Promise<void> {
-    const json = await buildMyDataExport(userId);
+export async function exportMyData(): Promise<void> {
+    const json = await buildMyDataExport();
     const fileName = `shiftella-data-${new Date().toISOString().slice(0, 10)}.json`;
 
     if (Capacitor.isNativePlatform()) {

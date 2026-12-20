@@ -7,7 +7,6 @@ import { popBackHandler } from './shared/hooks/useBackHandler';
 
 // Providers (Global State)
 import { AuthProvider } from './features/auth/AuthContext';
-import { ShiftProvider } from './features/shifts/ShiftContext';
 import { ThemeProvider } from './app/providers/ThemeContext';
 import { PreferencesProvider } from './shared/preferences/PreferencesContext';
 
@@ -19,7 +18,6 @@ const queryClient = new QueryClient({
 });
 
 // App Shell (eager — it is the persistent frame around every page).
-import { AppShell } from './app/layout/AppShell';
 import { RoleGuard } from './features/auth/RoleGuards';
 import { ProtectedRoute, PublicRoute } from './app/router/RouteGuards';
 import { ErrorBoundary } from './shared/components/ErrorBoundary';
@@ -55,6 +53,9 @@ function ToDemo() {
 
 // Lazy page chunks. Named exports are mapped to a `default` for React.lazy.
 // Public landing page for signed-out web visitors — its own chunk, never loaded for signed-in users.
+// The signed-in shell (shift state, nav, header, notifications, command palette and
+// their icons) is lazy too, so the landing page, docs and sign-in don't download it.
+const SignedInShell = lazy(() => import('./app/layout/SignedInShell').then((m) => ({ default: m.SignedInShell })));
 const LandingPage = lazy(() => import('./features/landing/LandingPage').then((m) => ({ default: m.LandingPage })));
 const HomePage = lazy(() => import('./app/layout/HomePage').then((m) => ({ default: m.HomePage })));
 const LoginPage = lazy(() => import('./features/auth/LoginPage').then((m) => ({ default: m.LoginPage })));
@@ -87,6 +88,7 @@ const KioskPage = lazy(() => import('./features/kiosk/KioskPage').then((m) => ({
 // Telegram Mini App: public, opened inside Telegram from the bot's menu button (Telegram-signed launch data, no session).
 const TelegramAppPage = lazy(() => import('./features/telegram/TelegramAppPage').then((m) => ({ default: m.TelegramAppPage })));
 // What's new: public at /updates (visitors); signed in, it is a tab of Announcements.
+const DocsPage = lazy(() => import('./features/docs/DocsPage').then((m) => ({ default: m.DocsPage })));
 const UpdatesPage = lazy(() => import('./features/updates/UpdatesPage').then((m) => ({ default: m.UpdatesPage })));
 const FeedbackInboxPage = lazy(() => import('./features/feedback/FeedbackInboxPage').then((m) => ({ default: m.FeedbackInboxPage })));
 
@@ -177,6 +179,15 @@ function BackButtonHandler() {
   return null;
 }
 
+
+/** Full-page load of a static file the SPA router caught (no history entry). */
+function StaticPage({ href }: { href: string }) {
+    useEffect(() => {
+        window.location.replace(href);
+    }, [href]);
+    return null;
+}
+
 export default function App() {
   return (
     // reducedMotion="user": with the OS "reduce motion" setting on, framer-motion
@@ -187,7 +198,6 @@ export default function App() {
           <ThemeProvider>
             <AuthProvider>
               <PreferencesProvider>
-                <ShiftProvider>
                   <BackButtonHandler />
                   <KioskBoot />
                   <AppLinkHandler />
@@ -212,6 +222,9 @@ export default function App() {
                       <Route path="/delete-account" element={<LegalPage doc="deleteAccount" />} />
                       {/* PUBLIC: the changelog for visitors (signed in → Announcements › What's new). */}
                       <Route path="/updates" element={<UpdatesPage />} />
+                      {/* PUBLIC: tools, labour-law guides and app help in all four languages (signed in too). */}
+                      <Route path="/docs" element={<DocsPage />} />
+                      <Route path="/docs/:slug" element={<DocsPage />} />
 
                       {/* LOGGED-OUT ONLY: redirects to "/" if already authenticated. */}
                       <Route element={<PublicRoute />}>
@@ -224,7 +237,7 @@ export default function App() {
                       {/* PROTECTED: requires a session; redirects to "/login" otherwise.
                           Signed-out web visitors at "/" get the landing page instead (native: login). */}
                       <Route element={<ProtectedRoute landing={<LandingPage />} />}>
-                        <Route path="/" element={<AppShell />}>
+                        <Route path="/" element={<SignedInShell />}>
                           <Route index element={<HomePage />} />
                           <Route path="overview" element={<OverviewPage />} />
                           <Route path="announcements" element={<AnnouncementsPage />} />
@@ -258,10 +271,12 @@ export default function App() {
                       </Route>
 
                       {/* FALLBACK: any unknown URL -> Home (then guards take over). */}
+                      {/* Static tools hub (src/seo/): until the server serves folder
+                          index files, the SPA fallback lands here — hop to the file. */}
+                      <Route path="/nastroje" element={<StaticPage href="/nastroje/index.html" />} />
                       <Route path="*" element={<Navigate to="/" replace />} />
                     </Routes>
                   </Suspense>
-                </ShiftProvider>
               </PreferencesProvider>
             </AuthProvider>
           </ThemeProvider>

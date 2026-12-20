@@ -34,3 +34,21 @@ describe('SEO files', () => {
         for (const p of ['/', '/login', '/signup', '/privacy', '/terms', '/dpa']) expect(sitemap).toContain(`<loc>https://shiftella.app${p}</loc>`);
     });
 });
+
+describe('static tools & guides (src/seo/)', () => {
+    it('every page exists, is in the sitemap, and carries canonical, description and JSON-LD', async () => {
+        const { SEO_PAGES, SITE } = await import('../../seo/pages');
+        const sitemap = read('public/sitemap.xml');
+        for (const p of SEO_PAGES) {
+            expect(sitemap).toContain(`<loc>${SITE}${p.path}</loc>`);
+            const html = read(p.file);
+            expect(html).toContain(`<link rel="canonical" href="${SITE}${p.path}" />`);
+            expect(html).toMatch(/<meta name="description" content="[^"]{60,}"/);
+            expect(html).toContain('application/ld+json');
+            expect(html).toContain('<!-- seo:header -->');
+            expect(html).toContain('<!-- seo:footer -->');
+            // CSP: no inline scripts besides JSON-LD.
+            expect(html.match(/<script(?![^>]*(type="module" src=|type="application\/ld\+json"))/g)).toBeNull();
+        }
+    });
+});

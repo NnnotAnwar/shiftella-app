@@ -4,12 +4,15 @@ DOCHÁDZKA JEDNÝM ŤUKNUTÍM
 • Začiatok a koniec zmeny jedným ťuknutím, čas určuje server, nie telefón.
 • Na úvodnej obrazovke vidíte, kto je práve na zmene a na ktorom mieste.
 • Odovzdávacie poznámky medzi zmenami a poznámka k vlastnej zmene.
-• Bez sledovania polohy: miesto si vyberiete sami.
+• Kiosk na zdieľanom tablete pri vchode: príchod a odchod s osobným PINom.
+• Voliteľne príchod len na Wi-Fi prevádzky. Bez sledovania polohy (GPS).
 
 ROZPIS ZMIEN
 • Mriežka ľudia × dni ako na papieri, písmená miest v bunkách, súčet hodín pri každom.
 • Zverejnenie rozpisu jedným ťuknutím, tím dostane upozornenie.
-• Upozornenia podľa českého zákonníka práce: menej ako 11 hodín odpočinku medzi zmenami alebo viac ako 6 dní v rade.
+• Typ zmluvy pri každom: HPP, DPP alebo DPČ.
+• Upozornenia podľa českého zákonníka práce: menej ako 11 h odpočinku, viac ako 6 dní v rade, zmena nad 12 h, DPP nad 300 h za rok, DPČ nad 20 h týždenne v priemere, nadčasy. Len upozorní, nikdy nezablokuje.
+• Kto si zverejnený rozpis prečítal a kedy.
 • Štátne sviatky, otváracie hodiny miest a cena rozpisu ešte pred zverejnením.
 • Výmeny zmien, voľné zmeny a dostupnosť zamestnancov.
 
@@ -21,7 +24,7 @@ ROZPIS ZMIEN
 VÝKAZY A MZDY
 • Odpracované hodiny oproti plánu, prestávky podľa zákonníka práce (−30 min za každých začatých 6 h).
 • Export do PDF, Excelu a CSV za zamestnanca aj celý tím.
-• Podklady pre mzdy pre účtovníka vrátane importu do Money S3.
+• Podklady pre mzdy pre účtovníka: typ zmluvy, nadčasy, hodiny na DPP/DPČ od 1. januára, import do Money S3.
 
 PRE MAJITEĽOV A MANAŽÉROV
 • Prehľad hodín, nákladov na mzdy, absencií a neskorých príchodov podľa miest.
@@ -30,7 +33,8 @@ PRE MAJITEĽOV A MANAŽÉROV
 • Vlastné roly a oprávnenia, protokol všetkých zmien.
 
 UPOZORNENIA A KALENDÁR
-• Push notifikácie o nových zmenách, úpravách a schválených žiadostiach; voliteľne aj cez Telegram.
+• Push notifikácie o nových zmenách, úpravách a schválených žiadostiach.
+• Telegram bot: upozornenia, voľnú zmenu prevezmete jedným ťuknutím, ranný prehľad pre vedúcich a Shiftella priamo v Telegrame.
 • Odkaz na kalendár (Google, Apple, Outlook) s vašimi zmenami.
 • Zámok aplikácie odtlačkom prsta alebo tvárou.
 

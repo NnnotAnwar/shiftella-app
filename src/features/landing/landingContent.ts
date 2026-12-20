@@ -7,14 +7,31 @@
  */
 import type { Language } from '@shared/i18n/translations';
 
+export type AudienceIcon = 'cafe' | 'shop' | 'clinic';
+
 export type FeatureIcon = 'clock' | 'wifi' | 'kiosk' | 'grid' | 'read' | 'swap' | 'sheet' | 'law' | 'contract' | 'roles' | 'bell' | 'devices';
 
 export interface LandingCopy {
     meta: { title: string; description: string };
-    nav: { features: string; pricing: string; faq: string; signIn: string; skip: string; menu: string };
-    hero: { eyebrow: string; title: string; titleAccent: string; sub: string; cta: string; demo: string; trust: string[]; imgAlt: string; phoneAlt: string };
+    nav: { features: string; law: string; pricing: string; tools: string; faq: string; signIn: string; skip: string; menu: string };
+    hero: { eyebrow: string; title: string; titleAccent: string; sub: string; cta: string; demo: string; trust: string[]; imgAlt: string; phoneAlt: string; demoBadge: string };
     problem: { eyebrow: string; title: string; before: string; after: string; rows: { before: string; after: string }[] };
     features: { eyebrow: string; title: string; sub: string; tryKiosk: string; items: { icon: FeatureIcon; title: string; body: string }[] };
+    /** The labour-law block: rule chips, a sample rota warning, holidays and the free tools (/docs). */
+    law: {
+        eyebrow: string;
+        title: string;
+        sub: string;
+        rules: { value: string; label: string }[];
+        example: { person: string; shifts: [string, string]; warning: string; note: string };
+        holidays: string;
+        planNote: string;
+        toolsTitle: string;
+        /** Labels for the DPP calculator, the holidays page and the Excel template, in that order. */
+        tools: [string, string, string];
+        allTools: string;
+    };
+    audiences: { eyebrow: string; title: string; items: { icon: AudienceIcon; title: string; pain: string; fix: string }[] };
     steps: { eyebrow: string; title: string; items: { title: string; body: string }[]; imgAlt: string };
     pricing: {
         eyebrow: string;
@@ -73,26 +90,27 @@ export interface LandingCopy {
     final: { title: string; sub: string; cta: string };
     /** Free beta: replaces the trial wording on the sign-up buttons and the final call. */
     beta: { cta: string; finalSub: string; trust: string; metaDescription: string };
-    footer: { tagline: string; privacy: string; terms: string; dpa: string; contact: string; signIn: string; signUp: string; madeBy: string };
+    footer: { tagline: string; tools: string; product: string; toolsCol: string; legal: string; deleteAccount: string; demo: string; allTools: string; privacy: string; terms: string; dpa: string; contact: string; signIn: string; signUp: string; madeBy: string };
 }
 
 const cs: LandingCopy = {
     meta: {
-        title: 'Shiftella – rozpis směn, docházka a výkazy pro malé týmy',
+        title: 'Shiftella – rozpis směn podle zákoníku práce pro malé týmy',
         description:
-            'Rozpis směn, docházka podle pobočky, žádosti a výměny směn i výkazy pro kavárny, obchody a ordinace. Bez Excelu a skupinových chatů. 30 dní zdarma, bez karty.',
+            'Rozpis směn, který hlídá zákoník práce: odpočinek, DPP a DPČ, svátky. Docházka v telefonu, výměny směn a podklady pro mzdy pro kavárny, obchody a ordinace. 30 dní zdarma, bez karty.',
     },
-    nav: { features: 'Funkce', pricing: 'Ceník', faq: 'Otázky', signIn: 'Přihlásit se', skip: 'Přeskočit na obsah', menu: 'Hlavní navigace' },
+    nav: { features: 'Funkce', law: 'Zákoník práce', pricing: 'Ceník', tools: 'Dokumentace', faq: 'Otázky', signIn: 'Přihlásit se', skip: 'Přeskočit na obsah', menu: 'Hlavní navigace' },
     hero: {
         eyebrow: 'Pro kavárny, obchody i ordinace',
-        title: 'Rozpis směn, docházka a výkazy',
-        titleAccent: 'pro malé týmy — bez Excelu',
-        sub: 'Naplánujte měsíc za pár minut, tým se přihlašuje na směnu v telefonu a hodiny se sečtou samy. Všechno na jednom místě, česky a podle českých pravidel.',
+        title: 'Rozpis směn podle zákoníku práce',
+        titleAccent: '— česky, slovensky i ukrajinsky',
+        sub: 'Naplánujte měsíc za pár minut. Shiftella pohlídá odpočinek, limity DPP a DPČ i svátky, tým se přihlašuje na směnu v telefonu a hodiny pro mzdy se sečtou samy.',
         cta: 'Vyzkoušet {days} dní zdarma',
         demo: 'Prohlédnout ukázku',
-        trust: ['Bez platební karty', 'Web, Android i iPhone', 'Česky, slovensky, ukrajinsky i anglicky'],
+        trust: ['Bez platební karty', 'Web, Android i iPhone', 'Data na serverech v EU'],
         imgAlt: 'Nástěnka Shiftelly: kdo je právě na směně na kterých pobočkách',
         phoneAlt: 'Shiftella v telefonu: aktivní směna a další směna',
+        demoBadge: 'Živé demo bez registrace',
     },
     problem: {
         eyebrow: 'Proč Shiftella',
@@ -119,11 +137,36 @@ const cs: LandingCopy = {
             { icon: 'read', title: 'Doklad, že tým rozpis četl', body: 'Každý potvrdí zveřejněný rozpis jedním klepnutím. Vidíte, kdo a kdy ho četl, připomenete ostatním a stáhnete CSV.' },
             { icon: 'swap', title: 'Žádosti a výměny', body: 'Dovolená, nemoc i výměny směn v jedné schránce. Platí princip čtyř očí: nikdo neschvaluje sám sobě.' },
             { icon: 'sheet', title: 'Výkazy a exporty', body: 'Odpracované hodiny po lidech i za celý tým, s povinnými přestávkami. Export do PDF, Excelu a CSV.' },
-            { icon: 'law', title: 'Hlídá zákoník práce', body: 'Limity DPP a DPČ, přesčasy, směny nad 12 h, lhůty zveřejnění rozpisu, odpočinek i svátky. Jen upozorní, nic nezakáže.' },
-            { icon: 'contract', title: 'HPP, DPP i DPČ', body: 'Typ smlouvy u každého člověka. Dovolená na dohody z odpracovaných hodin, podklady pro mzdy s přesčasy a hranicemi pojištění.' },
             { icon: 'roles', title: 'Role a oprávnění', body: 'Vlastní role s právy pro každou oblast. Každý vidí a mění jen to, co má — vynuceno v databázi.' },
             { icon: 'bell', title: 'Push notifikace', body: 'Zveřejněný rozpis, rozhodnutí o žádostech i upozornění na pozdní příchod přímo do telefonu.' },
-            { icon: 'devices', title: 'Web, Android i iPhone', body: 'Jeden účet v prohlížeči i v mobilní aplikaci. Světlý i tmavý režim, čtyři jazyky.' },
+        ],
+    },
+    law: {
+        eyebrow: 'Zákoník práce',
+        title: 'Hlídá zákoník práce za vás',
+        sub: 'Při plánování Shiftella upozorní, když rozpis porušuje pravidla. Jen upozorní, nikdy nezablokuje: rozhodnutí zůstává na vás.',
+        rules: [
+            { value: '11 h', label: 'odpočinku mezi směnami' },
+            { value: '6 dní', label: 'v řadě, pak volno' },
+            { value: '12 h', label: 'nejdelší směna' },
+            { value: '300 h', label: 'ročně na DPP' },
+            { value: '20 h', label: 'týdně na DPČ v průměru' },
+            { value: '2 týdny', label: 'rozpis předem, u dohod 3 dny' },
+        ],
+        example: { person: 'Petra · DPP', shifts: ['Po 14:00–23:00', 'Út 07:00–15:00'], warning: 'Jen 8 h odpočinku mezi směnami (min. 11 h)', note: 'Upozornění v rozpisu' },
+        holidays: 'Svátky jsou v rozpisu předem. Hodiny odpracované ve svátek se samy připíšou do náhradního volna a podklady pro mzdy obsahují přesčasy i hodiny na DPP a DPČ.',
+        planNote: 'Upozornění podle zákoníku práce jsou v tarifech Team a Business.',
+        toolsTitle: 'Nástroje zdarma',
+        tools: ['Kalkulačka DPP', 'Svátky a fond pracovní doby', 'Šablona rozpisu směn (Excel)'],
+        allTools: 'Všechny nástroje a průvodce',
+    },
+    audiences: {
+        eyebrow: 'Pro koho',
+        title: 'Pro týmy, které pracují na směny',
+        items: [
+            { icon: 'cafe', title: 'Kavárny a restaurace', pain: 'Zavírací směna do půlnoci, ranní otvírání, brigádníci na DPP a výměny na poslední chvíli.', fix: 'Shiftella upozorní na krátký odpočinek mezi směnami, hlídá 300 hodin na DPP a výměny schválíte jedním klepnutím.' },
+            { icon: 'shop', title: 'Obchody', pain: 'Víkendy, svátky se zavřeným obchodem a víc poboček s různou otevírací dobou.', fix: 'Svátky v rozpisu, náhradní volno se počítá samo a docházka se zapíše jen na pobočce, třeba přes Wi-Fi obchodu.' },
+            { icon: 'clinic', title: 'Ordinace a kliniky', pain: 'Malý tým, služby a hodiny, které musí sedět do koruny.', fix: 'Rozpis na měsíc dopředu s dokladem, že ho všichni četli, výkazy s přestávkami a podklady pro mzdovou účetní.' },
         ],
     },
     steps: {
@@ -207,10 +250,17 @@ const cs: LandingCopy = {
         cta: 'Vyzkoušet {days} dní zdarma',
     },
     beta: { cta: 'Začít zdarma', finalSub: 'Během bety jsou všechny funkce zdarma. Bez karty, bez závazků.', trust: 'Zdarma během bety',
-        metaDescription: 'Rozpis směn, docházka podle pobočky, žádosti a výměny směn i výkazy pro kavárny, obchody a ordinace. Bez Excelu a skupinových chatů. Během bety zdarma, bez karty.',
+        metaDescription: 'Rozpis směn, který hlídá zákoník práce: odpočinek, DPP a DPČ, svátky. Docházka v telefonu, výměny směn a podklady pro mzdy pro kavárny, obchody a ordinace. Během bety zdarma, bez karty.',
     },
     footer: {
         tagline: 'Rozpis směn, docházka a výkazy pro malé týmy.',
+        tools: 'Nástroje zdarma',
+        product: 'Produkt',
+        toolsCol: 'Nástroje',
+        legal: 'Právní informace',
+        deleteAccount: 'Smazání účtu',
+        demo: 'Ukázka',
+        allTools: 'Celá dokumentace',
         privacy: 'Ochrana soukromí',
         terms: 'Podmínky',
         dpa: 'Zpracování údajů',
@@ -223,21 +273,22 @@ const cs: LandingCopy = {
 
 const en: LandingCopy = {
     meta: {
-        title: 'Shiftella – shift planning, time tracking and timesheets for small teams',
+        title: 'Shiftella – shift rotas that follow Czech labour law, for small teams',
         description:
-            'Rota planning, clock in/out by location, time-off requests, shift swaps and timesheets for cafés, shops and clinics. No more spreadsheets or group chats. 30 days free, no card.',
+            'A rota that watches the Czech Labour Code: rest periods, DPP and DPČ, public holidays. Clock-in on the phone, shift swaps and payroll data for cafés, shops and clinics. 30 days free, no card.',
     },
-    nav: { features: 'Features', pricing: 'Pricing', faq: 'FAQ', signIn: 'Sign in', skip: 'Skip to content', menu: 'Main navigation' },
+    nav: { features: 'Features', law: 'Labour law', pricing: 'Pricing', tools: 'Docs', faq: 'FAQ', signIn: 'Sign in', skip: 'Skip to content', menu: 'Main navigation' },
     hero: {
         eyebrow: 'For cafés, shops and clinics',
-        title: 'Rota, time tracking and timesheets',
-        titleAccent: 'for small teams — no spreadsheets',
-        sub: 'Plan the month in minutes, your team clocks in from their phones and the hours add up on their own. One place for everything, built around Czech labour rules.',
+        title: 'Shift rotas that follow Czech labour law',
+        titleAccent: '— in Czech, Slovak and Ukrainian',
+        sub: 'Plan the month in minutes. Shiftella watches rest periods, DPP and DPČ limits and public holidays; your team clocks in on their phones and the hours for payroll add up on their own.',
         cta: 'Try {days} days free',
         demo: 'See the demo',
-        trust: ['No credit card', 'Web, Android and iPhone', 'Czech, Slovak, Ukrainian and English'],
+        trust: ['No credit card', 'Web, Android and iPhone', 'Data stored in the EU'],
         imgAlt: 'Shiftella dashboard: who is on shift right now, by location',
         phoneAlt: 'Shiftella on a phone: the active shift and the next one',
+        demoBadge: 'Live demo, no sign-up',
     },
     problem: {
         eyebrow: 'Why Shiftella',
@@ -264,11 +315,36 @@ const en: LandingCopy = {
             { icon: 'read', title: 'Proof the team read the rota', body: 'Everyone confirms the published rota with one tap. See who read it and when, remind the rest, download a CSV.' },
             { icon: 'swap', title: 'Requests and swaps', body: 'Vacation, sick days and shift swaps in one inbox. Four-eyes approval: nobody approves their own.' },
             { icon: 'sheet', title: 'Timesheets and exports', body: 'Hours worked per person and for the whole team, with mandatory breaks. Export to PDF, Excel and CSV.' },
-            { icon: 'law', title: 'Watches the Labour Code', body: 'DPP and DPČ limits, overtime, shifts over 12 h, rota notice periods, rest and public holidays. It only warns, never blocks.' },
-            { icon: 'contract', title: 'HPP, DPP and DPČ', body: 'A contract type for each person. Vacation on agreements from hours worked; payroll data with overtime and insurance thresholds.' },
             { icon: 'roles', title: 'Roles and permissions', body: 'Custom roles with rights per area. Everyone sees and changes only what they may — enforced in the database.' },
             { icon: 'bell', title: 'Push notifications', body: 'A published rota, request decisions and late-for-shift alerts, straight to the phone.' },
-            { icon: 'devices', title: 'Web, Android and iPhone', body: 'One account in the browser and the mobile app. Light and dark mode, four languages.' },
+        ],
+    },
+    law: {
+        eyebrow: 'Labour Code',
+        title: 'Keeps an eye on the Labour Code for you',
+        sub: 'While you plan, Shiftella warns when the rota breaks a rule. It only warns, never blocks: the call stays yours.',
+        rules: [
+            { value: '11 h', label: 'rest between shifts' },
+            { value: '6 days', label: 'in a row, then a day off' },
+            { value: '12 h', label: 'longest shift' },
+            { value: '300 h', label: 'a year on a DPP' },
+            { value: '20 h', label: 'a week on a DPČ, on average' },
+            { value: '2 weeks', label: 'rota notice, 3 days on agreements' },
+        ],
+        example: { person: 'Petra · DPP', shifts: ['Mon 14:00–23:00', 'Tue 07:00–15:00'], warning: 'Only 8 h rest between shifts (min. 11 h)', note: 'Warning in the rota' },
+        holidays: 'Public holidays are in the rota in advance. Hours worked on a holiday go into time off in lieu by themselves, and the payroll data includes overtime and DPP/DPČ hours.',
+        planNote: 'Labour-law warnings are in the Team and Business plans.',
+        toolsTitle: 'Free tools',
+        tools: ['DPP calculator', 'Holidays and working-time fund', 'Rota template (Excel)'],
+        allTools: 'All tools and guides',
+    },
+    audiences: {
+        eyebrow: 'Who it’s for',
+        title: 'For teams that work in shifts',
+        items: [
+            { icon: 'cafe', title: 'Cafés and restaurants', pain: 'Closing at midnight, opening in the morning, part-timers on a DPP and last-minute swaps.', fix: 'Shiftella flags short rest between shifts, tracks the 300 DPP hours, and you approve swaps with one tap.' },
+            { icon: 'shop', title: 'Shops', pain: 'Weekends, holidays when the shop is closed, and several locations with different hours.', fix: 'Holidays in the rota, time off in lieu counted for you, and clock-in only at the location, for example on the shop’s Wi-Fi.' },
+            { icon: 'clinic', title: 'Clinics and practices', pain: 'A small team, on-call shifts and hours that must add up to the crown.', fix: 'The month’s rota in advance with proof everyone read it, timesheets with breaks and payroll data for your accountant.' },
         ],
     },
     steps: {
@@ -352,10 +428,17 @@ const en: LandingCopy = {
         cta: 'Try {days} days free',
     },
     beta: { cta: 'Start free', finalSub: 'Every feature is free during the beta. No card, no commitment.', trust: 'Free during the beta',
-        metaDescription: 'Rota planning, clock in/out by location, time-off requests, shift swaps and timesheets for cafés, shops and clinics. No more spreadsheets or group chats. Free during the beta, no card.',
+        metaDescription: 'A rota that watches the Czech Labour Code: rest periods, DPP and DPČ, public holidays. Clock-in on the phone, shift swaps and payroll data for cafés, shops and clinics. Free during the beta, no card.',
     },
     footer: {
         tagline: 'Rota, time tracking and timesheets for small teams.',
+        tools: 'Free tools',
+        product: 'Product',
+        toolsCol: 'Tools (CZ)',
+        legal: 'Legal',
+        deleteAccount: 'Delete account',
+        demo: 'Demo',
+        allTools: 'All documentation',
         privacy: 'Privacy',
         terms: 'Terms',
         dpa: 'Data processing',
@@ -369,21 +452,22 @@ const en: LandingCopy = {
 
 const sk: LandingCopy = {
     meta: {
-        title: 'Shiftella – rozpis zmien, dochádzka a výkazy pre malé tímy',
+        title: 'Shiftella – rozpis zmien podľa českého Zákonníka práce pre malé tímy',
         description:
-            'Rozpis zmien, dochádzka podľa pobočky, žiadosti a výmeny zmien aj výkazy pre kaviarne, obchody a ambulancie. Bez Excelu a skupinových chatov. 30 dní zadarmo, bez karty.',
+            'Rozpis zmien, ktorý stráži český Zákonník práce: odpočinok, DPP a DPČ, sviatky. Dochádzka v telefóne, výmeny zmien a podklady pre mzdy pre kaviarne, obchody a ambulancie. 30 dní zadarmo, bez karty.',
     },
-    nav: { features: 'Funkcie', pricing: 'Cenník', faq: 'Otázky', signIn: 'Prihlásiť sa', skip: 'Preskočiť na obsah', menu: 'Hlavná navigácia' },
+    nav: { features: 'Funkcie', law: 'Zákonník práce', pricing: 'Cenník', tools: 'Dokumentácia', faq: 'Otázky', signIn: 'Prihlásiť sa', skip: 'Preskočiť na obsah', menu: 'Hlavná navigácia' },
     hero: {
         eyebrow: 'Pre kaviarne, obchody aj ambulancie',
-        title: 'Rozpis zmien, dochádzka a výkazy',
-        titleAccent: 'pre malé tímy — bez Excelu',
-        sub: 'Naplánujte mesiac za pár minút, tím sa prihlasuje na zmenu v telefóne a hodiny sa spočítajú samy. Všetko na jednom mieste, podľa českej pracovnej legislatívy.',
+        title: 'Rozpis zmien podľa českého Zákonníka práce',
+        titleAccent: '— slovensky, česky aj ukrajinsky',
+        sub: 'Naplánujte mesiac za pár minút. Shiftella postráži odpočinok, limity DPP a DPČ aj sviatky, tím sa prihlasuje na zmenu v telefóne a hodiny pre mzdy sa spočítajú samy.',
         cta: 'Vyskúšať {days} dní zadarmo',
         demo: 'Pozrieť ukážku',
-        trust: ['Bez platobnej karty', 'Web, Android aj iPhone', 'Slovensky, česky, ukrajinsky aj anglicky'],
+        trust: ['Bez platobnej karty', 'Web, Android aj iPhone', 'Dáta na serveroch v EÚ'],
         imgAlt: 'Nástenka Shiftelly: kto je práve na zmene na ktorých pobočkách',
         phoneAlt: 'Shiftella v telefóne: aktívna zmena a ďalšia zmena',
+        demoBadge: 'Živé demo bez registrácie',
     },
     problem: {
         eyebrow: 'Prečo Shiftella',
@@ -410,11 +494,36 @@ const sk: LandingCopy = {
             { icon: 'read', title: 'Doklad, že tím rozpis čítal', body: 'Každý potvrdí zverejnený rozpis jedným ťuknutím. Vidíte, kto a kedy ho čítal, pripomeniete ostatným a stiahnete CSV.' },
             { icon: 'swap', title: 'Žiadosti a výmeny', body: 'Dovolenka, PN aj výmeny zmien v jednej schránke. Platí princíp štyroch očí: nikto neschvaľuje sám sebe.' },
             { icon: 'sheet', title: 'Výkazy a exporty', body: 'Odpracované hodiny po ľuďoch aj za celý tím, s povinnými prestávkami. Export do PDF, Excelu a CSV.' },
-            { icon: 'law', title: 'Stráži český zákonník práce', body: 'Limity DPP a DPČ, nadčasy, zmeny nad 12 h, lehoty zverejnenia rozpisu, odpočinok aj sviatky. Len upozorní, nič nezakáže.' },
-            { icon: 'contract', title: 'HPP, DPP aj DPČ', body: 'Typ zmluvy pri každom človeku. Dovolenka na dohody z odpracovaných hodín, podklady pre mzdy s nadčasmi a hranicami poistenia.' },
             { icon: 'roles', title: 'Roly a oprávnenia', body: 'Vlastné roly s právami pre každú oblasť. Každý vidí a mení len to, čo smie — vynútené v databáze.' },
             { icon: 'bell', title: 'Push notifikácie', body: 'Zverejnený rozpis, rozhodnutia o žiadostiach aj upozornenia na neskorý príchod priamo do telefónu.' },
-            { icon: 'devices', title: 'Web, Android aj iPhone', body: 'Jeden účet v prehliadači aj v mobilnej aplikácii. Svetlý aj tmavý režim, štyri jazyky.' },
+        ],
+    },
+    law: {
+        eyebrow: 'Zákonník práce',
+        title: 'Stráži český Zákonník práce za vás',
+        sub: 'Pri plánovaní Shiftella upozorní, keď rozpis porušuje pravidlá. Len upozorní, nikdy nezablokuje: rozhodnutie zostáva na vás.',
+        rules: [
+            { value: '11 h', label: 'odpočinku medzi zmenami' },
+            { value: '6 dní', label: 'za sebou, potom voľno' },
+            { value: '12 h', label: 'najdlhšia zmena' },
+            { value: '300 h', label: 'ročne na DPP' },
+            { value: '20 h', label: 'týždenne na DPČ v priemere' },
+            { value: '2 týždne', label: 'rozpis vopred, pri dohodách 3 dni' },
+        ],
+        example: { person: 'Petra · DPP', shifts: ['Po 14:00–23:00', 'Ut 07:00–15:00'], warning: 'Len 8 h odpočinku medzi zmenami (min. 11 h)', note: 'Upozornenie v rozpise' },
+        holidays: 'Sviatky sú v rozpise vopred. Hodiny odpracované vo sviatok sa samy pripíšu do náhradného voľna a podklady pre mzdy obsahujú nadčasy aj hodiny na DPP a DPČ.',
+        planNote: 'Upozornenia podľa Zákonníka práce sú v tarifoch Team a Business.',
+        toolsTitle: 'Nástroje zadarmo',
+        tools: ['Kalkulačka DPP', 'Sviatky a fond pracovného času', 'Šablóna rozpisu zmien (Excel)'],
+        allTools: 'Všetky nástroje a sprievodcovia',
+    },
+    audiences: {
+        eyebrow: 'Pre koho',
+        title: 'Pre tímy, ktoré pracujú na zmeny',
+        items: [
+            { icon: 'cafe', title: 'Kaviarne a reštaurácie', pain: 'Zatváracia zmena do polnoci, ranné otváranie, brigádnici na DPP a výmeny na poslednú chvíľu.', fix: 'Shiftella upozorní na krátky odpočinok medzi zmenami, stráži 300 hodín na DPP a výmeny schválite jedným ťuknutím.' },
+            { icon: 'shop', title: 'Obchody', pain: 'Víkendy, sviatky so zatvoreným obchodom a viac pobočiek s rôznou otváracou dobou.', fix: 'Sviatky v rozpise, náhradné voľno sa počíta samo a dochádzka sa zapíše len na pobočke, napríklad cez Wi-Fi obchodu.' },
+            { icon: 'clinic', title: 'Ambulancie a kliniky', pain: 'Malý tím, služby a hodiny, ktoré musia sedieť na korunu.', fix: 'Rozpis na mesiac dopredu s dokladom, že ho všetci čítali, výkazy s prestávkami a podklady pre mzdovú účtovníčku.' },
         ],
     },
     steps: {
@@ -498,10 +607,17 @@ const sk: LandingCopy = {
         cta: 'Vyskúšať {days} dní zadarmo',
     },
     beta: { cta: 'Začať zadarmo', finalSub: 'Počas bety sú všetky funkcie zadarmo. Bez karty, bez záväzkov.', trust: 'Zadarmo počas bety',
-        metaDescription: 'Rozpis zmien, dochádzka podľa pobočky, žiadosti a výmeny zmien aj výkazy pre kaviarne, obchody a ambulancie. Bez Excelu a skupinových chatov. Počas bety zadarmo, bez karty.',
+        metaDescription: 'Rozpis zmien, ktorý stráži český Zákonník práce: odpočinok, DPP a DPČ, sviatky. Dochádzka v telefóne, výmeny zmien a podklady pre mzdy pre kaviarne, obchody a ambulancie. Počas bety zadarmo, bez karty.',
     },
     footer: {
         tagline: 'Rozpis zmien, dochádzka a výkazy pre malé tímy.',
+        tools: 'Nástroje zadarmo',
+        product: 'Produkt',
+        toolsCol: 'Nástroje (CZ)',
+        legal: 'Právne informácie',
+        deleteAccount: 'Zmazanie účtu',
+        demo: 'Ukážka',
+        allTools: 'Celá dokumentácia',
         privacy: 'Ochrana súkromia',
         terms: 'Podmienky',
         dpa: 'Spracúvanie údajov',
@@ -514,21 +630,22 @@ const sk: LandingCopy = {
 
 const uk: LandingCopy = {
     meta: {
-        title: 'Shiftella – графік змін, облік робочого часу й табелі для малих команд',
+        title: 'Shiftella – графік змін за чеським Трудовим кодексом для малих команд',
         description:
-            'Графік змін, відмітки приходу за філією, заявки й обмін змінами, табелі для кав’ярень, магазинів і клінік. Без Excel і групових чатів. 30 днів безкоштовно, без картки.',
+            'Графік змін, що стежить за чеським Трудовим кодексом: відпочинок, DPP і DPČ, свята. Відмітки приходу в телефоні, обмін змінами й дані для зарплати для кав’ярень, магазинів і клінік. 30 днів безкоштовно, без картки.',
     },
-    nav: { features: 'Можливості', pricing: 'Ціни', faq: 'Питання', signIn: 'Увійти', skip: 'Перейти до змісту', menu: 'Головна навігація' },
+    nav: { features: 'Можливості', law: 'Трудове право', pricing: 'Ціни', tools: 'Документація', faq: 'Питання', signIn: 'Увійти', skip: 'Перейти до змісту', menu: 'Головна навігація' },
     hero: {
         eyebrow: 'Для кав’ярень, магазинів і клінік',
-        title: 'Графік змін, облік часу й табелі',
-        titleAccent: 'для малих команд — без Excel',
-        sub: 'Плануйте місяць за кілька хвилин: команда відмічає прихід у телефоні, а години рахуються самі. Усе в одному місці, з урахуванням чеського трудового права.',
+        title: 'Графік змін за чеським Трудовим кодексом',
+        titleAccent: '— українською, чеською й словацькою',
+        sub: 'Плануйте місяць за кілька хвилин. Shiftella стежить за відпочинком, лімітами DPP і DPČ та святами, команда відмічає прихід у телефоні, а години для зарплати рахуються самі.',
         cta: 'Спробувати {days} днів безкоштовно',
         demo: 'Переглянути демо',
-        trust: ['Без банківської картки', 'Веб, Android та iPhone', 'Українська, чеська, словацька й англійська'],
+        trust: ['Без банківської картки', 'Веб, Android та iPhone', 'Дані на серверах у ЄС'],
         imgAlt: 'Панель Shiftella: хто зараз на зміні та на якій філії',
         phoneAlt: 'Shiftella в телефоні: поточна й наступна зміна',
+        demoBadge: 'Живе демо без реєстрації',
     },
     problem: {
         eyebrow: 'Чому Shiftella',
@@ -555,11 +672,36 @@ const uk: LandingCopy = {
             { icon: 'read', title: 'Доказ, що графік прочитали', body: 'Кожен підтверджує опублікований графік одним дотиком. Ви бачите, хто й коли його прочитав, нагадуєте решті й завантажуєте CSV.' },
             { icon: 'swap', title: 'Заявки й обміни', body: 'Відпустка, лікарняний і обмін змінами в одній скриньці. Принцип чотирьох очей: ніхто не погоджує сам собі.' },
             { icon: 'sheet', title: 'Табелі та експорт', body: 'Відпрацьовані години по кожному й по всій команді, з обов’язковими перервами. Експорт у PDF, Excel і CSV.' },
-            { icon: 'law', title: 'Стежить за Трудовим кодексом ЧР', body: 'Ліміти DPP і DPČ, понаднормові, зміни понад 12 год, строки оприлюднення графіка, відпочинок і свята. Лише попереджає, нічого не забороняє.' },
-            { icon: 'contract', title: 'HPP, DPP і DPČ', body: 'Тип договору для кожного. Відпустка за угодами з відпрацьованих годин; дані для зарплати з понаднормовими й порогами страхування.' },
             { icon: 'roles', title: 'Ролі та права', body: 'Власні ролі з правами для кожного розділу. Кожен бачить і змінює лише те, що йому дозволено, — це гарантує база даних.' },
             { icon: 'bell', title: 'Push-сповіщення', body: 'Опублікований графік, рішення щодо заявок і попередження про запізнення — одразу в телефон.' },
-            { icon: 'devices', title: 'Веб, Android та iPhone', body: 'Один акаунт у браузері й у мобільному застосунку. Світла й темна тема, чотири мови.' },
+        ],
+    },
+    law: {
+        eyebrow: 'Трудовий кодекс',
+        title: 'Стежить за Трудовим кодексом замість вас',
+        sub: 'Під час планування Shiftella попередить, коли графік порушує правила. Лише попередить, ніколи не заблокує: рішення завжди за вами.',
+        rules: [
+            { value: '11 год', label: 'відпочинку між змінами' },
+            { value: '6 днів', label: 'поспіль, потім вихідний' },
+            { value: '12 год', label: 'найдовша зміна' },
+            { value: '300 год', label: 'на рік за DPP' },
+            { value: '20 год', label: 'на тиждень за DPČ у середньому' },
+            { value: '2 тижні', label: 'графік заздалегідь, для угод 3 дні' },
+        ],
+        example: { person: 'Петра · DPP', shifts: ['Пн 14:00–23:00', 'Вт 07:00–15:00'], warning: 'Лише 8 год відпочинку між змінами (мін. 11 год)', note: 'Попередження в графіку' },
+        holidays: 'Свята є в графіку заздалегідь. Години, відпрацьовані у свято, самі додаються до відгулу (náhradní volno), а дані для зарплати містять понаднормові та години за DPP і DPČ.',
+        planNote: 'Попередження за Трудовим кодексом є в тарифах Team і Business.',
+        toolsTitle: 'Безкоштовні інструменти',
+        tools: ['Калькулятор DPP', 'Свята й фонд робочого часу', 'Шаблон графіка змін (Excel)'],
+        allTools: 'Усі інструменти й посібники',
+    },
+    audiences: {
+        eyebrow: 'Для кого',
+        title: 'Для команд, що працюють змінами',
+        items: [
+            { icon: 'cafe', title: 'Кав’ярні й ресторани', pain: 'Закриття опівночі, ранкове відкриття, працівники на DPP та обміни в останню хвилину.', fix: 'Shiftella попередить про короткий відпочинок між змінами, стежить за 300 годинами DPP, а обміни ви погоджуєте одним дотиком.' },
+            { icon: 'shop', title: 'Магазини', pain: 'Вихідні, свята із зачиненим магазином і кілька філій з різними годинами роботи.', fix: 'Свята в графіку, відгули рахуються самі, а прихід відмічається лише на філії, наприклад через Wi-Fi магазину.' },
+            { icon: 'clinic', title: 'Клініки й амбулаторії', pain: 'Невелика команда, чергування й години, що мають збігатися до крони.', fix: 'Графік на місяць уперед із підтвердженням, що всі його прочитали, табелі з перервами й дані для бухгалтера.' },
         ],
     },
     steps: {
@@ -643,10 +785,17 @@ const uk: LandingCopy = {
         cta: 'Спробувати {days} днів безкоштовно',
     },
     beta: { cta: 'Почати безкоштовно', finalSub: 'Під час бети всі можливості безкоштовні. Без картки, без зобов’язань.', trust: 'Безкоштовно під час бети',
-        metaDescription: 'Графік змін, відмітки приходу за філією, заявки й обмін змінами, табелі для кав’ярень, магазинів і клінік. Без Excel і групових чатів. Безкоштовно під час бети, без картки.',
+        metaDescription: 'Графік змін, що стежить за чеським Трудовим кодексом: відпочинок, DPP і DPČ, свята. Відмітки приходу в телефоні, обмін змінами й дані для зарплати для кав’ярень, магазинів і клінік. Безкоштовно під час бети, без картки.',
     },
     footer: {
         tagline: 'Графік змін, облік часу й табелі для малих команд.',
+        tools: 'Безкоштовні інструменти',
+        product: 'Продукт',
+        toolsCol: 'Інструменти (CZ)',
+        legal: 'Юридична інформація',
+        deleteAccount: 'Видалення акаунта',
+        demo: 'Демо',
+        allTools: 'Уся документація',
         privacy: 'Конфіденційність',
         terms: 'Умови',
         dpa: 'Обробка даних',

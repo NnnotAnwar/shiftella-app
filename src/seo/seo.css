@@ -1,0 +1,155 @@
+/*
+ * --- PUBLIC TOOLS & GUIDES (static pages) ---
+ * The Czech SEO pages under /nastroje/ and /pruvodce/ are plain HTML built by
+ * Vite (see vite.config.ts → SEO_PAGES): their text is in the HTML itself, so
+ * search engines read it without running JavaScript. They share the app's design
+ * tokens (index.css) in the default "Lilac Indigo" scheme, light only.
+ */
+@import "../index.css";
+
+/* The default colour scheme (ThemeContext → COMBOS['lilac-indigo']); the app
+   sets these at runtime, these pages have no runtime theme. */
+:root {
+  --color-emerald-50: #eef2ff;
+  --color-emerald-100: #e0e7ff;
+  --color-emerald-200: #c7d2fe;
+  --color-emerald-300: #a5b4fc;
+  --color-emerald-400: #818cf8;
+  --color-emerald-500: #6366f1;
+  --color-emerald-600: #4f46e5;
+  --color-emerald-700: #4338ca;
+  --color-emerald-800: #3730a3;
+  --color-emerald-900: #312e81;
+  --color-emerald-950: #1e1b4b;
+  --grad-from: #f8f7fc;
+  --grad-via: #f5f4f9;
+  --grad-to: #eeecf7;
+  color-scheme: light;
+}
+
+body {
+  @apply font-sans text-ink antialiased;
+  min-height: 100dvh;
+}
+
+@utility focus-ring {
+  @apply rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500;
+}
+
+.seo-container {
+  @apply mx-auto w-full max-w-5xl px-4 sm:px-6;
+}
+
+@utility seo-btn {
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold whitespace-nowrap transition-all select-none active:scale-[0.98] md:min-h-10;
+}
+.seo-btn-primary {
+  @apply seo-btn bg-linear-to-b from-emerald-600 to-emerald-700 text-white hover:brightness-110;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 6px 16px -8px var(--color-emerald-600);
+}
+.seo-btn-secondary {
+  @apply seo-btn bg-white/60 text-ink ring-1 ring-ink/10 hover:bg-white;
+}
+.seo-btn-sm {
+  @apply min-h-9 px-3 text-[13px] font-medium leading-snug md:min-h-8;
+}
+
+.seo-nav-link {
+  @apply focus-ring px-2.5 py-1.5 text-[13px] font-medium leading-snug text-ink-soft transition-colors hover:text-ink aria-[current=page]:text-ink;
+}
+
+.seo-card {
+  @apply glass rounded-3xl p-5 sm:p-6;
+}
+
+.seo-eyebrow {
+  @apply text-[10px] font-semibold uppercase tracking-[0.14em] leading-none text-emerald-700;
+}
+
+/* --- Form fields of the calculators --- */
+.seo-field {
+  @apply flex flex-col gap-1.5;
+}
+.seo-field > span {
+  @apply text-[13px] font-medium leading-snug text-ink-soft;
+}
+.seo-input {
+  @apply h-11 w-full rounded-xl bg-white/80 px-3 text-base text-ink tabular-nums ring-1 ring-ink/10 transition-shadow outline-none focus:ring-2 focus:ring-emerald-500 md:h-10 md:text-sm;
+}
+
+/* --- Result rows --- */
+.seo-result {
+  @apply flex items-baseline justify-between gap-4 border-b border-ink/5 py-2.5 last:border-0;
+}
+.seo-result dt {
+  @apply text-sm text-ink-soft;
+}
+.seo-result dd {
+  @apply text-right font-semibold tabular-nums text-ink;
+}
+
+.seo-note {
+  @apply rounded-2xl px-4 py-3 text-sm leading-relaxed;
+}
+.seo-note[data-tone='ok'] {
+  @apply bg-emerald-500/8 text-emerald-900 ring-1 ring-emerald-500/15;
+}
+.seo-note[data-tone='warn'] {
+  @apply bg-amber-500/10 text-amber-900 ring-1 ring-amber-500/20;
+}
+
+/* --- Tables (holidays, monthly fund) --- */
+.seo-table {
+  @apply w-full border-collapse text-sm;
+}
+.seo-table th {
+  @apply border-b border-ink/10 px-3 py-2 text-left text-[10px] font-semibold uppercase tracking-[0.14em] leading-none text-ink-soft;
+}
+.seo-table td {
+  @apply border-b border-ink/5 px-3 py-2.5 align-top tabular-nums;
+}
+.seo-table tr:last-child td {
+  @apply border-0;
+}
+.seo-table .num {
+  @apply text-right;
+}
+.seo-table tfoot td {
+  @apply border-t border-ink/10 font-semibold;
+}
+
+/* --- Long-form text (guides, explanations under the calculators) --- */
+.seo-prose {
+  @apply max-w-[68ch] text-[15px] leading-relaxed text-ink;
+}
+.seo-prose h2 {
+  @apply mt-10 mb-3 font-display text-xl font-bold tracking-tight text-ink sm:text-2xl;
+}
+.seo-prose h3 {
+  @apply mt-6 mb-2 font-display text-base font-bold tracking-tight text-ink;
+}
+.seo-prose p {
+  @apply my-3;
+}
+.seo-prose ul,
+.seo-prose ol {
+  @apply my-3 space-y-1.5 pl-5;
+}
+.seo-prose ul {
+  @apply list-disc marker:text-emerald-400;
+}
+.seo-prose ol {
+  @apply list-decimal marker:text-ink-soft;
+}
+.seo-prose a {
+  @apply font-medium text-emerald-700 underline decoration-emerald-300 underline-offset-2 hover:decoration-emerald-600;
+}
+.seo-prose strong {
+  @apply font-semibold;
+}
+.seo-prose .law {
+  @apply text-ink-soft;
+}
+.seo-prose blockquote {
+  @apply my-4 rounded-2xl bg-white/60 px-4 py-3 text-sm ring-1 ring-ink/5;
+}

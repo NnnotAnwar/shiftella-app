@@ -26,11 +26,17 @@ export const DEMO_URL = Capacitor.isNativePlatform() ? `${APP_URL}${DEMO_PATH}` 
  * closed with ×) instead of sending people out to the phone's browser; on the
  * web the link's own href does the job.
  */
-export function openDemoInApp(event: { preventDefault: () => void }): void {
+export function openDemoInApp(event: { preventDefault: () => void }, url: string = DEMO_URL): void {
     if (!Capacitor.isNativePlatform()) return;
     event.preventDefault();
-    void Browser.open({ url: DEMO_URL });
+    void Browser.open({ url });
 }
+
+/**
+ * The demo opened straight on one screen: the demo build uses hash routing, so
+ * `/schedule` becomes `/demo/index.html#/schedule`. No route = the demo's home.
+ */
+export const demoUrlAt = (route?: string): string => (route ? `${DEMO_URL}#${route}` : DEMO_URL);
 
 export const IS_DEMO_BUILD = import.meta.env.VITE_DEMO_BUILD === '1';
 

@@ -282,7 +282,7 @@ export const sk: PartialDictionary = {
     'settings.telegram.disconnect': 'Odpojiť',
     'settings.telegram.messages': 'Správy v Telegrame',
     'settings.telegram.announcements': 'Oznamy tímu',
-    'settings.telegram.linkedHint': 'V chate skúste /smeny, /dnes alebo /hodiny.',
+    'settings.telegram.linkedHint': 'V chate skúste /shifts, /today alebo /hours.',
     'settings.telegram.connected': 'Telegram prepojený',
     'settings.telegram.disconnected': 'Telegram odpojený',
     'settings.telegram.error': 'Telegram sa nepodarilo upraviť. Skúste to znova.',

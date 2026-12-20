@@ -19,6 +19,7 @@ import {
 import { Button } from '@shared/components/Button';
 import { translate, type Language, type TranslationKey } from '@shared/i18n/translations';
 import { setLocalePreference } from '@shared/utils/date';
+import { useLanguageStrings } from '@shared/preferences/PreferencesContext';
 import { IS_DEMO_BUILD } from '@shared/demoBuild';
 import { useTheme } from '@app/providers/ThemeContext';
 import { isDarkColor, onThemeChanged, readLaunch, tg, type TgTheme } from './telegramWebApp';
@@ -79,7 +80,10 @@ export function TelegramAppPage() {
 
     const errorLang = home.error instanceof TgAppError ? home.error.language : null;
     const lang = tgLanguage(home.data?.me.language ?? errorLang ?? launch?.languageCode ?? (demo ? 'cs' : null));
-    const t = useMemo(() => makeT(lang), [lang]);
+    const stringsReady = useLanguageStrings(lang);
+    // stringsReady: rebuild t once Slovak / Ukrainian strings have loaded.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const t = useMemo(() => makeT(lang), [lang, stringsReady]);
     useEffect(() => {
         setLocalePreference(lang);
         document.documentElement.lang = lang;

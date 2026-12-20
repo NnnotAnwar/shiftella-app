@@ -1,6 +1,3 @@
-import { sk } from './sk';
-import { uk } from './uk';
-
 /**
  * --- TRANSLATIONS ---
  * Flat key → string dictionaries. `en` is the source of truth; every other
@@ -3862,7 +3859,49 @@ export const cs: Record<TranslationKey, string> = {
 export type Language = 'en' | 'cs' | 'sk' | 'uk';
 export type PartialDictionary = Partial<Record<TranslationKey, string>>;
 
-export const translations = { en, cs, sk, uk } satisfies Record<Language, PartialDictionary>;
+/**
+ * Slovak and Ukrainian load on demand (`loadLanguage`), so Czech and English
+ * visitors never download them; en and cs ship in the main bundle because they
+ * are every language's fallback. Until a lazy language arrives, `translate`
+ * answers from its base language.
+ */
+type LazyLanguage = 'sk' | 'uk';
+const lazyLoaded: Partial<Record<LazyLanguage, PartialDictionary>> = {};
+const lazyLoaders: Record<LazyLanguage, () => Promise<PartialDictionary>> = {
+    sk: () => import('./sk').then((m) => m.sk),
+    uk: () => import('./uk').then((m) => m.uk),
+};
+const pending: Partial<Record<LazyLanguage, Promise<void>>> = {};
+
+/** True when `language`'s own strings are available (en and cs always are). */
+export function isLanguageLoaded(language: Language): boolean {
+    return language === 'en' || language === 'cs' || !!lazyLoaded[language];
+}
+
+/** Fetch a lazy language's strings once; resolves at once for en / cs or when already loaded. */
+export function loadLanguage(language: Language): Promise<void> {
+    if (language === 'en' || language === 'cs' || lazyLoaded[language]) return Promise.resolve();
+    pending[language] ??= lazyLoaders[language]()
+        .then((dict) => {
+            lazyLoaded[language] = dict;
+        })
+        .finally(() => {
+            delete pending[language];
+        });
+    return pending[language];
+}
+
+/** Every dictionary by language; sk / uk are empty until `loadLanguage` has fetched them. */
+export const translations: Record<Language, PartialDictionary> & { en: typeof en; cs: typeof cs } = {
+    en,
+    cs,
+    get sk() {
+        return lazyLoaded.sk ?? {};
+    },
+    get uk() {
+        return lazyLoaded.uk ?? {};
+    },
+};
 
 /**
  * The complete language a partial one falls back to — for missing UI keys and

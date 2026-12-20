@@ -49,7 +49,7 @@ export function PlaygroundFrame({ title, note, reset, children }: { title: strin
 export function Panel({ title, children, className = '' }: { title: ReactNode; children: ReactNode; className?: string }) {
     return (
         <div className={`min-w-0 space-y-2.5 rounded-xl bg-white/55 p-3 ring-1 ring-ink/5 dark:bg-white/4 dark:ring-white/6 ${className}`}>
-            <p className="text-eyebrow text-ink-soft dark:text-slate-400">{title}</p>
+            <p className="text-eyebrow leading-snug text-ink-soft dark:text-slate-400">{title}</p>
             {children}
         </div>
     );

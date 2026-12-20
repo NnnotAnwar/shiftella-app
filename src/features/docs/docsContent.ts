@@ -39,14 +39,11 @@ export interface DocsCopy {
     tryText: string;
     tryTextNoScreen: string;
     tryButton: string;
-    /** The live demo panel inside an article. */
-    liveTitle: string;
-    liveStart: string;
-    liveRestart: string;
-    liveFullScreen: string;
-    liveLoading: string;
-    liveBlocked: string;
-    liveFrameTitle: string;
+    /** The try-it block under a how-to's steps. */
+    pgTitle: string;
+    pgNote: string;
+    pgReset: string;
+    pgLoading: string;
     tipLabel: string;
     moreInTopic: string;
     czechPage: string;
@@ -148,17 +145,14 @@ const CS: DocsCopy = {
         app: { title: 'Funkce aplikace', sub: 'Co která funkce umí a jak ji použít, krok za krokem. U každého návodu tlačítko, které otevře živé demo přímo na dané obrazovce.' },
     },
     kind: { tool: 'Nástroj', guide: 'Průvodce', article: 'Funkce' },
-    tryTitle: 'Vyzkoušejte si to',
-    tryText: 'Ukázková kavárna rovnou na obrazovce {screen}. Klikejte podle kroků návodu, nic se neukládá.',
-    tryTextNoScreen: 'Ukázková kavárna v aplikaci. Klikejte podle kroků návodu, nic se neukládá.',
+    tryTitle: 'Celá aplikace v demu',
+    tryText: 'Otevře se v nové kartě rovnou na obrazovce {screen}, s ukázkovou kavárnou. Nic se neukládá.',
+    tryTextNoScreen: 'Otevře se v nové kartě, s ukázkovou kavárnou. Nic se neukládá.',
     tryButton: 'Vyzkoušet v demu',
-    liveTitle: 'Živé demo',
-    liveStart: 'Spustit demo tady',
-    liveRestart: 'Znovu',
-    liveFullScreen: 'Celá obrazovka',
-    liveLoading: 'Demo se načítá…',
-    liveBlocked: 'Demo se tady nedá zobrazit. Otevřete ho v nové kartě.',
-    liveFrameTitle: 'Živé demo Shiftelly',
+    pgTitle: 'Vyzkoušejte si to',
+    pgNote: 'interaktivní ukázka, nic se neukládá',
+    pgReset: 'Začít znovu',
+    pgLoading: 'Načítá se…',
     tipLabel: 'Tip',
     moreInTopic: 'Další návody v této části',
     czechPage: 'Samostatná stránka',
@@ -302,17 +296,14 @@ const EN: DocsCopy = {
         app: { title: 'App features', sub: 'What each feature does and how to use it, step by step. Every how-to has a button that opens the live demo on that very screen.' },
     },
     kind: { tool: 'Tool', guide: 'Guide', article: 'Feature' },
-    tryTitle: 'Try it yourself',
-    tryText: 'A sample café, right on the {screen} screen. Follow the steps and click around; nothing is saved.',
-    tryTextNoScreen: 'A sample café in the app. Follow the steps and click around; nothing is saved.',
+    tryTitle: 'The whole app in the demo',
+    tryText: 'Opens in a new tab on the {screen} screen, with a sample café. Nothing is saved.',
+    tryTextNoScreen: 'Opens in a new tab, with a sample café. Nothing is saved.',
     tryButton: 'Try it in the demo',
-    liveTitle: 'Live demo',
-    liveStart: 'Start the demo here',
-    liveRestart: 'Restart',
-    liveFullScreen: 'Full screen',
-    liveLoading: 'Loading the demo…',
-    liveBlocked: 'The demo can’t be shown here. Open it in a new tab.',
-    liveFrameTitle: 'Shiftella live demo',
+    pgTitle: 'Try it',
+    pgNote: 'an interactive example; nothing is saved',
+    pgReset: 'Start over',
+    pgLoading: 'Loading…',
     tipLabel: 'Tip',
     moreInTopic: 'More in this section',
     czechPage: 'Standalone page (Czech)',
@@ -470,17 +461,14 @@ const SK: DocsCopy = {
         app: { title: 'Funkcie aplikácie', sub: 'Čo ktorá funkcia vie a ako ju použiť, krok za krokom. Pri každom návode tlačidlo, ktoré otvorí živé demo priamo na danej obrazovke.' },
     },
     kind: { tool: 'Nástroj', guide: 'Sprievodca', article: 'Funkcia' },
-    tryTitle: 'Vyskúšajte si to',
-    tryText: 'Ukážková kaviareň priamo na obrazovke {screen}. Klikajte podľa krokov návodu, nič sa neukladá.',
-    tryTextNoScreen: 'Ukážková kaviareň v aplikácii. Klikajte podľa krokov návodu, nič sa neukladá.',
+    tryTitle: 'Celá aplikácia v deme',
+    tryText: 'Otvorí sa v novej karte priamo na obrazovke {screen}, s ukážkovou kaviarňou. Nič sa neukladá.',
+    tryTextNoScreen: 'Otvorí sa v novej karte, s ukážkovou kaviarňou. Nič sa neukladá.',
     tryButton: 'Vyskúšať v deme',
-    liveTitle: 'Živé demo',
-    liveStart: 'Spustiť demo tu',
-    liveRestart: 'Znova',
-    liveFullScreen: 'Celá obrazovka',
-    liveLoading: 'Demo sa načítava…',
-    liveBlocked: 'Demo sa tu nedá zobraziť. Otvorte ho v novej karte.',
-    liveFrameTitle: 'Živé demo Shiftelly',
+    pgTitle: 'Vyskúšajte si to',
+    pgNote: 'interaktívna ukážka, nič sa neukladá',
+    pgReset: 'Začať znova',
+    pgLoading: 'Načítava sa…',
     tipLabel: 'Tip',
     moreInTopic: 'Ďalšie návody v tejto časti',
     czechPage: 'Samostatná stránka (po česky)',
@@ -638,17 +626,14 @@ const UK: DocsCopy = {
         app: { title: 'Функції застосунку', sub: 'Що вміє кожна функція і як нею користуватися, крок за кроком. У кожній інструкції — кнопка, що відкриває живе демо саме на цьому екрані.' },
     },
     kind: { tool: 'Інструмент', guide: 'Посібник', article: 'Функція' },
-    tryTitle: 'Спробуйте самі',
-    tryText: 'Кав’ярня-приклад одразу на екрані «{screen}». Натискайте за кроками інструкції, нічого не зберігається.',
-    tryTextNoScreen: 'Кав’ярня-приклад у застосунку. Натискайте за кроками інструкції, нічого не зберігається.',
+    tryTitle: 'Увесь застосунок у демо',
+    tryText: 'Відкриється в новій вкладці одразу на екрані «{screen}», з кав’ярнею-прикладом. Нічого не зберігається.',
+    tryTextNoScreen: 'Відкриється в новій вкладці, з кав’ярнею-прикладом. Нічого не зберігається.',
     tryButton: 'Спробувати в демо',
-    liveTitle: 'Живе демо',
-    liveStart: 'Запустити демо тут',
-    liveRestart: 'Спочатку',
-    liveFullScreen: 'На весь екран',
-    liveLoading: 'Демо завантажується…',
-    liveBlocked: 'Тут демо не відкривається. Відкрийте його в новій вкладці.',
-    liveFrameTitle: 'Живе демо Shiftella',
+    pgTitle: 'Спробуйте',
+    pgNote: 'інтерактивний приклад, нічого не зберігається',
+    pgReset: 'Почати знову',
+    pgLoading: 'Завантаження…',
     tipLabel: 'Порада',
     moreInTopic: 'Ще в цьому розділі',
     czechPage: 'Окрема сторінка (чеською)',

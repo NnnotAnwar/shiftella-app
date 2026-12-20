@@ -90,16 +90,15 @@ describe('DocsPage', () => {
         expect(screen.getByRole('link', { name: /Vyzkoušet v demu/ })).toHaveAttribute('href', `/demo/index.html#${article.route}`);
     });
 
-    it('every entry opens in every language without crashing', () => {
-        for (const { code } of LANGUAGES) {
-            setLanguage(code);
-            for (const item of DOCS_ITEMS) {
-                const { unmount } = renderAt(`/docs/${item.slug}`);
-                expect(screen.getByRole('heading', { level: 1 }), `${code} ${item.slug}`).toBeInTheDocument();
-                unmount();
-            }
+    // ~42 pages per language: one test per language, with room for slow CI runners.
+    it.each(LANGUAGES.map((l) => l.code))('every entry opens in %s without crashing', (code) => {
+        setLanguage(code);
+        for (const item of DOCS_ITEMS) {
+            const { unmount } = renderAt(`/docs/${item.slug}`);
+            expect(screen.getByRole('heading', { level: 1 }), `${code} ${item.slug}`).toBeInTheDocument();
+            unmount();
         }
-    });
+    }, 30_000);
 
     it('the DPP calculator reacts to input', () => {
         setLanguage('en');

@@ -317,6 +317,8 @@ function Footer({ c, operator }: { c: LandingCopy; operator: string | null }) {
                         <li><Link to="/terms" className={link}>{f.terms}</Link></li>
                         <li><Link to="/dpa" className={link}>{f.dpa}</Link></li>
                         <li><Link to="/updates" className={link}>{t('nav.updates')}</Link></li>
+                        {/* Static Czech pages (src/seo/), outside the SPA router: a plain link. */}
+                        <li><a href="/nastroje/" className={link}>{f.tools}</a></li>
                         <li><a href={`mailto:${SUPPORT_EMAIL}`} className={link}>{f.contact}</a></li>
                     </ul>
                 </nav>

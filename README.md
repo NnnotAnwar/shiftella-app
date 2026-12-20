@@ -6,11 +6,11 @@
 
 **Shift planning, clock-in and timesheets for small teams — on the web, Android and iPhone.**
 
-[shiftella.app](https://shiftella.app) · [Live demo](https://shiftella.app/demo/index.html) · [What's new](https://shiftella.app/updates) · [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md) · [Deploy docs](deploy/hetzner/README.md) · [Billing docs](docs/billing.md)
+[shiftella.app](https://shiftella.app) · [Live demo](https://shiftella.app/demo/index.html) · [Docs](https://shiftella.app/docs) · [What's new](https://shiftella.app/updates) · [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md) · [Deploy docs](deploy/hetzner/README.md) · [Billing docs](docs/billing.md)
 
 [![CI](https://github.com/NnnotAnwar/shiftella-app/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/NnnotAnwar/shiftella-app/actions/workflows/ci.yml)
 [![Deploy](https://github.com/NnnotAnwar/shiftella-app/actions/workflows/deploy-hetzner.yml/badge.svg)](https://github.com/NnnotAnwar/shiftella-app/actions/workflows/deploy-hetzner.yml)
-![Version](https://img.shields.io/badge/version-1.17.1%20Chomutov-4f46e5)
+![Version](https://img.shields.io/badge/version-1.17.2%20Chomutov-4f46e5)
 ![React](https://img.shields.io/badge/React-19-149eca?logo=react&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178c6?logo=typescript&logoColor=white)
 ![Supabase](https://img.shields.io/badge/Supabase-Postgres%20%2B%20RLS-3ecf8e?logo=supabase&logoColor=white)
@@ -176,6 +176,8 @@ and the right people get a reminder 30, 7 and 0 days ahead.
 | 📅 **Calendar sync** | A private ICS feed of your shifts for Google / Apple / Outlook calendars |
 | 💳 **Subscriptions** | **Free beta now** (Business for everyone). After it: Free · Team (449 Kč flat) · Business (45 Kč / person), 30-day trial, Stripe Checkout & Portal, in-app plan changes |
 | 📜 **Activity log** | An append-only record of every action, filterable by person and group |
+| 📖 **Docs you can try** | [shiftella.app/docs](https://shiftella.app/docs): a how-to for every feature with a hands-on playground on sample data, the plans that include it, free Czech tools (DPP calculator, holidays & working-time fund, Excel rota) and guides |
+| 🔐 **Your data** | Export my data downloads everything held about you as one JSON file (built on the server, no tokens or PIN hashes); self-service account deletion |
 | 🌍 **Everywhere** | Web (PWA), Android & iOS (Capacitor), Czech / Slovak / Ukrainian / English, light & dark, five colour schemes |
 
 <details>

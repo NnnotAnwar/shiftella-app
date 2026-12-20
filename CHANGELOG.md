@@ -4,6 +4,26 @@ What changed in Shiftella for its users, newest first. The same notes, in Czech,
 
 <!-- Generated from the published What’s new posts (npx jiti tools/update-changelog.ts) — do not edit by hand. -->
 
+## 1.17.2 — 2026-12-20
+
+**How-tos you can try out.** New documentation with hands-on examples, a faster website and a complete export of your data.
+
+### New
+
+- Documentation at shiftella.app/docs: how-tos for every feature, tools and guides, in Czech, English, Slovak and Ukrainian.
+- In every how-to you can try the feature on sample data; nothing is saved. Each how-to also shows which plans include the feature.
+- Free tools: a DPP calculator, public holidays and working-time fund, and a rota template for Excel.
+
+### Improved
+
+- A new home page at shiftella.app.
+- The website loads faster, especially on a phone with mobile data.
+- Export my data (Settings) on the web now downloads everything we hold about you, including requests, documents, pay rates, leave balances and your Telegram link.
+
+### Fixed
+
+- The tip in the Telegram settings named commands the bot doesn't know. It now shows /shifts, /today and /hours.
+
 ## 1.17.1 — 2026-12-19
 
 **Shiftella right inside Telegram.** The Shiftella button in our bot opens your shifts, hours and today's team right inside Telegram.

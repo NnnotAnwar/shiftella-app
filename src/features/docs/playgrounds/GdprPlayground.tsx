@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { DownloadSimpleIcon, SignOutIcon, TrashIcon } from '@phosphor-icons/react';
 import type { Language } from '@shared/i18n/translations';
 import { usePreferences } from '@shared/preferences/PreferencesContext';
+import { MY_DATA_SECTIONS, MY_DATA_SECTION_LABELS } from '@features/settings/myDataSections';
 import { formatDateShort, formatTime } from '@shared/utils/date';
 import { legalContent } from '@features/legal/legalContent';
 import { Action, Choice, FOCUS, Outcome, Panel, type Tone } from './kit';
@@ -27,8 +28,10 @@ import { ADMIN_RANK, NOW } from './accountKit';
 
 type Scenario = 'eva' | 'jakubOnly' | 'jakubKlara' | 'jakubAlone';
 type Who = 'eva' | 'jakub';
-type Section = 'profile' | 'worked_shifts' | 'scheduled_shifts' | 'time_off' | 'notifications' | 'feedback';
-const SECTIONS: Section[] = ['profile', 'worked_shifts', 'scheduled_shifts', 'time_off', 'notifications', 'feedback'];
+/** The sections this sample fills; the real file has all MY_DATA_SECTIONS (the rest are listed by name). */
+type Section = 'profile' | 'worked_shifts' | 'scheduled_shifts' | 'time_off' | 'activity_about_you' | 'feedback';
+const SECTIONS: Section[] = ['profile', 'worked_shifts', 'scheduled_shifts', 'time_off', 'activity_about_you', 'feedback'];
+const OTHER_SECTIONS = MY_DATA_SECTIONS.filter((s) => !(SECTIONS as string[]).includes(s));
 
 const ORG_ID = 'b1c0ffee-0000-4000-8000-000000000001';
 const LOC_ID = {
@@ -196,7 +199,7 @@ function exportJson(who: Who, feedbackText: string): string {
             hours: 40,
             status: 'approved',
         })),
-        notifications: p.notifications.map((n, i) => ({
+        activity_about_you: p.notifications.map((n, i) => ({
             id: sid('d', i + 1),
             organization_id: ORG_ID,
             target_user_id: p.id,
@@ -220,8 +223,8 @@ interface Copy {
     scenario: string;
     scenarios: Record<Scenario, string>;
     stored: string;
-    sections: Record<Section, string>;
     fileNote: string;
+    more: string;
     exportTitle: string;
     exportWhy: string;
     feedback: string;
@@ -251,15 +254,8 @@ const COPY: Record<Language, Copy> = {
             jakubAlone: 'Jakub Marek · v týmu sám',
         },
         stored: 'Co o osobě {name} uchováváme',
-        sections: {
-            profile: 'Profil',
-            worked_shifts: 'Docházka (odpracované směny)',
-            scheduled_shifts: 'Rozpis (plánované směny)',
-            time_off: 'Volno a absence',
-            notifications: 'Upozornění a záznamy o vás',
-            feedback: 'Zpětná vazba',
-        },
-        fileNote: 'Zkrácená ukázka: skutečný soubor obsahuje všechny sloupce těchto řádků.',
+        fileNote: 'Zkrácená ukázka: skutečný soubor má všech {n} částí a všechny sloupce.',
+        more: 'a dalších {n} částí',
         exportTitle: 'Export připraven: {file}',
         exportWhy: 'V aplikaci se soubor stáhne (v telefonu se otevře nabídka sdílení). Obsahuje jen vaše vlastní záznamy. Tady ho jen ukazujeme.',
         feedback: 'Bylo by fajn vidět v rozpisu i přestávky.',
@@ -287,15 +283,8 @@ const COPY: Record<Language, Copy> = {
             jakubAlone: 'Jakub Marek · alone in the team',
         },
         stored: 'What we hold about {name}',
-        sections: {
-            profile: 'Profile',
-            worked_shifts: 'Attendance (worked shifts)',
-            scheduled_shifts: 'Rota (planned shifts)',
-            time_off: 'Time off and absences',
-            notifications: 'Notifications and log entries about you',
-            feedback: 'Feedback',
-        },
-        fileNote: 'Shortened sample: the real file has every column of these rows.',
+        fileNote: 'Shortened sample: the real file has all {n} sections and every column.',
+        more: 'and {n} more sections',
         exportTitle: 'Export ready: {file}',
         exportWhy: 'In the app the file downloads (on a phone the share sheet opens). It holds only your own records. Here we just show it.',
         feedback: 'It would be nice to see breaks in the rota too.',
@@ -324,15 +313,8 @@ const COPY: Record<Language, Copy> = {
             jakubAlone: 'Jakub Marek · v tíme sám',
         },
         stored: 'Čo o osobe {name} uchovávame',
-        sections: {
-            profile: 'Profil',
-            worked_shifts: 'Dochádzka (odpracované zmeny)',
-            scheduled_shifts: 'Rozpis (plánované zmeny)',
-            time_off: 'Voľno a absencie',
-            notifications: 'Upozornenia a záznamy o vás',
-            feedback: 'Spätná väzba',
-        },
-        fileNote: 'Skrátená ukážka: skutočný súbor obsahuje všetky stĺpce týchto riadkov.',
+        fileNote: 'Skrátená ukážka: skutočný súbor má všetkých {n} častí a všetky stĺpce.',
+        more: 'a ďalších {n} častí',
         exportTitle: 'Export pripravený: {file}',
         exportWhy: 'V aplikácii sa súbor stiahne (v telefóne sa otvorí ponuka zdieľania). Obsahuje len vaše vlastné záznamy. Tu ho len ukazujeme.',
         feedback: 'Bolo by fajn vidieť v rozpise aj prestávky.',
@@ -360,15 +342,8 @@ const COPY: Record<Language, Copy> = {
             jakubAlone: 'Jakub Marek · сам у команді',
         },
         stored: 'Що ми зберігаємо про: {name}',
-        sections: {
-            profile: 'Профіль',
-            worked_shifts: 'Облік часу (відпрацьовані зміни)',
-            scheduled_shifts: 'Графік (заплановані зміни)',
-            time_off: 'Вихідні та відсутності',
-            notifications: 'Сповіщення та записи про вас',
-            feedback: 'Відгуки',
-        },
-        fileNote: 'Скорочений зразок: справжній файл містить усі стовпці цих рядків.',
+        fileNote: 'Скорочений зразок: справжній файл має всі {n} розділів і всі стовпці.',
+        more: 'і ще {n} розділів',
         exportTitle: 'Експорт готовий: {file}',
         exportWhy: 'У застосунку файл завантажується (на телефоні відкривається меню «Поділитися»). У ньому лише ваші власні записи. Тут ми його лише показуємо.',
         feedback: 'Було б добре бачити в графіку й перерви.',
@@ -418,7 +393,7 @@ export default function GdprPlayground() {
         worked_shifts: p.worked.length,
         scheduled_shifts: p.planned.length,
         time_off: p.timeOff.length,
-        notifications: p.notifications.length,
+        activity_about_you: p.notifications.length,
         feedback: p.feedback,
     };
 
@@ -556,7 +531,7 @@ export default function GdprPlayground() {
                         <pre className="bg-ink/5 text-caption font-normal normal-case tracking-normal text-ink max-h-72 overflow-auto rounded-lg p-2.5 font-mono leading-relaxed dark:bg-black/30 dark:text-slate-200">
                             {exportJson(who, c.feedback)}
                         </pre>
-                        <p className="text-caption text-ink-soft text-pretty dark:text-slate-400">{c.fileNote}</p>
+                        <p className="text-caption text-ink-soft text-pretty dark:text-slate-400">{fill(c.fileNote, { n: MY_DATA_SECTIONS.length })}</p>
                     </Panel>
                 )}
             </div>
@@ -567,12 +542,24 @@ export default function GdprPlayground() {
                         {SECTIONS.map((s) => (
                             <li key={s} className="text-meta flex items-center justify-between gap-2">
                                 <span className={`min-w-0 break-words ${deleted ? 'text-ink-soft decoration-ink/30 line-through dark:text-slate-500' : 'text-ink dark:text-slate-200'}`}>
-                                    {c.sections[s]}
+                                    {MY_DATA_SECTION_LABELS[language][s]}
                                 </span>
                                 <span className="text-caption text-ink-soft shrink-0 font-mono tabular-nums dark:text-slate-400">{deleted ? 0 : counts[s]}</span>
                             </li>
                         ))}
                     </ul>
+                    <details className="group">
+                        <summary className={`text-caption text-ink-soft cursor-pointer rounded font-semibold dark:text-slate-400 ${FOCUS}`}>
+                            {fill(c.more, { n: OTHER_SECTIONS.length })}
+                        </summary>
+                        <ul className="text-caption text-ink mt-1.5 flex flex-wrap gap-1 dark:text-slate-200">
+                            {OTHER_SECTIONS.map((s) => (
+                                <li key={s} className={`bg-ink/5 rounded px-1.5 py-0.5 dark:bg-white/6 ${deleted ? 'line-through opacity-60' : ''}`}>
+                                    {MY_DATA_SECTION_LABELS[language][s]}
+                                </li>
+                            ))}
+                        </ul>
+                    </details>
                 </Panel>
 
                 {deleted && (

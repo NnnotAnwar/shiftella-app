@@ -72,7 +72,7 @@ describe('LandingPage', () => {
         setLanguage('cs');
         renderLanding();
         expect(screen.getByRole('heading', { name: LANDING.cs.law.title })).toBeInTheDocument();
-        expect(screen.getAllByRole('link', { name: 'Kalkulačka DPP' })[0]).toHaveAttribute('href', '/nastroje/kalkulacka-dpp.html');
+        expect(screen.getAllByRole('link', { name: 'Kalkulačka DPP' })[0]).toHaveAttribute('href', '/docs/dpp-calculator');
         expect(screen.getAllByRole('link', { name: 'Zákoník práce' })[0]).toHaveAttribute('href', '#law');
         expect(screen.getByRole('link', { name: 'Smazání účtu' })).toHaveAttribute('href', '/delete-account');
         expect(screen.getByRole('link', { name: new RegExp(LANDING.cs.hero.demoBadge) })).toHaveAttribute('href', '/demo/index.html');

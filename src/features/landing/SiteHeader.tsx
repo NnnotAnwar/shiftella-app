@@ -17,18 +17,18 @@ const CHIP =
 
 /**
  * --- SITE HEADER ---
- * The public website's top bar, shared by the landing page and What's new
- * (/updates) so both pages have the same bar: same width, links and buttons.
- * `page="updates"` points the section links back to the landing page, marks
- * What's new as the current page and adds a back arrow.
+ * The public website's top bar, shared by the landing page, What's new
+ * (/updates) and the docs (/docs) so all have the same bar: same width, links
+ * and buttons. Off the landing page the section links lead back to it, the
+ * current page is marked, and `onBack` adds a back arrow.
  */
-export function SiteHeader({ c, page, onBack }: { c: LandingCopy; page: 'landing' | 'updates'; onBack?: () => void }) {
+export function SiteHeader({ c, page, onBack }: { c: LandingCopy; page: 'landing' | 'updates' | 'docs'; onBack?: () => void }) {
     const { t } = usePreferences();
     const onLanding = page === 'landing';
     // The native apps reach What's new from the version line; no marketing links or trial button there.
     const marketing = !Capacitor.isNativePlatform();
-    // Sections of the landing page, then other pages. "Nástroje" are static Czech
-    // pages outside the SPA (src/seo/): a full page load.
+    // Sections of the landing page, then other pages: the docs (tools, guides,
+    // app help — /docs) and What's new.
     const sections = [
         { id: 'features', label: c.nav.features },
         { id: 'law', label: c.nav.law },
@@ -52,14 +52,14 @@ export function SiteHeader({ c, page, onBack }: { c: LandingCopy; page: 'landing
                     </li>
                 ))}
                 <li>
-                    <a href="/nastroje/" className={cls}>
+                    <Link to="/docs" aria-current={page === 'docs' ? 'page' : undefined} className={`${cls} aria-[current=page]:text-ink aria-[current=page]:dark:text-white`}>
                         {c.nav.tools}
-                    </a>
+                    </Link>
                 </li>
                 <li>
                     <Link
                         to="/updates"
-                        aria-current={onLanding ? undefined : 'page'}
+                        aria-current={page === 'updates' ? 'page' : undefined}
                         className={`${cls} aria-[current=page]:text-ink aria-[current=page]:dark:text-white`}
                     >
                         {t('nav.updates')}

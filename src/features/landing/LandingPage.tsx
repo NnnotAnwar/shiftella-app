@@ -4,19 +4,27 @@ import { Capacitor } from '@capacitor/core';
 import {
     ArrowRightIcon,
     ArrowsLeftRightIcon,
+    ArrowUpRightIcon,
     BellRingingIcon,
+    CalculatorIcon,
+    CalendarStarIcon,
     CalendarCheckIcon,
     CaretDownIcon,
     CheckIcon,
     ClockIcon,
+    CoffeeIcon,
     DeviceTabletIcon,
     DevicesIcon,
     FileTextIcon,
+    FileXlsIcon,
     GridFourIcon,
     IdentificationCardIcon,
     PlayCircleIcon,
     ScalesIcon,
     ShieldCheckIcon,
+    StethoscopeIcon,
+    StorefrontIcon,
+    WarningIcon,
     WifiHighIcon,
     XIcon,
     type Icon,
@@ -26,7 +34,7 @@ import { buttonClass } from '@shared/components/buttonStyles';
 import { APP_NAME, SUPPORT_EMAIL } from '@shared/brand';
 import { TRIAL_DAYS } from '@features/billing/plans';
 import { useFreeBeta } from '@features/billing/useBilling';
-import { LANDING, fill, withFreeBeta, type FeatureIcon, type LandingCopy } from './landingContent';
+import { LANDING, fill, withFreeBeta, type AudienceIcon, type FeatureIcon, type LandingCopy } from './landingContent';
 import { PricingSection } from './PricingSection';
 import { SectionHead } from './SectionHead';
 import { useReveal } from './useReveal';
@@ -39,13 +47,24 @@ import { businessLine } from '@shared/business';
  * --- LANDING PAGE ---
  * The public face of shiftella.app for signed-out web visitors (signed-in users
  * get the app at "/", the native apps go to sign-in — see `guestHome()`).
- * Sells the product to Czech small-business owners: hero → problem/solution →
- * features → how it works → pricing (from plans.ts) → FAQ → footer.
+ * Sells the product to Czech small-business owners. The pitch is "a rota that
+ * follows Czech labour law": hero → problem/solution → labour law (+ the free
+ * Czech tools in src/seo/) → features → who it's for → how it works → pricing
+ * (from plans.ts) → FAQ → footer.
  * Lazy-loaded as its own chunk; CSS-only motion, no extra libraries.
  */
 
 const FOCUS = 'rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500';
 const CONTAINER = 'mx-auto w-full max-w-6xl px-4 sm:px-6';
+
+const AUDIENCE_ICONS: Record<AudienceIcon, Icon> = { cafe: CoffeeIcon, shop: StorefrontIcon, clinic: StethoscopeIcon };
+
+/** The free Czech tools (static pages, src/seo/pages.ts), in the order of `law.tools`. */
+const TOOL_LINKS: { href: string; icon: Icon }[] = [
+    { href: '/nastroje/kalkulacka-dpp.html', icon: CalculatorIcon },
+    { href: '/nastroje/svatky-a-fond-pracovni-doby.html', icon: CalendarStarIcon },
+    { href: '/nastroje/sablona-rozpis-smen.html', icon: FileXlsIcon },
+];
 
 const FEATURE_ICONS: Record<FeatureIcon, Icon> = {
     clock: ClockIcon,
@@ -121,7 +140,8 @@ function Hero({ c }: { c: LandingCopy }) {
 
             <div className="landing-rise relative mx-auto w-full max-w-2xl pb-6 [--rise-delay:120ms] lg:max-w-none">
                 <div aria-hidden="true" className="pointer-events-none absolute -inset-6 rounded-[3rem] bg-emerald-500/15 blur-3xl dark:bg-emerald-500/20" />
-                <div className="glass relative rounded-2xl p-1.5 [--glass-shadow:var(--shadow-glass-lg)] sm:p-2">
+                {/* The screenshot opens the live demo: the most convincing thing on the page is the app itself. */}
+                <a href={DEMO_PATH} className={`glass group relative block rounded-2xl! p-1.5 [--glass-shadow:var(--shadow-glass-lg)] sm:p-2 ${FOCUS}`}>
                     <img
                         src="/landing/dashboard-960.webp"
                         srcSet="/landing/dashboard-960.webp 960w, /landing/dashboard-1600.webp 1600w"
@@ -132,7 +152,11 @@ function Hero({ c }: { c: LandingCopy }) {
                         fetchPriority="high"
                         className="block h-auto w-full rounded-xl dark:brightness-95"
                     />
-                </div>
+                    <span className="absolute top-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-ink/85 px-3 py-1.5 text-small-strong text-white shadow-lg ring-1 ring-white/10 backdrop-blur transition-transform group-hover:scale-105 sm:top-4 sm:right-4 dark:bg-white/90 dark:text-ink">
+                        <PlayCircleIcon weight="fill" aria-hidden="true" className="size-4 text-emerald-300 dark:text-emerald-600" />
+                        {h.demoBadge}
+                    </span>
+                </a>
                 {/* A real iPhone frame (status bar, Dynamic Island, home indicator) around the app
                     captured with the iPhone's safe areas — the same frame as the promo video. */}
                 <img
@@ -189,7 +213,7 @@ function Features({ c }: { c: LandingCopy }) {
     return (
         <section id="features" aria-labelledby="features-title" className={`${CONTAINER} scroll-mt-20 py-12 sm:py-16`}>
             <SectionHead id="features-title" eyebrow={f.eyebrow} title={f.title} sub={f.sub} />
-            <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {f.items.map((item) => {
                     const FeatureGlyph = FEATURE_ICONS[item.icon];
                     return (
@@ -211,6 +235,114 @@ function Features({ c }: { c: LandingCopy }) {
                                     </a>
                                 )}
                             </div>
+                        </li>
+                    );
+                })}
+            </ul>
+        </section>
+    );
+}
+
+/** "Hlídá zákoník práce": what the rota checks, a sample warning, holidays and the free tools. */
+function Law({ c }: { c: LandingCopy }) {
+    const l = c.law;
+    return (
+        <section id="law" aria-labelledby="law-title" className={`${CONTAINER} scroll-mt-20 py-12 sm:py-16`}>
+            <div className="grid gap-8 lg:grid-cols-[1fr_1.05fr] lg:items-start lg:gap-12">
+                <div data-reveal>
+                    <p className="text-eyebrow text-emerald-700 dark:text-emerald-300">{l.eyebrow}</p>
+                    <h2 id="law-title" className="mt-2.5 font-display text-2xl font-bold tracking-tight text-balance text-ink sm:text-3xl dark:text-white">
+                        {l.title}
+                    </h2>
+                    <p className="mt-2.5 max-w-xl text-body text-pretty text-ink-soft dark:text-slate-400">{l.sub}</p>
+                    <ul className="mt-6 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                        {l.rules.map((r) => (
+                            <li key={r.label} className="glass rounded-2xl px-3.5 py-3">
+                                <p className="font-display text-xl font-bold tracking-tight text-emerald-700 tabular-nums dark:text-emerald-300">{r.value}</p>
+                                <p className="mt-0.5 text-meta text-ink-soft dark:text-slate-400">{r.label}</p>
+                            </li>
+                        ))}
+                    </ul>
+                    <p className="mt-3 text-caption text-ink-soft dark:text-slate-500">{l.planNote}</p>
+                </div>
+
+                <div className="space-y-3">
+                    {/* A rota row as the planner sees it: two shifts too close together, flagged, not blocked. */}
+                    <figure data-reveal className="glass rounded-2xl p-4 [--glass-shadow:var(--shadow-glass-lg)] sm:p-5">
+                        <figcaption className="text-eyebrow text-ink-soft dark:text-slate-400">{l.example.note}</figcaption>
+                        <div className="mt-3 flex items-center gap-2.5">
+                            <span aria-hidden="true" className="flex size-8 items-center justify-center rounded-full bg-linear-to-b from-emerald-400 to-emerald-600 font-display text-sm font-bold text-white">
+                                {l.example.person.charAt(0)}
+                            </span>
+                            <p className="text-body-strong text-ink dark:text-white">{l.example.person}</p>
+                        </div>
+                        <div className="mt-3 grid grid-cols-2 gap-2">
+                            {l.example.shifts.map((sh) => (
+                                <p key={sh} className="rounded-xl bg-emerald-500/10 px-3 py-2 text-meta font-semibold text-emerald-800 tabular-nums ring-1 ring-emerald-500/15 dark:bg-emerald-400/10 dark:text-emerald-200 dark:ring-emerald-400/15">
+                                    {sh}
+                                </p>
+                            ))}
+                        </div>
+                        <p className="mt-2 flex items-start gap-2 rounded-xl bg-amber-500/10 px-3 py-2 text-meta font-semibold text-amber-900 ring-1 ring-amber-500/20 dark:bg-amber-400/10 dark:text-amber-200 dark:ring-amber-400/20">
+                            <WarningIcon weight="fill" aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-amber-500" />
+                            {l.example.warning}
+                        </p>
+                    </figure>
+
+                    <p data-reveal className="glass flex gap-3 rounded-2xl p-4 text-meta text-ink-soft dark:text-slate-400">
+                        <CalendarStarIcon weight="duotone" aria-hidden="true" className="size-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                        {l.holidays}
+                    </p>
+
+                    <nav data-reveal aria-labelledby="law-tools" className="glass rounded-2xl p-4">
+                        <h3 id="law-tools" className="text-heading text-ink dark:text-white">{l.toolsTitle}</h3>
+                        <ul className="mt-2 divide-y divide-ink/5 dark:divide-white/10">
+                            {TOOL_LINKS.map((tool, i) => {
+                                const ToolGlyph = tool.icon;
+                                return (
+                                    <li key={tool.href}>
+                                        <a href={tool.href} className={`group flex items-center gap-2.5 py-2.5 text-meta font-semibold text-ink dark:text-white ${FOCUS}`}>
+                                            <ToolGlyph weight="duotone" aria-hidden="true" className="size-4.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                                            <span className="flex-1">{l.tools[i]}</span>
+                                            <ArrowRightIcon weight="bold" aria-hidden="true" className="size-3.5 text-ink-soft transition-transform group-hover:translate-x-0.5 dark:text-slate-400" />
+                                        </a>
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                        <a href="/nastroje/" className={`mt-1 inline-flex items-center gap-1 text-meta font-semibold text-emerald-700 hover:underline dark:text-emerald-400 ${FOCUS}`}>
+                            {l.allTools}
+                            <ArrowUpRightIcon weight="bold" aria-hidden="true" className="size-3.5" />
+                        </a>
+                    </nav>
+                </div>
+            </div>
+        </section>
+    );
+}
+
+/** Who it's for: the three kinds of team the product is built around, each with its pain and fix. */
+function Audiences({ c }: { c: LandingCopy }) {
+    const a = c.audiences;
+    return (
+        <section aria-labelledby="audiences-title" className={`${CONTAINER} py-12 sm:py-16`}>
+            <SectionHead id="audiences-title" eyebrow={a.eyebrow} title={a.title} />
+            <ul className="mt-8 grid gap-3 md:grid-cols-3">
+                {a.items.map((item) => {
+                    const AudienceGlyph = AUDIENCE_ICONS[item.icon];
+                    return (
+                        <li key={item.title} data-reveal className="glass flex flex-col rounded-2xl p-5">
+                            <div className="flex items-center gap-2.5">
+                                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 ring-1 ring-emerald-500/15 dark:bg-emerald-400/10 dark:text-emerald-300 dark:ring-emerald-400/15">
+                                    <AudienceGlyph weight="duotone" aria-hidden="true" className="size-5" />
+                                </span>
+                                <h3 className="font-display text-base font-bold tracking-tight text-ink dark:text-white">{item.title}</h3>
+                            </div>
+                            <p className="mt-3 text-meta text-ink-soft dark:text-slate-400">{item.pain}</p>
+                            <p className="mt-3 flex gap-2 border-t border-ink/5 pt-3 text-meta font-semibold text-ink dark:border-white/10 dark:text-white">
+                                <CheckIcon weight="bold" aria-hidden="true" className="mt-0.5 size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                                {item.fix}
+                            </p>
                         </li>
                     );
                 })}
@@ -302,28 +434,72 @@ function Footer({ c, operator }: { c: LandingCopy; operator: string | null }) {
     const f = c.footer;
     const { t } = usePreferences();
     const link = `${FOCUS} text-meta text-ink-soft transition-colors hover:text-ink dark:text-slate-400 dark:hover:text-white`;
+    const head = 'text-eyebrow text-ink dark:text-white';
+    // Static pages (tools, demo) are full page loads, not SPA routes.
+    const columns: { title: string; links: { label: string; to?: string; href?: string }[] }[] = [
+        {
+            title: f.product,
+            links: [
+                { label: c.nav.features, href: '#features' },
+                { label: c.nav.law, href: '#law' },
+                { label: c.nav.pricing, href: '#pricing' },
+                { label: f.demo, href: DEMO_PATH },
+                { label: t('nav.updates'), to: '/updates' },
+            ],
+        },
+        {
+            title: f.toolsCol,
+            links: [...TOOL_LINKS.map((tool, i) => ({ label: c.law.tools[i], href: tool.href })), { label: f.allTools, href: '/nastroje/' }],
+        },
+        {
+            title: f.legal,
+            links: [
+                { label: f.privacy, to: '/privacy' },
+                { label: f.terms, to: '/terms' },
+                { label: f.dpa, to: '/dpa' },
+                { label: f.deleteAccount, to: '/delete-account' },
+            ],
+        },
+        {
+            title: f.contact,
+            links: [
+                { label: SUPPORT_EMAIL, href: `mailto:${SUPPORT_EMAIL}` },
+                { label: f.signIn, to: '/login' },
+                { label: f.signUp, to: '/signup' },
+            ],
+        },
+    ];
     return (
         <footer className="border-t border-ink/5 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] dark:border-white/10">
-            <div className={`${CONTAINER} flex flex-col gap-5 pt-8 sm:flex-row sm:items-start sm:justify-between`}>
+            <div className={`${CONTAINER} grid gap-8 pt-10 lg:grid-cols-[1.2fr_3fr]`}>
                 <div>
                     <Brand />
-                    <p className="mt-2 text-meta text-ink-soft dark:text-slate-400">{f.tagline}</p>
+                    <p className="mt-2 max-w-xs text-meta text-ink-soft dark:text-slate-400">{f.tagline}</p>
                 </div>
-                <nav aria-label={APP_NAME}>
-                    <ul className="flex flex-wrap gap-x-5 gap-y-2">
-                        <li><Link to="/login" className={link}>{f.signIn}</Link></li>
-                        <li><Link to="/signup" className={link}>{f.signUp}</Link></li>
-                        <li><Link to="/privacy" className={link}>{f.privacy}</Link></li>
-                        <li><Link to="/terms" className={link}>{f.terms}</Link></li>
-                        <li><Link to="/dpa" className={link}>{f.dpa}</Link></li>
-                        <li><Link to="/updates" className={link}>{t('nav.updates')}</Link></li>
-                        {/* Static Czech pages (src/seo/), outside the SPA router: a plain link. */}
-                        <li><a href="/nastroje/" className={link}>{f.tools}</a></li>
-                        <li><a href={`mailto:${SUPPORT_EMAIL}`} className={link}>{f.contact}</a></li>
-                    </ul>
-                </nav>
+                <div className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-4">
+                    {columns.map((col) => (
+                        <nav key={col.title} aria-label={col.title}>
+                            <h2 className={head}>{col.title}</h2>
+                            <ul className="mt-3 space-y-2">
+                                {col.links.map((l) => (
+                                    <li key={l.label}>
+                                        {l.to ? (
+                                            <Link to={l.to} className={link}>
+                                                {l.label}
+                                            </Link>
+                                        ) : (
+                                            <a href={l.href} className={`${link} break-words`}>
+                                                {l.label}
+                                            </a>
+                                        )}
+                                    </li>
+                                ))}
+                            </ul>
+                        </nav>
+                    ))}
+                </div>
             </div>
-            <p className={`${CONTAINER} mt-6 text-caption text-ink-soft dark:text-slate-500`}>
+            <p className={`${CONTAINER} mt-10 text-caption text-ink-soft dark:text-slate-500`}>
                 © {new Date().getFullYear()} {APP_NAME} · {f.madeBy}{' '}
                 <a
                     href={AUTHOR_URL}
@@ -367,7 +543,9 @@ export function LandingPage() {
             <main id="main" className="relative">
                 <Hero c={c} />
                 <Problem c={c} />
+                <Law c={c} />
                 <Features c={c} />
+                <Audiences c={c} />
                 <Steps c={c} />
                 <div className={CONTAINER}>
                     <PricingSection />

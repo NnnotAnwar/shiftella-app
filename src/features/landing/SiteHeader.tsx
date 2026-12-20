@@ -11,6 +11,9 @@ import { Brand } from './Brand';
 
 const FOCUS = 'rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500';
 const NAV_LINK = `${FOCUS} px-2.5 py-1.5 text-meta text-ink-soft transition-colors hover:text-ink dark:text-slate-400 dark:hover:text-white`;
+const CHIP =
+    `${FOCUS} block rounded-full! bg-white/60 px-3 py-1.5 text-meta whitespace-nowrap text-ink-soft ring-1 ring-ink/5 transition-colors hover:text-ink ` +
+    'dark:bg-white/5 dark:text-slate-300 dark:ring-white/10 dark:hover:text-white';
 
 /**
  * --- SITE HEADER ---
@@ -24,12 +27,49 @@ export function SiteHeader({ c, page, onBack }: { c: LandingCopy; page: 'landing
     const onLanding = page === 'landing';
     // The native apps reach What's new from the version line; no marketing links or trial button there.
     const marketing = !Capacitor.isNativePlatform();
-    const links = [
+    // Sections of the landing page, then other pages. "Nástroje" are static Czech
+    // pages outside the SPA (src/seo/): a full page load.
+    const sections = [
         { id: 'features', label: c.nav.features },
+        { id: 'law', label: c.nav.law },
         { id: 'pricing', label: c.nav.pricing },
-        { id: 'faq', label: c.nav.faq },
     ];
+    const navItems = (chip: boolean) => {
+        const cls = chip ? CHIP : NAV_LINK;
+        return (
+            <>
+                {sections.map((l) => (
+                    <li key={l.id}>
+                        {onLanding ? (
+                            <a href={`#${l.id}`} className={cls}>
+                                {l.label}
+                            </a>
+                        ) : (
+                            <Link to={{ pathname: '/', hash: `#${l.id}` }} className={cls}>
+                                {l.label}
+                            </Link>
+                        )}
+                    </li>
+                ))}
+                <li>
+                    <a href="/nastroje/" className={cls}>
+                        {c.nav.tools}
+                    </a>
+                </li>
+                <li>
+                    <Link
+                        to="/updates"
+                        aria-current={onLanding ? undefined : 'page'}
+                        className={`${cls} aria-[current=page]:text-ink aria-[current=page]:dark:text-white`}
+                    >
+                        {t('nav.updates')}
+                    </Link>
+                </li>
+            </>
+        );
+    };
     return (
+        <>
         <header className="sticky top-0 z-30 pt-[calc(0.5rem+env(safe-area-inset-top,0px))] sm:pt-3">
             <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
                 <div className={`glass flex h-13 items-center rounded-2xl pr-2 [--glass-bg:rgb(255_255_255/0.72)] ${onBack ? 'gap-1 pl-1.5 sm:gap-2' : 'gap-2 pl-3'}`}>
@@ -54,34 +94,11 @@ export function SiteHeader({ c, page, onBack }: { c: LandingCopy; page: 'landing
                             <Brand wide={!!onBack} />
                         </Link>
                     )}
-                    {/* From lg: at tablet width the section links + language switch + both CTAs
-                        overflowed the bar (uk/sk labels pushed "Try free" off-screen). */}
+                    {/* From xl: below that the links + language switch + both CTAs overflow the
+                        bar (uk/sk labels); narrower screens get the chip row under the bar. */}
                     {marketing && (
-                        <nav aria-label={c.nav.menu} className="ml-4 hidden lg:block">
-                            <ul className="flex items-center gap-1">
-                                {links.map((l) => (
-                                    <li key={l.id}>
-                                        {onLanding ? (
-                                            <a href={`#${l.id}`} className={NAV_LINK}>
-                                                {l.label}
-                                            </a>
-                                        ) : (
-                                            <Link to={{ pathname: '/', hash: `#${l.id}` }} className={NAV_LINK}>
-                                                {l.label}
-                                            </Link>
-                                        )}
-                                    </li>
-                                ))}
-                                <li>
-                                    <Link
-                                        to="/updates"
-                                        aria-current={onLanding ? undefined : 'page'}
-                                        className={`${NAV_LINK} aria-[current=page]:text-ink aria-[current=page]:dark:text-white`}
-                                    >
-                                        {t('nav.updates')}
-                                    </Link>
-                                </li>
-                            </ul>
+                        <nav aria-label={c.nav.menu} className="ml-4 hidden xl:block">
+                            <ul className="flex items-center gap-1">{navItems(false)}</ul>
                         </nav>
                     )}
                     <div className="ml-auto flex items-center gap-1.5">
@@ -102,5 +119,13 @@ export function SiteHeader({ c, page, onBack }: { c: LandingCopy; page: 'landing
                 </div>
             </div>
         </header>
+        {/* Below xl: the same links as a row of chips that scrolls sideways. Not sticky,
+            so the bar stays one line tall while reading. */}
+        {marketing && (
+            <nav aria-label={c.nav.menu} className="mx-auto mt-2 w-full max-w-6xl overflow-x-auto px-4 [scrollbar-width:none] sm:px-6 xl:hidden">
+                <ul className="flex w-max items-center gap-1.5">{navItems(true)}</ul>
+            </nav>
+        )}
+        </>
     );
 }

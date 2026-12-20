@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Capacitor } from '@capacitor/core';
-import { ArrowLeftIcon } from '@phosphor-icons/react';
+import { ArrowLeftIcon, SignInIcon } from '@phosphor-icons/react';
 import { usePreferences } from '@shared/preferences/PreferencesContext';
 import { buttonClass } from '@shared/components/buttonStyles';
 import { APP_NAME } from '@shared/brand';
@@ -104,8 +104,11 @@ export function SiteHeader({ c, page, onBack }: { c: LandingCopy; page: 'landing
                     <div className="ml-auto flex items-center gap-1.5">
                         <LanguageToggle />
                         <ThemeToggle />
-                        <Link to="/login" className={`${buttonClass({ variant: 'ghost', size: 'sm' })} ${FOCUS} px-2 sm:px-3`}>
-                            {c.nav.signIn}
+                        {/* Under 380 px (iPhone SE, small Androids) the label doesn't fit next to
+                            CZ/EN/SK/UA + theme: an icon, the name stays for screen readers. */}
+                        <Link to="/login" aria-label={c.nav.signIn} className={`${buttonClass({ variant: 'ghost', size: 'sm' })} ${FOCUS} px-2 max-[379px]:size-9 max-[379px]:px-0 sm:px-3`}>
+                            <SignInIcon weight="bold" aria-hidden="true" className="size-4.5 min-[380px]:hidden" />
+                            <span className="max-[379px]:hidden">{c.nav.signIn}</span>
                         </Link>
                         {/* Wrapper carries the breakpoint: the link's own inline-flex would beat `hidden`. */}
                         {marketing && (

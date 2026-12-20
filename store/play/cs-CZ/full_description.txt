@@ -4,12 +4,15 @@ DOCHÁZKA JEDNÍM KLEPNUTÍM
 • Začátek a konec směny jedním klepnutím, čas určuje server, ne telefon.
 • Na úvodní obrazovce vidíte, kdo je právě na směně a na kterém místě.
 • Předávací poznámky mezi směnami a poznámka k vlastní směně.
-• Bez sledování polohy: místo si vyberete sami.
+• Kiosek na sdíleném tabletu u vchodu: příchod a odchod s osobním PINem.
+• Volitelně příchod jen na Wi-Fi provozovny. Bez sledování polohy (GPS).
 
 ROZPIS SMĚN
 • Mřížka lidé × dny jako na papíře, písmena míst v buňkách, součet hodin u každého.
 • Zveřejnění rozpisu jedním klepnutím, tým dostane upozornění.
-• Upozornění podle zákoníku práce: méně než 11 hodin odpočinku mezi směnami nebo víc než 6 dní v řadě.
+• Typ smlouvy u každého: HPP, DPP nebo DPČ.
+• Upozornění podle zákoníku práce: méně než 11 h odpočinku, víc než 6 dní v řadě, směna nad 12 h, DPP nad 300 h za rok, DPČ nad 20 h týdně v průměru, přesčasy. Jen upozorní, nikdy nezablokuje.
+• Kdo si zveřejněný rozpis přečetl a kdy.
 • Státní svátky, otevírací doba míst a cena rozpisu ještě před zveřejněním.
 • Výměny směn, volné směny a dostupnost zaměstnanců.
 
@@ -21,7 +24,7 @@ ROZPIS SMĚN
 VÝKAZY A MZDY
 • Odpracované hodiny proti plánu, přestávky podle zákoníku práce (−30 min za každých započatých 6 h).
 • Export do PDF, Excelu a CSV za zaměstnance i celý tým.
-• Podklady pro mzdy pro účetní, včetně importu do Money S3.
+• Podklady pro mzdy pro účetní: typ smlouvy, přesčasy, hodiny na DPP/DPČ od 1. ledna, import do Money S3.
 
 PRO MAJITELE A MANAŽERY
 • Přehled hodin, nákladů na mzdy, absencí a pozdních příchodů podle míst.
@@ -30,7 +33,8 @@ PRO MAJITELE A MANAŽERY
 • Vlastní role a oprávnění, protokol všech změn.
 
 UPOZORNĚNÍ A KALENDÁŘ
-• Push notifikace o nových směnách, změnách a schválených žádostech; volitelně i přes Telegram.
+• Push notifikace o nových směnách, změnách a schválených žádostech.
+• Telegram bot: upozornění, volné směny převezmete jedním klepnutím, ranní přehled pro vedoucí a Shiftella přímo v Telegramu.
 • Odkaz na kalendář (Google, Apple, Outlook) s vašimi směnami.
 • Zámek aplikace otiskem prstu nebo obličejem.
 

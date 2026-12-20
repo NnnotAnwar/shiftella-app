@@ -4,12 +4,15 @@ CLOCK IN WITH ONE TAP
 • Start and end a shift with one tap; the server sets the time, not the phone.
 • The home screen shows who is on shift right now, at which location.
 • Handover notes between shifts and a note on your own shift.
-• No location tracking: you pick the location yourself.
+• A kiosk on a shared tablet at the entrance: clock in and out with a personal PIN.
+• Optionally allow clock-in only on the venue Wi-Fi. No GPS tracking.
 
 ROTA
 • A paper-like people × days grid with location letters and total hours per person.
 • Publish the rota with one tap and the team is notified.
-• Czech labour-law warnings: under 11 hours of rest between shifts or more than 6 days in a row.
+• A contract type for everyone: HPP, DPP or DPČ.
+• Czech labour-law warnings: under 11 h of rest, more than 6 days in a row, shifts over 12 h, DPP over 300 h a year, DPČ over 20 h a week on average, overtime. It only warns and never blocks.
+• Who has read the published rota, and when.
 • Public holidays, location opening hours and the rota's cost before you publish.
 • Shift swaps, open shifts and staff availability.
 
@@ -21,7 +24,7 @@ REQUESTS AND TIME OFF
 TIMESHEETS AND PAYROLL
 • Worked vs. planned hours, with breaks per Czech labour law (−30 min for every started 6 h).
 • PDF, Excel and CSV exports per employee or for the whole team.
-• A monthly payroll export for the accountant, including a Money S3 import.
+• A monthly payroll export for the accountant: contract type, overtime, DPP/DPČ hours since 1 January, and a Money S3 import.
 
 FOR OWNERS AND MANAGERS
 • Hours, labour cost, absences and late arrivals per location.
@@ -30,7 +33,8 @@ FOR OWNERS AND MANAGERS
 • Custom roles and permissions, and a log of every change.
 
 NOTIFICATIONS AND CALENDAR
-• Push notifications for new shifts, changes and approved requests; optionally on Telegram too.
+• Push notifications for new shifts, changes and approved requests.
+• Telegram bot: notifications, take an open shift with one tap, a morning brief for managers, and Shiftella right inside Telegram.
 • A calendar link (Google, Apple, Outlook) with your shifts.
 • Lock the app with your fingerprint or face.
 

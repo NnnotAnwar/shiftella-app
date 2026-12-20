@@ -20,8 +20,9 @@ export function DemoModeBar() {
                 <span className="text-ink-soft dark:text-slate-400"> · {t('demo.modeSub')}</span>
             </p>
             {/* Leaves the demo build for the real app's sign-up — a full page load. On a phone the text keeps
-                its width (basis-56) and the button wraps to its own full-width line instead of squeezing it. */}
-            <a href="/signup" className={`${buttonClass({ variant: 'primary', size: 'sm' })} shrink-0 max-sm:w-full`}>
+                its width (basis-56) and the button wraps to its own full-width line instead of squeezing it.
+                target=_top: inside the docs' embedded demo, sign-up replaces the whole page, not the frame. */}
+            <a href="/signup" target="_top" className={`${buttonClass({ variant: 'primary', size: 'sm' })} shrink-0 max-sm:w-full`}>
                 {t('demo.modeSignUp')}
                 <ArrowRightIcon weight="bold" aria-hidden="true" className="size-3.5" />
             </a>

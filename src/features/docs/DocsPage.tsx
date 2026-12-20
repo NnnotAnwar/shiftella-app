@@ -42,6 +42,7 @@ import {
     type ToolSlug,
 } from './docsIndex';
 import { DocsText } from './DocsText';
+import { LiveDemo } from './LiveDemo';
 import { GUIDES, type Guide } from './guides';
 import { DppCalculator } from './tools/DppCalculator';
 import { HolidaysTool } from './tools/HolidaysTool';
@@ -69,8 +70,8 @@ function DemoLink({ route, className, children }: { route?: string; className: s
  * --- DOCS (/docs, /docs/:slug — public, all four languages) ---
  * The app's documentation: a how-to for every feature (the help articles),
  * then the labour-law guides and the free tools, laid out like documentation: a contents sidebar on wide screens, the page beside
- * it. Every help article ends with "Try it in the demo", which opens the live
- * demo (a sample café, nothing saved) on the screen the article is about.
+ * it. Every help article has the live demo beside its steps (a sample café,
+ * nothing saved), opened on the screen the article is about (LiveDemo).
  */
 export function DocsPage() {
     const { slug } = useParams();
@@ -519,7 +520,7 @@ function ArticlePage({ item, c }: { item: Extract<DocsItem, { kind: 'article' }>
                 </p>
             </header>
 
-            <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_17rem] xl:items-start">
+            <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_24rem] xl:items-start">
                 <div className="glass rounded-2xl p-4">
                     <ol className="space-y-2.5">
                         {a.steps.map((step, i) => (
@@ -544,18 +545,8 @@ function ArticlePage({ item, c }: { item: Extract<DocsItem, { kind: 'article' }>
                     )}
                 </div>
 
-                {/* TRY IT — the demo opens on the very screen the article is about. */}
-                <aside className="glass rounded-2xl p-4 ring-1 ring-emerald-500/20 xl:sticky xl:top-20">
-                    <p className="flex items-center gap-2 text-card-title text-ink dark:text-white">
-                        <PlayCircleIcon weight="fill" aria-hidden="true" className="size-5 text-emerald-600 dark:text-emerald-300" />
-                        {c.tryTitle}
-                    </p>
-                    <p className="mt-1.5 text-meta text-ink-soft dark:text-slate-400">{screen ? fill(c.tryText, { screen }) : c.tryTextNoScreen}</p>
-                    <DemoLink route={item.article.route} className={`${buttonClass({ variant: 'primary', size: 'md', fullWidth: true })} ${FOCUS} mt-3`}>
-                        {c.tryButton}
-                        <ArrowUpRightIcon weight="bold" aria-hidden="true" className="size-4" />
-                    </DemoLink>
-                </aside>
+                {/* LIVE DEMO — the real app on the sample café, opened on the screen the article is about. */}
+                <LiveDemo key={item.slug} route={item.article.route} c={c} intro={screen ? fill(c.tryText, { screen }) : c.tryTextNoScreen} />
             </div>
 
             {siblings.length > 0 && (

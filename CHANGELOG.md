@@ -4,6 +4,18 @@ What changed in Shiftella for its users, newest first. The same notes, in Czech,
 
 <!-- Generated from the published What’s new posts (npx jiti tools/update-changelog.ts) — do not edit by hand. -->
 
+## 1.17.3 — 2026-12-21
+
+**Comparisons that read well on a phone.** Small fixes to the documentation and the link preview.
+
+### Improved
+
+- The link preview for shiftella.app (for example in Telegram or WhatsApp) shows a new picture: a rota that follows Czech labour law.
+
+### Fixed
+
+- Comparison tables in the how-tos show as cards on a phone, so nothing slides off to the side any more.
+
 ## 1.17.2 — 2026-12-20
 
 **How-tos you can try out.** New documentation with hands-on examples, a faster website and a complete export of your data.

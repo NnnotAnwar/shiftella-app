@@ -447,36 +447,59 @@ function GuidePage({ guide, c }: { guide: Guide; c: DocsCopy }) {
                             );
                         case 'table':
                             return (
-                                <div key={i} className="glass mt-4 overflow-x-auto rounded-2xl">
-                                    <table className="w-full min-w-[30rem] text-meta">
-                                        {b.caption && <caption className="px-3 pt-2.5 text-left text-caption text-ink-soft dark:text-slate-400">{b.caption}</caption>}
-                                        <thead className="border-b border-ink/5 dark:border-white/6">
-                                            <tr>
-                                                {b.head.map((h, j) => (
-                                                    <th key={j} scope="col" className="px-3 py-2 text-left text-caption font-semibold text-ink-soft dark:text-slate-400">
-                                                        {h}
-                                                    </th>
-                                                ))}
-                                            </tr>
-                                        </thead>
-                                        <tbody className="divide-y divide-ink/5 text-ink dark:divide-white/6 dark:text-slate-100">
-                                            {b.rows.map((row, j) => (
-                                                <tr key={j}>
-                                                    {row.map((cell, k) =>
-                                                        k === 0 ? (
-                                                            <th key={k} scope="row" className="px-3 py-2 text-left align-top font-semibold">
+                                <div key={i} className="mt-4">
+                                    {/* Phones: one card per row, so nothing scrolls sideways. */}
+                                    <div className="space-y-2 sm:hidden" role="list" aria-label={b.caption}>
+                                        {b.caption && <p className="text-caption text-ink-soft dark:text-slate-400">{b.caption}</p>}
+                                        {b.rows.map((row, j) => (
+                                            <div key={j} role="listitem" className="glass rounded-2xl px-3.5 py-2.5 text-meta">
+                                                <p className="font-semibold text-ink dark:text-slate-100">
+                                                    <DocsText text={row[0]} />
+                                                </p>
+                                                <dl className="mt-1.5 space-y-1.5">
+                                                    {row.slice(1).map((cell, k) => (
+                                                        <div key={k}>
+                                                            <dt className="text-caption text-ink-soft dark:text-slate-400">{b.head[k + 1]}</dt>
+                                                            <dd className="text-ink dark:text-slate-200">
                                                                 <DocsText text={cell} />
-                                                            </th>
-                                                        ) : (
-                                                            <td key={k} className="px-3 py-2 align-top">
-                                                                <DocsText text={cell} />
-                                                            </td>
-                                                        ),
-                                                    )}
+                                                            </dd>
+                                                        </div>
+                                                    ))}
+                                                </dl>
+                                            </div>
+                                        ))}
+                                    </div>
+                                    <div className="glass hidden rounded-2xl sm:block">
+                                        <table className="w-full text-meta">
+                                            {b.caption && <caption className="px-3 pt-2.5 text-left text-caption text-ink-soft dark:text-slate-400">{b.caption}</caption>}
+                                            <thead className="border-b border-ink/5 dark:border-white/6">
+                                                <tr>
+                                                    {b.head.map((h, j) => (
+                                                        <th key={j} scope="col" className="px-3 py-2 text-left text-caption font-semibold text-ink-soft dark:text-slate-400">
+                                                            {h}
+                                                        </th>
+                                                    ))}
                                                 </tr>
-                                            ))}
-                                        </tbody>
-                                    </table>
+                                            </thead>
+                                            <tbody className="divide-y divide-ink/5 text-ink dark:divide-white/6 dark:text-slate-100">
+                                                {b.rows.map((row, j) => (
+                                                    <tr key={j}>
+                                                        {row.map((cell, k) =>
+                                                            k === 0 ? (
+                                                                <th key={k} scope="row" className="px-3 py-2 text-left align-top font-semibold">
+                                                                    <DocsText text={cell} />
+                                                                </th>
+                                                            ) : (
+                                                                <td key={k} className="px-3 py-2 align-top">
+                                                                    <DocsText text={cell} />
+                                                                </td>
+                                                            ),
+                                                        )}
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    </div>
                                 </div>
                             );
                     }

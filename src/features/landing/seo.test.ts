@@ -22,7 +22,7 @@ describe('SEO files', () => {
 
     it('index.html has Open Graph + Twitter tags pointing at the OG image', () => {
         const html = read('index.html');
-        expect(html).toContain('property="og:image" content="https://shiftella.app/og-image.png"');
+        expect(html).toMatch(/property="og:image" content="https:\/\/shiftella\.app\/og-image\.png(\?v=\d+)?"/);
         expect(html).toContain('name="twitter:card" content="summary_large_image"');
     });
 

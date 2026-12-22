@@ -34,6 +34,7 @@ const PATTERNS: [RegExp, TranslationKey][] = [
     [/not on your team/i, 'schedule.notYourTeam'],
     [/LOCATION_UNAVAILABLE/, 'shifts.locationUnavailable'],
     [/NO_DELETE_RIGHT/, 'schedule.noDeleteRight'],
+    [/OPEN_SHIFT_PAST/, 'open.claimPast'],
     [/SCHEDULE_OVERLAP|exclusion constraint/i, 'schedule.overlap'],
     [/failed to fetch|networkerror|network request failed|load failed|fetch failed|err_network|err_internet_disconnected/i, 'error.network'],
     [/permission denied|row-level security|insufficient[_ ]privilege|not allowed|forbidden/i, 'error.permission'],

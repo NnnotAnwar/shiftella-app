@@ -17,6 +17,7 @@ import {
     quantityFor,
     stripeLocale,
     summarizePreview,
+    seatUpdateBilling,
 } from './billing.ts';
 
 const NOW = Date.parse('2026-12-10T10:00:00Z');
@@ -166,4 +167,13 @@ Deno.test('isForeignKeyViolation: only Postgres 23503 (a deleted organization)',
     strictEqual(isForeignKeyViolation({ code: null }), false);
     strictEqual(isForeignKeyViolation(null), false);
     strictEqual(isForeignKeyViolation(undefined), false);
+});
+
+Deno.test('seatUpdateBilling: yearly seats are collected monthly, not one invoice per invite', () => {
+    deepStrictEqual(seatUpdateBilling('year', true), {
+        proration_behavior: 'create_prorations',
+        pending_invoice_item_interval: { interval: 'month', interval_count: 1 },
+    });
+    deepStrictEqual(seatUpdateBilling('month', true), { proration_behavior: 'create_prorations' });
+    deepStrictEqual(seatUpdateBilling('year', false), { proration_behavior: 'none' });
 });

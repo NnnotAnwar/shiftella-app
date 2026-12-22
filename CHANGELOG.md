@@ -4,6 +4,18 @@ What changed in Shiftella for its users, newest first. The same notes, in Czech,
 
 <!-- Generated from the published What’s new posts (npx jiti tools/update-changelog.ts) — do not edit by hand. -->
 
+## 1.17.6 — 2026-12-23
+
+**A note when you're in another time zone.** Two small improvements for travel and new colleagues.
+
+### New
+
+- When your device is set to another time zone than your team, a short note at the top says that shift times are shown in your device's time. Close it with ×.
+
+### Fixed
+
+- The invitation and new-password pages open in the language of the email, unless you've already chosen a language on that device.
+
 ## 1.17.5 — 2026-12-22
 
 **Send an invitation again.** Send an unaccepted invitation again with one tap, and dozens of things in the rota, attendance and requests now work more reliably.

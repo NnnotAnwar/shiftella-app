@@ -1,7 +1,7 @@
 import { useEffect, useState, type SyntheticEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { WarningCircleIcon } from '@phosphor-icons/react';
-import { useTranslation } from '@shared/preferences/PreferencesContext';
+import { useEmailLinkLanguage, useTranslation } from '@shared/preferences/PreferencesContext';
 import { Button } from '@shared/components/Button';
 import { FormError } from '@shared/components/FormError';
 import { PageLoader } from '@shared/components/PageLoader';
@@ -28,6 +28,8 @@ export function ResetPasswordPage() {
     const [confirm, setConfirm] = useState('');
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    // The page speaks the reset email's language (unless one is saved here).
+    const adoptEmailLanguage = useEmailLinkLanguage();
 
     useEffect(() => {
         const params = new URLSearchParams(window.location.search);
@@ -41,6 +43,7 @@ export function ResetPasswordPage() {
                     // Burn-once: drop the token so a reload can't re-submit it.
                     markRedeemed('recovery', data.session.user.id);
                     window.history.replaceState({}, '', '/reset-password');
+                    adoptEmailLanguage(data.session.user);
                     setStatus('ready');
                     return;
                 }
@@ -51,6 +54,7 @@ export function ResetPasswordPage() {
                     if (wait) await new Promise<void>((r) => setTimeout(r, wait));
                     const { data: { session } } = await supabase.auth.getSession();
                     if (session && redeemedHere('recovery', session.user.id)) {
+                        adoptEmailLanguage(session.user);
                         setStatus('ready');
                         return;
                     }
@@ -62,11 +66,13 @@ export function ResetPasswordPage() {
             // default Supabase template (detectSessionInUrl adopts it).
             // Only a session that link just created — not whoever is signed in here.
             const { data: { session } } = await supabase.auth.getSession();
-            setStatus(session && linkSessionFresh('recovery', session.user) ? 'ready' : 'invalid');
+            const fresh = !!session && linkSessionFresh('recovery', session.user);
+            if (fresh) adoptEmailLanguage(session.user);
+            setStatus(fresh ? 'ready' : 'invalid');
         }
 
         void bootstrap();
-    }, []);
+    }, [adoptEmailLanguage]);
 
     const submit = async (e: SyntheticEvent) => {
         e.preventDefault();

@@ -278,6 +278,12 @@ not deleted, so an empty organization is never billed.
   signed-in user pass. The SQL mapping (`plan_has_feature`) mirrors
   `PLAN_FEATURES` in `plans.ts`. Copy month stays UI-only (it inserts plain
   rota rows). Smoke test: `supabase/tests/plan_gates_smoke.sql`.
+  Custom roles and the Activity log (`20261223010000_plan_gates_roles_activity.sql`):
+  `org_roles` / `org_role_permissions` inserts and updates by a signed-in user
+  and `move_org_role` need `customRoles` (deleting stays allowed; the org seed
+  and demo data run SECURITY DEFINER and pass); the org-wide branch of the
+  `shift_audit_log` read policy needs `activityLog` — a person's own
+  notifications stay readable on every plan. Helper: `my_org_has_feature()`.
 - **Superadmin invites** skip the member limit: `invite-employee` marks the
   pending invite `bypass_limits`, which `enforce_member_limit` honours.
 - **Who can pay:** the org's Head Admin (and Superadmin) —
@@ -290,7 +296,7 @@ not deleted, so an empty organization is never billed.
   quantity) and on `invoice.upcoming`. It skips orgs without a live Stripe subscription (trial,
   grandfathered, gifts) and never fails the member action. Invited people
   count from the invite (their profile exists from then).
-  Proration: monthly plans put the difference on the next invoice; **yearly plans invoice extra seats immediately** (`always_invoice`) and leave a credit for fewer seats; at renewal (`invoice.upcoming`) the count is corrected without proration.
+  Proration: monthly plans put the difference on the next invoice; **yearly plans collect seat changes once a month** (`create_prorations` + `pending_invoice_item_interval` = 1 month: one invoice for everyone added that month, net of anyone removed — not one invoice per invitation); at renewal (`invoice.upcoming`) the count is corrected without proration.
 
 - **Plan changes** (Team ⇄ Business, monthly ⇄ yearly) for an org with a live
   Stripe subscription (`trialing` / `active` / `past_due`) happen **on the

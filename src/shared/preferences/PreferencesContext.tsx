@@ -196,3 +196,31 @@ export function usePreferences() {
 export function useTranslation() {
     return usePreferences().t;
 }
+
+/**
+ * Pages opened from an email link (invitation, password reset). With no language
+ * saved on this device yet, the page follows the email's language — the account's
+ * `language` metadata, which the email template is written in — instead of the
+ * browser's. A language already chosen here (or a ?lang= link) stays.
+ * Returns a function to call with the user the link signed in.
+ */
+export function useEmailLinkLanguage(): (user: { user_metadata?: Record<string, unknown> } | null | undefined) => void {
+    const { setLanguage } = usePreferences();
+    // Read once, before the link's session appears: the provider saves the current
+    // language as soon as someone is signed in.
+    const [hadChoice] = useState(() => {
+        try {
+            return isLanguage(localStorage.getItem(STORAGE.language));
+        } catch {
+            return true;
+        }
+    });
+    return useCallback(
+        (user) => {
+            if (hadChoice) return;
+            const lang = user?.user_metadata?.language;
+            if (isLanguage(lang)) setLanguage(lang);
+        },
+        [hadChoice, setLanguage],
+    );
+}

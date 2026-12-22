@@ -12,7 +12,7 @@ import {
 } from '@phosphor-icons/react';
 import { supabase } from '@shared/api/supabaseClient';
 import { useTheme } from '@app/providers/ThemeContext';
-import { useTranslation } from '@shared/preferences/PreferencesContext';
+import { useEmailLinkLanguage, useTranslation } from '@shared/preferences/PreferencesContext';
 import { Button } from '@shared/components/Button';
 import { Input } from '@shared/components/Input';
 import { FormError } from '@shared/components/FormError';
@@ -93,6 +93,8 @@ export function AcceptInvitePage() {
     const [namesLocked, setNamesLocked] = useState(false);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    // The page speaks the invitation email's language (unless one is saved here).
+    const adoptEmailLanguage = useEmailLinkLanguage();
 
     const loadFromSession = useCallback(async (userId: string) => {
         try {
@@ -137,6 +139,7 @@ export function AcceptInvitePage() {
                     // bounce the user to "invalid".
                     markRedeemed('invite', data.user.id);
                     window.history.replaceState({}, '', '/accept-invite');
+                    adoptEmailLanguage(data.user);
                     await loadFromSession(data.user.id);
                     return;
                 }
@@ -147,6 +150,7 @@ export function AcceptInvitePage() {
                     if (wait) await new Promise<void>((r) => setTimeout(r, wait));
                     const { data: { session } } = await supabase.auth.getSession();
                     if (session && redeemedHere('invite', session.user.id)) {
+                        adoptEmailLanguage(session.user);
                         await loadFromSession(session.user.id);
                         return;
                     }
@@ -158,16 +162,23 @@ export function AcceptInvitePage() {
             // Implicit hash flow (detectSessionInUrl adopts the #access_token).
             // Only a session that link just created — not whoever is signed in here.
             const { data: { session } } = await supabase.auth.getSession();
-            if (session && linkSessionFresh('invite', session.user)) { await loadFromSession(session.user.id); return; }
+            if (session && linkSessionFresh('invite', session.user)) {
+                adoptEmailLanguage(session.user);
+                await loadFromSession(session.user.id);
+                return;
+            }
 
             await new Promise<void>(r => setTimeout(r, 1200));
             const { data: { session: retry } } = await supabase.auth.getSession();
-            if (retry && linkSessionFresh('invite', retry.user)) await loadFromSession(retry.user.id);
+            if (retry && linkSessionFresh('invite', retry.user)) {
+                adoptEmailLanguage(retry.user);
+                await loadFromSession(retry.user.id);
+            }
             else setStatus('invalid');
         }
 
         bootstrap();
-    }, [loadFromSession]);
+    }, [loadFromSession, adoptEmailLanguage]);
 
     const handleSubmit = async (e: SyntheticEvent) => {
         e.preventDefault();

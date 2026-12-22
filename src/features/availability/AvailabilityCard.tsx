@@ -50,7 +50,7 @@ function Seg<T extends string>({ value, onChange, options }: { value: T; onChang
 export function AvailabilityCard({ user }: { user: User }) {
     const t = useTranslation();
     const { mine, create, remove } = useAvailability(user);
-    const undo = useUndoableRemove((id, restore) => remove.mutate(id, { onError: restore }));
+    const undo = useUndoableRemove((id) => remove.mutateAsync(id));
 
     const [open, setOpen] = useState(false);
     const [kind, setKind] = useState<'unavailable' | 'preferred'>('unavailable');

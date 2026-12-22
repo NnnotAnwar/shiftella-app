@@ -120,7 +120,9 @@ export default function SchedulePage() {
     const [exportOpen, setExportOpen] = useState(false);
     const exportWrapRef = useRef<HTMLDivElement>(null);
     const [exportSide, setExportSide] = useState<'left' | 'right'>('right');
-    const [editing, setEditing] = useState<{ date: string; locationId: string | null } | null>(null);
+    // `seq` keys the day editor: every open is a fresh form, even the same day again.
+    const [editing, setEditing] = useState<{ date: string; locationId: string | null; seq: number } | null>(null);
+    const openSeq = useRef(0);
     // Member profile modal (opened by tapping a name in the roster grid).
     const [profileUserId, setProfileUserId] = useState<string | null>(null);
     // Destructive actions (remove member / clear location / clear month) confirm here.
@@ -504,7 +506,7 @@ export default function SchedulePage() {
         return { existing, busy };
     };
 
-    const openDay = (date: string, locId: string | null) => setEditing({ date, locationId: locId });
+    const openDay = (date: string, locId: string | null) => setEditing({ date, locationId: locId, seq: ++openSeq.current });
 
     /** Roster-grid rows for a location: its curated roster plus anyone already
      *  scheduled there this month. Roster members are removable; people who
@@ -1252,7 +1254,7 @@ export default function SchedulePage() {
                 {editing && canManage && (
                     <ScheduledShiftEditor
                         // Keyed per day + place: a quick reopen must not reuse the last day's state.
-                        key={`${editing.date}|${editing.locationId ?? ''}`}
+                        key={editing.seq}
                         members={plannableMembers}
                         locations={locations}
                         getDayContext={dayContext}

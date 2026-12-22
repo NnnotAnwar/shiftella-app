@@ -18,7 +18,7 @@ import { CircleNotchIcon, type Icon, type IconWeight } from '@phosphor-icons/rea
  *    whichever colour motif the user picked.
  */
 
-import { BASE, SIZES, ICON_SIZES, VARIANTS, type Variant, type Size } from './buttonStyles';
+import { BASE, NOWRAP, WRAP, SIZES, ICON_SIZES, VARIANTS, type Variant, type Size } from './buttonStyles';
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
     variant?: Variant;
@@ -30,11 +30,13 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
     /** Weight for the leading icon — e.g. 'fill' for media-style Play/Stop. */
     iconWeight?: IconWeight;
     fullWidth?: boolean;
+    /** Let a long label break onto two lines (default: on when `fullWidth`). */
+    wrap?: boolean;
     children?: ReactNode;
 }
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-    { variant = 'primary', size = 'md', loading = false, icon: LeadingIcon, iconWeight = 'bold', fullWidth, disabled, className = '', children, ...rest },
+    { variant = 'primary', size = 'md', loading = false, icon: LeadingIcon, iconWeight = 'bold', fullWidth, wrap = !!fullWidth, disabled, className = '', children, ...rest },
     ref,
 ) {
     const iconClass = ICON_SIZES[size];
@@ -43,7 +45,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
             ref={ref}
             disabled={disabled || loading}
             aria-busy={loading || undefined}
-            className={`${BASE} ${SIZES[size]} ${VARIANTS[variant]} ${fullWidth ? 'w-full' : ''} ${className}`}
+            className={`${BASE} ${wrap ? WRAP : NOWRAP} ${SIZES[size]} ${VARIANTS[variant]} ${fullWidth ? 'w-full' : ''} ${className}`}
             {...rest}
         >
             {loading ? (

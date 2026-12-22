@@ -193,7 +193,7 @@ export function RequestCard({
                         declining ? (
                             <div className="mt-2.5 space-y-2">
                                 <Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t('requests.reasonPh')} maxLength={240} />
-                                <div className="flex justify-end gap-2">
+                                <div className="flex flex-wrap justify-end gap-2">
                                     <Button size="sm" variant="ghost" onClick={() => setDeclining(false)} disabled={busy}>
                                         {t('common.cancel')}
                                     </Button>
@@ -207,7 +207,7 @@ export function RequestCard({
                                 <Button size="sm" variant="secondary" icon={XIcon} onClick={() => setDeclining(true)} disabled={busy}>
                                     {t('requests.decline')}
                                 </Button>
-                                <Button size="sm" icon={CheckIcon} loading={busy} onClick={() => onDecide(true, null)}>
+                                <Button size="sm" wrap icon={CheckIcon} loading={busy} onClick={() => onDecide(true, null)}>
                                     {conflicts > 0
                                         ? t('requests.approveRemoving', { n: conflicts })
                                         : item.type === 'role'

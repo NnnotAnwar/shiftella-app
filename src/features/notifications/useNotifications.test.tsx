@@ -161,15 +161,17 @@ describe('useNotifications', () => {
         expect(typeof result.current.unread).toBe('number');
     });
 
-    it('markSeen, dismiss and clearAll update localStorage and state', () => {
+    it('markSeen, dismiss and clearAll update localStorage and state', async () => {
         const { result } = setup();
+        // markSeen marks up to the newest loaded notification, so wait for the list.
+        await waitFor(() => expect(result.current.notifications).toHaveLength(1));
 
         act(() => {
             result.current.markSeen();
         });
         expect(window.localStorage.setItem).toHaveBeenCalledWith(
             'notifications_seen_at:user-123',
-            expect.any(String)
+            '2026-01-01T10:00:00.000Z'
         );
 
         act(() => {

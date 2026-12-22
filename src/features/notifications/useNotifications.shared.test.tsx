@@ -81,6 +81,8 @@ describe('useNotifications — two bells', () => {
 
         act(() => a.result.current.markSeen());
         expect(b.result.current.unread).toBe(0);
+        // Seen = the newest notification's server time, not the device clock.
+        expect(store.get('notifications_seen_at:u-shared')).toBe('2026-01-01T10:00:00.000Z');
 
         a.unmount();
         b.unmount();

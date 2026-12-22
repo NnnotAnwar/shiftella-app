@@ -25,7 +25,7 @@ export function DppCalculator() {
     const c = DOCS[language].dpp;
     const f = docsFormat(language);
     const [year, setYear] = useState<Year>(defaultYear);
-    const today = new Date().toISOString().slice(0, 10);
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Prague' }).format(new Date()); // Prague's date, not UTC (00:00–02:00 was yesterday)
     const [from, setFrom] = useState(today.startsWith(String(year)) ? today : `${year}-01-01`);
     const [worked, setWorked] = useState('0');
     const [perWeek, setPerWeek] = useState('8');

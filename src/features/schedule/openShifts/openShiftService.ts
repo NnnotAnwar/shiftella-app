@@ -1,4 +1,5 @@
 import { supabase } from '@shared/api/supabaseClient';
+import { fetchAllPages } from '@shared/api/paging';
 import { z } from 'zod';
 import { type User } from '@shared/types';
 import { OpenShiftSchema, type OpenShift, type OpenShiftInput } from './types';
@@ -13,13 +14,21 @@ const SELECT_WITH_CLAIMER = '*, claimer:profiles!open_shifts_claimed_by_fkey(use
 /** Data access for open (claimable) shifts. RLS enforces who can post / claim. */
 export const openShiftService = {
   async getForOrg(organizationId: string): Promise<OpenShift[]> {
-    const { data, error } = await supabase
-      .from('open_shifts')
-      .select(SELECT_WITH_CLAIMER)
-      .eq('organization_id', organizationId)
-      .order('starts_at', { ascending: true });
-    if (error) throw error;
-    return z.array(OpenShiftSchema).parse(data ?? []);
+    // Only posts not over yet (the card shows nothing older): years of claimed
+    // history would push new posts past the 1000-row cap.
+    const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    return fetchAllPages(
+      (from, to) =>
+        supabase
+          .from('open_shifts')
+          .select(SELECT_WITH_CLAIMER)
+          .eq('organization_id', organizationId)
+          .gt('ends_at', since)
+          .order('starts_at', { ascending: true })
+          .order('id', { ascending: true })
+          .range(from, to),
+      (data) => z.array(OpenShiftSchema).parse(data),
+    );
   },
 
   async create(user: User, input: OpenShiftInput): Promise<OpenShift> {

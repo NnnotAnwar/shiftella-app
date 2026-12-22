@@ -7,7 +7,7 @@ let result: { data: unknown; error: unknown } = { data: [], error: null };
 function builder(table: string) {
     calls.push(['from', table]);
     const q: Record<string, unknown> = {};
-    for (const m of ['select', 'eq', 'neq', 'gte', 'lt', 'in', 'order', 'limit', 'insert', 'update', 'upsert', 'delete', 'single']) {
+    for (const m of ['select', 'eq', 'neq', 'gte', 'lt', 'in', 'order', 'range', 'limit', 'insert', 'update', 'upsert', 'delete', 'single']) {
         q[m] = (...args: unknown[]) => {
             calls.push([m, ...args]);
             return q;

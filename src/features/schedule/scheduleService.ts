@@ -176,15 +176,21 @@ export const scheduleService = {
 
     /** Leave entries overlapping [fromDate, toDate] (YYYY-MM-DD, inclusive). */
     async getTimeOff(fromDate: string, toDate: string): Promise<TimeOff[]> {
-        const query = supabase
-            .from('time_off')
-            .select('*, profiles:user_id(username, first_name, last_name)')
-            .lte('starts_on', toDate)
-            .gte('ends_on', fromDate)
-            .order('starts_on', { ascending: true });
-        const { data, error } = await inActiveOrg(query);
-        if (error) throw error;
-        return z.array(TimeOffSchema).parse(data ?? []);
+        // Home office / doctor / sick days are a row each: a team of 50 passes the
+        // 1000-row cap over the inbox's 15 months, and the cut rows were the newest.
+        return fetchAllPages(
+            (from, to) =>
+                inActiveOrg(
+                    supabase
+                        .from('time_off')
+                        .select('*, profiles:user_id(username, first_name, last_name)')
+                        .lte('starts_on', toDate)
+                        .gte('ends_on', fromDate)
+                        .order('starts_on', { ascending: true })
+                        .order('id', { ascending: true }),
+                ).range(from, to),
+            (data) => z.array(TimeOffSchema).parse(data),
+        );
     },
 
     /** File a leave request. Managers entering leave for others pre-approve it. */

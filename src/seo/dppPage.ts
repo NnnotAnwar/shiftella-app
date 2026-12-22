@@ -63,6 +63,6 @@ form?.addEventListener('submit', (e) => {
 });
 // Default the start day to today when it falls in a covered year.
 const fromEl = form?.elements.namedItem('from') as HTMLInputElement | null;
-const today = new Date().toISOString().slice(0, 10);
+const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Prague' }).format(new Date()); // Prague's date, not UTC
 if (fromEl && !fromEl.value && YEARS.some((y) => today.startsWith(String(y)))) fromEl.value = today;
 render();

@@ -1,4 +1,5 @@
 import { supabase } from '@shared/api/supabaseClient';
+import { fetchAllPages } from '@shared/api/paging';
 import { z } from 'zod';
 import type { User } from '@shared/types';
 import { HANDOVER_WINDOW_MS, ShiftNoteSchema, cleanNoteBody, type ShiftNote, type ShiftNoteInput } from './types';
@@ -32,17 +33,30 @@ export function dayBounds(day: string): { start: string; end: string } {
     return { start: new Date(y, m - 1, d).toISOString(), end: new Date(y, m - 1, d + 1).toISOString() };
 }
 
+const NOTE_ID_CHUNK = 150;
+
 export const shiftNoteService = {
     /** Notes on these clock records (own shift card, timesheet rows). */
     async forShifts(shiftIds: string[]): Promise<ShiftNote[]> {
         if (shiftIds.length === 0) return [];
-        const { data, error } = await supabase
-            .from('shift_notes')
-            .select(SELECT)
-            .in('shift_id', shiftIds)
-            .order('created_at', { ascending: true });
-        if (error) throw error;
-        return z.array(ShiftNoteSchema).parse(data ?? []);
+        // "All time" can pass years of shift ids: keep each URL short (≈150 ids).
+        const out: ShiftNote[] = [];
+        for (let i = 0; i < shiftIds.length; i += NOTE_ID_CHUNK) {
+            const ids = shiftIds.slice(i, i + NOTE_ID_CHUNK);
+            const rows = await fetchAllPages(
+                (from, to) =>
+                    supabase
+                        .from('shift_notes')
+                        .select(SELECT)
+                        .in('shift_id', ids)
+                        .order('created_at', { ascending: true })
+                        .order('id', { ascending: true })
+                        .range(from, to),
+                (data) => z.array(ShiftNoteSchema).parse(data),
+            );
+            out.push(...rows);
+        }
+        return out.sort((a, b) => a.created_at.localeCompare(b.created_at));
     },
 
     /** Handover notes others left at a location in the last 24 h, newest first. */

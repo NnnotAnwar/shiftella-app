@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { z } from 'zod';
+import { fetchAllPages } from '@shared/api/paging';
 import { supabase } from '@shared/api/supabaseClient';
 import type { ScheduledShift } from '@shared/types';
 import { useAuthContext } from '@features/auth/AuthContext';
@@ -27,9 +28,14 @@ const WorkedRow = z.object({ user_id: z.string(), week_start: z.string(), worked
 
 export const labourService = {
     async hoursYtd(year: number): Promise<WorkedWeek[]> {
-        const { data, error } = await supabase.rpc('member_hours_ytd', { p_year: year });
-        if (error) throw error;
-        return z.array(WorkedRow).parse(data ?? []).map((r) => ({ user_id: r.user_id, week_start: r.week_start.slice(0, 10), hours: r.worked_hours }));
+        // One row per member and week: 50 people pass PostgREST's 1000-row cap by
+        // autumn, and a cut list under-counts DPP / overtime hours — read it in pages.
+        const rows = await fetchAllPages(
+            (from, to) =>
+                supabase.rpc('member_hours_ytd', { p_year: year }).order('user_id').order('week_start').range(from, to),
+            (data) => z.array(WorkedRow).parse(data),
+        );
+        return rows.map((r) => ({ user_id: r.user_id, week_start: r.week_start.slice(0, 10), hours: r.worked_hours }));
     },
 };
 

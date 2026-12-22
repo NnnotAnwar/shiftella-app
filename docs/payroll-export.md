@@ -58,6 +58,8 @@ the download.
 - The week's limit is lowered by the person's **approved absence hours** in that week (vacation, sick,
   doctor, business trip …, split by working days like the absences above). Public holidays do not lower
   it — the §115 holiday surcharge covers work on them, and shift teams plan holidays as normal days.
+  **Home office and business trips** are working time: they lower the limit only on days with no
+  clocked shift (a clocked day is already in the worked hours — counting it twice made it overtime).
 - **A week belongs to the month its Sunday falls in** — only then is the week complete. So the export
   for a month counts the weeks from the Monday of its first Sunday to its last Sunday: November 2026 =
   26 Oct – 29 Nov; 30 Nov – 6 Dec counts in December, 28 Dec 2026 – 3 Jan 2027 in January. A week that

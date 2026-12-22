@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { can, canEditTimesheetOf, outranks, rankOf, roleLabel } from '@shared/auth/permissions';
 import type { User } from '@shared/types';
-import { emptyGrants, toggleGrant } from './types';
+import { canToggleGrant, emptyGrants, toggleGrant } from './types';
 
 const role = (name: string, rank: number) => ({ name, rank, is_admin: false });
 const base = { username: 'x', first_name: null, last_name: null, email: 'x@example.test', organization_id: 'o' };
@@ -66,6 +66,19 @@ describe('permission matrix toggles', () => {
         let g = toggleGrant(emptyGrants(), 'wages', 'delete');
         g = toggleGrant(g, 'wages', 'write');
         expect(g.wages).toEqual({ read: true, write: false, delete: false });
+    });
+
+    it('blocks a flip that would also change a right you lack', () => {
+        // You hold Rota read + change, not delete; the role has all three.
+        const may = (_a: string, x: string) => x !== 'delete';
+        const g = toggleGrant(emptyGrants(), 'rota', 'delete');
+        expect(canToggleGrant(g, 'rota', 'read', may)).toBe(false); // would drop delete
+        expect(canToggleGrant(g, 'rota', 'write', may)).toBe(false); // would drop delete
+        expect(canToggleGrant(g, 'rota', 'delete', may)).toBe(false);
+        // Without delete on the role, read / change are yours to flip.
+        const h = toggleGrant(emptyGrants(), 'rota', 'write');
+        expect(canToggleGrant(h, 'rota', 'read', may)).toBe(true);
+        expect(canToggleGrant(h, 'rota', 'write', may)).toBe(true);
     });
 });
 

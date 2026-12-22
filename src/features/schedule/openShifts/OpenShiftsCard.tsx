@@ -12,10 +12,13 @@ import { FormError } from '@shared/components/FormError';
 import { Modal, ConfirmDialog } from '@features/admin/components/Modal';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
 import { toast } from '@shared/toast/toastStore';
+import { can } from '@shared/auth/permissions';
+import { userError } from '@shared/utils/userError';
 import { formatDateShort, formatTime, weekdayShort } from '@shared/utils/date';
 import { buildShiftDates } from '@features/timesheets/shiftTimes';
 import { scheduleService } from '../scheduleService';
 import { useOpenShifts } from './useOpenShifts';
+import { openShiftService } from './openShiftService';
 import type { OpenShift, OpenShiftInput } from './types';
 
 /**
@@ -60,6 +63,8 @@ function PostOpenShiftDialog({
     const submit = async () => {
         if (!locationId) return setError(t('shiftEditor.noLocations'));
         const { startDate, endDate } = buildShiftDates(date, start, end);
+        // A post that has already ended drops off the list at once — nobody could claim it.
+        if (endDate.getTime() <= Date.now()) return setError(t('open.inPast'));
         setBusy(true);
         setError(null);
         try {
@@ -71,8 +76,8 @@ function PostOpenShiftDialog({
                 note: note.trim() || null,
             });
             onClose();
-        } catch {
-            setError(t('open.error'));
+        } catch (err) {
+            setError(userError(err, t, 'open.error'));
             setBusy(false);
         }
     };
@@ -130,6 +135,8 @@ export function OpenShiftsCard({ user, locations, canManage }: { user: User; loc
     const [posting, setPosting] = useState(false);
     const [deleting, setDeleting] = useState<OpenShift | null>(null);
     const [promoting, setPromoting] = useState<string | null>(null);
+    // Removing a post is the rota 'delete' right (open_shifts delete policy), not 'write'.
+    const canDelete = canManage && can(user, 'rota.delete');
     // Snapshot of "now" for this mount — past posts simply drop off on the next visit.
     const [now] = useState(() => Date.now());
 
@@ -150,12 +157,22 @@ export function OpenShiftsCard({ user, locations, canManage }: { user: User; loc
                 [{ user_id: o.claimed_by, starts_at: o.starts_at, ends_at: o.ends_at, all_day: false }],
                 { location_id: o.location_id, note: o.note ?? null },
             );
-            await remove.mutateAsync(o.id);
-            qc.invalidateQueries({ queryKey: ['schedule'] });
-            toast(t('open.addedToRota'), 'success');
         } catch (err) {
-            toast(err instanceof Error && err.message === 'SCHEDULE_OVERLAP' ? t('schedule.overlap') : t('open.error'), 'error');
+            toast(userError(err, t, 'open.error'), 'error');
+            setPromoting(null);
+            return;
+        }
+        // The shift is in the rota now. Retiring the post needs the delete right;
+        // without it (or if that call fails) the post stays — the rota entry is
+        // still made, so the success message holds either way.
+        try {
+            if (canDelete) await openShiftService.remove(o.id);
+        } catch {
+            /* the post stays visible; a manager with delete rights can remove it */
         } finally {
+            void qc.invalidateQueries({ queryKey: ['open-shifts'] });
+            void qc.invalidateQueries({ queryKey: ['schedule'] });
+            toast(t('open.addedToRota'), 'success');
             setPromoting(null);
         }
     };
@@ -235,7 +252,7 @@ export function OpenShiftsCard({ user, locations, canManage }: { user: User; loc
                                             </Button>
                                         </>
                                     )}
-                                    {canManage && (
+                                    {canDelete && (
                                         <button
                                             type="button"
                                             onClick={() => setDeleting(o)}

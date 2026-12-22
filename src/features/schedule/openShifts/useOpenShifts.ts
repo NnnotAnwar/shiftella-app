@@ -3,7 +3,8 @@ import { toast } from '@shared/toast/toastStore';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
 import { type User } from '@shared/types';
 import { usePlanErrorHandler } from '@features/billing/useBilling';
-import { openShiftService } from './openShiftService';
+import { userError } from '@shared/utils/userError';
+import { OPEN_SHIFT_TAKEN, openShiftService } from './openShiftService';
 import { type OpenShiftInput } from './types';
 
 /**
@@ -37,7 +38,7 @@ export function useOpenShifts(user: User | null) {
       invalidate();
       toast(t('open.posted'), 'success');
     },
-    onError: (e) => planError(e) || toast(t('open.error'), 'error'),
+    onError: (e) => planError(e) || toast(userError(e, t, 'open.error'), 'error'),
   });
 
   const claim = useMutation({
@@ -49,19 +50,31 @@ export function useOpenShifts(user: User | null) {
       invalidate();
       toast(t('open.claimed'), 'success');
     },
-    onError: (e) => planError(e) || toast(t('open.tooLate'), 'error'),
+    // "Too late" only when someone really was first; a dropped connection or a
+    // refusal says so. Either way reload, so a taken post stops offering "Claim".
+    onError: (e) => {
+      invalidate();
+      if (planError(e)) return;
+      toast(e instanceof Error && e.message === OPEN_SHIFT_TAKEN ? t('open.tooLate') : userError(e, t, 'open.error'), 'error');
+    },
   });
 
   const release = useMutation({
     mutationFn: (id: string) => openShiftService.release(id),
     onSuccess: invalidate,
-    onError: () => toast(t('open.error'), 'error'),
+    onError: (e) => {
+      invalidate();
+      toast(userError(e, t, 'open.error'), 'error');
+    },
   });
 
   const remove = useMutation({
     mutationFn: (id: string) => openShiftService.remove(id),
     onSuccess: invalidate,
-    onError: () => toast(t('open.error'), 'error'),
+    onError: (e) => {
+      invalidate();
+      toast(userError(e, t, 'open.error'), 'error');
+    },
   });
 
   return { list, create, claim, release, remove };

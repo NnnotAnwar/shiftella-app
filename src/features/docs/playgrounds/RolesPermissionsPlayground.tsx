@@ -73,6 +73,7 @@ const PEOPLE: { id: string; name: string; role: string }[] = [
 const CAPS: Exclude<Capability, 'team.view'>[] = [
     'rota.view',
     'rota.edit',
+    'rota.delete',
     'timesheets.view',
     'timesheets.edit',
     'timesheets.delete',
@@ -153,6 +154,7 @@ const COPY: Record<Language, Copy> = {
         caps: {
             'rota.view': 'Vidět rozpis celého týmu',
             'rota.edit': 'Plánovat a zveřejňovat rozpis, šablony, volné směny',
+            'rota.delete': 'Mazat z rozpisu (např. vypsané volné směny)',
             'timesheets.view': 'Vidět výkazy týmu',
             'timesheets.edit': 'Opravovat výkazy lidí pod sebou',
             'timesheets.delete': 'Mazat záznamy ve výkazech (např. poznámky ke směně)',
@@ -213,6 +215,7 @@ const COPY: Record<Language, Copy> = {
         caps: {
             'rota.view': 'See the whole team’s rota',
             'rota.edit': 'Plan and publish the rota, templates, open shifts',
+            'rota.delete': 'Delete from the rota (e.g. posted open shifts)',
             'timesheets.view': 'See the team’s timesheets',
             'timesheets.edit': 'Fix the timesheets of people below them',
             'timesheets.delete': 'Delete timesheet entries (e.g. shift notes)',
@@ -273,6 +276,7 @@ const COPY: Record<Language, Copy> = {
         caps: {
             'rota.view': 'Vidieť rozpis celého tímu',
             'rota.edit': 'Plánovať a zverejňovať rozpis, šablóny, voľné zmeny',
+            'rota.delete': 'Mazať z rozpisu (napr. vypísané voľné zmeny)',
             'timesheets.view': 'Vidieť výkazy tímu',
             'timesheets.edit': 'Opravovať výkazy ľudí pod sebou',
             'timesheets.delete': 'Mazať záznamy vo výkazoch (napr. poznámky k zmene)',
@@ -333,6 +337,7 @@ const COPY: Record<Language, Copy> = {
         caps: {
             'rota.view': 'Бачити графік усієї команди',
             'rota.edit': 'Планувати й публікувати графік, шаблони, вільні зміни',
+            'rota.delete': 'Видаляти з графіка (напр. вільні зміни)',
             'timesheets.view': 'Бачити табелі команди',
             'timesheets.edit': 'Виправляти табелі людей нижче',
             'timesheets.delete': 'Видаляти записи в табелях (напр. нотатки до зміни)',

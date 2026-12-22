@@ -31,6 +31,7 @@ export type Capability =
     | 'team.view' // any observer view of the team (rota, timesheets, team, requests)
     | 'rota.view'
     | 'rota.edit' // plan / publish the rota, templates, coverage, open shifts, teams
+    | 'rota.delete' // e.g. remove an open shift (mirrors the open_shifts delete policy)
     | 'timesheets.view'
     | 'timesheets.edit'
     | 'timesheets.delete' // e.g. remove anyone's shift note (mirrors the shift_notes delete policy)
@@ -51,6 +52,7 @@ export type Capability =
 const CAP: Record<Exclude<Capability, 'team.view' | 'analytics.view'>, [PermissionArea, PermissionAction, number]> = {
     'rota.view': ['rota', 'read', RANK.MANAGER],
     'rota.edit': ['rota', 'write', RANK.ADMIN],
+    'rota.delete': ['rota', 'delete', RANK.ADMIN],
     'timesheets.view': ['timesheets', 'read', RANK.MANAGER],
     'timesheets.edit': ['timesheets', 'write', RANK.ADMIN],
     'timesheets.delete': ['timesheets', 'delete', RANK.ADMIN],

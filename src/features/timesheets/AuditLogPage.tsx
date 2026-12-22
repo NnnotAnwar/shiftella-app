@@ -47,6 +47,7 @@ import {
     IdentificationCardIcon,
     DeviceTabletIcon,
     LockKeyIcon,
+    XIcon,
 } from '@phosphor-icons/react';
 
 import { useAuthContext } from '@features/auth/AuthContext';
@@ -61,6 +62,8 @@ import { useTimesheetRealtime } from './useTimesheetRealtime';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
 import { Select } from '@shared/components/Select';
 import { Skeleton } from '@shared/components/Skeleton';
+import { EmptyState } from '@shared/components/EmptyState';
+import { Button } from '@shared/components/Button';
 import type { TranslationKey } from '@shared/i18n/translations';
 import { fmtLeaveHours } from '@features/schedule/timeOffShared';
 import { PageHeader } from '@shared/components/PageHeader';
@@ -292,7 +295,27 @@ function AuditLogInner() {
                         ))}
                     </div>
                 ) : entries.length === 0 ? (
-                    <div className="py-20 text-center text-label text-gray-400">{t('audit.empty')}</div>
+                    targetUserId || group ? (
+                        <EmptyState
+                            icon={ClockCounterClockwiseIcon}
+                            title={t('audit.noMatch')}
+                            action={
+                                <Button
+                                    size="sm"
+                                    variant="tonal"
+                                    icon={XIcon}
+                                    onClick={() => {
+                                        setTargetUserId('');
+                                        setGroup('');
+                                    }}
+                                >
+                                    {t('empty.clearFilters')}
+                                </Button>
+                            }
+                        />
+                    ) : (
+                        <EmptyState icon={ClockCounterClockwiseIcon} title={t('audit.empty')} hint={t('audit.emptyHint')} />
+                    )
                 ) : (
                     <>
                         <div className="space-y-2">

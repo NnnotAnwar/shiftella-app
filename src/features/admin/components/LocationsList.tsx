@@ -32,6 +32,7 @@ export function LocationsList({
     canManage,
     showOrganization = false,
     searching = false,
+    onClearSearch,
     onAdd,
     onEdit,
     onDelete,
@@ -43,6 +44,8 @@ export function LocationsList({
     showOrganization?: boolean;
     /** A search is active: "nothing found" rather than "add your first". */
     searching?: boolean;
+    /** Clears the search (offered in the "nothing found" state). */
+    onClearSearch?: () => void;
     /** Opens the new-location form (with the plan check) from the empty state. */
     onAdd?: () => void;
     onEdit: (loc: LocationRow) => void;
@@ -78,7 +81,7 @@ export function LocationsList({
             rowKey={(loc) => loc.id}
             columns={columns}
             isLoading={isLoading}
-            emptyState={searching ? <EmptyState label={t('admin.nounLocations')} /> : <NoLocationsHint variant="inline" onAdd={onAdd} className="py-8" />}
+            emptyState={searching ? <EmptyState label={t('admin.nounLocations')} onClear={onClearSearch} /> : <NoLocationsHint onAdd={onAdd} />}
             mobileCards="lg"
             cardInset="pl-[2.625rem] sm:pl-[2.875rem]"
         />

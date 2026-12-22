@@ -20,12 +20,15 @@ import {
     HandshakeIcon,
     DeviceTabletIcon,
     WifiSlashIcon,
+    XIcon,
     type Icon,
 } from '@phosphor-icons/react';
 
 import { useAuthContext } from '@features/auth/AuthContext';
 import { can, canEditTimesheetOf } from '@shared/auth/permissions';
 import { DataTable, type Column } from '@shared/components/DataTable';
+import { EmptyState } from '@shared/components/EmptyState';
+import { Button } from '@shared/components/Button';
 import { MonthPicker } from '@shared/components/MonthPicker';
 import { ActionButtons } from '@features/admin/components/ActionButtons';
 import { ConfirmDialog } from '@features/admin/components/Modal';
@@ -573,7 +576,20 @@ function TimesheetsInner() {
                         rows={filteredMembers}
                         rowKey={(m) => m.id}
                         isLoading={membersQ.isLoading}
-                        emptyState={<div className="py-20 text-center text-label text-gray-400">{t('state.empty', { label: t('admin.nounEmployees') })}</div>}
+                        emptyState={
+                            <EmptyState
+                                icon={MagnifyingGlassIcon}
+                                title={t('state.empty', { label: t('admin.nounEmployees') })}
+                                hint={search.trim() || roleFilter ? t('empty.noMatchHint') : undefined}
+                                action={
+                                    (search.trim() || roleFilter) && (
+                                        <Button size="sm" variant="tonal" icon={XIcon} onClick={() => { setSearch(''); setRoleFilter(''); }}>
+                                            {t('empty.clearFilters')}
+                                        </Button>
+                                    )
+                                }
+                            />
+                        }
                         onRowClick={(m) => { setSelectedId(m.id); setSearch(''); }}
                         columns={[
                             {
@@ -677,17 +693,11 @@ function TimesheetsInner() {
                         columns={columns}
                         isLoading={shiftsQ.isLoading}
                         emptyState={
-                            <div className="flex flex-col items-center justify-center text-center py-16 gap-3">
-                                <div className="w-14 h-14 rounded-2xl bg-emerald-50 dark:bg-emerald-900/20 flex items-center justify-center text-emerald-500">
-                                    <ClockUserIcon weight="bold" className="w-7 h-7" />
-                                </div>
-                                <div>
-                                    <h2 className="text-heading text-gray-900 dark:text-white">{month ? t('ts.noShiftsMonth') : t('ts.noShiftsYet')}</h2>
-                                    <p className="text-body text-gray-400 mt-1">
-                                        {canEdit ? t('ts.emptyHintAdd') : t('ts.emptyHintMonth')}
-                                    </p>
-                                </div>
-                            </div>
+                            <EmptyState
+                                icon={ClockUserIcon}
+                                title={month ? t('ts.noShiftsMonth') : t('ts.noShiftsYet')}
+                                hint={canEdit ? t('ts.emptyHintAdd') : t('ts.emptyHintMonth')}
+                            />
                         }
                     />
                 </div>

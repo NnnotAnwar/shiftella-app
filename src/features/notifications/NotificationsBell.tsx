@@ -31,6 +31,7 @@ import type { TranslationKey } from '@shared/i18n/translations';
 import { useNotifications } from './useNotifications';
 import { subscribeOpenNotifications } from './notificationsPanel';
 import { KIND_LABEL as FEEDBACK_KIND_KEYS, type FeedbackKind } from '@features/feedback/feedbackLogic';
+import { EmptyState } from '@shared/components/EmptyState';
 
 
 function fmtClock(iso?: string | null): string {
@@ -370,13 +371,7 @@ export function NotificationsBell({ variant = 'header' }: { variant?: 'header' |
                             {isLoading ? (
                                 <p className="p-6 text-center text-caption text-gray-400">{t('common.loading')}</p>
                             ) : notifications.length === 0 ? (
-                                <div className="p-6 flex flex-col items-center text-center gap-2">
-                                    <div className="w-12 h-12 rounded-full bg-gray-50 dark:bg-gray-800 flex items-center justify-center text-gray-300 dark:text-gray-600">
-                                        <BellIcon weight="bold" className="w-6 h-6" />
-                                    </div>
-                                    <p className="text-small-strong text-gray-500 dark:text-gray-400">{t('notif.empty')}</p>
-                                    <p className="text-caption text-gray-400">{t('notif.emptyHint')}</p>
-                                </div>
+                                <EmptyState variant="inline" icon={BellIcon} title={t('notif.empty')} hint={t('notif.emptyHint')} className="py-6" />
                             ) : (
                                 notifications.map((n) => {
                                     const { Icon, tint, title, detail } = describe(n, t);

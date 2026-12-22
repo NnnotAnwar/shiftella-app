@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
-import { PlusIcon, CheckCircleIcon, ChatTextIcon } from '@phosphor-icons/react';
+import { PlusIcon, CheckCircleIcon, ChatTextIcon, TrayIcon } from '@phosphor-icons/react';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
 import { can } from '@shared/auth/permissions';
 import { PageHeader } from '@shared/components/PageHeader';
 import { Button } from '@shared/components/Button';
 import { Skeleton } from '@shared/components/Skeleton';
+import { EmptyState } from '@shared/components/EmptyState';
 import { TimeOffRequestModal } from '@features/schedule/components/TimeOffCard';
 import { RequestCard } from './RequestCard';
 import { MemberRequestModal } from './MemberRequestModal';
@@ -50,14 +51,7 @@ export function RequestsPage() {
         : [];
 
     const busyKey = decide.isPending ? decide.variables?.item.key : withdraw.isPending ? withdraw.variables?.key : null;
-    const empty = (text: string) => (
-        <div className="glass flex flex-col items-center rounded-2xl px-6 py-8 text-center">
-            <div className="mb-2.5 flex size-11 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-300">
-                <CheckCircleIcon weight="duotone" className="size-6" />
-            </div>
-            <p className="max-w-xs text-meta text-ink-soft dark:text-slate-400">{text}</p>
-        </div>
-    );
+    const empty = (text: string, hint?: string, icon = CheckCircleIcon) => <EmptyState icon={icon} title={text} hint={hint} />;
 
     return (
         <div className="space-y-4 px-1 pb-10">
@@ -131,7 +125,7 @@ export function RequestsPage() {
                         </Button>
                     </div>
                     {mine.length === 0 ? (
-                        empty(t('requests.mineEmpty'))
+                        empty(t('requests.mineEmpty'), t('requests.mineEmptyHint'), TrayIcon)
                     ) : (
                         <ul className="space-y-2">
                             {mine.map((item) => (

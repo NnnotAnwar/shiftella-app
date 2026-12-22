@@ -1,4 +1,6 @@
-import type { Icon } from '@phosphor-icons/react';
+import { MagnifyingGlassIcon, XIcon, type Icon } from '@phosphor-icons/react';
+import { Button } from '@shared/components/Button';
+import { EmptyState as SharedEmptyState } from '@shared/components/EmptyState';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
 
 /** Small presentational helpers shared across the admin panel. */
@@ -38,10 +40,22 @@ export function StatCard({
     );
 }
 
-export function EmptyState({ label }: { label: string }) {
+/** Nothing in the list for the current search / filter — say so and offer the way back. */
+export function EmptyState({ label, onClear }: { label: string; onClear?: () => void }) {
     const t = useTranslation();
     return (
-        <div className="py-12 text-center text-meta text-ink-soft dark:text-slate-400">{t('state.empty', { label })}</div>
+        <SharedEmptyState
+            icon={MagnifyingGlassIcon}
+            title={t('state.empty', { label })}
+            hint={onClear ? t('empty.noMatchHint') : undefined}
+            action={
+                onClear && (
+                    <Button size="sm" variant="tonal" icon={XIcon} onClick={onClear}>
+                        {t('empty.clearFilters')}
+                    </Button>
+                )
+            }
+        />
     );
 }
 

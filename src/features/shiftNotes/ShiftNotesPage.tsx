@@ -9,6 +9,8 @@ import { DatePicker } from '@shared/components/DatePicker';
 import { PageHeader } from '@shared/components/PageHeader';
 import { Select } from '@shared/components/Select';
 import { Skeleton } from '@shared/components/Skeleton';
+import { EmptyState } from '@shared/components/EmptyState';
+import { Button } from '@shared/components/Button';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
 import { formatTime } from '@shared/utils/date';
 import { shiftNoteService, toDayKey } from './shiftNoteService';
@@ -76,11 +78,18 @@ function ShiftNotesInner() {
             ) : q.isError ? (
                 <p className="glass rounded-xl px-3 py-4 text-center text-meta text-rose-600 dark:text-rose-400">{t('notes.error')}</p>
             ) : notes.length === 0 ? (
-                <div className="glass flex flex-col items-center rounded-xl px-4 py-8 text-center">
-                    <NotePencilIcon weight="duotone" className="mb-2 size-6 text-emerald-600 dark:text-emerald-300" />
-                    <p className="text-body-strong text-ink dark:text-white">{t('notes.emptyDay')}</p>
-                    <p className="mt-1 max-w-xs text-caption text-ink-soft dark:text-slate-400">{t('notes.emptyDayHint')}</p>
-                </div>
+                <EmptyState
+                    icon={NotePencilIcon}
+                    title={t('notes.emptyDay')}
+                    hint={t('notes.emptyDayHint')}
+                    action={
+                        locationId && (
+                            <Button size="sm" variant="tonal" onClick={() => setLocationId('')}>
+                                {t('announcements.allLocations')}
+                            </Button>
+                        )
+                    }
+                />
             ) : (
                 <ul className="space-y-2">
                     {notes.map((n) => (

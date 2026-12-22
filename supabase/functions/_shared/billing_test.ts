@@ -7,6 +7,7 @@ import {
     changeRefusal,
     endsAtOf,
     isFlatTeamPrice,
+    isForeignKeyViolation,
     noChargePreview,
     parseChangeRequest,
     planForPrice,
@@ -157,4 +158,12 @@ Deno.test('quantityFor: Team = members (graduated), 1 on a flat price; Business 
     strictEqual(quantityFor('business', 4), 10);
     strictEqual(quantityFor('business', 23), 23);
     strictEqual(quantityFor('business', 23, true), 23);
+});
+
+Deno.test('isForeignKeyViolation: only Postgres 23503 (a deleted organization)', () => {
+    strictEqual(isForeignKeyViolation({ code: '23503' }), true);
+    strictEqual(isForeignKeyViolation({ code: '23505' }), false);
+    strictEqual(isForeignKeyViolation({ code: null }), false);
+    strictEqual(isForeignKeyViolation(null), false);
+    strictEqual(isForeignKeyViolation(undefined), false);
 });

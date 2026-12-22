@@ -87,8 +87,16 @@ Deno.serve(async (req) => {
         // 4. Orphan guard: the Head Admin / the last admin of an org with other
         //    members must hand over first. Ranks follow the organization's role
         //    positions (like profile_rank()), not only the legacy level.
+        //    Demo people (sample data, profiles.demo_batch) are not members: they
+        //    neither block the owner nor keep the organization alive —
+        //    delete_empty_organization removes them with the organization.
         const [peersRes, orgRolesRes, levelsRes] = await Promise.all([
-            admin.from('profiles').select('role, org_role_id').eq('organization_id', profile.organization_id).neq('id', caller.id),
+            admin
+                .from('profiles')
+                .select('role, org_role_id')
+                .eq('organization_id', profile.organization_id)
+                .neq('id', caller.id)
+                .is('demo_batch', null),
             admin.from('org_roles').select('id, sort').eq('organization_id', profile.organization_id),
             admin.from('roles').select('name, rank'),
         ]);
@@ -152,9 +160,10 @@ Deno.serve(async (req) => {
 
         if (lastOut) {
             // 6. Nobody left: remove the empty organization (locations, rota,
-            //    settings, subscription row — like delete_organization). The SQL
-            //    function re-checks that no profile is left (someone may have
-            //    joined meanwhile); a failure here doesn't undo the deletion.
+            //    settings, subscription row, demo people — like
+            //    delete_organization). The SQL function re-checks that no real
+            //    profile is left (someone may have joined meanwhile); a failure
+            //    here doesn't undo the deletion.
             const { error: orgErr } = await admin.rpc('delete_empty_organization', { p_org: profile.organization_id });
             if (orgErr) console.error('[delete-account] could not delete the empty organization', profile.organization_id, orgErr.message);
         } else {

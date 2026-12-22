@@ -232,7 +232,7 @@ export function ConfirmDialog({
 
                 <FormError message={error} />
 
-                <div className="flex flex-col-reverse gap-2 min-[400px]:flex-row">
+                <div className="flex flex-col-reverse gap-2 min-[360px]:flex-row">
                     <Button variant="secondary" fullWidth onClick={onClose} disabled={isBusy}>
                         {t('common.cancel')}
                     </Button>

@@ -180,7 +180,7 @@ export function TimeOffRequestModal({
                     <Textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} placeholder={t('schedule.notePlaceholder')} />
                 </div>
                 <FormError message={error} />
-                <div className="flex flex-col-reverse gap-2 min-[400px]:flex-row pt-1">
+                <div className="flex flex-col-reverse gap-2 min-[360px]:flex-row pt-1">
                     <Button variant="secondary" fullWidth onClick={onClose} disabled={busy}>
                         {t('common.cancel')}
                     </Button>
@@ -237,29 +237,31 @@ export function TimeOffCard({
             toast(leaveErr(err, t), 'error');
         },
     });
+    // Removing is one tap with Undo: the entry hides at once and is deleted
+    // only when the toast's window has passed. A failed delete shows it again.
+    const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set());
+    const unhide = (id: string) =>
+        setHidden((prev) => {
+            const next = new Set(prev);
+            next.delete(id);
+            return next;
+        });
     const deleteM = useMutation({
         mutationFn: (id: string) => scheduleService.deleteTimeOff(id),
         onSuccess: invalidate,
-        onError: (err) => {
+        onError: (err, id) => {
+            unhide(id);
             invalidate();
             toast(leaveErr(err, t), 'error');
         },
     });
 
-    // Removing is one tap with Undo: the entry hides at once and is deleted
-    // only when the toast's window has passed.
-    const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set());
     const withdraw = (e: TimeOff) => {
         setHidden((prev) => new Set(prev).add(e.id));
         toast(t('timeoff.removedToast'), 'success', {
             action: {
                 label: t('common.undo'),
-                onClick: () =>
-                    setHidden((prev) => {
-                        const next = new Set(prev);
-                        next.delete(e.id);
-                        return next;
-                    }),
+                onClick: () => unhide(e.id),
             },
             onExpire: () => deleteM.mutate(e.id),
         });

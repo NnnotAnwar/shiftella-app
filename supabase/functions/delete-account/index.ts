@@ -96,7 +96,9 @@ Deno.serve(async (req) => {
                 .select('role, org_role_id')
                 .eq('organization_id', profile.organization_id)
                 .neq('id', caller.id)
-                .is('demo_batch', null),
+                // Same rule as delete_empty_organization: demo = a demo batch AND the
+                // demo e-mail domain. Anyone else counts (so the two never disagree).
+                .or('demo_batch.is.null,email.is.null,email.not.ilike.*@demo.shiftella.invalid'),
             admin.from('org_roles').select('id, sort').eq('organization_id', profile.organization_id),
             admin.from('roles').select('name, rank'),
         ]);

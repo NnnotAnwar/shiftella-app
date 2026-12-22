@@ -137,7 +137,8 @@ export function ScheduledShiftEditor({
     noticeFor?: (shift: ScheduledShift, next: ShiftTimes | null) => string | undefined;
     onSaveTemplate?: (input: ShiftTemplateInput) => Promise<unknown>;
     /** Deletes a template for real — called once its Undo window has passed. */
-    onRemoveTemplate?: (id: string) => void;
+    /** May return a promise: a failed delete shows the template again. */
+    onRemoveTemplate?: (id: string) => void | Promise<unknown>;
 }) {
     const t = useTranslation();
     // Removing a template is one tap with Undo: it hides at once and is deleted
@@ -157,7 +158,14 @@ export function ScheduledShiftEditor({
                         return next;
                     }),
             },
-            onExpire: () => onRemoveTemplate(tpl.id),
+            onExpire: () =>
+                void Promise.resolve(onRemoveTemplate(tpl.id)).catch(() =>
+                    setHiddenTemplates((prev) => {
+                        const next = new Set(prev);
+                        next.delete(tpl.id);
+                        return next;
+                    }),
+                ),
         });
     };
     const holidayWarn = useDismissibleWarning(HOLIDAY_WARNING_KEY);
@@ -517,7 +525,7 @@ export function ScheduledShiftEditor({
                     <HolidayWarningBody date={date} name={holiday} dontShow={dontShowHoliday} onDontShowChange={setDontShowHoliday} />
                 )}
 
-                <div className="flex flex-col-reverse gap-2 min-[400px]:flex-row pt-1">
+                <div className="flex flex-col-reverse gap-2 min-[360px]:flex-row pt-1">
                     <Button variant="secondary" fullWidth onClick={onClose} disabled={busyState}>
                         {t('common.cancel')}
                     </Button>

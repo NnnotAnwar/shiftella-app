@@ -17,6 +17,8 @@ export type LocationSettings = z.infer<typeof LocationSettingsSchema>;
 
 export interface LocationSettingsInput {
   location_id: string;
+  /** The location's organization; defaults to the saver's (active) one. */
+  organization_id?: string;
   open_time?: string | null;
   close_time?: string | null;
   timezone?: string;

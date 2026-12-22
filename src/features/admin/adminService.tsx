@@ -94,6 +94,17 @@ export const adminService = {
         return (count ?? 0) > 0;
     },
 
+    /** Planned (rota) shifts at this location that haven't ended yet. */
+    async upcomingPlannedShiftsAtLocation(locationId: string): Promise<number> {
+        const { count, error } = await supabase
+            .from('scheduled_shifts')
+            .select('id', { count: 'exact', head: true })
+            .eq('location_id', locationId)
+            .gt('ends_at', new Date().toISOString());
+        if (error) throw error;
+        return count ?? 0;
+    },
+
     // ----------------------------------------------------------------
     // ORGANIZATIONS (Superadmin only)
     // ----------------------------------------------------------------

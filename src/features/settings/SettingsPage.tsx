@@ -159,6 +159,9 @@ export default function SettingsPage() {
   const { prefs, loaded: prefsLoaded, update: updatePrefs } = useNotificationPrefs();
   const biometricEnabled = useBiometricEnabled();
   const isReviewer = (user?.role.rank ?? 0) >= 30;
+  // Request notifications go to whoever may decide requests (requests:write —
+  // custom roles included, see notify.ts), not to a fixed level.
+  const getsRequests = can(user, 'requests.decide');
   // Managers who ticked "don't show again" on the holiday warning can bring it back.
   const holidayWarn = useDismissibleWarning(HOLIDAY_WARNING_KEY);
   const canPlan = can(user, 'rota.edit');
@@ -351,7 +354,7 @@ export default function SettingsPage() {
           <ToggleRow label={t('settings.notif.push')} checked={prefs.push_enabled} onChange={(v) => updatePrefs({ push_enabled: v })} disabled={!prefsLoaded} />
           <ToggleRow label={t('settings.notif.shifts')} checked={prefs.shifts} onChange={(v) => updatePrefs({ shifts: v })} disabled={!prefsLoaded || !prefs.push_enabled} />
           <ToggleRow label={t('settings.notif.account')} checked={prefs.account} onChange={(v) => updatePrefs({ account: v })} disabled={!prefsLoaded || !prefs.push_enabled} />
-          {isReviewer && (
+          {getsRequests && (
             <ToggleRow label={t('settings.notif.requests')} checked={prefs.requests} onChange={(v) => updatePrefs({ requests: v })} disabled={!prefsLoaded || !prefs.push_enabled} />
           )}
           <p className="px-3.5 py-2.5 text-caption text-ink-soft dark:text-slate-400">{t('settings.notif.pushHint')}</p>
@@ -359,7 +362,7 @@ export default function SettingsPage() {
       </div>
 
       {/* TELEGRAM — link the bot (hidden until VITE_TELEGRAM_BOT_USERNAME is set) */}
-      <TelegramSettings isReviewer={isReviewer} />
+      <TelegramSettings isReviewer={getsRequests} />
 
       {/* SUBSCRIPTION — the org's plan (Head Admin / Superadmin), see /billing */}
       {canManageBilling(user) && (

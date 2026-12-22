@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
     BuildingsIcon,
@@ -20,6 +21,7 @@ import type { Organization, Profile } from '@/shared/types';
 
 import { useAuthContext } from '@/features/auth/AuthContext';
 import { AdminProvider, useAdminContext } from './AdminContext';
+import { adminService } from './adminService';
 import { can, canManageEmployees, canManageLocations } from '@shared/auth/permissions';
 import { RolesPanel } from '@features/roles/RolesPanel';
 import { useEntitlements, useUpgradeNudge } from '@features/billing/useBilling';
@@ -195,6 +197,16 @@ function AdminPanel() {
         if (ent.canAdd('members')) setModal({ kind: 'import-emp' });
         else nudge('members');
     };
+
+    // Archiving a location: say how many planned shifts there are still ahead —
+    // they stay on the rota (under the archived name) until someone moves them.
+    const archivingId = modal?.kind === 'delete' && modal.entity === 'locations' ? modal.id : null;
+    const upcomingAtLocation = useQuery({
+        queryKey: ['admin', 'location-upcoming', archivingId],
+        queryFn: () => adminService.upcomingPlannedShiftsAtLocation(archivingId!),
+        enabled: !!archivingId,
+    });
+    const upcomingCount = archivingId ? (upcomingAtLocation.data ?? 0) : 0;
 
     const confirmDelete = async () => {
         if (modal?.kind !== 'delete') return;
@@ -435,6 +447,7 @@ function AdminPanel() {
                     <ConfirmDialog
                         title={t('admin.confirmDeletionTitle')}
                         message={t('admin.confirmDeletionMessage', { label: modal.label })}
+                        detail={upcomingCount > 0 ? t('admin.locationArchiveUpcoming', { n: upcomingCount }) : undefined}
                         onConfirm={confirmDelete}
                         onClose={() => setModal(null)}
                     />

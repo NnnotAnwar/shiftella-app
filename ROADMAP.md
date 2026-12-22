@@ -4,7 +4,7 @@ Living plan for **Shiftella**. Direction, not commitments — dates and scope
 change. Concrete work is tracked as **GitHub Issues** grouped into **Milestones**;
 this file is the high-level story, plus a large **idea backlog** to draw from.
 
-_Last updated: December 21, 2026 · current version 1.17.3 “Chomutov”._
+_Last updated: December 22, 2026 · current version 1.17.4 “Chomutov”._
 
 ---
 
@@ -14,7 +14,7 @@ _Nothing yet._
 
 ## ✅ Shipped (recent highlights)
 
-- **v1.17 “Chomutov”** (1.17.0 – 1.17.3) — **faces and a smarter Telegram bot**:
+- **v1.17 “Chomutov”** (1.17.0 – 1.17.4) — **faces and a smarter Telegram bot**:
   - **Profile pictures** — everyone gets a hand-drawn face (“Notionists” by
     Zoish, CC0) instead of initials; tap your picture in the profile to pick one
     of 23 faces or upload a photo (cropped to 256 px, private storage). Shown on
@@ -50,6 +50,10 @@ _Nothing yet._
     Fix: the Telegram tip names the real commands /shifts /today /hours.
   - 1.17.3: comparison tables in the docs turn into cards on phones (no
     sideways scrolling); the link preview image carries the new tagline.
+  - 1.17.4: search engines see the Czech landing (it was indexed in English);
+    each language has its own address (`?lang=en|sk|uk`) with hreflang, also
+    for the docs; the legal pages get the CZ/EN/SK/UA switch and their own
+    tab titles.
 - **v1.16 “Hradec”** (1.16.0 – 1.16.4) — **Czech labour law and new plans**:
   - **Czech labour law — warns, never blocks** (docs/labour-law.md):
     - **Contract types** HPP / DPP / DPČ per person (Team → edit member, or the

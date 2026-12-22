@@ -38,10 +38,12 @@ export function TemplatesDialog({ user, onClose }: { user: User; onClose: () => 
         setBusy(true);
         setError(null);
         try {
-            for (const d of drafts) {
+            for (const [i, d] of drafts.entries()) {
                 const name = d.name.trim() || `${d.start}–${d.end}`;
                 if (!d.id) {
-                    await create.mutateAsync({ name, start_time: d.start, end_time: d.end });
+                    const created = await create.mutateAsync({ name, start_time: d.start, end_time: d.end });
+                    // Remember it: if a later row fails, Save again must not create this one twice.
+                    patch(i, { id: created.id });
                     continue;
                 }
                 const orig = list.data?.find((tpl) => tpl.id === d.id);

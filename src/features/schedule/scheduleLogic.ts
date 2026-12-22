@@ -166,7 +166,13 @@ export function planCopyMonth(opts: {
             ends = new Date(y, m - 1, day + 1);
         } else {
             starts = new Date(y, m - 1, day, src.getHours(), src.getMinutes());
-            ends = new Date(starts.getTime() + (Date.parse(s.ends_at) - src.getTime()));
+            // The same wall-clock end (and number of days later), not the same
+            // elapsed time: a 22:00–06:00 copied onto a DST night stays 06:00.
+            const srcEnd = new Date(s.ends_at);
+            const dayShift = Math.round(
+                (Date.UTC(srcEnd.getFullYear(), srcEnd.getMonth(), srcEnd.getDate()) - Date.UTC(src.getFullYear(), src.getMonth(), src.getDate())) / 86_400_000,
+            );
+            ends = new Date(y, m - 1, day + dayShift, srcEnd.getHours(), srcEnd.getMinutes());
         }
         const key = `${s.user_id}|${dateKey}`;
         byUserDay.set(key, [

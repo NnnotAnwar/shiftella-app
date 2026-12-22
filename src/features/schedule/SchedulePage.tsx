@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
+import { liveLocationId } from '@features/locations/liveLocation';
 import { dropdownSide, DROPDOWN_SIDE_CLASS } from '@shared/utils/dropdownSide';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -710,7 +711,8 @@ export default function SchedulePage() {
                     const plannableIds = new Set(plannableMembers.map((mm) => mm.id));
                     const rows = planCopyMonth({
                         monthKey: selectedMonth,
-                        source: prev,
+                        // Not onto a location archived since: nobody can clock in there.
+                        source: prev.filter((s) => !s.location_id || liveLocationId(s.location_id, locations)),
                         existing,
                         others: prev,
                         canPlan: (id) => plannableIds.has(id),

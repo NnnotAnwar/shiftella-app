@@ -89,7 +89,7 @@ export function DocsPage() {
     const item = findDocsItem(slug);
 
     const title = item ? `${itemTitle(item, c, language)} · ${APP_NAME}` : `${c.metaTitle} · ${APP_NAME}`;
-    useDocumentMeta(title, item ? itemSummary(item, c, language, t) : c.metaDescription);
+    useDocumentMeta(title, item ? itemSummary(item, c, language, t) : c.metaDescription, item ? `/docs/${item.slug}` : '/docs');
 
     // A new page starts at the top (the router keeps the scroll position otherwise).
     useEffect(() => {

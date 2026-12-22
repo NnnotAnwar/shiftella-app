@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowLeftIcon, SunIcon, MoonIcon } from '@phosphor-icons/react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Capacitor } from '@capacitor/core';
 import { useTheme } from '@app/providers/ThemeContext';
 import { usePreferences, useTranslation } from '@shared/preferences/PreferencesContext';
@@ -9,9 +9,21 @@ import { INTL_LOCALE, LANGUAGES } from '@shared/i18n/translations';
 import { BrandGlyph } from '@shared/components/BrandGlyph';
 import { APP_NAME } from '@shared/brand';
 
-/** One-tap CZ/EN/SK/UA switch for the signed-out pages (saved like the Settings choice). */
+/**
+ * One-tap CZ/EN/SK/UA switch for the signed-out pages (saved like the Settings choice).
+ * Keeps the address in step: Czech is the bare URL, others "?lang=xx" — the URL search
+ * engines index for that language, and a reload or shared link shows the same language.
+ */
 export function LanguageToggle() {
     const { language, setLanguage, t } = usePreferences();
+    const [params, setParams] = useSearchParams();
+    const choose = (code: typeof language) => {
+        setLanguage(code);
+        const next = new URLSearchParams(params);
+        if (code === 'cs') next.delete('lang');
+        else next.set('lang', code);
+        if (next.toString() !== params.toString()) setParams(next, { replace: true, preventScrollReset: true });
+    };
     // Czech first — the home market.
     const options = [...LANGUAGES.filter((l) => l.code === 'cs'), ...LANGUAGES.filter((l) => l.code !== 'cs')];
     return (
@@ -23,7 +35,7 @@ export function LanguageToggle() {
                         key={l.code}
                         type="button"
                         lang={INTL_LOCALE[l.code]}
-                        onClick={() => setLanguage(l.code)}
+                        onClick={() => choose(l.code)}
                         aria-pressed={active}
                         aria-label={l.label}
                         className={`h-6.5 min-w-8 rounded-[9px] px-2 text-caption font-semibold uppercase transition-colors ${active ? 'segment-active text-ink dark:text-white' : 'text-ink-soft hover:text-ink dark:text-slate-400 dark:hover:text-white'}`}

@@ -22,7 +22,7 @@ export function UpdatesPage() {
     const { t, language } = usePreferences();
     const { freeBeta } = useFreeBeta();
     const c = withFreeBeta(LANDING[language], freeBeta);
-    useDocumentMeta(`${t('nav.updates')} · ${APP_NAME}`, t('updates.description'));
+    useDocumentMeta(`${t('nav.updates')} · ${APP_NAME}`, t('updates.description'), '/updates');
 
     if (isAuthChecking) return <PageLoader />;
     if (user) return <Navigate to={`/announcements?tab=updates${hash}`} replace />;

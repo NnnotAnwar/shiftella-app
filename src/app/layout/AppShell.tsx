@@ -25,6 +25,7 @@ import { TrialBanner } from '@features/billing/TrialBanner';
 import { OrgViewBanner } from '@features/orgView/OrgViewBanner';
 import { DemoModeBar } from '@features/demo/DemoModeBar';
 import { PlanEndedDialog } from '@features/billing/PlanEndedDialog';
+import { TimeZoneNotice } from './TimeZoneNotice';
 import { LocationPopup, type LocationPopupVariant } from '@features/locations/components/LocationPopup';
 import { type User, type Shift, type Location } from '@shared/types';
 
@@ -213,6 +214,7 @@ export function AppShell() {
           <DemoModeBar />
           <OrgViewBanner />
           <TrialBanner />
+          <TimeZoneNotice />
           {/* One-time "trial ended" dialog for the owner (portalled). */}
           <PlanEndedDialog />
           <Outlet context={contextValue} />

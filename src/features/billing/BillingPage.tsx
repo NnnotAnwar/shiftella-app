@@ -26,6 +26,7 @@ import { INTL_LOCALE, type TranslationKey } from '@shared/i18n/translations';
 import { BillingError, billingService } from './billingService';
 import { billingErrorMessage } from './planErrors';
 import { canManageBilling, isNativeApp, useEntitlements, useOrgUsage, useSubscription } from './useBilling';
+import { checkoutLanded, checkoutStartSubscription, forgetCheckoutStart, rememberCheckoutStart } from './checkoutLanding';
 import { useRedirectAction } from './useRedirectAction';
 import { HelpLink } from '@features/help/HelpLink';
 import { openFeedback } from '@features/feedback/feedbackSignal';
@@ -104,12 +105,18 @@ function BillingInner() {
         setParams(params, { replace: true });
     }, [params, setParams, t]);
 
-    // Give the webhook up to 30 s; the query itself stops once the row is Stripe's.
+    // Give the webhook up to 30 s; stop as soon as the new subscription is there.
+    const landed = checkoutLanded(sub, checkoutStartSubscription());
     useEffect(() => {
         if (!polling) return;
-        const stop = setTimeout(() => setPolling(false), 30_000);
+        const done = () => {
+            setPolling(false);
+            forgetCheckoutStart();
+        };
+        if (landed) return done();
+        const stop = setTimeout(done, 30_000);
         return () => clearTimeout(stop);
-    }, [polling]);
+    }, [polling, landed]);
 
     // Monthly / yearly switch: follows the live subscription (the row isn't there
     // on the first render) until the user picks one.
@@ -147,10 +154,14 @@ function BillingInner() {
 
     // Each button has its own key, so only the tapped one spins; the other plan
     // buttons wait only while a redirect is genuinely on its way.
-    const checkout = (plan: PaidPlan, iv: BillingInterval = interval) => run(plan, () => billingService.checkoutUrl(plan, iv, language));
+    const checkout = (plan: PaidPlan, iv: BillingInterval = interval) =>
+        run(plan, () => {
+            rememberCheckoutStart(sub);
+            return billingService.checkoutUrl(plan, iv, language);
+        });
     const portal = () => run('portal', () => billingService.portalUrl(language));
     // Back from a successful Checkout, until the webhook has written the Stripe row.
-    const activating = polling && !(sub?.source === 'stripe' && sub.status !== 'incomplete');
+    const activating = polling && !landed;
 
     // In-place plan / interval switch (never in the Stripe portal): confirm once, then billing-change-plan.
     // `id` keys each opening, so a dialog reopened during the exit animation starts fresh.

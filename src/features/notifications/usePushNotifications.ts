@@ -30,28 +30,43 @@ export function usePushNotifications(userId: string | undefined): void {
             }
             if (perm.receive !== 'granted' || !active) return;
 
-            await PushNotifications.register();
-
-            handles.push(
-                await PushNotifications.addListener('registration', (token) => {
-                    localStorage.setItem('push-token', token.value); // so logout can unregister it
-                    saveDeviceToken(token.value, Capacitor.getPlatform()).catch((err) => {
-                        console.warn('[push] could not register the device token', err);
-                    });
-                }),
-                await PushNotifications.addListener('registrationError', (err) => {
-                    console.warn('[push] registration error', err);
-                }),
+            // Listeners first: the 'registration' event can fire as soon as
+            // register() is called, before a listener added after it exists.
+            const listeners: Array<() => Promise<PluginListenerHandle>> = [
+                () =>
+                    PushNotifications.addListener('registration', (token) => {
+                        localStorage.setItem('push-token', token.value); // so logout can unregister it
+                        saveDeviceToken(token.value, Capacitor.getPlatform()).catch((err) => {
+                            console.warn('[push] could not register the device token', err);
+                        });
+                    }),
+                () =>
+                    PushNotifications.addListener('registrationError', (err) => {
+                        console.warn('[push] registration error', err);
+                    }),
                 // Foreground delivery: keep the in-app feed fresh.
-                await PushNotifications.addListener('pushNotificationReceived', () => {
-                    void qc.invalidateQueries({ queryKey: ['notifications'] });
-                }),
+                () =>
+                    PushNotifications.addListener('pushNotificationReceived', () => {
+                        void qc.invalidateQueries({ queryKey: ['notifications'] });
+                    }),
                 // Tap: deep-link to the route carried in the payload, if any.
-                await PushNotifications.addListener('pushNotificationActionPerformed', (action) => {
-                    const route = action.notification?.data?.route;
-                    if (typeof route === 'string' && route.startsWith('/')) navigate(route);
-                }),
-            );
+                () =>
+                    PushNotifications.addListener('pushNotificationActionPerformed', (action) => {
+                        const route = action.notification?.data?.route;
+                        if (typeof route === 'string' && route.startsWith('/')) navigate(route);
+                    }),
+            ];
+            for (const add of listeners) {
+                const handle = await add();
+                // Cleaned up while we awaited (logout / user switch): drop it now, don't leak it.
+                if (!active) {
+                    void handle.remove();
+                    return;
+                }
+                handles.push(handle);
+            }
+
+            await PushNotifications.register();
         })();
 
         return () => {

@@ -8,8 +8,10 @@
 /** Mailbox providers our users actually use (CZ, SK, UA and international). */
 const KNOWN_DOMAINS = [
   'gmail.com', 'googlemail.com', 'seznam.cz', 'email.cz', 'post.cz', 'centrum.cz', 'atlas.cz', 'volny.cz', 'tiscali.cz',
-  'azet.sk', 'centrum.sk', 'zoznam.sk', 'post.sk', 'ukr.net', 'i.ua', 'meta.ua',
-  'outlook.com', 'outlook.cz', 'hotmail.com', 'live.com', 'msn.com', 'icloud.com', 'me.com', 'mac.com',
+  'quick.cz', 'cbox.cz', 'iol.cz', 'o2active.cz',
+  'azet.sk', 'centrum.sk', 'zoznam.sk', 'post.sk', 'atlas.sk', 'pobox.sk', 'stonline.sk', 'chello.sk', 'orangemail.sk',
+  'szm.sk', 'inmail.sk', 'ukr.net', 'i.ua', 'meta.ua', 'bigmir.net',
+  'outlook.com', 'outlook.cz', 'outlook.sk', 'hotmail.com', 'live.com', 'msn.com', 'icloud.com', 'me.com', 'mac.com',
   'yahoo.com', 'proton.me', 'protonmail.com', 'gmx.com', 'gmx.net', 'gmx.de', 'web.de', 'aol.com',
   'mail.com', 'email.com', 'yandex.com', 'mail.ua',
 ];

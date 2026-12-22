@@ -32,7 +32,7 @@ import { ConfirmDialog } from '@features/admin/components/Modal';
 import { UserProfileModal } from '@features/profile/components/UserProfileModal';
 import { getFullInitials } from '@shared/utils/getInitials';
 import { AvatarPhoto } from '@shared/avatars/AvatarPhoto';
-import { useTranslation } from '@shared/preferences/PreferencesContext';
+import { usePreferences, useTranslation } from '@shared/preferences/PreferencesContext';
 import { type Shift, type Profile } from '@shared/types';
 import { shiftHours, fmtHours, fmtDuration, shiftGrossHours, shiftBreakHours } from '@features/shifts/shiftStats';
 import { formatClock, monthShort, monthKey, weekdayShort } from '@shared/utils/date';
@@ -180,6 +180,7 @@ export function TimesheetsPage() {
 function TimesheetsInner() {
     const { user } = useAuthContext();
     const t = useTranslation();
+    const { language } = usePreferences();
     const qc = useQueryClient();
     useTimesheetRealtime();
 
@@ -308,7 +309,7 @@ function TimesheetsInner() {
         setExportOpen(false);
         setExporting(true);
         try {
-            await shareOrExport({ employeeName: memberName(selected), periodLabel, shifts, locationName, labels: makeExportLabels(t) }, fmt);
+            await shareOrExport({ employeeName: memberName(selected), periodLabel, shifts, locationName, labels: makeExportLabels(t, language) }, fmt);
         } finally {
             setExporting(false);
         }
@@ -339,7 +340,7 @@ function TimesheetsInner() {
                 periodLabel,
                 locationName: (id) => locMap.get(id) ?? t('common.unknown'),
                 groups,
-                labels: makeExportLabels(t),
+                labels: makeExportLabels(t, language),
             }, fmt);
         } finally {
             setExportingAll(false);

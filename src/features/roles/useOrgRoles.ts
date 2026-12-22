@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from '@shared/toast/toastStore';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
-import { rolesService } from './rolesService';
+import { ROLE_NOT_DELETED, rolesService } from './rolesService';
 import type { Grants } from './types';
 
 export const roleKeys = {
@@ -29,7 +29,8 @@ export function useOrgRoles(organizationId: string | null | undefined) {
     const fail = (e: unknown) => {
         const m = e instanceof Error ? e.message : String((e as { message?: string })?.message ?? '');
         toast(
-            m.includes('org_roles_name_uniq') || m.includes('duplicate') ? t('roles.nameTaken')
+            (e as { code?: unknown })?.code === ROLE_NOT_DELETED ? t('roles.deleteDenied')
+            : m.includes('org_roles_name_uniq') || m.includes('duplicate') ? t('roles.nameTaken')
             : m.includes('permissions you have') ? t('roles.cantGrant')
             : m.includes('no room') ? t('roles.noRoom')
             : t('roles.error'),

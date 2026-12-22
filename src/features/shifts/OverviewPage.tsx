@@ -273,7 +273,7 @@ export default function OverviewPage() {
       periodLabel,
       shifts: stats.shifts,
       locationName,
-      labels: makeExportLabels(t),
+      labels: makeExportLabels(t, language),
     }, fmt);
     setExportOpen(false);
   };

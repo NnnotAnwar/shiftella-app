@@ -8,6 +8,9 @@ import { AREAS, OrgRoleSchema, type Grants, type OrgRole } from './types';
  * read them; only the Head Admin writes, presets can't be deleted and the Head
  * Admin preset is locked (enforced in the database).
  */
+/** Error code of a delete that removed nothing (no roles:delete, or the role sits above you). */
+export const ROLE_NOT_DELETED = 'ROLE_NOT_DELETED';
+
 const SELECT = '*, permissions:org_role_permissions(area, can_read, can_write, can_delete)';
 
 export const rolesService = {
@@ -61,9 +64,13 @@ export const rolesService = {
         if (error) throw error;
     },
 
-    /** Its people move to the default role (DB trigger). */
+    /**
+     * Its people move to the default role (DB trigger). RLS turns a delete the
+     * caller may not do into 0 rows, not an error — so check what was deleted.
+     */
     async remove(id: string) {
-        const { error } = await supabase.from('org_roles').delete().eq('id', id);
+        const { data, error } = await supabase.from('org_roles').delete().eq('id', id).select('id');
         if (error) throw error;
+        if (!data || data.length === 0) throw Object.assign(new Error(ROLE_NOT_DELETED), { code: ROLE_NOT_DELETED });
     },
 };

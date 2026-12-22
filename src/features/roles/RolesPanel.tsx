@@ -40,6 +40,8 @@ export function RolesPanel({
     const sa = !!user && isSuperAdmin(user);
     const myRank = user ? rankOf(user) : -1;
     const mayManage = can(user, 'roles.manage');
+    // Deleting needs its own permission (RLS: roles:delete), not just write.
+    const mayDelete = can(user, 'roles.delete');
     const below = (r: OrgRole) => sa || r.sort < myRank;
     // What I may hand out (null = everything).
     const myGrants: Grants | null =
@@ -173,7 +175,7 @@ export function RolesPanel({
                         onSave={(v) =>
                             save.mutate({ id: current?.id, locked: !!current && isLockedTop(current), ...v }, { onSuccess: () => setEditing(null) })
                         }
-                        onDelete={current ? () => remove.mutate(current.id, { onSuccess: () => setEditing(null) }) : undefined}
+                        onDelete={current && mayDelete ? () => remove.mutate(current.id, { onSuccess: () => setEditing(null) }) : undefined}
                         templates={roles.filter((r) => !isLockedTop(r))}
                     />
                 )}

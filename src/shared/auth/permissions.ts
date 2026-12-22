@@ -45,6 +45,7 @@ export type Capability =
     | 'activity.view'
     | 'roles.view'
     | 'roles.manage' // create, edit, reorder roles below your own
+    | 'roles.delete' // delete roles below your own (mirrors the org_roles delete policy)
     | 'analytics.view'; // owner analytics: needs both rota.view and timesheets.view (mirrors org_analytics)
 
 const CAP: Record<Exclude<Capability, 'team.view' | 'analytics.view'>, [PermissionArea, PermissionAction, number]> = {
@@ -64,6 +65,7 @@ const CAP: Record<Exclude<Capability, 'team.view' | 'analytics.view'>, [Permissi
     'activity.view': ['activity', 'read', RANK.ADMIN],
     'roles.view': ['roles', 'read', RANK.OWNER],
     'roles.manage': ['roles', 'write', RANK.OWNER],
+    'roles.delete': ['roles', 'delete', RANK.OWNER],
 };
 
 /**

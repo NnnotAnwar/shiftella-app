@@ -180,7 +180,7 @@ export default function SettingsPage() {
   };
 
   const handleDelete = async () => {
-    await deleteMyAccount();
+    await deleteMyAccount(t);
     await logout();
   };
 

@@ -55,6 +55,10 @@ export function TimeOffRequestModal({
     managerMode: boolean;
     onClose: () => void;
 }) {
+    const { user: me } = useAuthContext();
+    // Leave you add for someone else counts as approved only if you may decide
+    // requests (the DB: can_review_request) — rota rights alone don't.
+    const decidesForOthers = managerMode && can(me, 'requests.decide');
     const t = useTranslation();
     const qc = useQueryClient();
     const invalidateLeave = useInvalidateLeave();
@@ -95,8 +99,8 @@ export function TimeOffRequestModal({
                 note: note.trim() || null,
                 // A manager entering leave for someone approves it directly; their
                 // own leave is a request like anyone's (someone else approves).
-                approved: managerMode && userId !== selfId,
-                reviewed_by: managerMode && userId !== selfId ? selfId : null,
+                approved: decidesForOthers && userId !== selfId,
+                reviewed_by: decidesForOthers && userId !== selfId ? selfId : null,
             });
             qc.invalidateQueries({ queryKey: ['time-off'] });
             // Approved leave deletes the member's rota shifts on those days (DB trigger).
@@ -220,6 +224,10 @@ export function TimeOffCard({
     const [balancesOpen, setBalancesOpen] = useState(false);
     const invalidateLeave = useInvalidateLeave();
     const seesBalances = can(user, 'requests.view');
+    // The buttons follow the request rights the DB checks (not rota rights):
+    // deciding needs Requests → change, removing others' / decided leave Requests → delete.
+    const canDecide = can(user, 'requests.decide');
+    const canDeleteAny = can(user, 'requests.delete');
     const own = useLeaveBalances(new Date().getFullYear()).data?.find((b) => b.user_id === selfId);
 
     const invalidate = () => {
@@ -334,7 +342,7 @@ export function TimeOffCard({
                                     {e.note ? <span className="text-gray-400"> · {e.note}</span> : null}
                                 </span>
                             </span>
-                            {e.status === 'pending' && managerMode && e.user_id !== selfId ? (
+                            {e.status === 'pending' && managerMode && e.user_id !== selfId && canDecide ? (
                                 <span className="flex items-center gap-1 shrink-0">
                                     <button
                                         onClick={() => reviewM.mutate({ id: e.id, approve: true })}
@@ -351,7 +359,7 @@ export function TimeOffCard({
                                         <XIcon weight="bold" className="w-4 h-4" />
                                     </button>
                                 </span>
-                            ) : e.status === 'pending' || managerMode ? (
+                            ) : (e.user_id === selfId && e.status === 'pending') || (managerMode && canDeleteAny) ? (
                                 <button
                                     onClick={() => withdraw(e)}
                                     aria-label={`${t('timeoff.withdraw')}: ${t(KIND_KEYS[e.kind])}, ${range(e)}`}
@@ -362,7 +370,7 @@ export function TimeOffCard({
                                 </button>
                             ) : (
                                 <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-micro font-bold normal-case tracking-normal ${STATUS_TONE[e.status]}`}>
-                                    {t(e.status === 'approved' ? 'timeoff.approved' : 'timeoff.declined')}
+                                    {t(e.status === 'approved' ? 'timeoff.approved' : e.status === 'declined' ? 'timeoff.declined' : 'timeoff.waiting')}
                                 </span>
                             )}
                         </li>

@@ -52,6 +52,13 @@ export const clearsRota = (kind: LeaveKind | undefined, partDay: boolean) => !pa
 /** A single-day request with its own hours (the app sets hours only for "part of the day"). */
 export const isPartDay = (e: Pick<TimeOff, 'hours_auto' | 'starts_on' | 'ends_on'>) => e.hours_auto === false && e.starts_on === e.ends_on;
 
+/**
+ * Does approved leave take the whole day off the rota (lock it for planning)?
+ * The same rule as clearsRota / clear_shifts_for_time_off: not for work
+ * elsewhere (home office, business trip), not for part of one day.
+ */
+export const leaveLocksDay = (e: Pick<TimeOff, 'kind' | 'hours_auto' | 'starts_on' | 'ends_on'>): boolean => clearsRota(e.kind, isPartDay(e));
+
 export const todayStr = () => {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

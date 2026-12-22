@@ -64,6 +64,8 @@ interface RosterGridProps {
     onRemoveRow?: (memberId: string) => void;
     /** Approved-leave marker for a member+day (localized short code, e.g. "V"). */
     leaveFor?: (memberId: string, date: string) => string | undefined;
+    /** Does that leave lock the day? Part-day leave and work elsewhere don't (default: locks). */
+    leaveLocks?: (memberId: string, date: string) => boolean;
     /** Tapping a member's name opens their profile. */
     onOpenProfile?: (memberId: string) => void;
     /** Localized public-holiday name for a day, or null. */
@@ -111,7 +113,7 @@ function WeekPreview({ days, tone }: { days: number[]; tone: 'sky' | 'emerald' }
     );
 }
 
-export function RosterGrid({ monthKey, rows, shifts, code, canManage, onCellTap, onQuickFill, onRemoveRow, leaveFor, onOpenProfile, holidayFor, requiredOn, availabilityFor, outsideHours, isLetter, restFor, cautionFor, labourFor, sumFor, overtimeFor }: RosterGridProps) {
+export function RosterGrid({ monthKey, rows, shifts, code, canManage, onCellTap, onQuickFill, onRemoveRow, leaveFor, leaveLocks, onOpenProfile, holidayFor, requiredOn, availabilityFor, outsideHours, isLetter, restFor, cautionFor, labourFor, sumFor, overtimeFor }: RosterGridProps) {
     const t = useTranslation();
     const [fillMenu, setFillMenu] = useState<{ id: string; name: string; left: number; top: number } | null>(null);
 
@@ -317,7 +319,7 @@ export function RosterGrid({ monthKey, rows, shifts, code, canManage, onCellTap,
                                                 const has = items.length > 0;
                                                 const allDay = has && items.every((s) => s.all_day || !!isLetter?.(s));
                                                 const leave = !has ? leaveFor?.(row.id, d.key) : undefined;
-                                                const tappable = canManage && row.editable && !!onCellTap && !leave;
+                                                const tappable = canManage && row.editable && !!onCellTap && (!leave || leaveLocks?.(row.id, d.key) === false);
                                                 const holiday = holidayFor?.(d.key) ?? null;
                                                 const avail = !leave ? availabilityFor?.(row.id, d.key) : undefined;
                                                 const conflict = has && avail?.kind === 'unavailable';

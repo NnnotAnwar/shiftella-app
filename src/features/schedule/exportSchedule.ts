@@ -3,7 +3,7 @@ import autoTable from 'jspdf-autotable';
 import { registerPdfFont } from '@shared/utils/pdfFont';
 import { Capacitor } from '@capacitor/core';
 import type { ScheduledShift } from '@shared/types';
-import { formatTime, weekdayShortLabels } from '@shared/utils/date';
+import { formatDateNumeric, formatTime, weekdayShortLabels } from '@shared/utils/date';
 import { shareNative } from '@shared/utils/shareExport';
 
 /**
@@ -165,7 +165,7 @@ function buildGridPdf(ctx: ScheduleExportContext): jsPDF {
         doc.text(`${section.name} — ${ctx.periodLabel}`, 14, 16);
         doc.setFontSize(9);
         doc.setTextColor(120);
-        doc.text(`${ctx.labels.title} · ${ctx.labels.generatedOn}: ${new Date().toLocaleDateString()}`, 14, 22);
+        doc.text(`${ctx.labels.title} · ${ctx.labels.generatedOn}: ${formatDateNumeric(new Date())}`, 14, 22);
 
         // Two bands like the on-screen grid (1–15 / 16–end): bigger, printable
         // cells. Σ only on the second band, same as the interface.
@@ -236,7 +236,7 @@ function buildPdf(ctx: ScheduleExportContext): jsPDF {
         doc.text(`${section.name} — ${ctx.periodLabel}`, 14, 16);
         doc.setFontSize(9);
         doc.setTextColor(120);
-        doc.text(`${ctx.labels.title} · ${ctx.labels.generatedOn}: ${new Date().toLocaleDateString()}`, 14, 22);
+        doc.text(`${ctx.labels.title} · ${ctx.labels.generatedOn}: ${formatDateNumeric(new Date())}`, 14, 22);
 
         autoTable(doc, {
             startY: 27,
@@ -290,7 +290,7 @@ async function buildExcel(ctx: ScheduleExportContext) {
             const byDay = memberDayMap(section.shifts);
             const aoa: (string | number)[][] = [
                 [`${section.name} — ${ctx.periodLabel}`],
-                [`${L.generatedOn}: ${new Date().toLocaleDateString()}`],
+                [`${L.generatedOn}: ${formatDateNumeric(new Date())}`],
                 [],
                 [L.colMember, ...Array.from({ length: days }, (_, d) => d + 1), 'Σ'],
                 ...section.rows.map((row) => [
@@ -318,7 +318,7 @@ async function buildExcel(ctx: ScheduleExportContext) {
         const rows = [...section.shifts].sort((a, b) => a.starts_at.localeCompare(b.starts_at));
         const aoa: (string | number)[][] = [
             [`${section.name} — ${ctx.periodLabel}`],
-            [`${L.generatedOn}: ${new Date().toLocaleDateString()}`],
+            [`${L.generatedOn}: ${formatDateNumeric(new Date())}`],
             [],
             [L.colDate, L.colDay, L.colMember, L.colStart, L.colEnd, L.colNote],
             ...rows.map((s) => {

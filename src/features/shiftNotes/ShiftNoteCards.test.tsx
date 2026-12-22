@@ -40,7 +40,7 @@ const svc = vi.hoisted(() => ({
     update: vi.fn(),
     remove: vi.fn(),
 }));
-vi.mock('./shiftNoteService', () => ({ shiftNoteService: svc }));
+vi.mock('./shiftNoteService', () => ({ shiftNoteService: svc, NOTE_DELETE_CLOSED: 'NOTE_DELETE_CLOSED' }));
 
 import { HandoverCard } from './HandoverCard';
 import { ShiftNoteCard } from './ShiftNoteCard';
@@ -136,5 +136,16 @@ describe('ShiftNoteCard', () => {
         const t = toasts.find((x) => x.message === 'notes.deleted');
         await act(async () => t?.opts?.onExpire?.());
         expect(svc.remove).toHaveBeenCalledWith('mine');
+    });
+
+    it('a delete that lands after the 15-minute window says so', async () => {
+        svc.forShifts.mockResolvedValue([mk({ id: 'mine', shift_id: 's1', author_id: 'me', body: 'Late note', created_at: new Date().toISOString() })]);
+        svc.remove.mockRejectedValue(new Error('NOTE_DELETE_CLOSED'));
+        renderWith(<ShiftNoteCard />);
+        fireEvent.click(await screen.findByRole('button', { name: 'common.delete' }));
+        await waitFor(() => expect(screen.queryByText('Late note')).toBeNull());
+        const t = toasts.find((x) => x.message === 'notes.deleted');
+        await act(async () => t?.opts?.onExpire?.());
+        await waitFor(() => expect(toasts.some((x) => x.message === 'notes.deleteClosed')).toBe(true));
     });
 });

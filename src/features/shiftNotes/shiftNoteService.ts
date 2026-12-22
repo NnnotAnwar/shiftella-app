@@ -18,6 +18,9 @@ const SELECT = '*, author:profiles!shift_notes_author_id_fkey(username, first_na
 
 const ReadSchema = z.object({ note_id: z.string() });
 
+/** remove() deleted nothing — the note is no longer the caller's to delete. */
+export const NOTE_DELETE_CLOSED = 'NOTE_DELETE_CLOSED';
+
 /** Local calendar day of a date as `YYYY-MM-DD`. */
 export function toDayKey(d: Date): string {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -97,9 +100,12 @@ export const shiftNoteService = {
         return ShiftNoteSchema.parse(data);
     },
 
+    /** RLS hides rows it won't delete (e.g. the author's 15-minute window has
+     *  passed), so "no error" can still mean "nothing deleted": check the rows. */
     async remove(id: string): Promise<void> {
-        const { error } = await supabase.from('shift_notes').delete().eq('id', id);
+        const { data, error } = await supabase.from('shift_notes').delete().eq('id', id).select('id');
         if (error) throw error;
+        if (!data || data.length === 0) throw new Error(NOTE_DELETE_CLOSED);
     },
 
     /** Which of these notes I've already read. */

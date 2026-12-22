@@ -19,6 +19,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useShiftContext } from './ShiftContext';
 import { useAuthContext } from '@features/auth/AuthContext';
 import { usePreferences, useTranslation } from '@shared/preferences/PreferencesContext';
+import { INTL_LOCALE } from '@shared/i18n/translations';
 import { type Shift } from '@shared/types';
 import { DataTable, type Column } from '@shared/components/DataTable';
 import { MonthPicker } from '@shared/components/MonthPicker';
@@ -306,7 +307,7 @@ export default function OverviewPage() {
     const pay = estimatePay(stats.totalHours, myRate.hourly_rate);
     statCards.push({
       label: t('wage.estPay'),
-      value: new Intl.NumberFormat(undefined, { style: 'currency', currency: myRate.currency, maximumFractionDigits: 0 }).format(pay),
+      value: new Intl.NumberFormat(INTL_LOCALE[language], { style: 'currency', currency: myRate.currency, maximumFractionDigits: 0 }).format(pay),
       icon: CoinsIcon,
     });
   }

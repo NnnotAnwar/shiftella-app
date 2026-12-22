@@ -34,6 +34,9 @@ import { MAX_IMPORT_ROWS, readSheetAt } from './readSheet';
 import { contractService } from '@features/leave/contractTypes';
 import { leaveKeys } from '@features/leave/useLeave';
 
+/** Invitations one admin may send per 15 minutes (INVITE_LIMIT in supabase/functions/_shared/invite.ts). */
+const INVITES_PER_WINDOW = 60;
+
 type SendStatus = 'pending' | 'sending' | 'sent' | 'failed' | 'skipped' | 'overLimit';
 interface RowResult {
     status: SendStatus;
@@ -217,6 +220,14 @@ export function ImportMembersModal({ onClose, defaultOrgId }: { onClose: () => v
                     nudge('members');
                     break;
                 }
+                // The invite rate limit: every later row would fail the same way —
+                // stop here; "Retry failed" sends them once the 15 minutes are over.
+                if (e instanceof FunctionError && e.code === 'TOO_MANY') {
+                    const error = inviteErrorMessage(e, t, t('admin.inviteSendError'));
+                    for (const rest of list.slice(i)) setStatus(rest.line, { status: 'failed', error });
+                    failed += list.length - i;
+                    break;
+                }
                 failed++;
                 setStatus(row.line, { status: 'failed', error: inviteErrorMessage(e, t, t('admin.inviteSendError')) });
             }
@@ -337,6 +348,9 @@ export function ImportMembersModal({ onClose, defaultOrgId }: { onClose: () => v
                                 )}
                                 {rows.some((r) => r.roleNotFound && !r.issue) && (
                                     <span className="text-ink-soft dark:text-slate-400">{t('import.defaultRoleHint')}</span>
+                                )}
+                                {!isSuperAdmin && sendable.length > INVITES_PER_WINDOW && (
+                                    <span className="text-amber-700 dark:text-amber-400">{t('import.rateLimitHint', { n: INVITES_PER_WINDOW })}</span>
                                 )}
                                 {rows.some((r) => r.contractUnknown && !r.issue) && (
                                     <span className="text-amber-700 dark:text-amber-400">{t('import.contractUnknownHint')}</span>

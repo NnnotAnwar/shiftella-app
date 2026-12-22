@@ -98,3 +98,20 @@ describe('readSheet (Excel via SheetJS)', () => {
         expect(rows[0]).toEqual(['email']);
     });
 });
+
+describe('readSheet: text files by content', () => {
+    it('a UTF-8 .tsv keeps its diacritics (read as text, not by SheetJS)', async () => {
+        const data = new TextEncoder().encode('Jméno\tE-mail\nJana Nováková\tjana@example.com\n');
+        const rows = await readSheet(fakeFile('lide.tsv', data.buffer as ArrayBuffer, 'text/tab-separated-values'));
+        expect(rows).toEqual([
+            ['Jméno', 'E-mail'],
+            ['Jana Nováková', 'jana@example.com'],
+        ]);
+    });
+
+    it('a CSV with no extension or type is read as text too', async () => {
+        const data = new TextEncoder().encode('E-mail;Jméno\neva@example.com;Eva Dvořáková\n');
+        const rows = await readSheet(fakeFile('export', data.buffer as ArrayBuffer));
+        expect(rows[1]).toEqual(['eva@example.com', 'Eva Dvořáková']);
+    });
+});

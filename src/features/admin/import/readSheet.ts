@@ -20,7 +20,13 @@ export async function readSheet(file: File): Promise<string[][]> {
 export async function readSheetAt(file: File): Promise<{ rows: string[][]; firstLine: number }> {
     if (file.size > MAX_IMPORT_BYTES) throw new Error('FILE_TOO_LARGE');
     const buffer = await file.arrayBuffer();
-    const isCsv = /\.(csv|txt)$/i.test(file.name) || file.type === 'text/csv';
+    // By content, not by name / type (.tsv, or a picker that sends no type):
+    // xlsx / ods are zip files ("PK"), old .xls is OLE2 (D0 CF 11 E0); anything
+    // else is text — read by our CSV reader, which handles UTF-8 and Windows-1250.
+    const head = new Uint8Array(buffer, 0, Math.min(4, buffer.byteLength));
+    const isZip = head[0] === 0x50 && head[1] === 0x4b;
+    const isOle = head[0] === 0xd0 && head[1] === 0xcf && head[2] === 0x11 && head[3] === 0xe0;
+    const isCsv = !isZip && !isOle;
     let raw: string[][];
     let origin = 0; // 0-based sheet row of the grid's first row
     if (isCsv) {

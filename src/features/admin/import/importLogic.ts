@@ -80,11 +80,22 @@ export function detectMapping(rows: string[][]): { mapping: ColumnMapping; hasHe
     const normalized = first.map((c) => normalizeHeader(String(c ?? '')));
     let matched = 0;
     for (const field of IMPORT_FIELDS) {
-        const idx = normalized.findIndex((h, i) => h !== '' && HEADER_ALIASES[field].includes(h) && !Object.values(mapping).includes(i));
+        // Best alias first, not the left-most column: "Adresa" (a street) left of
+        // "E-mail" must not win the e-mail column.
+        let idx = -1;
+        for (const alias of HEADER_ALIASES[field]) {
+            idx = normalized.findIndex((h, i) => h === alias && !Object.values(mapping).includes(i));
+            if (idx >= 0) break;
+        }
         if (idx >= 0) {
             mapping[field] = idx;
             matched++;
         }
+    }
+    // "Name" + "Surname": the name column holds the first name.
+    if (mapping.fullName >= 0 && mapping.lastName >= 0 && mapping.firstName < 0) {
+        mapping.firstName = mapping.fullName;
+        mapping.fullName = -1;
     }
     // A full-name column is only useful when there are no separate name columns.
     if (mapping.firstName >= 0 && mapping.lastName >= 0) mapping.fullName = -1;

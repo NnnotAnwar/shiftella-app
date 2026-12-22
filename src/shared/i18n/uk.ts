@@ -1965,6 +1965,7 @@ export const uk: PartialDictionary = {
     'unit.h': 'год',
     'unit.min': 'хв',
     'timeoff.removedToast': 'Вихідний прибрано.',
+    'requests.withdrawnToast': 'Запит відкликано.',
     'nav.closeMenu': 'Закрити меню',
     'nav.primary': 'Головна навігація',
     'time.hour': 'Година',

@@ -12,6 +12,7 @@ import { RequestCard } from './RequestCard';
 import { MemberRequestModal } from './MemberRequestModal';
 import { useRequests, canDecideOn, markRequestsSeen, isMine } from './useRequests';
 import { HelpLink } from '@features/help/HelpLink';
+import { toast } from '@shared/toast/toastStore';
 
 /**
  * --- REQUESTS (the shared inbox) ---
@@ -32,6 +33,9 @@ export function RequestsPage() {
     const [tab, setTab] = useState<Tab>(canObserve ? 'review' : 'mine');
     const [requesting, setRequesting] = useState(false);
     const [asking, setAsking] = useState(false);
+    // Withdrawing is one tap + Undo (as on the Schedule's time-off card): the card
+    // hides at once and the request is withdrawn only when the toast expires.
+    const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set());
 
     // Looking at your own requests clears the "new decision" badge.
     useEffect(() => {
@@ -49,6 +53,21 @@ export function RequestsPage() {
               { id: 'mine', label: t('requests.mine') },
           ]
         : [];
+
+    const unhide = (key: string) =>
+        setHidden((prev) => {
+            const next = new Set(prev);
+            next.delete(key);
+            return next;
+        });
+    const withdrawWithUndo = (item: (typeof mine)[number]) => {
+        setHidden((prev) => new Set(prev).add(item.key));
+        toast(t(item.type === 'timeoff' ? 'timeoff.removedToast' : 'requests.withdrawnToast'), 'success', {
+            action: { label: t('common.undo'), onClick: () => unhide(item.key) },
+            onExpire: () => withdraw.mutate(item, { onSettled: () => unhide(item.key) }),
+        });
+    };
+    const shownMine = mine.filter((i) => !hidden.has(i.key));
 
     const busyKey = decide.isPending ? decide.variables?.item.key : withdraw.isPending ? withdraw.variables?.key : null;
     const empty = (text: string, hint?: string, icon = CheckCircleIcon) => <EmptyState icon={icon} title={text} hint={hint} />;
@@ -124,17 +143,17 @@ export function RequestsPage() {
                             {t('mreq.new')}
                         </Button>
                     </div>
-                    {mine.length === 0 ? (
+                    {shownMine.length === 0 ? (
                         empty(t('requests.mineEmpty'), t('requests.mineEmptyHint'), TrayIcon)
                     ) : (
                         <ul className="space-y-2">
-                            {mine.map((item) => (
+                            {shownMine.map((item) => (
                                 <RequestCard
                                     key={item.key}
                                     item={item}
                                     showPerson={false}
                                     busy={busyKey === item.key}
-                                    onWithdraw={item.type !== 'name' ? () => withdraw.mutate(item) : undefined}
+                                    onWithdraw={item.type !== 'name' ? () => withdrawWithUndo(item) : undefined}
                                 />
                             ))}
                         </ul>

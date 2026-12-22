@@ -83,6 +83,7 @@ describe('result copy', () => {
         expect(kioskErrorText('rate_limited', t as never)).toBe('kiosk.err.slowDown');
         expect(kioskErrorText('device_locked', t as never)).toBe('kiosk.err.slowDown');
         expect(kioskErrorText('too_soon', t as never, { started: '08:02' })).toBe('kiosk.err.tooSoon|time=08:02');
+        expect(kioskErrorText('already_in', t as never)).toBe('kiosk.err.alreadyIn');
         expect(kioskErrorText('offline', t as never)).toBe('kiosk.err.offline');
         expect(kioskErrorText('network_required', t as never)).toBe('kiosk.err.network');
         expect(kioskErrorText('plan', t as never)).toBe('kiosk.err.plan');

@@ -84,6 +84,8 @@ export function kioskErrorText(error: string, t: T, extra: { until?: string | nu
             return t('kiosk.err.slowDown');
         case 'too_soon':
             return t('kiosk.err.tooSoon', { time: extra.started ?? '' });
+        case 'already_in':
+            return t('kiosk.err.alreadyIn');
         case 'offline':
             return t('kiosk.err.offline');
         case 'network_required':

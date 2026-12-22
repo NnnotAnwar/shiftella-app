@@ -7,21 +7,23 @@ import { Button } from '@shared/components/Button';
 import { FormError } from '@shared/components/FormError';
 import type { Location, Shift, Profile } from '@shared/types';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
-import { buildShiftDates } from '../shiftTimes';
+import { shiftEditorTimes } from '../shiftTimes';
 
 /**
  * --- SHIFT EDITOR MODAL ---
  * Create or edit a member's shift. The start day is chosen with a custom
  * {@link DatePicker} and the start/end times with a custom {@link TimePicker}
  * (no native pickers). An end time on/before the start is treated as an overnight
- * shift (rolls to the next day). A shift always has a start and an end; times use
- * the device's local timezone, converted to ISO.
+ * shift (rolls to the next day). A new shift always gets an end; a RUNNING shift
+ * (no end yet) starts with an empty End = "still running" — saving keeps it open
+ * unless the manager picks an end. Times use the device's local timezone,
+ * converted to ISO.
  */
 
 export interface ShiftFormValues {
     location_id: string;
     started_at: string; // ISO
-    ended_at: string | null; // ISO (always set — shifts are never left open here)
+    ended_at: string | null; // ISO, or null = the shift keeps running
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -66,32 +68,36 @@ export function ShiftEditorModal({
 
     const [locationId, setLocationId] = useState(shift?.location_id ?? pickable[0]?.id ?? '');
     const [start, setStart] = useState(() => (shift ? isoToTime(shift.started_at) : '08:00'));
-    const [end, setEnd] = useState(() =>
-        shift?.ended_at ? isoToTime(shift.ended_at) : shift ? isoToTime(shift.started_at) : '16:00',
-    );
+    // Editing a running shift: End starts empty = "still running" (never the
+    // start time — that would roll into a 24 h shift on save).
+    const isRunning = !!shift && !shift.ended_at;
+    const [end, setEnd] = useState(() => (shift ? (shift.ended_at ? isoToTime(shift.ended_at) : '') : '16:00'));
 
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
     // End on/before start means the shift runs past midnight → ends next day.
-    const overnight = end <= start;
+    const overnight = end !== '' && end <= start;
 
     const handleSubmit = async () => {
         setError(null);
         if (!locationId) return setError(t('shiftEditor.chooseLocation'));
 
-        const { startDate, endDate } = buildShiftDates(date, start, end);
+        const times = shiftEditorTimes(date, start, end);
+        if (!times.ok) return setError(t('shiftEditor.endInFuture'));
 
         setBusy(true);
         try {
             await onSubmit({
                 location_id: locationId,
-                started_at: startDate.toISOString(),
-                ended_at: endDate.toISOString(),
+                started_at: times.started_at,
+                ended_at: times.ended_at,
             });
             onClose();
         } catch (err) {
-            setError(err instanceof Error ? err.message : t('shiftEditor.saveError'));
+            const msg = err instanceof Error ? err.message : '';
+            // The server's own check (admin_*_shift, 20261222010000) in the user's language.
+            setError(msg.includes('SHIFT_END_IN_FUTURE') ? t('shiftEditor.endInFuture') : msg || t('shiftEditor.saveError'));
             setBusy(false);
         }
     };
@@ -124,10 +130,27 @@ export function ShiftEditorModal({
                     </div>
                     <div className="space-y-1.5">
                         <label className="text-label text-gray-400">{t('shiftEditor.end')}</label>
-                        <TimePicker value={end} onChange={setEnd} aria-label={t('shiftEditor.endTime')} />
+                        <TimePicker
+                            value={end}
+                            onChange={setEnd}
+                            placeholder={t('shiftEditor.running')}
+                            aria-label={t('shiftEditor.endTime')}
+                        />
                         {overnight && <p className="text-micro text-amber-500">{t('shiftEditor.overnight')}</p>}
+                        {isRunning && end !== '' && (
+                            <button
+                                type="button"
+                                onClick={() => setEnd('')}
+                                className="text-micro font-medium text-emerald-600 hover:underline dark:text-emerald-400"
+                            >
+                                {t('shiftEditor.keepRunning')}
+                            </button>
+                        )}
                     </div>
                 </div>
+                {isRunning && end === '' && (
+                    <p className="text-caption text-gray-500 dark:text-gray-400">{t('shiftEditor.runningHint')}</p>
+                )}
 
                 <FormError message={error} />
 

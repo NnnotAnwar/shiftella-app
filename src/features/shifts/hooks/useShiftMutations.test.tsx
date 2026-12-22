@@ -18,6 +18,7 @@ vi.mock('@shared/toast/toastStore', () => ({ toast: vi.fn() }));
 import { shiftService } from '../shiftService';
 import { toast } from '@shared/toast/toastStore';
 import { useShiftMutations } from './useShiftMutations';
+import { AlreadyClockedInError } from '../clockErrors';
 
 const user: User = {
     id: 'u1',
@@ -155,5 +156,36 @@ describe('useShiftMutations', () => {
             await result.current.endShift.mutateAsync('s-own');
         });
         expect(toast).not.toHaveBeenCalled();
+    });
+
+    it('clocked in from another device a moment ago: a friendly note and the running shift is refetched', async () => {
+        const { qc, result } = setup((c) => {
+            c.setQueryData(boardKey, []);
+            c.setQueryData(activeKey, null);
+        }, t);
+        const invalidate = vi.spyOn(qc, 'invalidateQueries');
+        vi.mocked(shiftService.startShift).mockRejectedValue(new AlreadyClockedInError());
+
+        await act(async () => {
+            await result.current.startShift.mutateAsync('loc1').catch(() => {});
+        });
+
+        expect(qc.getQueryData<ShiftWithProfile[]>(boardKey)).toEqual([]);
+        expect(toast).toHaveBeenCalledWith('t:shifts.alreadyIn', 'info');
+        expect(toast).toHaveBeenCalledTimes(1);
+        expect(invalidate).toHaveBeenCalledWith({ queryKey: activeKey });
+    });
+
+    it('a refused location change (venue network) shows the translated reason', async () => {
+        const { result } = setup((c) => c.setQueryData(activeKey, ownShift), t);
+        vi.mocked(shiftService.changeShiftLocation).mockRejectedValue({ message: 'VENUE_NETWORK_REQUIRED: Clock-in at this location is only possible on its network.' });
+
+        await act(async () => {
+            await result.current.changeLocation
+                .mutateAsync({ shiftId: 's-own', newLocationId: 'loc2', previousLocationId: 'loc1' })
+                .catch(() => {});
+        });
+
+        expect(toast).toHaveBeenCalledWith('t:venueNet.err.required');
     });
 });

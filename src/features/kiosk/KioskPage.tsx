@@ -223,6 +223,8 @@ export function KioskPage() {
                 const started = res.started_at ? clockFmt(res.started_at) : null;
                 setView({ kind: 'error', text: kioskErrorText(res.error, t, { until, started }), member });
                 if (res.error === 'unpaired' || res.error === 'plan' || res.error === 'network_required') void info.refetch();
+                // Clocked in on the phone at the same moment: show who is in now.
+                if (res.error === 'already_in' && showBoard) void board.refetch();
             }
         } catch (e) {
             setView({ kind: 'error', text: kioskErrorText(e instanceof KioskOfflineError ? 'offline' : 'generic', t), member });

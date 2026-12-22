@@ -18,7 +18,7 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { useShiftContext } from './ShiftContext';
 import { useAuthContext } from '@features/auth/AuthContext';
-import { useTranslation } from '@shared/preferences/PreferencesContext';
+import { usePreferences, useTranslation } from '@shared/preferences/PreferencesContext';
 import { type Shift } from '@shared/types';
 import { DataTable, type Column } from '@shared/components/DataTable';
 import { MonthPicker } from '@shared/components/MonthPicker';
@@ -54,6 +54,7 @@ export default function OverviewPage() {
   const { userShifts, locations, isLoading } = useShiftContext();
   const { user } = useAuthContext();
   const t = useTranslation();
+  const { language } = usePreferences();
 
   const [selectedMonth, setSelectedMonth] = useState<string | null>(() => {
     const now = new Date();
@@ -271,7 +272,7 @@ export default function OverviewPage() {
       periodLabel,
       shifts: stats.shifts,
       locationName,
-      labels: makeExportLabels(t),
+      labels: makeExportLabels(t, language),
     }, fmt);
     setExportOpen(false);
   };

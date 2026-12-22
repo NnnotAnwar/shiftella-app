@@ -274,6 +274,7 @@ class Query implements PromiseLike<Result> {
     private payload: Row[] = [];
     private patch: Row = {};
     private conflict = 'id';
+    private ignoreDuplicates = false;
     private table: string;
 
     constructor(table: string) {
@@ -292,10 +293,12 @@ class Query implements PromiseLike<Result> {
         this.payload = Array.isArray(rows) ? rows : [rows];
         return this;
     }
-    upsert(rows: Row | Row[], opts?: { onConflict?: string }) {
+    upsert(rows: Row | Row[], opts?: { onConflict?: string; ignoreDuplicates?: boolean }) {
         this.op = 'upsert';
         this.payload = Array.isArray(rows) ? rows : [rows];
         if (opts?.onConflict) this.conflict = opts.onConflict;
+        // ON CONFLICT DO NOTHING: an existing row stays as it is.
+        this.ignoreDuplicates = !!opts?.ignoreDuplicates;
         return this;
     }
     update(patch: Row) {
@@ -344,6 +347,7 @@ class Query implements PromiseLike<Result> {
             const keys = this.conflict.split(',').map((k) => k.trim());
             for (const p of this.payload) {
                 const existing = this.op === 'upsert' ? rows.find((r) => keys.every((k) => p[k] !== undefined && r[k] === p[k])) : undefined;
+                if (existing && this.ignoreDuplicates) continue;
                 if (existing) {
                     Object.assign(existing, p, { updated_at: now });
                     affected.push(existing);

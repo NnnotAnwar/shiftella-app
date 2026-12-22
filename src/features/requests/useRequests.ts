@@ -7,9 +7,10 @@ import { toast } from '@shared/toast/toastStore';
 import type { NameChangeRequest, TimeOff, User } from '@shared/types';
 import { scheduleService } from '@features/schedule/scheduleService';
 import { adminService } from '@features/admin/adminService';
-import { leaveErr } from '@features/schedule/timeOffShared';
+import { clearsRota, isPartDay, leaveErr } from '@features/schedule/timeOffShared';
+import { leaveKeys } from '@features/leave/useLeave';
 import { requestsService } from './requestsService';
-import { swapBlockReason, swapService } from '@features/schedule/swaps/swapService';
+import { swapErrorKey, swapService } from '@features/schedule/swaps/swapService';
 import { planFeatureMessage } from '@features/billing/planErrors';
 import { swapKeys } from '@features/schedule/swaps/useShiftSwaps';
 import { personName, type ShiftSwap } from '@features/schedule/swaps/types';
@@ -42,6 +43,7 @@ const fromTimeOff = (e: TimeOff): RequestItem => ({
     kind: e.kind,
     startsOn: e.starts_on,
     endsOn: e.ends_on,
+    partDay: isPartDay(e),
 });
 
 const fromName = (r: NameChangeRequest): RequestItem => ({
@@ -191,7 +193,8 @@ export function useRequests() {
         },
     });
     const conflictsFor = (item: RequestItem): number => {
-        if (item.type !== 'timeoff' || !rotaQ.data) return 0;
+        // Work elsewhere and part-day absences leave the rota alone (clear_shifts_for_time_off).
+        if (item.type !== 'timeoff' || !rotaQ.data || !clearsRota(item.kind, !!item.partDay)) return 0;
         const [fy, fm, fd] = item.startsOn!.split('-').map(Number);
         const [ty, tm, td] = item.endsOn!.split('-').map(Number);
         const start = new Date(fy, fm - 1, fd).getTime();
@@ -208,6 +211,8 @@ export function useRequests() {
         qc.invalidateQueries({ queryKey: ['schedule'] });
         // An approved swap moves the shift to the taker.
         qc.invalidateQueries({ queryKey: swapKeys.all });
+        // Approved / withdrawn vacation and náhradní volno change the balances.
+        qc.invalidateQueries({ queryKey: leaveKeys.all });
     };
 
     const decide = useMutation({
@@ -223,12 +228,14 @@ export function useRequests() {
             toast(v.approve ? t('requests.approved') : t('requests.declined'), 'success');
         },
         onError: (e) => {
+            // Someone else may have decided (or the member withdrawn) meanwhile: show the current state.
+            refresh();
             const code = memberRequestError(e);
             if (code) return toast(t(`mreq.err.${code}` as 'mreq.err.request_empty'), 'error');
             const planMsg = planFeatureMessage(e, t);
             if (planMsg) return toast(planMsg, 'info');
-            const blocked = swapBlockReason(e);
-            toast(blocked ? t(`swap.blocked_${blocked}` as 'swap.blocked_busy') : leaveErr(e, t) || t('requests.error'), 'error');
+            const swapKey = swapErrorKey(e);
+            toast(swapKey ? t(swapKey) : leaveErr(e, t) || t('requests.error'), 'error');
         },
     });
 
@@ -240,7 +247,10 @@ export function useRequests() {
                   ? swapService.withdraw(item.id)
                   : scheduleService.deleteTimeOff(item.id),
         onSuccess: refresh,
-        onError: () => toast(t('requests.error'), 'error'),
+        onError: (e, item) => {
+            refresh();
+            toast(item.type === 'timeoff' ? leaveErr(e, t) : t('requests.error'), 'error');
+        },
     });
 
     return { user, toReview, history, mine, isLoading, error, conflictsFor, decide, withdraw };

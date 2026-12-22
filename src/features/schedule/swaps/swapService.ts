@@ -51,3 +51,20 @@ export const swapBlockReason = (e: unknown): 'busy' | 'leave' | 'unavailable' | 
     const m = /swap_blocked:(busy|leave|unavailable)/.exec(e instanceof Error ? e.message : String((e as { message?: string })?.message ?? e));
     return (m?.[1] as 'busy' | 'leave' | 'unavailable') ?? null;
 };
+
+/**
+ * "swap_stale:moved" → 'moved' (the shift was deleted or now belongs to someone
+ * else), 'past' (it has already started) — take / approve refuse both.
+ */
+export const swapStaleReason = (e: unknown): 'moved' | 'past' | null => {
+    const m = /swap_stale:(moved|past)/.exec(e instanceof Error ? e.message : String((e as { message?: string })?.message ?? e));
+    return (m?.[1] as 'moved' | 'past') ?? null;
+};
+
+/** Translation key for a refused take / approval, or null when it's another error. */
+export const swapErrorKey = (e: unknown) => {
+    const blocked = swapBlockReason(e);
+    if (blocked) return `swap.blocked_${blocked}` as const;
+    const stale = swapStaleReason(e);
+    return stale ? (`swap.stale_${stale}` as const) : null;
+};

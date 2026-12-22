@@ -15,10 +15,10 @@ import { LOCATIONS, MIN, ORG, SIM, at, clock, fill, iso, locName, stepLabel, typ
  *
  * Same rules as the app:
  *   • Start with no location does nothing but say what's missing (CheckIn.tsx);
- *   • picking a different location asks first ("Start your shift at" / "Move
- *     your shift to"); confirming off shift only picks the place; tapping the
- *     picked place again clears it, or says "You're already here" on shift
- *     (useLocationManagement.ts);
+ *   • off shift, picking a location just picks it (the shift starts with
+ *     Start); on shift, a different location asks first ("Move your shift
+ *     to"); tapping the picked place again clears it, or says "You're already
+ *     here" on shift (useLocationManagement.ts);
  *   • a move keeps ONE shift with the same start: location_id becomes the new
  *     place, previous_location_id the old one (useShiftMutations.changeLocation);
  *   • there is no break button: mandatory breaks come off automatically,
@@ -96,11 +96,11 @@ const COPY: Record<Language, Copy> = {
         recordedEmpty: 'Zatím nic. Ukončená směna se tu objeví tak, jak ji ukáže sekce {page}.',
         noLocWhy: 'Bez místa směna nezačne. Tlačítko je přesto aktivní a řekne, co chybí — vyberte místo nahoře.',
         picked: 'Vybráno: {loc}',
-        pickedWhy: 'Potvrzení jen vybere místo, směna začne až tlačítkem {start}. Výchozí místo z Nastavení je vybrané rovnou.',
+        pickedWhy: 'Výběr jen určí místo, směna začne až tlačítkem {start}. Výchozí místo z Nastavení je vybrané rovnou.',
         deselected: 'Výběr zrušen',
         deselectedWhy: 'Opětovné klepnutí na vybrané místo výběr zruší, dokud neběží směna.',
         cancelled: 'Nic se nezměnilo',
-        cancelledWhy: 'Místo se mění až po potvrzení, aby se nepřepnulo omylem.',
+        cancelledWhy: 'Běžící směna se přesune až po potvrzení, aby se nepřepnula omylem.',
         alreadyWhy: 'Na tomto místě už vaše směna běží, není co měnit.',
         started: 'Směna začala v {time} · {loc}',
         startedWhy: 'Od teď běží čas a přehled vás ukazuje na místě {loc}. Posuňte simulovaný čas a sledujte, kdy se začne odečítat přestávka.',
@@ -133,11 +133,11 @@ const COPY: Record<Language, Copy> = {
         recordedEmpty: 'Nothing yet. An ended shift shows here the way {page} shows it.',
         noLocWhy: 'A shift can’t start without a place. The button still works and says what’s missing — pick a location above.',
         picked: 'Picked: {loc}',
-        pickedWhy: 'Confirming only picks the place; the shift starts with {start}. A default location from Settings is picked for you.',
+        pickedWhy: 'Picking only chooses the place; the shift starts with {start}. A default location from Settings is picked for you.',
         deselected: 'Selection cleared',
         deselectedWhy: 'Tapping the picked location again clears it while no shift is running.',
         cancelled: 'Nothing changed',
-        cancelledWhy: 'The place changes only after you confirm, so it never switches by accident.',
+        cancelledWhy: 'A running shift moves only after you confirm, so it never switches by accident.',
         alreadyWhy: 'Your shift is already running here; there is nothing to change.',
         started: 'Shift started at {time} · {loc}',
         startedWhy: 'Time runs from now and the board shows you at {loc}. Move the simulated clock and watch when a break starts being deducted.',
@@ -170,11 +170,11 @@ const COPY: Record<Language, Copy> = {
         recordedEmpty: 'Zatiaľ nič. Ukončená zmena sa tu objaví tak, ako ju ukáže sekcia {page}.',
         noLocWhy: 'Bez miesta zmena nezačne. Tlačidlo je aj tak aktívne a povie, čo chýba — vyberte miesto hore.',
         picked: 'Vybrané: {loc}',
-        pickedWhy: 'Potvrdenie len vyberie miesto, zmena začne až tlačidlom {start}. Predvolené miesto z Nastavení je vybrané hneď.',
+        pickedWhy: 'Výber len určí miesto, zmena začne až tlačidlom {start}. Predvolené miesto z Nastavení je vybrané hneď.',
         deselected: 'Výber zrušený',
         deselectedWhy: 'Opätovné ťuknutie na vybrané miesto výber zruší, kým nebeží zmena.',
         cancelled: 'Nič sa nezmenilo',
-        cancelledWhy: 'Miesto sa mení až po potvrdení, aby sa neprepnulo omylom.',
+        cancelledWhy: 'Bežiaca zmena sa presunie až po potvrdení, aby sa neprepla omylom.',
         alreadyWhy: 'Na tomto mieste už vaša zmena beží, nie je čo meniť.',
         started: 'Zmena začala o {time} · {loc}',
         startedWhy: 'Odteraz beží čas a prehľad vás ukazuje na mieste {loc}. Posuňte simulovaný čas a sledujte, kedy sa začne odpočítavať prestávka.',
@@ -207,11 +207,11 @@ const COPY: Record<Language, Copy> = {
         recordedEmpty: 'Поки нічого. Завершена зміна з’явиться тут так, як її покаже розділ {page}.',
         noLocWhy: 'Без локації зміна не почнеться. Кнопка все одно працює й підказує, чого бракує — виберіть локацію вгорі.',
         picked: 'Вибрано: {loc}',
-        pickedWhy: 'Підтвердження лише вибирає місце; зміна почнеться кнопкою {start}. Локація за замовчуванням із Налаштувань вибирається сама.',
+        pickedWhy: 'Вибір лише визначає місце; зміна почнеться кнопкою {start}. Локація за замовчуванням із Налаштувань вибирається сама.',
         deselected: 'Вибір скасовано',
         deselectedWhy: 'Повторне натискання на вибрану локацію скасовує вибір, доки зміна не триває.',
         cancelled: 'Нічого не змінилося',
-        cancelledWhy: 'Локація змінюється лише після підтвердження, щоб не перемкнутися випадково.',
+        cancelledWhy: 'Поточна зміна переїжджає лише після підтвердження, щоб не перемкнутися випадково.',
         alreadyWhy: 'Ваша зміна вже триває тут, змінювати нічого.',
         started: 'Зміну почато о {time} · {loc}',
         startedWhy: 'Відтепер іде час, а табло показує вас у локації {loc}. Переведіть годинник і стежте, коли почне відраховуватися перерва.',
@@ -262,6 +262,10 @@ export default function ClockInPlayground() {
             if (active) return setResult({ tone: 'info', title: t('location.alreadyHere'), why: c.alreadyWhy });
             setSelected(null);
             return setResult({ tone: 'info', title: c.deselected, why: c.deselectedWhy });
+        }
+        if (!active) {
+            setSelected(id);
+            return setResult({ tone: 'ok', title: fill(c.picked, { loc: locName(id) }), why: fill(c.pickedWhy, { start: t('shifts.start') }) });
         }
         setPending(id);
     };

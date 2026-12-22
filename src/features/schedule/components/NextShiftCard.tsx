@@ -4,7 +4,7 @@ import { CalendarBlankIcon, CaretRightIcon, CheckCircleIcon } from '@phosphor-ic
 import { useAuthContext } from '@features/auth/AuthContext';
 import { useShiftContext } from '@features/shifts/ShiftContext';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
-import { formatTime, formatDateLong } from '@shared/utils/date';
+import { formatTime, formatWeekdayShort } from '@shared/utils/date';
 import { scheduleService } from '../scheduleService';
 import { useShiftConfirmations } from '../confirmation/useShiftConfirmations';
 
@@ -14,9 +14,11 @@ import { useShiftConfirmations } from '../confirmation/useShiftConfirmations';
  * location — right on the home screen, linking to the full schedule. A
  * published shift can be confirmed ("Got it") right here.
  */
+const WORKING_MATCH_MS = 3 * 60 * 60 * 1000;
+
 export function NextShiftCard() {
     const { user } = useAuthContext();
-    const { locations } = useShiftContext();
+    const { locations, activeShift } = useShiftContext();
     const t = useTranslation();
     const { confirmedIds, confirm } = useShiftConfirmations(user);
 
@@ -32,21 +34,35 @@ export function NextShiftCard() {
                 new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString(),
                 horizon.toISOString(),
             );
-            const mine = all
+            return all
                 .filter((s) => s.user_id === user!.id && new Date(s.ends_at).getTime() > Date.now())
                 .sort((a, b) => a.starts_at.localeCompare(b.starts_at));
-            return mine[0] ?? null;
         },
     });
 
-    const next = q.data;
+    // While clocked in, the planned shift being worked (start within ±3 h of the
+    // clock-in — the same match auto-close uses) is not the "next" one.
+    const working = activeShift ? new Date(activeShift.started_at) : null;
+    const isBeingWorked = (s: { starts_at: string; all_day: boolean }) =>
+        !!working &&
+        (s.all_day
+            ? new Date(s.starts_at).toDateString() === working.toDateString()
+            : Math.abs(new Date(s.starts_at).getTime() - working.getTime()) <= WORKING_MATCH_MS);
+    const next = q.data?.find((s) => !isBeingWorked(s)) ?? null;
     if (!next) return null;
 
     const locName = next.location_id
         ? locations.find((l) => l.id === next.location_id)?.name ?? '—'
         : t('schedule.noLocation');
-    const isToday = new Date(next.starts_at).toDateString() === new Date().toDateString();
-    const when = isToday ? t('common.today') : formatDateLong(next.starts_at);
+    const day = new Date(next.starts_at).toDateString();
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const when =
+        day === new Date().toDateString()
+            ? t('common.today')
+            : day === tomorrow.toDateString()
+              ? t('common.tomorrow')
+              : formatWeekdayShort(next.starts_at);
     const time = next.all_day ? t('schedule.allDay') : `${formatTime(next.starts_at)}–${formatTime(next.ends_at)}`;
 
     const confirmed = confirmedIds.has(next.id);

@@ -25,18 +25,21 @@ export const DEFAULT_NOTIFICATION_PREFS: NotificationPrefs = {
 };
 
 async function fetchPrefs(userId: string): Promise<NotificationPrefs> {
-    const { data } = await supabase
+    const { data, error } = await supabase
         .from('notification_preferences')
         .select('push_enabled, shifts, account, requests')
         .eq('user_id', userId)
         .maybeSingle();
+    if (error) throw error;
     return { ...DEFAULT_NOTIFICATION_PREFS, ...(data ?? {}) };
 }
 
 /**
  * Load + optimistically update the current user's notification preferences.
  * Switches stay disabled until `loaded` (a tap before that would act on the
- * defaults). A change writes only the switched key (a new row gets the DB
+ * defaults). A failed load keeps them disabled and sets `failed` — showing the
+ * defaults (all on) would claim settings the person may have turned off;
+ * `retry()` loads again. A change writes only the switched key (a new row gets the DB
  * defaults, all on, for the rest) and rolls back with a toast if it fails —
  * unless the same switch was flipped again meanwhile.
  */
@@ -45,6 +48,8 @@ export function useNotificationPrefs() {
     const t = useTranslation();
     const [prefs, setPrefs] = useState<NotificationPrefs>(DEFAULT_NOTIFICATION_PREFS);
     const [loaded, setLoaded] = useState(false);
+    const [failed, setFailed] = useState(false);
+    const [attempt, setAttempt] = useState(0);
     // Latest change per key, so a late failure doesn't undo a newer flip.
     const versions = useRef<Partial<Record<PrefKey, number>>>({});
 
@@ -53,17 +58,24 @@ export function useNotificationPrefs() {
         let active = true;
         fetchPrefs(user.id)
             .then((p) => {
-                if (active) setPrefs(p);
+                if (!active) return;
+                setPrefs(p);
+                setFailed(false);
+                setLoaded(true);
             })
-            // A failed load still unlocks the switches: a change saves only its own key.
-            .catch((err) => console.error('Failed to load notification settings:', err))
-            .finally(() => {
-                if (active) setLoaded(true);
+            .catch((err) => {
+                console.error('Failed to load notification settings:', err);
+                if (active) setFailed(true);
             });
         return () => {
             active = false;
         };
-    }, [user]);
+    }, [user, attempt]);
+
+    const retry = useCallback(() => {
+        setFailed(false);
+        setAttempt((n) => n + 1);
+    }, []);
 
     const update = useCallback(
         (patch: Partial<NotificationPrefs>) => {
@@ -99,5 +111,5 @@ export function useNotificationPrefs() {
         [user, prefs, t],
     );
 
-    return { prefs, loaded, update };
+    return { prefs, loaded, failed, retry, update };
 }

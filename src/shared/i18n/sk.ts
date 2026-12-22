@@ -294,6 +294,7 @@ export const sk: PartialDictionary = {
     'settings.notif.account': 'Účet a profil',
     'settings.notif.requests': 'Žiadosti na schválenie',
     'settings.notif.saveFailed': 'Nastavenie oznámení sa nepodarilo uložiť. Skúste to znova.',
+    'settings.notif.loadFailed': 'Nastavenie oznámení sa nepodarilo načítať.',
     'settings.telegram.title': 'Telegram',
     'settings.telegram.hint': 'Upozornenia a rýchle príkazy v Telegrame.',
     'settings.telegram.connect': 'Prepojiť',

@@ -4,7 +4,7 @@ Living plan for **Shiftella**. Direction, not commitments — dates and scope
 change. Concrete work is tracked as **GitHub Issues** grouped into **Milestones**;
 this file is the high-level story, plus a large **idea backlog** to draw from.
 
-_Last updated: December 22, 2026 · current version 1.17.5 “Chomutov”._
+_Last updated: December 23, 2026 · current version 1.17.6 “Chomutov”._
 
 ---
 
@@ -14,7 +14,7 @@ _Nothing yet._
 
 ## ✅ Shipped (recent highlights)
 
-- **v1.17 “Chomutov”** (1.17.0 – 1.17.5) — **faces and a smarter Telegram bot**:
+- **v1.17 “Chomutov”** (1.17.0 – 1.17.6) — **faces and a smarter Telegram bot**:
   - **Profile pictures** — everyone gets a hand-drawn face (“Notionists” by
     Zoish, CC0) instead of initials; tap your picture in the profile to pick one
     of 23 faces or upload a photo (cropped to 256 px, private storage). Shown on
@@ -57,6 +57,9 @@ _Nothing yet._
   - 1.17.5: a night of bug fixes across the rota, attendance, requests,
     billing guards and sign-in; unaccepted invitations can be sent again and
     lapse after 14 days; one tap + Undo instead of confirmation windows.
+  - 1.17.6: a note when the device is in another time zone than the team;
+    invitation and password pages follow the email's language; custom roles
+    and the Activity log are checked against the plan on the server too.
 - **v1.16 “Hradec”** (1.16.0 – 1.16.4) — **Czech labour law and new plans**:
   - **Czech labour law — warns, never blocks** (docs/labour-law.md):
     - **Contract types** HPP / DPP / DPČ per person (Team → edit member, or the

@@ -458,8 +458,13 @@ export async function syncFromStripe(admin: SupabaseClient, subscriptionId: stri
     }
 
     const item = sub.items.data[0];
-    const mapped = planForPrice(item?.price?.id) ?? {
-        plan: (item?.price?.metadata?.plan === 'team' ? 'team' : 'business') as PaidPlan,
+    // A price not in the configured secrets (rotated / removed): keep the plan we
+    // know rather than defaulting to Business (a Team customer got every feature).
+    const known = planForPrice(item?.price?.id);
+    if (!known) console.error('[billing] unknown Stripe price — check STRIPE_PRICE_* secrets', item?.price?.id, sub.id);
+    const metaPlan = item?.price?.metadata?.plan;
+    const mapped = known ?? {
+        plan: (metaPlan === 'team' || metaPlan === 'business' ? metaPlan : (current?.plan === 'team' ? 'team' : 'business')) as PaidPlan,
         interval: (item?.price?.recurring?.interval === 'year' ? 'year' : 'month') as Interval,
     };
 

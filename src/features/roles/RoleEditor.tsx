@@ -7,7 +7,7 @@ import { Select } from '@shared/components/Select';
 import { FormError } from '@shared/components/FormError';
 import { usePreferences } from '@shared/preferences/PreferencesContext';
 import type { TranslationKey } from '@shared/i18n/translations';
-import { ACTIONS, AREAS, ROLE_COLORS, emptyGrants, grantsOf, isDefaultRole, isLockedTop, peopleKey, toggleGrant, type Grants, type OrgRole } from './types';
+import { ACTIONS, AREAS, ROLE_COLORS, canToggleGrant, emptyGrants, grantsOf, isDefaultRole, isLockedTop, peopleKey, toggleGrant, type Grants, type OrgRole } from './types';
 
 /**
  * --- ROLE EDITOR ---
@@ -73,14 +73,15 @@ export function RoleEditor({
 
     const cell = (area: (typeof AREAS)[number], action: (typeof ACTIONS)[number]) => {
         const on = locked || grants[area][action];
-        const disabled = frozen || !mayGrant(area, action);
+        const blocked = !canToggleGrant(grants, area, action, mayGrant);
+        const disabled = frozen || blocked;
         return (
             <button
                 type="button"
                 role="checkbox"
                 aria-checked={on}
                 aria-label={`${t(`roles.area.${area}` as TranslationKey)} · ${t(`roles.action.${action}` as TranslationKey)}`}
-                title={!frozen && !mayGrant(area, action) ? t('roles.cantGrant') : undefined}
+                title={!frozen && blocked ? t('roles.cantGrant') : undefined}
                 disabled={disabled}
                 onClick={() => setGrants((g) => toggleGrant(g, area, action))}
                 className={`mx-auto flex size-7 items-center justify-center rounded-lg transition-colors disabled:cursor-not-allowed ${

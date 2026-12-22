@@ -135,6 +135,50 @@ Deno.serve(async (req) => {
             return json({ error: 'You cannot invite someone at or above your own role level.', code: 'ROLE_TOO_HIGH' }, 403);
         }
 
+        // Someone who already has an account can't be invited: refuse before
+        // writing anything (no stale pending invite, no cross-org user id).
+        // Exception: an invitation to THIS organization that was never accepted
+        // (the link expired or got lost) — send it again. Checked before the
+        // member limit: that person is already counted.
+        const { data: existing } = await admin
+            .from('profiles')
+            .select('id, organization_id, role')
+            .ilike('email', escapeLike(email))
+            .limit(1);
+        if (existing && existing.length > 0) {
+            const person = existing[0];
+            const { data: authUser } = await admin.auth.admin.getUserById(person.id);
+            const u = authUser?.user;
+            const pending = !!u?.invited_at && !u?.last_sign_in_at && !u?.email_confirmed_at;
+            if (!pending || person.organization_id !== organizationId) {
+                return json({ error: 'This address already has a Shiftella account.', code: 'email_exists' }, 409);
+            }
+            // The caller must outrank the person, as for a new invite.
+            const { data: personRole } = await admin.from('roles').select('rank').eq('name', person.role).single();
+            if (Number(personRole?.rank ?? 0) >= callerRank) {
+                return json({ error: 'You cannot invite someone at or above your own role level.', code: 'ROLE_TOO_HIGH' }, 403);
+            }
+            // Auth re-sends the invitation e-mail to a user who never confirmed.
+            // The profile already exists: its organization and role stay as invited.
+            const resendTarget = safeInviteRedirect(redirectTo, Deno.env.get('APP_URL') || Deno.env.get('SITE_URL'));
+            const { error: resendError } = await admin.auth.admin.inviteUserByEmail(email, {
+                ...(resendTarget ? { redirectTo: resendTarget } : {}),
+            });
+            if (resendError) {
+                const e = resendError as { message?: string; status?: number; code?: string };
+                console.error('invite-employee: re-send failed', e.status, e.code, e.message);
+                return json({ error: 'Could not send the invitation.', code: inviteAuthErrorCode(e.code) }, 400);
+            }
+            await admin.rpc('log_member_event', {
+                p_org: organizationId,
+                p_action: 'member_invited',
+                p_actor: caller.id,
+                p_subject: person.id,
+                p_details: { email, resent: true },
+            });
+            return json({ success: true, user_id: person.id, resent: true }, 200);
+        }
+
         //    Plan member limit (Free 5; Team and Business have none). The database refuses the
         //    profile too (plan_member_limit trigger); this gives a clear message.
         //    A Superadmin may invite past it (the invite is marked bypass_limits).
@@ -161,12 +205,6 @@ Deno.serve(async (req) => {
         // Only our own /accept-invite page — never a URL the caller picked.
         const target = safeInviteRedirect(redirectTo, Deno.env.get('APP_URL') || Deno.env.get('SITE_URL'));
 
-        // Someone who already has an account can't be invited: refuse before
-        // writing anything (no stale pending invite, no cross-org user id).
-        const { data: existing } = await admin.from('profiles').select('id').ilike('email', escapeLike(email)).limit(1);
-        if (existing && existing.length > 0) {
-            return json({ error: 'This address already has a Shiftella account.', code: 'email_exists' }, 409);
-        }
         // The provisioning trigger trusts only this server-written record for
         // the organization and role (auth sets invited_at only after the
         // insert, and user metadata can't be trusted).

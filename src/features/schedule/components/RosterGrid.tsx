@@ -282,10 +282,11 @@ export function RosterGrid({ monthKey, rows, shifts, code, canManage, onCellTap,
                                                             </span>
                                                         ) : null;
                                                     })()}
-                                                    {/* Row actions once, on the first band. Always visible on
-                                                        touch (no hover there); revealed on hover for mouse. Stacked on
-                                                        phones (28×20 each) so the name keeps the narrow column. */}
-                                                    <span className="ml-auto flex shrink-0 flex-col sm:flex-row sm:items-center">
+                                                    {/* Row actions once, on the first band. Touch (phones, iPad —
+                                                        no hover): always visible, in the flow, stacked on phones
+                                                        (28×20 each). Mouse: an overlay shown on row hover / focus, so
+                                                        the hidden buttons don't take the name's room. */}
+                                                    <span className="ml-auto flex shrink-0 flex-col sm:flex-row sm:items-center pointer-fine:absolute pointer-fine:right-1 pointer-fine:top-1/2 pointer-fine:-translate-y-1/2 pointer-fine:rounded-lg pointer-fine:bg-gray-50 dark:pointer-fine:bg-gray-900 pointer-fine:opacity-0 pointer-fine:transition-opacity pointer-fine:group-hover:opacity-100 pointer-fine:focus-within:opacity-100">
                                                         {bi === 0 && canManage && row.editable && onQuickFill && (
                                                             <button
                                                                 onClick={(e) => {
@@ -296,7 +297,7 @@ export function RosterGrid({ monthKey, rows, shifts, code, canManage, onCellTap,
                                                                 }}
                                                                 title={t('schedule.quickFill')}
                                                                 aria-label={`${t('schedule.quickFill')}: ${row.name}`}
-                                                                className="flex h-5 w-7 sm:size-8 items-center justify-center rounded-lg text-gray-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition-colors sm:opacity-0 sm:group-hover:opacity-100"
+                                                                className="flex h-5 w-7 sm:size-8 items-center justify-center rounded-lg text-gray-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition-colors"
                                                             >
                                                                 <LightningIcon weight="fill" className="w-3.5 h-3.5" />
                                                             </button>
@@ -306,7 +307,7 @@ export function RosterGrid({ monthKey, rows, shifts, code, canManage, onCellTap,
                                                                 onClick={() => onRemoveRow(row.id)}
                                                                 title={t('schedule.removeTitle')}
                                                                 aria-label={`${t('schedule.removeTitle')}: ${row.name}`}
-                                                                className="flex h-5 w-7 sm:size-8 items-center justify-center rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors sm:opacity-0 sm:group-hover:opacity-100"
+                                                                className="flex h-5 w-7 sm:size-8 items-center justify-center rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
                                                             >
                                                                 <XIcon weight="bold" className="w-3.5 h-3.5" />
                                                             </button>

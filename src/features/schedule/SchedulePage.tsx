@@ -550,6 +550,7 @@ export default function SchedulePage() {
         // Tapping an existing shift removes it at once — Undo in the toast puts it
         // back as it was (its note, and published or still a draft).
         if (here.length > 0) {
+            if (quickM.isPending) return; // a double tap would remove it twice and lose the Undo toast
             quickM.mutate(() => scheduleService.removeMany(here.map((s) => s.id)), {
                 onSuccess: () =>
                     toast(t('schedule.shiftRemoved'), 'success', {

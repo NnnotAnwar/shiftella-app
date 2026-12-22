@@ -105,7 +105,13 @@ export const scheduleService = {
         if (error) throw new Error(error.message);
         // RLS (rota → delete) filters the rows silently: a role that may plan but
         // not delete got "nothing happened". Say so instead.
-        if ((data ?? []).length === 0) throw new Error('NO_DELETE_RIGHT');
+        // Zero rows can also mean they were already gone (a double tap, another
+        // admin, a stale cache) — only a row that still exists means no right.
+        if ((data ?? []).length === 0) {
+            const { data: left, error: e2 } = await supabase.from('scheduled_shifts').select('id').in('id', ids);
+            if (e2) throw new Error(e2.message);
+            if ((left ?? []).length > 0) throw new Error('NO_DELETE_RIGHT');
+        }
     },
 
     /** Take a free member into (or release one from) the caller's team.

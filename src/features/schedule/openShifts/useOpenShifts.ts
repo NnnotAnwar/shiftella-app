@@ -71,10 +71,9 @@ export function useOpenShifts(user: User | null) {
   const remove = useMutation({
     mutationFn: (id: string) => openShiftService.remove(id),
     onSuccess: invalidate,
-    onError: (e) => {
-      invalidate();
-      toast(userError(e, t, 'open.error'), 'error');
-    },
+    // The confirm dialog that runs this shows the error inline — a toast too
+    // would say it twice.
+    onError: invalidate,
   });
 
   return { list, create, claim, release, remove };

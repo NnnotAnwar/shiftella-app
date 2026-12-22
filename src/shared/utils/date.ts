@@ -117,6 +117,11 @@ export function formatDateInText(isoString: string | null | undefined): string {
   }
 }
 
+/** All-digit local date in the UI language: "22. 12. 2026" / "22/12/2026" / "22.12.2026" (export stamps). */
+export function formatDateNumeric(date: Date): string {
+  return date.toLocaleDateString(locale);
+}
+
 /** "3. 2. 2027" (Czech / Slovak) / "3 Feb 2027" — a date-only "YYYY-MM-DD" (validity dates). */
 export function formatDayNumeric(day: string | null | undefined): string {
   if (!day) return '';

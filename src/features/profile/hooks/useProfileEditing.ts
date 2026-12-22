@@ -3,6 +3,7 @@ import { useAuthContext } from '@features/auth/AuthContext';
 import { authService } from '@features/auth/authService';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
 import { haptics } from '@shared/utils/haptics';
+import { formatDateInText } from '@shared/utils/date';
 import type { NameChangeRequest } from '@shared/types';
 
 /**
@@ -81,7 +82,7 @@ export function useProfileEditing() {
     const nextAllowedAt = lastChanged ? lastChanged + WEEK_MS : null;
     const usernameLocked = nextAllowedAt ? nowTs < nextAllowedAt : false;
     const nextAllowedStr = nextAllowedAt
-        ? new Date(nextAllowedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+        ? formatDateInText(new Date(nextAllowedAt).toISOString())
         : '';
 
     const normalizedUsername = username.trim().toLowerCase();

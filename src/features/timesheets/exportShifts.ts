@@ -3,7 +3,7 @@ import { registerPdfFont } from '@shared/utils/pdfFont';
 import autoTable from 'jspdf-autotable';
 import { type Shift } from '@shared/types';
 import { shiftHours, fmtHours, fmtDuration, shiftGrossHours, shiftBreakHours } from '@features/shifts/shiftStats';
-import { formatClock, monthShort, weekdayShort } from '@shared/utils/date';
+import { formatClock, formatDateNumeric, monthShort, weekdayShort } from '@shared/utils/date';
 import type { TranslationKey } from '@shared/i18n/translations';
 import { APP_NAME } from '@shared/brand';
 
@@ -175,7 +175,7 @@ function drawTimesheetPDF(doc: jsPDF, ctx: ExportContext) {
     doc.setTextColor(100);
     doc.text(`${L.title} — ${ctx.employeeName}`, 14, 30);
     doc.text(`${L.period}: ${ctx.periodLabel}`, 14, 36);
-    doc.text(`${L.generatedOn}: ${new Date().toLocaleDateString()}`, 14, 42);
+    doc.text(`${L.generatedOn}: ${formatDateNumeric(new Date())}`, 14, 42);
 
     doc.setTextColor(0);
     doc.setFontSize(12);

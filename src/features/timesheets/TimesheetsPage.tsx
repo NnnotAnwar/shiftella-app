@@ -708,6 +708,8 @@ function TimesheetsInner() {
             <AnimatePresence>
                 {editing && selected && (
                     <ShiftEditorModal
+                        // Keyed: reopening during the exit animation must not reuse the last form's state.
+                        key={editing.shift?.id ?? 'new'}
                         member={selected}
                         shift={editing.shift}
                         locations={locations}

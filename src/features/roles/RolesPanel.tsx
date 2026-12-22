@@ -165,6 +165,7 @@ export function RolesPanel({
             <AnimatePresence>
                 {editing && (
                     <RoleEditor
+                        key={current?.id ?? 'new'}
                         role={current}
                         memberCount={current ? (counts[current.id] ?? 0) : 0}
                         busy={save.isPending || remove.isPending}

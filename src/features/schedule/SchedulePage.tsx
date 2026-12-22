@@ -1250,6 +1250,8 @@ export default function SchedulePage() {
             <AnimatePresence>
                 {editing && canManage && (
                     <ScheduledShiftEditor
+                        // Keyed per day + place: a quick reopen must not reuse the last day's state.
+                        key={`${editing.date}|${editing.locationId ?? ''}`}
                         members={plannableMembers}
                         locations={locations}
                         getDayContext={dayContext}

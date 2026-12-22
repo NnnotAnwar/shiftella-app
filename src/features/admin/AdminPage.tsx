@@ -417,9 +417,9 @@ function AdminPanel() {
 
             {/* --- MODALS --- */}
             <AnimatePresence>
-                {modal?.kind === 'org-form' && <OrganizationForm org={modal.org} onClose={() => setModal(null)} />}
-                {modal?.kind === 'loc-form' && <LocationForm location={modal.loc} defaultOrgId={targetOrgId} onClose={() => setModal(null)} />}
-                {modal?.kind === 'emp-form' && <EmployeeForm employee={modal.emp} onClose={() => setModal(null)} />}
+                {modal?.kind === 'org-form' && <OrganizationForm key={modal.org?.id ?? 'new-org'} org={modal.org} onClose={() => setModal(null)} />}
+                {modal?.kind === 'loc-form' && <LocationForm key={modal.loc?.id ?? 'new-loc'} location={modal.loc} defaultOrgId={targetOrgId} onClose={() => setModal(null)} />}
+                {modal?.kind === 'emp-form' && <EmployeeForm key={modal.emp.id} employee={modal.emp} onClose={() => setModal(null)} />}
                 {modal?.kind === 'emp-profile' && (
                     <EmployeeProfileModal
                         employee={modal.emp}

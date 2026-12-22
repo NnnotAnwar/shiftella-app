@@ -68,7 +68,7 @@ function TelegramBlock({ bot, isReviewer }: { bot: string; isReviewer: boolean }
                     </div>
                     <div className="min-w-0 flex-1">
                         {link ? (
-                            <p className="truncate text-meta font-semibold text-ink dark:text-white">
+                            <p className="break-words text-meta font-semibold text-ink dark:text-white">
                                 {link.username ? `@${link.username}` : 'Telegram'}
                                 <span className="font-normal text-ink-soft dark:text-slate-400"> · {t('settings.telegram.linked')}</span>
                             </p>

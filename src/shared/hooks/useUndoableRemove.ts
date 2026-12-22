@@ -13,7 +13,7 @@ import { useTranslation } from '@shared/preferences/PreferencesContext';
  *   rows.filter((r) => !undo.hidden.has(r.id))
  *   <button onClick={() => undo.remove(r.id)} />
  */
-export function useUndoableRemove(commit: (id: string, restore: () => void) => void, message?: string) {
+export function useUndoableRemove(commit: (id: string, restore: () => void) => void, defaultMessage?: string) {
     const t = useTranslation();
     const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set());
 
@@ -26,9 +26,9 @@ export function useUndoableRemove(commit: (id: string, restore: () => void) => v
         });
     }, []);
 
-    const remove = (id: string) => {
+    const remove = (id: string, message?: string) => {
         setHidden((prev) => new Set(prev).add(id));
-        toast(message ?? t('common.removedToast'), 'success', {
+        toast(message ?? defaultMessage ?? t('common.removedToast'), 'success', {
             action: { label: t('common.undo'), onClick: () => restore(id) },
             onExpire: () => commit(id, () => restore(id)),
         });

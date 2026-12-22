@@ -34,8 +34,15 @@ export function VenueNetworkSettings({ locationId, organizationId, checkOn }: { 
     // finish those deletes first, or re-adding the same network would return the
     // hidden row and the delete would then remove it (and the 3-network limit
     // would still count it).
+    const [flushing, setFlushing] = useState(false);
     const save = async () => {
-        await undo.flush();
+        if (flushing || addCurrent.isPending) return; // a double tap
+        setFlushing(true);
+        try {
+            await undo.flush();
+        } finally {
+            setFlushing(false);
+        }
         addCurrent.mutate(label.trim() || null, {
             onSuccess: () => setLabel(''),
         });
@@ -83,7 +90,7 @@ export function VenueNetworkSettings({ locationId, organizationId, checkOn }: { 
                         maxLength={40}
                         className="min-w-0"
                     />
-                    <Button type="button" variant="tonal" size="sm" icon={WifiHighIcon} loading={addCurrent.isPending} onClick={save} className="shrink-0 whitespace-normal text-left">
+                    <Button type="button" variant="tonal" size="sm" icon={WifiHighIcon} loading={addCurrent.isPending || flushing} onClick={save} className="shrink-0 whitespace-normal text-left">
                         {t('venueNet.useCurrent')}
                     </Button>
                 </div>

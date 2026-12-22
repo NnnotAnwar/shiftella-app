@@ -53,10 +53,12 @@ export function useNotificationPrefs() {
     // Latest change per key, so a late failure doesn't undo a newer flip.
     const versions = useRef<Partial<Record<PrefKey, number>>>({});
 
+    // Keyed on the id: a refreshed profile object is the same person, no reload.
+    const userId = user?.id;
     useEffect(() => {
-        if (!user) return;
+        if (!userId) return;
         let active = true;
-        fetchPrefs(user.id)
+        fetchPrefs(userId)
             .then((p) => {
                 if (!active) return;
                 setPrefs(p);
@@ -65,12 +67,15 @@ export function useNotificationPrefs() {
             })
             .catch((err) => {
                 console.error('Failed to load notification settings:', err);
-                if (active) setFailed(true);
+                if (!active) return;
+                // Lock the switches too: they'd show values we couldn't load.
+                setLoaded(false);
+                setFailed(true);
             });
         return () => {
             active = false;
         };
-    }, [user, attempt]);
+    }, [userId, attempt]);
 
     const retry = useCallback(() => {
         setFailed(false);

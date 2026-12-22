@@ -9,6 +9,7 @@ import type { TranslationKey } from '@shared/i18n/translations';
 import { useAuthContext } from '@features/auth/AuthContext';
 import { can, isSuperAdmin, rankOf } from '@shared/auth/permissions';
 import { useOrgRoles } from './useOrgRoles';
+import { useUndoableRemove } from '@shared/hooks/useUndoableRemove';
 import { RoleEditor } from './RoleEditor';
 import { ACTIONS, AREAS, emptyGrants, isDefaultRole, isLockedTop, peopleKey, type Grants, type OrgRole } from './types';
 import { HelpLink } from '@features/help/HelpLink';
@@ -34,8 +35,12 @@ export function RolesPanel({
     const [orgId, setOrgId] = useState(() =>
         organizations && organizations.length > 0 ? [...organizations].sort((a, b) => b.people - a.people)[0].id : organizationId,
     );
-    const { list, roles, counts, save, move, remove } = useOrgRoles(orgId);
+    const { list, roles: allRoles, counts, save, move, remove } = useOrgRoles(orgId);
     const [editing, setEditing] = useState<OrgRole | 'new' | null>(null);
+    // Deleting a role is one tap + Undo: it disappears at once and is deleted
+    // (its people moved to the default role) only when the toast ends.
+    const undo = useUndoableRemove((id) => remove.mutateAsync(id), t('roles.deleted'));
+    const roles = allRoles.filter((r) => !undo.hidden.has(r.id));
 
     const sa = !!user && isSuperAdmin(user);
     const myRank = user ? rankOf(user) : -1;
@@ -78,7 +83,8 @@ export function RolesPanel({
             disabled={!canMove(r, up) || move.isPending}
             onClick={(e) => {
                 e.stopPropagation();
-                move.mutate({ id: r.id, up });
+                // The server swaps with its real neighbour — finish pending deletes first.
+                void undo.flush().then(() => move.mutate({ id: r.id, up }));
             }}
             className="flex size-6 items-center justify-center rounded-md text-ink-soft transition-colors hover:bg-ink/6 hover:text-ink disabled:invisible dark:text-slate-400 dark:hover:bg-white/8"
         >
@@ -176,7 +182,14 @@ export function RolesPanel({
                         onSave={(v) =>
                             save.mutate({ id: current?.id, locked: !!current && isLockedTop(current), ...v }, { onSuccess: () => setEditing(null) })
                         }
-                        onDelete={current && mayDelete ? () => remove.mutate(current.id, { onSuccess: () => setEditing(null) }) : undefined}
+                        onDelete={
+                            current && mayDelete
+                                ? () => {
+                                      undo.remove(current.id);
+                                      setEditing(null);
+                                  }
+                                : undefined
+                        }
                         templates={roles.filter((r) => !isLockedTop(r))}
                     />
                 )}

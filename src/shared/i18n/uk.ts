@@ -65,6 +65,7 @@ export const uk: PartialDictionary = {
     'schedule.release': 'Прибрати з моєї команди',
     'schedule.claimTaken': 'Ця людина вже має керівника.',
     'schedule.notYourTeam': 'Ця людина не у вашій команді.',
+    'schedule.noDeleteRight': 'Ваша роль не може видаляти з графіка — зверніться до адміністратора.',
     'schedule.noFree': 'Немає вільних працівників.',
     'schedule.teamOnly': 'Лише моя команда',
     'schedule.viewCalendar': 'Календар',

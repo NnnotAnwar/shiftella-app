@@ -95,15 +95,17 @@ export const scheduleService = {
     },
 
     async remove(id: string): Promise<void> {
-        const { error } = await supabase.from('scheduled_shifts').delete().eq('id', id);
-        if (error) throw new Error(error.message);
+        await scheduleService.removeMany([id]);
     },
 
     /** Unassign several rows at once (unticking members in the day editor). */
     async removeMany(ids: string[]): Promise<void> {
         if (ids.length === 0) return;
-        const { error } = await supabase.from('scheduled_shifts').delete().in('id', ids);
+        const { data, error } = await supabase.from('scheduled_shifts').delete().in('id', ids).select('id');
         if (error) throw new Error(error.message);
+        // RLS (rota → delete) filters the rows silently: a role that may plan but
+        // not delete got "nothing happened". Say so instead.
+        if ((data ?? []).length === 0) throw new Error('NO_DELETE_RIGHT');
     },
 
     /** Take a free member into (or release one from) the caller's team.

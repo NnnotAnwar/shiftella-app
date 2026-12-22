@@ -278,6 +278,12 @@ not deleted, so an empty organization is never billed.
   signed-in user pass. The SQL mapping (`plan_has_feature`) mirrors
   `PLAN_FEATURES` in `plans.ts`. Copy month stays UI-only (it inserts plain
   rota rows). Smoke test: `supabase/tests/plan_gates_smoke.sql`.
+  Custom roles and the Activity log (`20261223010000_plan_gates_roles_activity.sql`):
+  `org_roles` / `org_role_permissions` inserts and updates by a signed-in user
+  and `move_org_role` need `customRoles` (deleting stays allowed; the org seed
+  and demo data run SECURITY DEFINER and pass); the org-wide branch of the
+  `shift_audit_log` read policy needs `activityLog` — a person's own
+  notifications stay readable on every plan. Helper: `my_org_has_feature()`.
 - **Superadmin invites** skip the member limit: `invite-employee` marks the
   pending invite `bypass_limits`, which `enforce_member_limit` honours.
 - **Who can pay:** the org's Head Admin (and Superadmin) —

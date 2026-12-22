@@ -57,4 +57,12 @@ describe('rota read log', () => {
         expect(csv).toContain('"Nováková; Petra";2027-01;3;');
         expect(csv.trimEnd().endsWith(';ne')).toBe(true);
     });
+
+    it('CSV: a name Excel would run as a formula is neutralised', () => {
+        const labels = { member: 'M', month: 'Mo', shifts: 'S', published: 'P', changed: 'C', acknowledged: 'A', status: 'St', state: { read: 'r', unread: 'u', stale: 's' } };
+        const csv = readLogCsv([row({ member_name: '=HYPERLINK("http://x","klik")' }), row({ user_id: 'v', member_name: '+420 Eva' })], '2027-01', labels, false);
+        expect(csv).toContain(`"'=HYPERLINK(""http://x"",""klik"")",2027-01,3,`);
+        expect(csv).toContain(`'+420 Eva,2027-01,3,`);
+        expect(csv).not.toMatch(/(^|\n|,)[=+@-]/);
+    });
 });

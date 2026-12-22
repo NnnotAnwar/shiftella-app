@@ -3,6 +3,7 @@ import { Share } from '@capacitor/share';
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
 import type { ExportContext, ExportAllContext, ExportFormat } from '@features/timesheets/exportShifts';
 import { exportShifts, exportAllShifts } from '@features/timesheets/exportShifts';
+import { downloadBlob, safeFileStem } from './files';
 
 /**
  * Native-friendly export + share.
@@ -15,9 +16,6 @@ import { exportShifts, exportAllShifts } from '@features/timesheets/exportShifts
 
 const EXT: Record<ExportFormat, string> = { pdf: 'pdf', csv: 'csv', excel: 'xlsx' };
 
-function sanitize(stem: string): string {
-    return stem.replace(/[^\w-]+/g, '_').replace(/^_+|_+$/g, '') || 'export';
-}
 
 /** Write the generated file to the cache dir and open the share sheet.
  *  Exported for other exporters (e.g. the schedule) to reuse. */
@@ -28,7 +26,7 @@ export async function shareNative(
     data: { base64?: string; text?: string } | void,
 ): Promise<boolean> {
     if (!data || (data.base64 == null && data.text == null)) return false;
-    const fileName = `${sanitize(stem)}.${EXT[format]}`;
+    const fileName = `${safeFileStem(stem)}.${EXT[format]}`;
     try {
         const res =
             data.text != null
@@ -87,12 +85,5 @@ export async function saveOrShareFile(file: { fileName: string; mime: string; te
         file.text != null
             ? new Blob([file.text], { type: file.mime })
             : new Blob([Uint8Array.from(atob(file.base64 ?? ''), (c) => c.charCodeAt(0))], { type: file.mime });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = file.fileName;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
+    downloadBlob(blob, file.fileName);
 }

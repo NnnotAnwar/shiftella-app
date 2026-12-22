@@ -60,8 +60,36 @@ describe('CSV parsing', () => {
         expect(parseCsv(text)).toEqual([
             ['E-mail', 'Jméno'],
             ['a@x.cz', 'Nováková; Jana'],
+            // The blank line in between stays (buildRows skips it) so line numbers match Excel.
+            [''],
             ['b@x.cz', 'Řekl "ahoj"'],
         ]);
+        // Blank lines at the start and the end are dropped.
+        expect(parseCsv('\r\n\r\nE-mail;Jméno\r\na@x.cz;Anna\r\n\r\n;\r\n')).toEqual([['E-mail', 'Jméno'], ['a@x.cz', 'Anna']]);
+    });
+
+    it('line numbers in the preview are the rows in Excel, blank rows included', () => {
+        const rows = parseCsv('E-mail;Jméno\r\na@x.cz;Anna\r\n\r\nb@x.cz;"Bára\r\nB."\r\nc@x.cz;Cyril\r\n');
+        const { mapping, hasHeader } = detectMapping(rows);
+        expect(buildRows(rows, mapping, hasHeader, new Set(), ROLES).map((r) => [r.line, r.email])).toEqual([
+            [2, 'a@x.cz'],
+            [4, 'b@x.cz'],
+            [5, 'c@x.cz'],
+        ]);
+    });
+
+    it('delimiter: a tie goes to tab, then `;`; quoted text does not count', () => {
+        expect(detectDelimiter('Příjmení, jméno\tE-mail\nNováková, Jana\tj@x.cz')).toBe('\t');
+        expect(detectDelimiter('"Příjmení, jméno";E-mail')).toBe(';');
+        expect(detectDelimiter('"a;b;c",E-mail,Role')).toBe(',');
+        expect(detectDelimiter('Jméno, příjmení;E-mail')).toBe(';');
+    });
+
+    it('decodes a UTF-16 file (Excel "Unicode text") by its BOM', () => {
+        const le = new Uint8Array([0xff, 0xfe, 0x50, 0x00, 0x59, 0x01, 0x09, 0x00, 0x78, 0x00]); // "Př\tx"
+        expect(decodeCsv(le)).toBe('Př\tx');
+        const be = new Uint8Array([0xfe, 0xff, 0x00, 0x50, 0x01, 0x59]);
+        expect(decodeCsv(be)).toBe('Př');
     });
 
     it('decodes UTF-8, and Windows-1250 from Czech Excel', () => {
@@ -121,9 +149,29 @@ describe('row validation', () => {
         const full = [['Name', 'Email'], ['Jana Nováková', 'j@x.cz']];
         const m1 = detectMapping(full);
         expect(buildRows(full, m1.mapping, m1.hasHeader, new Set(), ROLES)[0]).toMatchObject({ firstName: 'Jana', lastName: 'Nováková' });
+        // "Příjmení a jméno": the surname comes first.
+        const czech = [['Příjmení a jméno', 'E-mail'], ['Nováková Jana', 'j@x.cz'], ['van Dijk Jan', 'v@x.cz'], ['Svoboda, Petr', 's@x.cz']];
+        const m3 = detectMapping(czech);
+        expect(m3.mapping.fullName).toBe(0);
+        expect(buildRows(czech, m3.mapping, m3.hasHeader, new Set(), ROLES).map((r) => [r.firstName, r.lastName])).toEqual([
+            ['Jana', 'Nováková'],
+            ['Jan', 'van Dijk'],
+            ['Petr', 'Svoboda'],
+        ]);
         const lone = [['Jméno', 'E-mail'], ['Petr Svoboda', 'p@x.cz']];
         const m2 = detectMapping(lone);
         expect(buildRows(lone, m2.mapping, m2.hasHeader, new Set(), ROLES)[0]).toMatchObject({ firstName: 'Petr', lastName: 'Svoboda' });
+    });
+});
+
+describe('invisible characters', () => {
+    it('zero-width spaces copied from a web page are dropped from the e-mail', () => {
+        const sheet = [['E-mail'], ['\u200Bjana@firma.cz\u200B'], ['petr@firma.cz\uFEFF']];
+        const m = detectMapping(sheet);
+        expect(buildRows(sheet, m.mapping, m.hasHeader, new Set(), ROLES).map((r) => [r.email, r.issue])).toEqual([
+            ['jana@firma.cz', null],
+            ['petr@firma.cz', null],
+        ]);
     });
 });
 

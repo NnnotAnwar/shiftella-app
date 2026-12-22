@@ -32,6 +32,10 @@ async function shiftsBetween(from: string, to: string, userIds?: string[]): Prom
             .gte('started_at', from)
             .lt('started_at', to)
             .order('started_at', { ascending: true })
+            // Unique tie-breaker: shifts entered by hand often share a start
+            // (everyone 08:00), and without it rows at a page edge could be
+            // read twice or skipped — wrong hours in the payroll file.
+            .order('id', { ascending: true })
             .range(offset, offset + PAGE - 1);
         if (userIds) query = query.in('user_id', userIds);
         const { data, error } = await inActiveOrg(query);

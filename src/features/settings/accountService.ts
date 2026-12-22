@@ -4,6 +4,7 @@ import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
 import { supabase } from '@shared/api/supabaseClient';
 import type { TranslationKey } from '@shared/i18n/translations';
 import { deleteErrorMessage } from '@features/admin/deleteErrors';
+import { downloadBlob } from '@shared/utils/files';
 
 type Translate = (key: TranslationKey, vars?: Record<string, string | number>) => string;
 
@@ -30,7 +31,10 @@ export async function buildMyDataExport(): Promise<string> {
 /** Export the caller's data as a JSON file (native share sheet or web download). */
 export async function exportMyData(): Promise<void> {
     const json = await buildMyDataExport();
-    const fileName = `shiftella-data-${new Date().toISOString().slice(0, 10)}.json`;
+    // Named by the LOCAL day (toISOString() is UTC: just after midnight in Prague it said yesterday).
+    const now = new Date();
+    const day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const fileName = `shiftella-data-${day}.json`;
 
     if (Capacitor.isNativePlatform()) {
         const res = await Filesystem.writeFile({
@@ -43,14 +47,7 @@ export async function exportMyData(): Promise<void> {
         return;
     }
 
-    const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = fileName;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
+    downloadBlob(new Blob([json], { type: 'application/json' }), fileName);
 }
 
 /**

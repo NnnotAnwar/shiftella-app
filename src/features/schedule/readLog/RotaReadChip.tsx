@@ -7,9 +7,10 @@ import { Modal } from '@features/admin/components/Modal';
 import { can } from '@shared/auth/permissions';
 import { Button } from '@shared/components/Button';
 import { usePreferences, useTranslation } from '@shared/preferences/PreferencesContext';
-import { BASE_LANGUAGE } from '@shared/i18n/translations';
 import { formatDateTime, monthLong } from '@shared/utils/date';
 import { saveOrShareFile } from '@shared/utils/shareExport';
+import { csvDecimalComma } from '@shared/utils/csv';
+import { safeFileStem } from '@shared/utils/files';
 import type { ScheduledShift } from '@shared/types';
 import { readLogCsv, readState, readSummary, sortForSheet, type RotaReadRow, type RotaReadState } from './rotaReadLog';
 import { useRemindRota, useRotaReadStatus } from './useRotaReadLog';
@@ -113,9 +114,10 @@ function RotaReadSheet({ monthKey, rows, onClose }: { monthKey: string; rows: Ro
                 status: t('rotaRead.col.status'),
                 state: stateLabel,
             },
-            BASE_LANGUAGE[language] === 'cs',
+            // Same rule as the timesheet / payroll CSVs: `;` for cs / sk / uk Excel (uk used to get `,`).
+            csvDecimalComma(language),
         );
-        void saveOrShareFile({ fileName: `${t('rotaRead.fileStem')}_${monthKey}.csv`, mime: 'text/csv;charset=utf-8', text }, t('rotaRead.title', { month }));
+        void saveOrShareFile({ fileName: `${safeFileStem(`${t('rotaRead.fileStem')}_${monthKey}`)}.csv`, mime: 'text/csv;charset=utf-8', text }, t('rotaRead.title', { month }));
     };
 
     return (

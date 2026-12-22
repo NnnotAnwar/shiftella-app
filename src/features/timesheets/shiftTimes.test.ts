@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { buildShiftDates, shiftEditorTimes } from './shiftTimes';
+import { buildShiftDates, defaultAddShiftDate, shiftEditorTimes } from './shiftTimes';
 
 describe('shiftEditorTimes — the shift editor', () => {
     const now = new Date(2026, 11, 22, 10, 0); // 22 Dec 2026, 10:00 local
@@ -106,5 +106,15 @@ describe('buildShiftDates — overnight across a DST change (Europe/Prague)', ()
         expect(endDate.getDate()).toBe(28);
         expect(endDate.getHours()).toBe(6);
         expect(endDate.getTime() - startDate.getTime()).toBe(7 * 60 * 60 * 1000);
+    });
+});
+
+describe('defaultAddShiftDate', () => {
+    it('starts on yesterday before 16:00, so the default 08:00–16:00 is already over', () => {
+        expect(defaultAddShiftDate(new Date(2026, 0, 1, 10, 30))).toBe('2025-12-31');
+        expect(defaultAddShiftDate(new Date(2026, 2, 1, 15, 59))).toBe('2026-02-28');
+    });
+    it('starts on today from 16:00', () => {
+        expect(defaultAddShiftDate(new Date(2026, 11, 22, 16, 0))).toBe('2026-12-22');
     });
 });

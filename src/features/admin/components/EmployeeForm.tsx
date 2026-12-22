@@ -36,6 +36,7 @@ export function EmployeeForm({ employee, onClose }: { employee: Profile; onClose
     const [orgRoleId, setOrgRoleId] = useState(employee.org_role_id ?? '');
     const [organizationId, setOrganizationId] = useState(employee.organization_id);
     const [managerId, setManagerId] = useState(employee.manager_id ?? '');
+    const ownManagerLocked = !!user && user.id === employee.id && !isSuperAdmin;
     // Hourly rate — admins only, for someone strictly below them (RLS enforces the same).
     // Wages are a Team+ feature (billing).
     const wagesOn = useEntitlements().can('wages');
@@ -96,7 +97,7 @@ export function EmployeeForm({ employee, onClose }: { employee: Profile; onClose
                 first_name: firstName.trim() || null,
                 last_name: lastName.trim() || null,
                 ...(orgRoleId && orgRoleId !== employee.org_role_id ? { org_role_id: orgRoleId } : {}),
-                manager_id: managerId || null,
+                ...(ownManagerLocked ? {} : { manager_id: managerId || null }),
                 ...(isSuperAdmin ? { organization_id: organizationId } : {}),
             });
             const nextRate = rate.trim() === '' ? null : Number(rate.replace(',', '.'));
@@ -144,7 +145,8 @@ export function EmployeeForm({ employee, onClose }: { employee: Profile; onClose
                 </Field>
 
                 <Field label={t('admin.fieldManager')}>
-                    <SelectInput value={managerId} onChange={(e) => setManagerId(e.target.value)}>
+                    {/* Your own manager is set by someone above you (profile guard, 20261222050001). */}
+                    <SelectInput value={managerId} onChange={(e) => setManagerId(e.target.value)} disabled={ownManagerLocked}>
                         <option value="">—</option>
                         {managerOptions.map((m) => (
                             <option key={m.id} value={m.id}>
@@ -152,6 +154,7 @@ export function EmployeeForm({ employee, onClose }: { employee: Profile; onClose
                             </option>
                         ))}
                     </SelectInput>
+                    {ownManagerLocked && <p className="text-caption text-gray-400">{t('admin.managerSelfLocked')}</p>}
                 </Field>
 
                 {canSetRate && (

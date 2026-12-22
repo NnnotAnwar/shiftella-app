@@ -1,5 +1,6 @@
 import { supabase } from '@shared/api/supabaseClient';
 import { inActiveOrg } from '@shared/api/orgScope';
+import { fetchAllPages } from '@shared/api/paging';
 import { z } from 'zod';
 import { ScheduledShiftSchema, type ScheduledShift, TimeOffSchema, type TimeOff } from '@shared/types';
 
@@ -23,17 +24,24 @@ export interface ScheduledInput {
 const SELECT = '*, profiles:user_id(username, first_name, last_name)';
 
 export const scheduleService = {
-    /** Planned shifts overlapping [startISO, endISO). */
+    /** Planned shifts starting in [startISO, endISO). Paged: a big team's month
+     *  passes PostgREST's 1000-row cap, which cut the rota, its export and
+     *  "copy month" short without a word. */
     async getRange(startISO: string, endISO: string): Promise<ScheduledShift[]> {
-        const query = supabase
-            .from('scheduled_shifts')
-            .select(SELECT)
-            .gte('starts_at', startISO)
-            .lt('starts_at', endISO)
-            .order('starts_at', { ascending: true });
-        const { data, error } = await inActiveOrg(query);
-        if (error) throw error;
-        return z.array(ScheduledShiftSchema).parse(data ?? []);
+        return fetchAllPages(
+            (from, to) =>
+                inActiveOrg(
+                    supabase
+                        .from('scheduled_shifts')
+                        .select(SELECT)
+                        .gte('starts_at', startISO)
+                        .lt('starts_at', endISO),
+                )
+                    .order('starts_at', { ascending: true })
+                    .order('id', { ascending: true })
+                    .range(from, to),
+            (data) => z.array(ScheduledShiftSchema).parse(data),
+        );
     },
 
     /** Planned assignments to insert in ONE statement (all land or none) — each

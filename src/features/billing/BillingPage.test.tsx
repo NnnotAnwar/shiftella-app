@@ -128,6 +128,23 @@ describe('BillingPage', () => {
         expect(screen.getByRole('button', { name: 'billing.choose:billing.plan.team' })).toBeEnabled();
     });
 
+    it('back from Checkout over an old cancelled Stripe row: still activating until the new subscription lands', async () => {
+        row = { ...base, source: 'stripe', status: 'canceled', stripe_subscription_id: 'sub_old', trial_ends_at: null };
+        sessionStorage.setItem('shiftella.checkout.previousSubscription', 'sub_old');
+        renderPage('/billing?checkout=success');
+        expect(await screen.findByText('billing.activating')).toBeInTheDocument();
+        sessionStorage.clear();
+    });
+
+    it('starting Checkout remembers the current Stripe subscription', async () => {
+        row = { ...base, source: 'stripe', status: 'canceled', stripe_subscription_id: 'sub_old', trial_ends_at: null };
+        sessionStorage.clear();
+        renderPage();
+        fireEvent.click(await screen.findByRole('button', { name: 'billing.choose:billing.plan.team' }));
+        await waitFor(() => expect(sessionStorage.getItem('shiftella.checkout.previousSubscription')).toBe('sub_old'));
+        sessionStorage.clear();
+    });
+
     it('Browser Back to a bfcached page clears the spinner and refetches the plan', async () => {
         renderPage();
         const team = await screen.findByRole('button', { name: 'billing.choose:billing.plan.team' });

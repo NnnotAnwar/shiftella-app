@@ -1931,4 +1931,5 @@ export const sk: PartialDictionary = {
     'admin.loadError': 'Údaje tímu sa nepodarilo načítať.',
     'unit.h': 'h',
     'unit.min': 'min',
+    'timeoff.removedToast': 'Voľno odobraté.',
 };

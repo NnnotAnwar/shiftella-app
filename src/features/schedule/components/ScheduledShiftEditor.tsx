@@ -9,6 +9,7 @@ import { Button } from '@shared/components/Button';
 import { FormError } from '@shared/components/FormError';
 import type { Location, Profile, ScheduledShift } from '@shared/types';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
+import { toast } from '@shared/toast/toastStore';
 import { buildShiftDates } from '@features/timesheets/shiftTimes';
 import type { Availability } from '@features/availability/types';
 import { availabilityWindow } from '@features/availability/availabilityLogic';
@@ -105,7 +106,7 @@ export function ScheduledShiftEditor({
     onSubmit,
     holidayName,
     availabilityFor,
-    templates,
+    templates: allTemplates,
     hoursFor,
     warningsFor,
     noticeFor,
@@ -135,9 +136,30 @@ export function ScheduledShiftEditor({
     /** Changing (`next`) or removing (`next` = null) an existing shift inside the rota notice period — the amber note, if any. */
     noticeFor?: (shift: ScheduledShift, next: ShiftTimes | null) => string | undefined;
     onSaveTemplate?: (input: ShiftTemplateInput) => Promise<unknown>;
+    /** Deletes a template for real — called once its Undo window has passed. */
     onRemoveTemplate?: (id: string) => void;
 }) {
     const t = useTranslation();
+    // Removing a template is one tap with Undo: it hides at once and is deleted
+    // only when the toast's window has passed.
+    const [hiddenTemplates, setHiddenTemplates] = useState<ReadonlySet<string>>(() => new Set());
+    const templates = allTemplates?.filter((tpl) => !hiddenTemplates.has(tpl.id));
+    const removeTemplate = (tpl: ShiftTemplate) => {
+        if (!onRemoveTemplate) return;
+        setHiddenTemplates((prev) => new Set(prev).add(tpl.id));
+        toast(t('tpl.removed'), 'success', {
+            action: {
+                label: t('common.undo'),
+                onClick: () =>
+                    setHiddenTemplates((prev) => {
+                        const next = new Set(prev);
+                        next.delete(tpl.id);
+                        return next;
+                    }),
+            },
+            onExpire: () => onRemoveTemplate(tpl.id),
+        });
+    };
     const holidayWarn = useDismissibleWarning(HOLIDAY_WARNING_KEY);
     // Holiday confirm step: shown once per save attempt on a holiday date.
     const [holidayAsk, setHolidayAsk] = useState(false);
@@ -305,12 +327,12 @@ export function ScheduledShiftEditor({
                                     {onRemoveTemplate && (
                                         <button
                                             type="button"
-                                            onClick={() => onRemoveTemplate(tpl.id)}
+                                            onClick={() => removeTemplate(tpl)}
                                             title={t('tpl.remove')}
                                             aria-label={`${t('tpl.remove')}: ${tpl.name}`}
-                                            className="mr-1 rounded p-0.5 text-emerald-700/60 hover:bg-emerald-500/15 hover:text-red-600 dark:text-emerald-300/60"
+                                            className="-my-1 flex size-8 shrink-0 items-center justify-center rounded-lg text-emerald-700/60 hover:bg-emerald-500/15 hover:text-red-600 dark:text-emerald-300/60"
                                         >
-                                            <XIcon weight="bold" className="size-3" />
+                                            <XIcon weight="bold" className="size-3.5" />
                                         </button>
                                     )}
                                 </span>

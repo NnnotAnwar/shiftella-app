@@ -1973,6 +1973,7 @@ export const en = {
     'admin.loadError': "Couldn't load the team data.",
     'unit.h': 'h',
     'unit.min': 'min',
+    'timeoff.removedToast': 'Time off removed.',
 } as const;
 
 export type TranslationKey = keyof typeof en;
@@ -3922,6 +3923,7 @@ export const cs: Record<TranslationKey, string> = {
     'admin.loadError': 'Data týmu se nepodařilo načíst.',
     'unit.h': 'h',
     'unit.min': 'min',
+    'timeoff.removedToast': 'Volno odebráno.',
 };
 
 /**

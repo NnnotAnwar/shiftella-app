@@ -246,7 +246,27 @@ export function TimeOffCard({
         },
     });
 
-    const visible = managerMode ? entries : entries.filter((e) => e.user_id === selfId);
+    // Removing is one tap with Undo: the entry hides at once and is deleted
+    // only when the toast's window has passed.
+    const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set());
+    const withdraw = (e: TimeOff) => {
+        setHidden((prev) => new Set(prev).add(e.id));
+        toast(t('timeoff.removedToast'), 'success', {
+            action: {
+                label: t('common.undo'),
+                onClick: () =>
+                    setHidden((prev) => {
+                        const next = new Set(prev);
+                        next.delete(e.id);
+                        return next;
+                    }),
+            },
+            onExpire: () => deleteM.mutate(e.id),
+        });
+    };
+
+    const shown = entries.filter((e) => !hidden.has(e.id));
+    const visible = managerMode ? shown : shown.filter((e) => e.user_id === selfId);
     const pending = visible.filter((e) => e.status === 'pending');
     const decided = visible.filter((e) => e.status !== 'pending');
 
@@ -331,12 +351,12 @@ export function TimeOffCard({
                                 </span>
                             ) : e.status === 'pending' || managerMode ? (
                                 <button
-                                    onClick={() => deleteM.mutate(e.id)}
-                                    aria-label={t('timeoff.withdraw')}
+                                    onClick={() => withdraw(e)}
+                                    aria-label={`${t('timeoff.withdraw')}: ${t(KIND_KEYS[e.kind])}, ${range(e)}`}
                                     title={t('timeoff.withdraw')}
-                                    className="shrink-0 p-1.5 rounded-lg text-gray-300 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
+                                    className="shrink-0 flex size-8 items-center justify-center rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 dark:text-gray-500 dark:hover:bg-red-900/20 transition-colors"
                                 >
-                                    <TrashIcon weight="bold" className="w-3.5 h-3.5" />
+                                    <TrashIcon weight="bold" className="size-4" />
                                 </button>
                             ) : (
                                 <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-micro font-bold normal-case tracking-normal ${STATUS_TONE[e.status]}`}>

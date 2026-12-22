@@ -1930,4 +1930,5 @@ export const uk: PartialDictionary = {
     'admin.loadError': 'Не вдалося завантажити дані команди.',
     'unit.h': 'год',
     'unit.min': 'хв',
+    'timeoff.removedToast': 'Вихідний прибрано.',
 };

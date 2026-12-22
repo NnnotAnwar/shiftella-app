@@ -1222,7 +1222,7 @@ export default function SchedulePage() {
                         warningsFor={editorWarnings}
                         noticeFor={labour.on ? editorNotice : undefined}
                         onSaveTemplate={ent.can('templates') ? (input) => templates.create.mutateAsync(input) : undefined}
-                        onRemoveTemplate={(id) => templates.remove.mutate(id)}
+                        onRemoveTemplate={(id) => templates.removeQuiet.mutate(id)}
                     />
                 )}
                 {confirming && (

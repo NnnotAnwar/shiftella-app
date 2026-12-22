@@ -287,13 +287,13 @@ export default function OverviewPage() {
     const full = d === 0 ? t('overview.vsPrevSame') : t('overview.vsPrev', { delta: signed });
     return (
       <span
-        className={`mt-1 flex items-center gap-0.5 truncate text-caption font-semibold ${tone}`}
+        className={`mt-1 flex items-start gap-0.5 text-caption font-semibold ${tone}`}
         title={[full, comparison.samePeriod && t('overview.vsPrevSameDays')].filter(Boolean).join(' — ')}
       >
-        {d !== 0 && <Arrow weight="bold" className="size-3 shrink-0" />}
-        {/* Phones: just the number (the card is narrow); full sentence from sm. */}
-        <span className="truncate sm:hidden">{d === 0 ? '±0h' : signed}</span>
-        <span className="hidden truncate sm:inline">{full}</span>
+        {d !== 0 && <Arrow weight="bold" className="mt-px size-3 shrink-0" />}
+        {/* Phones: just the number (the card is narrow); full sentence from sm — wraps, never cut. */}
+        <span className="whitespace-nowrap sm:hidden">{d === 0 ? `±${fmtHours(0)}` : signed}</span>
+        <span className="hidden min-w-0 break-words sm:inline">{full}</span>
       </span>
     );
   })();

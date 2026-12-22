@@ -1426,6 +1426,7 @@ export const sk: PartialDictionary = {
     'import.roleFallback': 'neznáma → {role}',
     'import.contractFallback': 'neznámy → HPP',
     'import.contractUnknownHint': 'Nečitateľné typy zmluvy sa naimportujú ako HPP — upravíte ich potom pri členovi.',
+    'import.rateLimitHint': 'Za 15 minút odíde najviac {n} pozvánok — zvyšok potom pošlite tlačidlom Skúsiť znova neúspešné.',
     'import.contractNotSet': 'typ zmluvy sa neuložil — nastavte ho pri členovi',
     'import.send': 'Pozvať ({n})',
     'import.sending': 'Odosielam {done} z {total}…',

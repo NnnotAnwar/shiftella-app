@@ -1425,6 +1425,7 @@ export const uk: PartialDictionary = {
     'import.roleFallback': 'невідома → {role}',
     'import.contractFallback': 'невідомий → HPP',
     'import.contractUnknownHint': 'Нерозпізнані типи договору імпортуються як HPP — змініть їх потім у профілі учасника.',
+    'import.rateLimitHint': 'За 15 хвилин можна надіслати щонайбільше {n} запрошень — решту надішліть потім кнопкою «Повторити невдалі».',
     'import.contractNotSet': 'тип договору не збережено — встановіть його в учасника',
     'import.send': 'Запросити ({n})',
     'import.sending': 'Надсилаємо {done} з {total}…',

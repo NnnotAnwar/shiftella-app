@@ -237,3 +237,19 @@ describe('plan limit math', () => {
         expect(limitFit(5, 5, 0)).toEqual({ fits: 0, total: 0, limited: false });
     });
 });
+
+describe('detectMapping: tricky headers', () => {
+    it('a postal "Adresa" left of "E-mail" does not take the e-mail column', () => {
+        const { mapping } = detectMapping([['Jméno', 'Příjmení', 'Adresa', 'E-mail'], ['Jan', 'Novák', 'Praha 1', 'jan@example.com']]);
+        expect(mapping.email).toBe(3);
+    });
+
+    it('"Name" + "Surname" keeps the first name', () => {
+        const sheet = [['Name', 'Surname', 'Email'], ['Jane', 'Doe', 'jane@example.com']];
+        const { mapping, hasHeader } = detectMapping(sheet);
+        expect(mapping.firstName).toBe(0);
+        expect(mapping.fullName).toBe(-1);
+        const [row] = buildRows(sheet, mapping, hasHeader, new Set(), ROLES);
+        expect([row.firstName, row.lastName]).toEqual(['Jane', 'Doe']);
+    });
+});

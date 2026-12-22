@@ -296,7 +296,7 @@ not deleted, so an empty organization is never billed.
   quantity) and on `invoice.upcoming`. It skips orgs without a live Stripe subscription (trial,
   grandfathered, gifts) and never fails the member action. Invited people
   count from the invite (their profile exists from then).
-  Proration: monthly plans put the difference on the next invoice; **yearly plans invoice extra seats immediately** (`always_invoice`) and leave a credit for fewer seats; at renewal (`invoice.upcoming`) the count is corrected without proration.
+  Proration: monthly plans put the difference on the next invoice; **yearly plans collect seat changes once a month** (`create_prorations` + `pending_invoice_item_interval` = 1 month: one invoice for everyone added that month, net of anyone removed — not one invoice per invitation); at renewal (`invoice.upcoming`) the count is corrected without proration.
 
 - **Plan changes** (Team ⇄ Business, monthly ⇄ yearly) for an org with a live
   Stripe subscription (`trialing` / `active` / `past_due`) happen **on the

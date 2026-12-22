@@ -499,6 +499,26 @@ export function isForeignKeyViolation(error: { code?: string | null } | null | u
 }
 
 /**
+ * How a seat-count change is billed.
+ *   • Monthly: prorations ride on the next invoice (at most a month away).
+ *     (Team up to 15 people: the graduated price's first tier is flat, so a
+ *     quantity change there costs nothing.)
+ *   • Yearly: the next invoice could be months off, so the prorations are
+ *     collected once a month (`pending_invoice_item_interval`) — one invoice
+ *     for everyone added (net of anyone removed) that month, not one invoice
+ *     per invitation.
+ *   • At renewal (`prorate` false) the count is simply corrected.
+ */
+export function seatUpdateBilling(
+    interval: string | null | undefined,
+    prorate: boolean,
+): { proration_behavior: ProrationBehavior; pending_invoice_item_interval?: { interval: 'month'; interval_count: 1 } } {
+    if (!prorate) return { proration_behavior: 'none' };
+    if (interval === 'year') return { proration_behavior: 'create_prorations', pending_invoice_item_interval: { interval: 'month', interval_count: 1 } };
+    return { proration_behavior: 'create_prorations' };
+}
+
+/**
  * Keep a subscription's quantity equal to the member count: Business min. 10,
  * Team = members (graduated price: 15 included, then per person). A legacy
  * flat Team price is held at 1. Orgs without a live Stripe subscription
@@ -520,16 +540,9 @@ export async function syncSeats(admin: SupabaseClient, orgId: string | null | un
         if (!item) return;
         const qty = quantityFor(row.plan, members, isFlatTeamPrice(item.price?.id));
         if (item.quantity !== qty) {
-            // Monthly: prorations ride on the next invoice (at most a month away).
-            // (Team up to 15 people: the graduated price's first tier is flat,
-            // so a quantity change there costs nothing.)
-            // Yearly: extra seats are invoiced right away (the next invoice could
-            // be months off); fewer seats leave a credit for the next invoice.
-            // At renewal (prorate: false) the count is simply corrected.
-            const yearlyIncrease = row.interval === 'year' && qty > (item.quantity ?? 0);
             await stripe.subscriptions.update(sub.id, {
                 items: [{ id: item.id, quantity: qty }],
-                proration_behavior: opts.prorate === false ? 'none' : yearlyIncrease ? 'always_invoice' : 'create_prorations',
+                ...seatUpdateBilling(row.interval, opts.prorate !== false),
             });
         }
         if (row.seats !== qty) await admin.from('subscriptions').update({ seats: qty }).eq('organization_id', orgId);

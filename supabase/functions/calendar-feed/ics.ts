@@ -66,13 +66,20 @@ export function shiftSummary(language: FeedLanguage, locationName: string | null
     return loc ? `${base} · ${loc}` : base;
 }
 
-/** TEXT value escaping (RFC 5545 §3.3.11). */
+/**
+ * TEXT value escaping (RFC 5545 §3.3.11). Control characters other than tab
+ * aren't allowed in TEXT; a note pasted from Word carries U+000B for its line
+ * breaks, which made strict parsers drop the feed — they become line breaks
+ * (VT / FF / U+2028 / U+2029) or spaces (the rest).
+ */
 export function escapeText(value: string): string {
     return value
         .replace(/\\/g, '\\\\')
         .replace(/;/g, '\\;')
         .replace(/,/g, '\\,')
-        .replace(/\r\n|\r|\n/g, '\\n');
+        .replace(/\r\n|[\r\n\v\f\u2028\u2029]/g, '\\n')
+        // eslint-disable-next-line no-control-regex
+        .replace(/[\u0000-\u0008\u000E-\u001F\u007F]/g, ' ');
 }
 
 const encoder = new TextEncoder();
@@ -189,6 +196,19 @@ export function buildCalendar(input: FeedInput): string {
     for (const o of timeOff) lines.push(...timeOffEvent(o, language, fallback));
     lines.push('END:VCALENDAR');
     return lines.map(foldLine).join('\r\n') + '\r\n';
+}
+
+/**
+ * If-None-Match vs our ETag (RFC 9110 §13.1.2: weak comparison, list or `*`).
+ * A CDN that compresses the body turns a strong ETag into a weak one
+ * (`W/"…"`, Cloudflare does), so a calendar app echoes a tag that never
+ * equalled ours byte for byte and every poll got the whole feed instead of 304.
+ */
+export function etagMatches(ifNoneMatch: string | null | undefined, etag: string): boolean {
+    if (!ifNoneMatch) return false;
+    const strip = (tag: string) => tag.trim().replace(/^W\//i, '');
+    const ours = strip(etag);
+    return ifNoneMatch.split(',').some((tag) => tag.trim() === '*' || strip(tag) === ours);
 }
 
 /** Tokens are 64 lowercase hex chars (see the calendar_feeds migration). */

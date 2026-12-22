@@ -17,7 +17,7 @@
 // =============================================================================
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { buildCalendar, feedWindow, isValidToken, type FeedLanguage, type FeedShift, type FeedTimeOff } from './ics.ts';
+import { buildCalendar, etagMatches, feedWindow, isValidToken, type FeedLanguage, type FeedShift, type FeedTimeOff } from './ics.ts';
 
 const CACHE_SECONDS = 900; // 15 min — calendar apps poll far less often anyway
 
@@ -100,7 +100,7 @@ Deno.serve(async (req) => {
             ETag: etag,
             'X-Robots-Tag': 'noindex',
         };
-        if (req.headers.get('If-None-Match') === etag) return new Response(null, { status: 304, headers });
+        if (etagMatches(req.headers.get('If-None-Match'), etag)) return new Response(null, { status: 304, headers });
         return new Response(req.method === 'HEAD' ? null : body, { status: 200, headers });
     } catch (err) {
         console.error('calendar-feed failed', err instanceof Error ? err.message : err);

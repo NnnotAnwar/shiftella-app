@@ -48,7 +48,12 @@ export function useShiftSwaps(user: User | null) {
     const offer = useMutation({
         mutationFn: (shiftId: string) => swapService.offer(shiftId),
         onSuccess: refresh,
-        onError: (e) => planError(e) || toast(t('swap.error'), 'error'),
+        // e.g. offered meanwhile on another device / it already started: reload so
+        // the row shows its real state instead of a dead "Offer" button.
+        onError: (e) => {
+            refresh();
+            if (!planError(e)) toast(t('swap.error'), 'error');
+        },
     });
     const take = useMutation({
         mutationFn: (id: string) => swapService.take(id),
@@ -64,7 +69,11 @@ export function useShiftSwaps(user: User | null) {
     const withdraw = useMutation({
         mutationFn: (id: string) => swapService.withdraw(id),
         onSuccess: refresh,
-        onError: () => toast(t('swap.error'), 'error'),
+        // Already decided / taken back elsewhere: reload so the stale chip goes away.
+        onError: () => {
+            refresh();
+            toast(t('swap.error'), 'error');
+        },
     });
 
     return { list, swaps: list.data ?? [], offer, take, withdraw, blockedMsg };

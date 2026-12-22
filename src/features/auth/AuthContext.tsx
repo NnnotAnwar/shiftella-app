@@ -52,9 +52,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // session the app can't use — sign out so the next attempt starts clean.
     // (Not on the initial restore: an offline start keeps its session.)
     const loadProfile = async (userId: string, signOutOnFail = false) => {
+      // Only a profile that is really missing signs out. A network blip or a
+      // parse error (also on a SIGNED_IN echoed from another tab) keeps the session.
+      let missing = false;
       try {
         const profile = await authService.getUserProfile(userId);
-        if (!profile) throw new Error('Profile not found.');
+        if (!profile) {
+          missing = true;
+          throw new Error('Profile not found.');
+        }
         if (active) {
           setProfileError(false);
           setUser(profile);
@@ -64,7 +70,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (!active) return;
         setUser(null);
         setProfileError(true);
-        if (signOutOnFail) await authService.signOut().catch(() => undefined);
+        // .single() reports "no row" as PGRST116.
+        if ((err as { code?: string } | null)?.code === 'PGRST116') missing = true;
+        if (signOutOnFail && missing) await authService.signOut().catch(() => undefined);
       }
     };
 

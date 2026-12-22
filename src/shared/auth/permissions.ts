@@ -37,6 +37,7 @@ export type Capability =
     | 'timesheets.delete' // e.g. remove anyone's shift note (mirrors the shift_notes delete policy)
     | 'requests.view'
     | 'requests.decide' // approve or decline time off, name changes, swaps
+    | 'requests.delete' // e.g. remove anyone's time off (mirrors the time_off delete policy)
     | 'announcements.post' // post, edit, pin and delete announcements
     | 'members.view'
     | 'members.manage' // invite and edit members below your level
@@ -58,6 +59,7 @@ const CAP: Record<Exclude<Capability, 'team.view' | 'analytics.view'>, [Permissi
     'timesheets.delete': ['timesheets', 'delete', RANK.ADMIN],
     'requests.view': ['requests', 'read', RANK.MANAGER],
     'requests.decide': ['requests', 'write', RANK.ADMIN],
+    'requests.delete': ['requests', 'delete', RANK.ADMIN],
     'announcements.post': ['announcements', 'write', RANK.ADMIN],
     'members.view': ['members', 'read', RANK.MANAGER],
     'members.manage': ['members', 'write', RANK.ADMIN],

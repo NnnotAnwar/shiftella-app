@@ -101,6 +101,7 @@ export const sk: PartialDictionary = {
     'timeoff.send': 'Odoslať žiadosť',
     'timeoff.approved': 'Schválené',
     'timeoff.declined': 'Zamietnuté',
+    'timeoff.waiting': 'Čaká',
     'timeoff.withdraw': 'Odobrať',
     'timeoff.badRange': 'Dátum konca nesmie byť pred začiatkom.',
     'timeoff.ocr': 'OČR',

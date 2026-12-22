@@ -100,6 +100,7 @@ export const uk: PartialDictionary = {
     'timeoff.send': 'Надіслати запит',
     'timeoff.approved': 'Схвалено',
     'timeoff.declined': 'Відхилено',
+    'timeoff.waiting': 'Очікує',
     'timeoff.withdraw': 'Прибрати',
     'timeoff.badRange': 'Дата завершення не може бути раніше за дату початку.',
     'timeoff.ocr': 'Догляд за членом родини (OČR)',

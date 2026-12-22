@@ -937,6 +937,7 @@ export const uk: PartialDictionary = {
     'admin.nounRequests': 'запити',
     'admin.nounPendingRequests': 'запити, що очікують',
     'common.close': 'Закрити',
+    'timezone.notice': 'Ваш пристрій в іншому часовому поясі ({device}), ніж команда ({team}). Час змін показано за часом пристрою.',
     'common.working': 'Виконуємо…',
     'common.create': 'Створити',
     'common.delete': 'Видалити',

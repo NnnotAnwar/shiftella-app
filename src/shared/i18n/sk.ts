@@ -938,6 +938,7 @@ export const sk: PartialDictionary = {
     'admin.nounRequests': 'žiadosti',
     'admin.nounPendingRequests': 'čakajúce žiadosti',
     'common.close': 'Zavrieť',
+    'timezone.notice': 'Vaše zariadenie je v inom časovom pásme ({device}) ako tím ({team}). Časy zmien vidíte v čase zariadenia.',
     'common.working': 'Vykonávam…',
     'common.create': 'Vytvoriť',
     'common.delete': 'Zmazať',

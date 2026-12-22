@@ -1,11 +1,12 @@
 /* eslint-disable react-refresh/only-export-components */
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useState } from 'react';
 import { useAuthContext } from '@features/auth/AuthContext';
+import { Capacitor } from '@capacitor/core';
 import { supabase } from '@shared/api/supabaseClient';
 import { INTL_LOCALE, isLanguage, isLanguageLoaded, loadLanguage, translate, type Language, type TranslationKey } from '@shared/i18n/translations';
 import { setTimeFormatPreference, setLocalePreference, type TimeFormat } from '@shared/utils/date';
 import { demoContentLanguage, IS_DEMO_BUILD } from '@shared/demoBuild';
-import { browserLanguages, detectLanguage } from './detectLanguage';
+import { browserLanguages, detectLanguage, detectPublicLanguage, isPublicPath, languageFromSearch } from './detectLanguage';
 
 /**
  * --- PREFERENCES CONTEXT ---
@@ -30,9 +31,24 @@ const STORAGE = { language: 'language', timeFormat: 'time-format' } as const;
 const defaultLocationKey = (userId: string) => `default-location-id:${userId}`;
 
 function readLanguage(): Language {
+    // A link that names its language (/?lang=en, the hreflang alternates) wins and is kept.
+    const fromUrl = languageFromSearch(window.location.search);
+    if (fromUrl) {
+        localStorage.setItem(STORAGE.language, fromUrl);
+        return fromUrl;
+    }
     const v = localStorage.getItem(STORAGE.language);
-    // No saved choice yet → follow the browser (cs / sk / uk, else English).
-    return isLanguage(v) ? v : detectLanguage(browserLanguages());
+    if (isLanguage(v)) return v;
+    // No saved choice yet. Public pages: Czech (sk / uk browsers get theirs), so search
+    // engines, which render as en-US, index the Czech page; kept, so the app that
+    // follows sign-up speaks the language the visitor just read. Elsewhere (invite
+    // links, kiosk, the native apps) → follow the browser (cs / sk / uk, else English).
+    if (!Capacitor.isNativePlatform() && isPublicPath(window.location.pathname)) {
+        const lang = detectPublicLanguage(browserLanguages());
+        localStorage.setItem(STORAGE.language, lang);
+        return lang;
+    }
+    return detectLanguage(browserLanguages());
 }
 /**
  * Set <html lang> from the saved (or browser) language before the first render. The

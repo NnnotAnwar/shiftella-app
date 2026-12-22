@@ -40,6 +40,18 @@ beforeEach(() => {
 });
 
 describe('LandingPage', () => {
+    it('SEO: canonical of the language on screen + hreflang alternates (cs = x-default)', () => {
+        setLanguage('en');
+        const { unmount } = renderLanding();
+        expect(document.querySelector('link[rel="canonical"]')).toHaveAttribute('href', 'https://shiftella.app/?lang=en');
+        const alt = (l: string) => document.querySelector(`link[rel="alternate"][hreflang="${l}"]`)?.getAttribute('href');
+        expect(alt('cs')).toBe('https://shiftella.app/');
+        expect(alt('uk')).toBe('https://shiftella.app/?lang=uk');
+        expect(alt('x-default')).toBe('https://shiftella.app/');
+        unmount();
+        expect(document.querySelector('link[rel="canonical"]')).toBeNull();
+    });
+
     it('renders the hero with the sign-up and sign-in CTAs, and sets the Czech title + description', () => {
         setLanguage('cs');
         renderLanding();

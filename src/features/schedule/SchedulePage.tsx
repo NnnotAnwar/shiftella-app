@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { dropdownSide, DROPDOWN_SIDE_CLASS } from '@shared/utils/dropdownSide';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { PlusIcon, FilePdfIcon, FileXlsIcon, DownloadSimpleIcon, CaretDownIcon, MapPinIcon, CalendarBlankIcon, TableIcon, EraserIcon, CopySimpleIcon, PaperPlaneTiltIcon, UsersThreeIcon, CoinsIcon, WarningIcon } from '@phosphor-icons/react';
+import { PlusIcon, FilePdfIcon, FileXlsIcon, DownloadSimpleIcon, CaretDownIcon, MapPinIcon, CalendarBlankIcon, TableIcon, EraserIcon, CopySimpleIcon, PaperPlaneTiltIcon, UsersThreeIcon, CoinsIcon, WarningIcon, FunnelSimpleIcon, XIcon } from '@phosphor-icons/react';
 
 import { useAuthContext } from '@features/auth/AuthContext';
 import { useShiftContext } from '@features/shifts/ShiftContext';
@@ -13,6 +13,8 @@ import { SearchInput } from '@shared/components/SearchInput';
 import { RoleFilter, matchesRole } from '@features/roles/RoleFilter';
 import { MonthPicker } from '@shared/components/MonthPicker';
 import { Skeleton } from '@shared/components/Skeleton';
+import { EmptyState } from '@shared/components/EmptyState';
+import { NoLocationsHint } from '@features/locations/components/NoLocationsHint';
 import { ConfirmDialog } from '@features/admin/components/Modal';
 import { timesheetService } from '@features/timesheets/timesheetService';
 import { formatTime } from '@shared/utils/date';
@@ -99,6 +101,13 @@ export default function SchedulePage() {
     const [personQuery, setPersonQuery] = useState('');
     // Organization-role filter ('' = everyone).
     const [roleFilter, setRoleFilter] = useState('');
+    // Any of the three narrows the team view; the "nothing matches" states offer one tap back.
+    const filterActive = teamOnly || !!roleFilter || !!personQuery.trim();
+    const clearFilters = () => {
+        setTeamOnly(false);
+        setRoleFilter('');
+        setPersonQuery('');
+    };
     // Calendar (day-first) vs roster grid (people × days), persisted per device.
     const [viewMode, setViewMode] = useState<'calendar' | 'grid'>(
         () => (localStorage.getItem('schedule-view') === 'calendar' ? 'calendar' : 'grid'),
@@ -1043,6 +1052,21 @@ export default function SchedulePage() {
                             )}
                         </div>
                     )}
+                    {/* A fresh organization has nowhere to plan yet — say why, offer the fix. */}
+                    {sections.length === 0 && <NoLocationsHint />}
+                    {/* Calendar view: a filter that hides every shift would leave blank months. */}
+                    {viewMode === 'calendar' && filterActive && visibleShifts.length === 0 && shifts.length > 0 && (
+                        <EmptyState
+                            icon={FunnelSimpleIcon}
+                            title={t('schedule.filterNoShifts')}
+                            hint={t('empty.noMatchHint')}
+                            action={
+                                <Button size="sm" variant="tonal" icon={XIcon} onClick={clearFilters}>
+                                    {t('empty.clearFilters')}
+                                </Button>
+                            }
+                        />
+                    )}
                     {sections.map((sec) => {
                         const key = sec.id ?? 'none';
                         const isOpen = !collapsed.has(key);
@@ -1131,7 +1155,18 @@ export default function SchedulePage() {
                                             return (
                                                 <>
                                                     {rows.length === 0 ? (
-                                                        <p className="px-4 py-3 text-caption text-gray-400">{t('schedule.rosterEmpty')}</p>
+                                                        personQuery.trim() || roleFilter ? (
+                                                            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 px-4 py-2.5">
+                                                                <p className="text-caption text-ink-soft dark:text-slate-400">{t('schedule.rosterNoMatch')}</p>
+                                                                <Button size="sm" variant="ghost" icon={XIcon} onClick={clearFilters}>
+                                                                    {t('empty.clearFilters')}
+                                                                </Button>
+                                                            </div>
+                                                        ) : (
+                                                            <p className="px-4 py-3 text-caption text-ink-soft dark:text-slate-400">
+                                                                {canManage && addable.length > 0 ? t('schedule.rosterEmpty') : t('schedule.rosterEmptyView')}
+                                                            </p>
+                                                        )
                                                     ) : (
                                                         <RosterGrid
                                                             monthKey={selectedMonth}
@@ -1200,7 +1235,10 @@ export default function SchedulePage() {
                             isConfirmed={(s) => confirmations.confirmedIds.has(s.id)}
                         />
                         {myShifts.length === 0 && (
-                            <p className="px-4 pb-4 text-center text-caption text-gray-400">{t('schedule.noShiftsMonth')}</p>
+                            <div className="px-4 pb-4 text-center">
+                                <p className="text-meta font-semibold text-ink dark:text-white">{t('schedule.noShiftsMonth')}</p>
+                                <p className="mx-auto mt-0.5 max-w-xs text-caption text-pretty text-ink-soft dark:text-slate-400">{t('schedule.mineEmptyHint')}</p>
+                            </div>
                         )}
                     </section>
                     <UpcomingShifts user={user} shifts={myShifts} locationName={locationName} />

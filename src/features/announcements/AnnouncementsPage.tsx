@@ -5,12 +5,15 @@ import { useAnnouncements } from './useAnnouncements';
 import { formatDateShort } from '@shared/utils/date';
 import { useAnnouncementReads } from './reads/useAnnouncementReads';
 import { AnimatePresence, motion } from 'framer-motion';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   PushPinIcon,
   PencilSimpleIcon,
   TrashIcon,
+  MegaphoneSimpleIcon,
 } from '@phosphor-icons/react';
+import { Button } from '@shared/components/Button';
+import { EmptyState } from '@shared/components/EmptyState';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
 import { PageHeader } from '@shared/components/PageHeader';
 import { useOutletContext, useSearchParams } from 'react-router-dom';
@@ -104,6 +107,8 @@ function TeamAnnouncements() {
   const t = useTranslation();
 
   const [title, setTitle] = useState('');
+  // The empty state's "Write an announcement" jumps here.
+  const titleRef = useRef<HTMLInputElement>(null);
   const [body, setBody] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
@@ -160,6 +165,7 @@ function TeamAnnouncements() {
       {isManager && (
         <div className="glass space-y-2 rounded-2xl p-4">
           <input
+            ref={titleRef}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder={t('announcements.titlePlaceholder')}
@@ -226,9 +232,18 @@ function TeamAnnouncements() {
 
       {/* 2) Загрузилось, но пусто */}
       {!list.isLoading && !list.isError && (list.data?.length ?? 0) === 0 && (
-        <p className="text-body py-10 text-center text-gray-400">
-          {t('announcements.empty')}
-        </p>
+        <EmptyState
+          icon={MegaphoneSimpleIcon}
+          title={t('announcements.empty')}
+          hint={isManager ? t('announcements.emptyHintManager') : t('announcements.emptyHintStaff')}
+          action={
+            isManager && (
+              <Button size="sm" variant="tonal" icon={PencilSimpleIcon} onClick={() => titleRef.current?.focus()}>
+                {t('announcements.writeFirst')}
+              </Button>
+            )
+          }
+        />
       )}
 
       {/* 3) Список: по карточке на каждое объявление */}

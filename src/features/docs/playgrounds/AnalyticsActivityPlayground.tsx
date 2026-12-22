@@ -1077,7 +1077,7 @@ function ActivityView() {
                     {t(group === 'all' ? 'audit.everything' : groupLabel(group))}
                 </p>
                 {entries.length === 0 ? (
-                    <p className="text-label text-ink-soft py-6 text-center dark:text-slate-400">{t('audit.empty')}</p>
+                    <p className="text-label text-ink-soft py-6 text-center dark:text-slate-400">{t(group === 'all' ? 'audit.empty' : 'audit.noMatch')}</p>
                 ) : (
                     <ul className="space-y-1.5">
                         {entries.map((e) => {

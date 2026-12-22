@@ -24,6 +24,7 @@ import { type Shift } from '@shared/types';
 import { DataTable, type Column } from '@shared/components/DataTable';
 import { MonthPicker } from '@shared/components/MonthPicker';
 import { Skeleton } from '@shared/components/Skeleton';
+import { EmptyState } from '@shared/components/EmptyState';
 import { shiftHours, fmtHours, fmtDuration, shiftGrossHours, shiftBreakHours, hoursByDay, monthHours, prevMonthKey } from './shiftStats';
 import { scheduleService } from '@features/schedule/scheduleService';
 import { MonthPlanCard } from './components/MonthPlanCard';
@@ -420,19 +421,24 @@ export default function OverviewPage() {
           </div>
         </div>
       ) : !stats.hasData ? (
-        <div className="glass flex flex-col items-center rounded-2xl px-6 py-8 text-center">
-          <div className="mb-2.5 flex size-11 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-300">
-            <CalendarBlankIcon weight="duotone" className="size-6" />
-          </div>
-          <p className="text-body-strong text-ink dark:text-white">{t('overview.noData')}</p>
-          <p className="mt-1 max-w-xs text-caption text-ink-soft dark:text-slate-400">{t('overview.noDataHint')}</p>
-          {/* A filtered month with nothing in it — offer the one-tap way out. */}
-          {selectedMonth && userShifts.length > 0 && (
-            <Button size="sm" variant="tonal" className="mt-3" onClick={() => setSelectedMonth(null)}>
-              {t('overview.showAllTime')}
-            </Button>
-          )}
-        </div>
+        // No shifts at all (a new member) vs. a month with nothing in it — the
+        // second gets the one-tap way out.
+        userShifts.length === 0 ? (
+          <EmptyState icon={CalendarBlankIcon} title={t('overview.noShiftsYet')} hint={t('overview.noShiftsYetHint')} />
+        ) : (
+          <EmptyState
+            icon={CalendarBlankIcon}
+            title={t('overview.noData')}
+            hint={t('overview.noDataHint')}
+            action={
+              selectedMonth && (
+                <Button size="sm" variant="tonal" onClick={() => setSelectedMonth(null)}>
+                  {t('overview.showAllTime')}
+                </Button>
+              )
+            }
+          />
+        )
       ) : (
         <>
           {/* TOP STATS */}

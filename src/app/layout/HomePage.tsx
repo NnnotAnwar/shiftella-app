@@ -19,6 +19,7 @@ import { AnnouncementBanner } from '@features/announcements/AnnouncementBanner';
 import { HandoverCard } from '@features/shiftNotes/HandoverCard';
 import { ShiftNoteCard } from '@features/shiftNotes/ShiftNoteCard';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
+import { EmptyState } from '@shared/components/EmptyState';
 import { DashboardHeader } from './DashboardHeader';
 import { GettingStarted } from './GettingStarted';
 import { DemoDataBanner } from '@features/demo/DemoDataBanner';
@@ -182,13 +183,7 @@ export function HomePage() {
           implicit track past the screen and the whole page slides sideways on phones. */}
       <div className={`grid grid-cols-1 gap-3 pb-[calc(1rem+env(safe-area-inset-bottom))] md:pb-0 ${board.length > 1 ? 'xl:grid-cols-2' : ''}`}>
         {noLocations ? null : board.length === 0 ? (
-          <div className="glass flex flex-col items-center rounded-2xl px-6 py-8 text-center">
-            <div className="mb-2.5 flex size-11 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-300">
-              <CoffeeIcon weight="duotone" className="size-6" />
-            </div>
-            <p className="text-body-strong text-ink dark:text-white">{t('home.noActivity')}</p>
-            <p className="mt-1 max-w-xs text-caption text-ink-soft dark:text-slate-400">{t('home.noActivityHint')}</p>
-          </div>
+          <EmptyState icon={CoffeeIcon} title={t('home.noActivity')} hint={canClockIn ? t('home.noActivityHint') : undefined} />
         ) : (
           board.map(({ location, colleagues, userCard }) => (
             <section key={location.id}>

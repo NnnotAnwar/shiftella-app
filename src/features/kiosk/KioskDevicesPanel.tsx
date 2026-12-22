@@ -13,6 +13,7 @@ import { QrCode } from './QrCode';
 import { kioskPairUrl } from './kioskLink';
 import { formatPairCode } from './kioskLogic';
 import { kioskService, type KioskDevice, type KioskPairingCode } from './kioskService';
+import { NoLocationsHint } from '@features/locations/components/NoLocationsHint';
 
 const UNDO_MS = 5000;
 
@@ -38,6 +39,8 @@ export function KioskDevicesPanel({ locationId, locations }: { locationId?: stri
     const [hidden, setHidden] = useState<Set<string>>(new Set());
 
     const refresh = () => qc.invalidateQueries({ queryKey: ['kiosk', 'devices'] });
+    // Org-wide panel in a fresh organization: a device belongs to a location, so add one first.
+    const noLocations = !locationId && !!locations && locations.length === 0;
 
     const create = useMutation({
         mutationFn: () => kioskService.create(loc, label.trim() || null),
@@ -101,7 +104,7 @@ export function KioskDevicesPanel({ locationId, locations }: { locationId?: stri
             <div className="flex items-center gap-2">
                 <DeviceTabletIcon weight="bold" className="size-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                 <p className="text-eyebrow text-ink-soft dark:text-slate-400 flex-1">{t('kiosk.manageTitle')}</p>
-                {!adding && (
+                {!adding && !noLocations && (
                     <Button type="button" size="sm" variant="tonal" icon={PlusIcon} onClick={() => setAdding(true)}>
                         {t('kiosk.addTablet')}
                     </Button>
@@ -172,7 +175,7 @@ export function KioskDevicesPanel({ locationId, locations }: { locationId?: stri
             ) : devices.isError ? (
                 <p className="text-caption text-red-600 dark:text-red-400">{t('kiosk.manageError')}</p>
             ) : list.length === 0 ? (
-                <p className="text-caption text-ink-soft dark:text-slate-400">{t('kiosk.noTablets')}</p>
+                noLocations ? <NoLocationsHint variant="inline" /> : <p className="text-caption text-ink-soft dark:text-slate-400">{t('kiosk.noTablets')}</p>
             ) : (
                 <ul className="divide-y divide-ink/5 dark:divide-white/5">
                     {list.map((d) => {

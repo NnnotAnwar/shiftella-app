@@ -104,6 +104,7 @@ export function EmployeesList({
     onView,
     onEdit,
     onDelete,
+    onClearSearch,
 }: {
     items: EmployeeRow[];
     isLoading: boolean;
@@ -114,6 +115,8 @@ export function EmployeesList({
     onView: (emp: EmployeeRow) => void;
     onEdit: (emp: Profile) => void;
     onDelete: (emp: Profile) => void;
+    /** Clears the search + role filter (offered in the "nothing found" state). */
+    onClearSearch?: () => void;
 }) {
     const t = useTranslation();
     const manageable = (emp: Profile) => (currentUser ? canManageMember(currentUser, emp) : false);
@@ -184,7 +187,7 @@ export function EmployeesList({
             rowKey={(emp) => emp.id}
             columns={columns}
             isLoading={isLoading}
-            emptyState={<EmptyState label={t('admin.nounEmployees')} />}
+            emptyState={<EmptyState label={t('admin.nounEmployees')} onClear={onClearSearch} />}
             mobileCards="lg"
             cardInset="pl-[2.625rem] sm:pl-[2.875rem]"
             onRowClick={onView}

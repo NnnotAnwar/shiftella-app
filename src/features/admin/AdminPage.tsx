@@ -9,11 +9,13 @@ import {
     PaperPlaneTiltIcon,
     IdentificationBadgeIcon,
     FileArrowUpIcon,
+    UsersThreeIcon,
 } from '@phosphor-icons/react';
 import { SearchInput } from '@shared/components/SearchInput';
 import { Select } from '@shared/components/Select';
 import { Button } from '@shared/components/Button';
 import { PageHeader } from '@shared/components/PageHeader';
+import { EmptyState } from '@shared/components/EmptyState';
 import type { Organization, Profile } from '@/shared/types';
 
 import { useAuthContext } from '@/features/auth/AuthContext';
@@ -96,6 +98,10 @@ function AdminPanel() {
     });
     const [searchQuery, setSearchQuery] = useState('');
     const [roleFilter, setRoleFilter] = useState('');
+    const clearSearch = () => {
+        setSearchQuery('');
+        setRoleFilter('');
+    };
     const [modal, setModal] = useState<ModalState>(() =>
         params.get('tab') === 'locations' && params.get('new') === '1' && canManageLoc ? { kind: 'loc-form' } : null,
     );
@@ -353,6 +359,7 @@ function AdminPanel() {
                                     canManage={canManageLoc}
                                     showOrganization={false}
                                     searching={!!query}
+                                    onClearSearch={clearSearch}
                                     onAdd={handleAdd}
                                     onEdit={(loc) => setModal({ kind: 'loc-form', loc })}
                                     onDelete={(loc) =>
@@ -381,6 +388,25 @@ function AdminPanel() {
                                             id: emp.id,
                                             label: `${emp.first_name ?? ''} ${emp.last_name ?? ''}`.trim() || emp.username,
                                         })
+                                    }
+                                    onClearSearch={clearSearch}
+                                />
+                            )}
+                            {/* A brand-new organization: the owner is the only person — say what's next. */}
+                            {safeTab === 'employees' && canManageEmp && !isLoading && !query && !roleFilter && employees.length === 1 && employees[0].id === user?.id && (
+                                <EmptyState
+                                    icon={UsersThreeIcon}
+                                    title={t('admin.onlyYou')}
+                                    hint={t('admin.onlyYouHint')}
+                                    action={
+                                        <>
+                                            <Button size="sm" icon={PaperPlaneTiltIcon} onClick={handleAdd}>
+                                                {t('admin.inviteEmployee')}
+                                            </Button>
+                                            <Button size="sm" variant="secondary" icon={FileArrowUpIcon} onClick={handleImport}>
+                                                {t('import.button')}
+                                            </Button>
+                                        </>
                                     }
                                 />
                             )}

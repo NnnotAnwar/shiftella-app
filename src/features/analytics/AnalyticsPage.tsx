@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { ClockIcon, CoinsIcon, TimerIcon, UmbrellaIcon, type Icon } from '@phosphor-icons/react';
+import { CalendarPlusIcon, ChartBarIcon, ClockIcon, CoinsIcon, TimerIcon, UmbrellaIcon, type Icon } from '@phosphor-icons/react';
 import { useAuthContext } from '@features/auth/AuthContext';
 import { can } from '@shared/auth/permissions';
 import { usePreferences } from '@shared/preferences/PreferencesContext';
@@ -11,6 +11,8 @@ import { MonthPicker } from '@shared/components/MonthPicker';
 import { Select } from '@shared/components/Select';
 import { Skeleton } from '@shared/components/Skeleton';
 import { Button } from '@shared/components/Button';
+import { buttonClass } from '@shared/components/buttonStyles';
+import { EmptyState } from '@shared/components/EmptyState';
 import { DataTable, type Column } from '@shared/components/DataTable';
 import { weekdayShortLabels } from '@shared/utils/date';
 import { fmtHours } from '@features/shifts/shiftStats';
@@ -205,7 +207,19 @@ function AnalyticsBody({ data, lang }: { data: Analytics; lang: string }) {
 
     const empty = totals.worked === 0 && totals.planned === 0 && data.absences.length === 0;
     if (empty) {
-        return <p className="glass rounded-2xl p-4 text-small text-ink-soft dark:text-slate-400">{t('analytics.empty')}</p>;
+        return (
+            <EmptyState
+                icon={ChartBarIcon}
+                title={t('analytics.empty')}
+                hint={t('analytics.emptyHint')}
+                action={
+                    <Link to="/schedule" className={buttonClass({ size: 'sm', variant: 'tonal' })}>
+                        <CalendarPlusIcon weight="bold" className="size-3.5" aria-hidden />
+                        {t('analytics.openRota')}
+                    </Link>
+                }
+            />
+        );
     }
 
     const memberCols: Column<AnalyticsMember>[] = [

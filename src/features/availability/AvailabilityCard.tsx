@@ -73,6 +73,7 @@ export function AvailabilityCard({ user }: { user: User }) {
     const submit = async () => {
         if (timed && end <= start) return setError(t('avail.badTime'));
         setError(null);
+        // On failure the hook has already shown a toast; the form keeps the input.
         await create.mutateAsync({
             kind,
             day_of_week: target === 'weekly' ? weekday : null,
@@ -81,8 +82,7 @@ export function AvailabilityCard({ user }: { user: User }) {
             start_time: timed ? start : null,
             end_time: timed ? end : null,
             note: note.trim() || null,
-        });
-        reset();
+        }).then(reset, () => undefined);
     };
 
     // Weekly rules first (Mon→Sun), then one-off dates (soonest first); past dates drop off.

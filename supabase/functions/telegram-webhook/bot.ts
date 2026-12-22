@@ -548,6 +548,22 @@ export function weekWindow(now: Date, offset = 0): { from: Date; to: Date } {
     return { from: pragueMidnight(y, m, d + 7 * offset), to: pragueMidnight(y, m, d + 7 * offset + 7) };
 }
 
+/**
+ * Start of the /shifts "Confirm all" window: the window's start, or the earliest
+ * listed shift when that started earlier (an overnight shift already in
+ * progress). telegram_confirm_shifts only confirms shifts starting at or after
+ * it, so starting at the window would skip that one.
+ */
+export function confirmFrom(windowFrom: Date, rows: { starts_at: string }[]): Date {
+    let min = windowFrom.getTime();
+    for (const r of rows) {
+        const t = new Date(r.starts_at).getTime();
+        if (!Number.isNaN(t) && t < min) min = t;
+    }
+    // Callback data carries whole seconds: round down so the shift stays inside.
+    return new Date(Math.floor(min / 1000) * 1000);
+}
+
 export function fmtTime(iso: string | Date, lang: Lang): string {
     return new Intl.DateTimeFormat(locale(lang), { timeZone: TZ, hour: shortHour(lang) ? 'numeric' : '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(iso));
 }

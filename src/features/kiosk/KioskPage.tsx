@@ -160,12 +160,24 @@ export function KioskPage() {
         setTab('names');
     }, []);
 
-    // Result / error / "no PIN" screens go back by themselves; the PIN pad after a longer idle.
+    // Result / error / "no PIN" screens go back by themselves; the PIN pad after a longer
+    // idle — every tap or key press restarts its wait, so a slow typist isn't thrown out.
     useEffect(() => {
         if (view.kind === 'grid') return;
-        const secs = view.kind === 'pin' ? PIN_IDLE_SECONDS : KIOSK_RESET_SECONDS;
-        const id = window.setTimeout(backToGrid, secs * 1000);
-        return () => window.clearTimeout(id);
+        const ms = (view.kind === 'pin' ? PIN_IDLE_SECONDS : KIOSK_RESET_SECONDS) * 1000;
+        let id = window.setTimeout(backToGrid, ms);
+        if (view.kind !== 'pin') return () => window.clearTimeout(id);
+        const restart = () => {
+            window.clearTimeout(id);
+            id = window.setTimeout(backToGrid, ms);
+        };
+        window.addEventListener('pointerdown', restart, true);
+        window.addEventListener('keydown', restart, true);
+        return () => {
+            window.clearTimeout(id);
+            window.removeEventListener('pointerdown', restart, true);
+            window.removeEventListener('keydown', restart, true);
+        };
     }, [view, backToGrid]);
 
     // Idle dimming on the name grid; any touch wakes it.

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { csvFormat } from '@shared/utils/csv';
 
 /**
  * --- ROTA READ LOG ---
@@ -69,13 +70,11 @@ export function readLogCsv(
     rows: RotaReadRow[],
     monthKey: string,
     labels: { member: string; month: string; shifts: string; published: string; changed: string; acknowledged: string; status: string; state: Record<RotaReadState, string> },
+    /** `;` separator (cs / sk / uk Excel) — pass csvDecimalComma(language). */
     czech: boolean,
 ): string {
-    const sep = czech ? ';' : ',';
-    const cell = (v: string | number) => {
-        const s = String(v);
-        return s.includes(sep) || /["\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-    };
+    // Quoting + formula neutralising (a name like "=HYPERLINK(…)"): shared/utils/csv.ts.
+    const { row } = csvFormat(czech);
     const header = [labels.member, labels.month, labels.shifts, labels.published, labels.changed, labels.acknowledged, labels.status];
     const lines = sortForSheet(rows).map((r) => [
         r.member_name ?? '—',
@@ -87,5 +86,5 @@ export function readLogCsv(
         labels.state[readState(r)],
     ]);
     // UTF-8 BOM so Excel reads Czech names correctly.
-    return '﻿' + [header, ...lines].map((l) => l.map(cell).join(sep)).join('\r\n') + '\r\n';
+    return '﻿' + [header, ...lines].map(row).join('\r\n') + '\r\n';
 }

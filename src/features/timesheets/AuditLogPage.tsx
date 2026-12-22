@@ -238,7 +238,10 @@ function AuditLogInner() {
         enabled: !!user,
     });
 
-    const entries = dedupeFanout(data?.pages.flat() ?? []);
+    // Offset pages: activity written after page 1 pushes rows down, so the next
+    // page can start with one already shown — keep each row once.
+    const seenIds = new Set<string>();
+    const entries = dedupeFanout((data?.pages.flat() ?? []).filter((e) => !seenIds.has(e.id) && !!seenIds.add(e.id)));
 
     return (
         <div className="space-y-4 px-1 pb-10">

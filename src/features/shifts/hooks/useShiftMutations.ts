@@ -131,6 +131,11 @@ export function useShiftMutations(user: User | null, t?: Translate) {
             return { prevBoard, prevActive, prevStatus };
         },
         onError: (err, _vars, ctx) => {
+            // Clocked out already (kiosk / another device): keep it ended, just say so.
+            if (err instanceof Error && err.message === 'ALREADY_ENDED') {
+                toast(t ? t('shifts.alreadyEnded') : 'You were already clocked out.', 'info');
+                return;
+            }
             if (ctx?.prevBoard) qc.setQueryData(boardKey, ctx.prevBoard);
             if (ctx?.prevActive !== undefined) qc.setQueryData(activeKey, ctx.prevActive);
             if (ctx?.prevStatus !== undefined && user) {

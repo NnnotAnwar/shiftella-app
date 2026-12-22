@@ -1,9 +1,22 @@
 import { useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeftIcon } from '@phosphor-icons/react';
+import { Capacitor } from '@capacitor/core';
 import { usePreferences } from '@shared/preferences/PreferencesContext';
+import { useDocumentMeta } from '@shared/hooks/useDocumentMeta';
+import { APP_NAME } from '@shared/brand';
+import { LanguageToggle } from '@features/auth/AuthShell';
 import { legalContent, type LegalDoc } from './legalContent';
 import { splitLegalLinks } from './legalLinks';
+
+/** Each document's public address (also its canonical; other languages add ?lang=). */
+const PATH: Record<LegalDoc, string> = { privacy: '/privacy', terms: '/terms', dpa: '/dpa', deleteAccount: '/delete-account' };
+
+/** The intro's first sentence, cut to a search-snippet length. */
+function snippet(intro: string): string {
+    const first = intro.split(/(?<=\.)\s/)[0];
+    return first.length > 160 ? `${first.slice(0, 157).trimEnd()}…` : first;
+}
 
 const text = 'text-body text-gray-600 dark:text-gray-300 leading-relaxed';
 const linkClass = 'font-semibold text-emerald-700 hover:underline dark:text-emerald-300';
@@ -36,6 +49,7 @@ export function LegalPage({ doc }: { doc: LegalDoc }) {
     const navigate = useNavigate();
     const { language, t } = usePreferences();
     const content = legalContent(doc, language);
+    useDocumentMeta(`${content.title} · ${APP_NAME}`, snippet(content.intro), PATH[doc]);
 
     // Moving between legal pages via their links keeps this component mounted: start at the top.
     // Block body: newer browsers return a Promise from scrollTo, and an effect may only return a
@@ -65,7 +79,11 @@ export function LegalPage({ doc }: { doc: LegalDoc }) {
             </header>
 
             <div className="mx-auto max-w-2xl px-5 py-6 pb-[calc(2rem+env(safe-area-inset-bottom))]">
-                <p className="text-micro text-gray-400">{content.updated}</p>
+                {/* Web: read it in another language (also the address, ?lang=). The apps use Settings. */}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-micro text-gray-400">{content.updated}</p>
+                    {!Capacitor.isNativePlatform() && <LanguageToggle />}
+                </div>
                 <p className={`mt-3 ${text}`}><Linked>{content.intro}</Linked></p>
 
                 <div className="mt-6 space-y-6">

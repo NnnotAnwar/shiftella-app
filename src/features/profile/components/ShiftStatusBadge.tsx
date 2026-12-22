@@ -23,9 +23,9 @@ export function ShiftStatusBadge({ userId }: { userId: string }) {
     }
 
     return (
-        <div className="flex items-center gap-2 rounded-2xl bg-emerald-50 dark:bg-emerald-900/15 border border-emerald-100 dark:border-emerald-900/30 px-4 py-3">
-            <LiveClockIcon className="h-4 w-4 text-emerald-600 dark:text-emerald-400" isActive={true} />
-            <span className="min-w-0 text-body-strong text-emerald-700 dark:text-emerald-400 truncate">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded-2xl bg-emerald-50 dark:bg-emerald-900/15 border border-emerald-100 dark:border-emerald-900/30 px-4 py-3">
+            <LiveClockIcon className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" isActive={true} />
+            <span className="min-w-0 flex-1 break-words text-body-strong text-emerald-700 dark:text-emerald-400">
                 <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1.5 align-middle" />
                 {t('profile.onShift')}{status.location_name ? ` · ${status.location_name}` : ''}
             </span>

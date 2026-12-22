@@ -33,7 +33,7 @@ function ProfileField({ icon, label, value }: ProfileFieldProps) {
       </div>
       <div className="min-w-0">
         <p className="text-micro text-gray-400">{label}</p>
-        <p className="text-body-strong text-gray-900 dark:text-white truncate">{value}</p>
+        <p className="text-body-strong text-gray-900 dark:text-white break-words [overflow-wrap:anywhere]">{value}</p>
       </div>
     </div>
   );
@@ -70,7 +70,7 @@ export function ProfileView({
               onToggle={() => setPicking((v) => !v)}
             />
             <div className="min-w-0">
-              <h2 className="text-title text-gray-900 dark:text-white truncate">{getFullName(profile)}</h2>
+              <h2 className="text-title text-gray-900 dark:text-white break-words">{getFullName(profile)}</h2>
               <div className="flex items-center gap-2 mt-1 flex-wrap">
                 <RoleBadge profile={profile} />
                 <span className="text-caption text-gray-400 normal-case">@{profile.username}</span>

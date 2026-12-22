@@ -7,6 +7,7 @@ import { formatClock, formatDateNumeric, monthShort, weekdayShort } from '@share
 import type { Language, TranslationKey } from '@shared/i18n/translations';
 import { csvDecimalComma, csvFormat } from '@shared/utils/csv';
 import { APP_NAME } from '@shared/brand';
+import { downloadBlob, excelSheetNamer, safeFileStem } from '@shared/utils/files';
 
 /**
  * --- SHIFT EXPORT ---
@@ -146,20 +147,9 @@ function build({ shifts, locationName }: ExportContext): Built {
     return { rows, totals: { gross, brk, net, count: rows.length } };
 }
 
-/** Safe, lowercase filename stem, e.g. "Anna Novak" + "2026-06" -> "Anna_Novak_2026-06". */
-function fileStem(ctx: ExportContext): string {
-    return `${ctx.employeeName}_${ctx.periodLabel}`.replace(/[^\w-]+/g, '_').replace(/^_+|_+$/g, '') || 'timesheet';
-}
-
-function triggerDownload(blob: Blob, filename: string) {
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
+/** Safe filename stem, e.g. "Jiří Šťastný" + "2026-06" -> "Jiri_Stastny_2026-06". */
+function fileStem(ctx: Pick<ExportContext, 'employeeName' | 'periodLabel'>): string {
+    return safeFileStem(`${ctx.employeeName}_${ctx.periodLabel}`, 'timesheet');
 }
 
 // ---------------------------------------------------------------------
@@ -271,7 +261,7 @@ function exportCSV(ctx: ExportContext, opts: ExportOptions = {}) {
         return { text: csv };
     }
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    triggerDownload(blob, `${fileStem(ctx)}.csv`);
+    downloadBlob(blob, `${fileStem(ctx)}.csv`);
 }
 
 // ---------------------------------------------------------------------
@@ -313,7 +303,7 @@ async function exportExcel(ctx: ExportContext, opts: ExportOptions = {}) {
     ];
 
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, L.title);
+    XLSX.utils.book_append_sheet(wb, ws, excelSheetNamer()(L.title));
     if (opts.returnData) {
       const buffer = XLSX.write(wb, { type: 'array' });
       const b64 = btoa(
@@ -352,7 +342,7 @@ export interface ExportAllContext {
 }
 
 function allFileStem(periodLabel: string): string {
-    return `Timesheets_${periodLabel}`.replace(/[^\w-]+/g, '_').replace(/^_+|_+$/g, '') || 'timesheets';
+    return safeFileStem(`Timesheets_${periodLabel}`, 'timesheets');
 }
 
 /** PDF: each employee on their own page. */
@@ -409,7 +399,7 @@ function exportAllCSV(ctx: ExportAllContext, opts: ExportOptions = {}) {
         return { text: csv };
     }
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    triggerDownload(blob, `${allFileStem(ctx.periodLabel)}.csv`);
+    downloadBlob(blob, `${allFileStem(ctx.periodLabel)}.csv`);
 }
 
 /** Excel: one workbook, one sheet per employee. */
@@ -417,16 +407,8 @@ async function exportAllExcel(ctx: ExportAllContext, opts: ExportOptions = {}) {
     const XLSX = await import('xlsx');
     const wb = XLSX.utils.book_new();
 
-    // Excel sheet names: ≤31 chars, no []:*?/\, and unique.
-    const used = new Set<string>();
-    const sheetName = (name: string) => {
-        const base = name.replace(/[[\]:*?/\\]/g, ' ').trim().slice(0, 28) || 'Sheet';
-        let candidate = base;
-        let i = 1;
-        while (used.has(candidate.toLowerCase())) candidate = `${base.slice(0, 25)} ${++i}`;
-        used.add(candidate.toLowerCase());
-        return candidate;
-    };
+    // Excel sheet names: ≤31 chars, no []:*?/\, no ' at either end, unique.
+    const sheetName = excelSheetNamer();
 
     const L = ctx.labels;
     let any = false;

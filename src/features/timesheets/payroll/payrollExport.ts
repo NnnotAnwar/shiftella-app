@@ -4,6 +4,7 @@ import { DPC_MAX_AVG_WEEKLY_HOURS, DPP_MAX_HOURS_PER_YEAR, OVERTIME_MAX_PER_WEEK
 import type { PayrollReport, PayrollRow } from './payrollAggregate';
 import { buildMoneyS3Xml } from './moneyS3Xml';
 import { csvFormat } from '@shared/utils/csv';
+import { safeFileStem } from '@shared/utils/files';
 
 /**
  * --- PAYROLL EXPORT FILES ---
@@ -177,7 +178,7 @@ export function payrollCsv(report: PayrollReport, t: Translate, showWages: boole
 }
 
 function stem(t: Translate, month: string): string {
-    return `${t('payroll.fileStem')}_${month}`.replace(/[^\w-]+/g, '_');
+    return safeFileStem(`${t('payroll.fileStem')}_${month}`, 'Payroll');
 }
 
 async function payrollXlsx(report: PayrollReport, t: Translate, showWages: boolean, czech: boolean): Promise<string> {

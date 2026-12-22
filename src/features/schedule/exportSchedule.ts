@@ -5,6 +5,7 @@ import { Capacitor } from '@capacitor/core';
 import type { ScheduledShift } from '@shared/types';
 import { formatDateNumeric, formatTime, weekdayShortLabels } from '@shared/utils/date';
 import { shareNative } from '@shared/utils/shareExport';
+import { downloadBlob, excelSheetNamer, safeFileStem } from '@shared/utils/files';
 
 /**
  * --- SCHEDULE EXPORT ---
@@ -96,7 +97,7 @@ function bucketByDay(shifts: ScheduledShift[]): Map<string, ScheduledShift[]> {
     return map;
 }
 
-const stem = (periodLabel: string) => `Schedule_${periodLabel}`.replace(/[^\w-]+/g, '_').replace(/^_+|_+$/g, '');
+const stem = (periodLabel: string) => safeFileStem(`Schedule_${periodLabel}`, 'Schedule');
 
 // --- Roster-grid (people × days) helpers ------------------------------------
 
@@ -132,17 +133,6 @@ function gridCellText(section: ScheduleExportGridSection, byDay: Map<string, Sch
             .join('\n');
     }
     return section.leaveFor?.(memberId, date) ?? '';
-}
-
-function triggerDownload(blob: Blob, filename: string) {
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
 }
 
 // ---------------------------------------------------------------------
@@ -270,16 +260,8 @@ async function buildExcel(ctx: ScheduleExportContext) {
     const wb = XLSX.utils.book_new();
     const L = ctx.labels;
 
-    // Sheet names: <=31 chars, no []:*?/\, unique.
-    const used = new Set<string>();
-    const sheetName = (name: string) => {
-        const base = name.replace(/[[\]:*?/\\]/g, ' ').trim().slice(0, 28) || 'Sheet';
-        let candidate = base;
-        let i = 1;
-        while (used.has(candidate.toLowerCase())) candidate = `${base.slice(0, 25)} ${++i}`;
-        used.add(candidate.toLowerCase());
-        return candidate;
-    };
+    // Sheet names: <=31 chars, no []:*?/\, no ' at either end, unique.
+    const sheetName = excelSheetNamer();
 
     if (ctx.gridSections) {
         const days = daysInMonth(ctx.monthKey);
@@ -367,7 +349,7 @@ export async function exportSchedule(format: ExportFormat, ctx: ScheduleExportCo
         if (ok) return;
     }
     const buffer = XLSX.write(wb, { type: 'array' });
-    triggerDownload(
+    downloadBlob(
         new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
         `${fileStem}.xlsx`,
     );

@@ -24,6 +24,8 @@ export function useUndoableRemove(commit: (id: string) => Promise<unknown>, defa
     const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set());
     /** Removals waiting for their toast to expire: row id → toast id. */
     const pending = useRef(new Map<string, number>());
+    /** Deletes already sent and not answered yet (flush waits for them too). */
+    const inflight = useRef(new Map<string, Promise<unknown>>());
 
     const restore = useCallback((id: string) => {
         pending.current.delete(id);
@@ -37,7 +39,11 @@ export function useUndoableRemove(commit: (id: string) => Promise<unknown>, defa
 
     const run = (id: string) => {
         pending.current.delete(id);
-        return commit(id).catch(() => restore(id));
+        const p = commit(id)
+            .catch(() => restore(id))
+            .finally(() => inflight.current.delete(id));
+        inflight.current.set(id, p);
+        return p;
     };
 
     const remove = (id: string, message?: string) => {
@@ -53,13 +59,14 @@ export function useUndoableRemove(commit: (id: string) => Promise<unknown>, defa
         pending.current.set(id, toastId);
     };
 
-    const flush = () =>
-        Promise.all(
-            [...pending.current.entries()].map(([id, toastId]) => {
-                toastStore.dismiss(toastId, true); // closes the toast without its onExpire
-                return run(id);
-            }),
-        );
+    const flush = () => {
+        const started = [...pending.current.entries()].map(([id, toastId]) => {
+            toastStore.dismiss(toastId, true); // closes the toast without its onExpire
+            return run(id);
+        });
+        // Also wait for deletes whose toast already ended but haven't answered yet.
+        return Promise.all([...started, ...inflight.current.values()]);
+    };
 
     return { hidden, remove, restore, flush };
 }

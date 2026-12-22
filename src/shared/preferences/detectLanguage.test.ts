@@ -22,3 +22,28 @@ describe('detectLanguage (first-visit default)', () => {
         expect(detectLanguage(null)).toBe('en');
     });
 });
+
+describe('public pages (SEO)', () => {
+    it('default to Czech for English and other browsers, so crawlers (en-US) index Czech', async () => {
+        const { detectPublicLanguage } = await import('./detectLanguage');
+        expect(detectPublicLanguage(['en-US'])).toBe('cs');
+        expect(detectPublicLanguage(['de-DE'])).toBe('cs');
+        expect(detectPublicLanguage([])).toBe('cs');
+        expect(detectPublicLanguage(['sk-SK'])).toBe('sk');
+        expect(detectPublicLanguage(['uk-UA', 'en'])).toBe('uk');
+    });
+
+    it('read ?lang= only for the four languages', async () => {
+        const { languageFromSearch } = await import('./detectLanguage');
+        expect(languageFromSearch('?lang=en')).toBe('en');
+        expect(languageFromSearch('?x=1&lang=uk')).toBe('uk');
+        expect(languageFromSearch('?lang=de')).toBeNull();
+        expect(languageFromSearch('')).toBeNull();
+    });
+
+    it('know which pages are public', async () => {
+        const { isPublicPath } = await import('./detectLanguage');
+        for (const p of ['/', '/docs', '/docs/clock-in', '/login', '/signup', '/updates', '/privacy']) expect(isPublicPath(p)).toBe(true);
+        for (const p of ['/schedule', '/accept-invite', '/kiosk', '/tg', '/docsx']) expect(isPublicPath(p)).toBe(false);
+    });
+});

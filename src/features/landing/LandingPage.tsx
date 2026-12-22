@@ -29,6 +29,7 @@ import {
     type Icon,
 } from '@phosphor-icons/react';
 import { usePreferences } from '@shared/preferences/PreferencesContext';
+import { useDocumentMeta } from '@shared/hooks/useDocumentMeta';
 import { buttonClass } from '@shared/components/buttonStyles';
 import { APP_NAME, SUPPORT_EMAIL } from '@shared/brand';
 import { TRIAL_DAYS } from '@features/billing/plans';
@@ -79,20 +80,6 @@ const FEATURE_ICONS: Record<FeatureIcon, Icon> = {
     bell: BellRingingIcon,
     devices: DevicesIcon,
 };
-
-/** Per-language <title> + meta description while the landing is on screen. */
-function useDocumentMeta({ title, description }: LandingCopy['meta']) {
-    useEffect(() => {
-        const meta = document.querySelector<HTMLMetaElement>('meta[name="description"]');
-        const prev = { title: document.title, description: meta?.content };
-        document.title = title;
-        if (meta) meta.content = description;
-        return () => {
-            document.title = prev.title;
-            if (meta && prev.description !== undefined) meta.content = prev.description;
-        };
-    }, [title, description]);
-}
 
 /** Arriving from another page with /#pricing: scroll there once the sections are rendered. */
 function useScrollToHash() {
@@ -519,7 +506,7 @@ export function LandingPage() {
     const { freeBeta } = useFreeBeta();
     const c = withFreeBeta(LANDING[language], freeBeta);
     const rootRef = useRef<HTMLDivElement>(null);
-    useDocumentMeta(c.meta);
+    useDocumentMeta(c.meta.title, c.meta.description, '/');
     useReveal(rootRef);
     useScrollToHash();
 

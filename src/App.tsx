@@ -8,7 +8,8 @@ import { popBackHandler } from './shared/hooks/useBackHandler';
 // Providers (Global State)
 import { AuthProvider } from './features/auth/AuthContext';
 import { ThemeProvider } from './app/providers/ThemeContext';
-import { PreferencesProvider } from './shared/preferences/PreferencesContext';
+import { PreferencesProvider, usePreferences } from './shared/preferences/PreferencesContext';
+import { languageFromSearch } from './shared/preferences/detectLanguage';
 
 // Single shared React Query client (caching, dedupe, retries for server state).
 const queryClient = new QueryClient({
@@ -154,6 +155,20 @@ function AppLinkHandler() {
 }
 
 /** Handles Android hardware back button: go back in history or exit app. */
+/**
+ * A link inside the app to "?lang=xx" (the address of a page in that language)
+ * switches to it, like a fresh load does (readLanguage). Without a param: no change.
+ */
+function LanguageFromUrl() {
+    const { search } = useLocation();
+    const { language, setLanguage } = usePreferences();
+    const wanted = languageFromSearch(search);
+    useEffect(() => {
+        if (wanted && wanted !== language) setLanguage(wanted);
+    }, [wanted, language, setLanguage]);
+    return null;
+}
+
 function BackButtonHandler() {
   const navigate = useNavigate();
 
@@ -198,6 +213,7 @@ export default function App() {
           <ThemeProvider>
             <AuthProvider>
               <PreferencesProvider>
+                  <LanguageFromUrl />
                   <BackButtonHandler />
                   <KioskBoot />
                   <AppLinkHandler />

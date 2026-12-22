@@ -8,6 +8,9 @@ vi.mock('@shared/preferences/PreferencesContext', () => ({
     usePreferences: () => ({ language: 'cs', t: (key: TranslationKey) => translations.cs[key] }),
 }));
 
+// The real switch needs the theme provider; it's covered with the auth pages.
+vi.mock('@features/auth/AuthShell', () => ({ LanguageToggle: () => <div role="group" aria-label="Language" /> }));
+
 function LeaveButton() {
     const navigate = useNavigate();
     return <button onClick={() => navigate('/')}>leave</button>;
@@ -32,5 +35,19 @@ describe('LegalPage', () => {
         expect(window.scrollTo).toHaveBeenCalledWith(0, 0);
         screen.getByText('leave').click();
         expect(await screen.findByText('HOME')).toBeTruthy();
+    });
+
+    it('sets the document title and the canonical + hreflang of its address', () => {
+        render(
+            <MemoryRouter initialEntries={['/terms']}>
+                <Routes>
+                    <Route path="/terms" element={<LegalPage doc="terms" />} />
+                </Routes>
+            </MemoryRouter>,
+        );
+        expect(document.title).toBe('Podmínky použití · Shiftella');
+        expect(document.querySelector('link[rel="canonical"]')).toHaveAttribute('href', 'https://shiftella.app/terms');
+        expect(document.querySelector('link[rel="alternate"][hreflang="en"]')).toHaveAttribute('href', 'https://shiftella.app/terms?lang=en');
+        expect(screen.getByRole('group')).toBeTruthy(); // the CZ/EN/SK/UA switch (web)
     });
 });

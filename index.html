@@ -7,12 +7,13 @@
     <meta name="theme-color" content="#0d0c17" />
     <meta name="theme-color" content="#f5f4f9" media="(prefers-color-scheme: light)" />
     <!-- Type: Inter (UI/body) + Satoshi (display). Falls back to the system stack offline. -->
-    <!-- SEO + sharing, in Czech (the home market). The landing page swaps the title and
-         description per language at runtime (src/features/landing/LandingPage.tsx); the
-         app shell sets the tab title to just "Shiftella". -->
+    <!-- SEO + sharing, in Czech (the home market). The public pages swap the title and
+         description per language at runtime and add the canonical + hreflang links for the
+         language on screen (useDocumentMeta: "/" is Czech, "/?lang=en|sk|uk" the others).
+         No static canonical: this file is served for every route, and "/" would be wrong
+         for /docs or /?lang=en. The app shell sets the tab title to just "Shiftella". -->
     <title>Shiftella – rozpis směn podle zákoníku práce pro malé týmy</title>
     <meta name="description" content="Rozpis směn, který hlídá zákoník práce: odpočinek, DPP a DPČ, svátky. Docházka v telefonu, výměny směn a podklady pro mzdy pro kavárny, obchody a ordinace. Během bety zdarma, bez karty." />
-    <link rel="canonical" href="https://shiftella.app/" />
     <!-- Seznam Webmaster ownership check (Seznam has no DNS method). Keep it: removing it
          drops the verification. Google and Bing are verified through DNS instead. -->
     <meta name="seznam-wmt" content="YGtjHNkUCJzVmpfWxBNRflnq2AHdRVWW" />

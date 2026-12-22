@@ -26,6 +26,18 @@ describe('SEO files', () => {
         expect(html).toContain('name="twitter:card" content="summary_large_image"');
     });
 
+    it('index.html has no static canonical (served for every route; useDocumentMeta sets it per page)', () => {
+        expect(read('index.html')).not.toMatch(/<link rel="canonical"/);
+    });
+
+    it('sitemap lists every language of "/" and "/docs" with hreflang alternates', () => {
+        const sitemap = read('public/sitemap.xml');
+        for (const path of ['/', '/docs']) {
+            for (const q of ['', '?lang=en', '?lang=sk', '?lang=uk']) expect(sitemap).toContain(`<loc>https://shiftella.app${path}${q}</loc>`);
+            expect(sitemap).toContain(`hreflang="x-default" href="https://shiftella.app${path}"`);
+        }
+    });
+
     it('robots.txt keeps the app out and points at the sitemap', () => {
         const robots = read('public/robots.txt');
         for (const p of ['/overview', '/schedule', '/admin', '/settings', '/billing']) expect(robots).toContain(`Disallow: ${p}`);

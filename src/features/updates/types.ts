@@ -76,9 +76,13 @@ export function textFor(post: Pick<AppUpdate, 'texts'>, language: Language): { t
     return null;
 }
 
-/** Versions newer than `seen` (all of them if `seen` is no longer in the list). */
+/**
+ * Versions newer than `seen`. When `seen` is no longer in the list (an unpublished
+ * or deleted post), count by version number instead of flagging every post.
+ */
 export function unseenCount(versions: readonly string[], seen: string | null): number {
     if (!seen) return 0;
     const at = versions.indexOf(seen);
-    return at === -1 ? versions.length : at;
+    if (at !== -1) return at;
+    return versions.filter((v) => compareVersionsDesc(v, seen) < 0).length;
 }

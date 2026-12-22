@@ -18,6 +18,13 @@ interface AuthContextType {
   user: User | null; // The logged-in user, or null.
   isLoading: boolean; // True during the first profile load.
   isAuthChecking: boolean; // True until the initial session check resolves.
+  /**
+   * The session is fine but the profile couldn't be loaded (network, RLS, a
+   * missing row). The login page says so instead of spinning forever.
+   */
+  profileError: boolean;
+  /** Forget profileError (a new sign-in attempt starts). */
+  clearProfileError: () => void;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>; // Re-pull the profile (e.g. after editing it).
   /** Superadmin: work inside another organization (null = back to their own). */
@@ -35,17 +42,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
   const [isLoading, setIsLoading] = useState(true);
   const [isAuthChecking, setIsAuthChecking] = useState(true);
+  const [profileError, setProfileError] = useState(false);
+  const clearProfileError = useCallback(() => setProfileError(false), []);
 
   useEffect(() => {
     let active = true;
 
-    const loadProfile = async (userId: string) => {
+    // `signOutOnFail`: a fresh sign-in whose profile can't load would leave a
+    // session the app can't use — sign out so the next attempt starts clean.
+    // (Not on the initial restore: an offline start keeps its session.)
+    const loadProfile = async (userId: string, signOutOnFail = false) => {
       try {
         const profile = await authService.getUserProfile(userId);
-        if (active) setUser(profile ?? null);
+        if (!profile) throw new Error('Profile not found.');
+        if (active) {
+          setProfileError(false);
+          setUser(profile);
+        }
       } catch (err) {
         console.error('Failed to load profile:', err);
-        if (active) setUser(null);
+        if (!active) return;
+        setUser(null);
+        setProfileError(true);
+        if (signOutOnFail) await authService.signOut().catch(() => undefined);
       }
     };
 
@@ -73,7 +92,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setUser(null);
         return;
       }
-      loadProfile(session.user.id);
+      void loadProfile(session.user.id, event === 'SIGNED_IN');
     });
 
     return () => {
@@ -111,7 +130,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [refreshUser],
   );
 
-  const value = { user, isLoading, isAuthChecking, logout, refreshUser, switchOrg };
+  const value = { user, isLoading, isAuthChecking, profileError, clearProfileError, logout, refreshUser, switchOrg };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

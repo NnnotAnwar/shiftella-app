@@ -148,7 +148,7 @@ export function AppShell() {
       <div className="min-h-viewport flex items-center justify-center bg-(--grad-from) transition-colors duration-500">
         <div className="flex flex-col items-center gap-4">
           <div className="w-16 h-16 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin shadow-lg shadow-emerald-500/20"></div>
-          <p className="text-emerald-600 dark:text-emerald-400 font-bold text-sm animate-pulse">Loading experience...</p>
+          <p className="text-emerald-600 dark:text-emerald-400 text-meta font-bold animate-pulse">{t('common.loading')}</p>
         </div>
       </div>
     );

@@ -64,7 +64,9 @@ describe('unseenCount', () => {
     it('counts the releases above the last seen one', () => {
         expect(unseenCount(versions, '1.15.9')).toBe(2);
     });
-    it('counts everything when the seen version is gone', () => {
+    it('counts only newer versions when the seen version is gone', () => {
         expect(unseenCount(versions, '0.0.1')).toBe(3);
+        expect(unseenCount(['1.16.1', '1.15.9'], '1.16.0')).toBe(1);
+        expect(unseenCount(['1.16.1', '1.15.9'], '1.17.0')).toBe(0);
     });
 });

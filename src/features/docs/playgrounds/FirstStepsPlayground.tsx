@@ -17,6 +17,7 @@ import {
 } from '@phosphor-icons/react';
 import type { Language, TranslationKey } from '@shared/i18n/translations';
 import { usePreferences } from '@shared/preferences/PreferencesContext';
+import { MIN_PASSWORD } from '@features/auth/authFlows';
 import { formatDateLong, formatTime } from '@shared/utils/date';
 import { Action, Choice, FOCUS, Outcome, Panel, Switch, type Tone } from './kit';
 import { ORG } from './attendanceKit';
@@ -29,7 +30,7 @@ import { PEOPLE, Suggestions, TextField, WideAction, fill } from './setupKit';
  * ticking off when done:
  *   1. join — the accept-invite page (AcceptInvitePage.tsx): username pre-filled
  *      from the email (the provisioning trigger, 20261124120000), the same
- *      username rule, 6+ character password, matching confirmation;
+ *      username rule, 8+ character password (MIN_PASSWORD), matching confirmation;
  *   2. sign in — email or username (LoginPage.tsx: an "@" means email; a
  *      username is matched as typed by username-login), one generic error;
  *   3. find your shifts — nothing until the rota is published, then Home's
@@ -88,7 +89,6 @@ interface Copy {
     tryLogin: string;
     notJoined: string;
     genericWhy: string;
-    lowercase: string;
     signedInEmail: string;
     signedInUser: string;
     signedInWhy: string;
@@ -123,7 +123,6 @@ const COPY: Record<Language, Copy> = {
         tryLogin: 'Zkuste:',
         notJoined: 'Účet ještě není hotový: heslo si nastavíte až při přijetí pozvánky (krok 1).',
         genericWhy: 'Aplikace neprozradí, co přesně bylo špatně, aby nikdo nemohl hádat účty.',
-        lowercase: ' Uživatelská jména jsou malými písmeny.',
         signedInEmail: 'Přihlášeno e-mailem',
         signedInUser: 'Přihlášeno uživatelským jménem',
         signedInWhy: 'Funguje obojí se stejným heslem. Obsahuje-li zadaný text „@“, bere se jako e-mail, jinak jako uživatelské jméno.',
@@ -165,7 +164,6 @@ const COPY: Record<Language, Copy> = {
         tryLogin: 'Try:',
         notJoined: 'The account isn’t finished yet: you set the password when you accept the invitation (step 1).',
         genericWhy: 'The app doesn’t say which part was wrong, so nobody can guess accounts.',
-        lowercase: ' Usernames are lowercase.',
         signedInEmail: 'Signed in with your email',
         signedInUser: 'Signed in with your username',
         signedInWhy: 'Both work with the same password. Text with an “@” is taken as an email, anything else as a username.',
@@ -207,7 +205,6 @@ const COPY: Record<Language, Copy> = {
         tryLogin: 'Skúste:',
         notJoined: 'Účet ešte nie je hotový: heslo si nastavíte až pri prijatí pozvánky (krok 1).',
         genericWhy: 'Aplikácia neprezradí, čo presne bolo zle, aby nikto nemohol hádať účty.',
-        lowercase: ' Používateľské mená sú malými písmenami.',
         signedInEmail: 'Prihlásené e-mailom',
         signedInUser: 'Prihlásené používateľským menom',
         signedInWhy: 'Funguje oboje s rovnakým heslom. Ak text obsahuje „@“, berie sa ako e-mail, inak ako používateľské meno.',
@@ -249,7 +246,6 @@ const COPY: Record<Language, Copy> = {
         tryLogin: 'Спробуйте:',
         notJoined: 'Обліковий запис ще не готовий: пароль ви задаєте, коли приймаєте запрошення (крок 1).',
         genericWhy: 'Застосунок не каже, що саме було не так, щоб ніхто не міг вгадувати облікові записи.',
-        lowercase: ' Імена користувачів — малими літерами.',
         signedInEmail: 'Вхід за e-mail',
         signedInUser: 'Вхід за ім’ям користувача',
         signedInWhy: 'Обидва способи працюють з тим самим паролем. Текст із «@» вважається e-mail, решта — ім’ям користувача.',
@@ -323,7 +319,7 @@ export default function FirstStepsPlayground() {
     const join = () => {
         const uname = username.trim().toLowerCase();
         if (!USERNAME_RE.test(uname)) return setResult({ tone: 'error', title: t('profile.editor.usernameInvalid') });
-        if (password.length < 6) return setResult({ tone: 'error', title: t('invite.passwordShort') });
+        if (password.length < MIN_PASSWORD) return setResult({ tone: 'error', title: t('signup.weakPassword', { n: MIN_PASSWORD }) });
         if (password !== confirm) return setResult({ tone: 'error', title: t('invite.passwordMismatch') });
         if (TAKEN.includes(uname)) return setResult({ tone: 'error', title: t('profile.editor.usernameTaken') });
         setAccount({ username: uname, password });
@@ -337,8 +333,9 @@ export default function FirstStepsPlayground() {
         const isEmail = input.includes('@');
         const fail = (extra = '') => setResult({ tone: 'error', title: t('auth.invalidCredentials'), why: `${account ? c.genericWhy : c.notJoined}${extra}` });
         if (!account) return fail();
-        const who = isEmail ? input.toLowerCase() === JANA.email : input === account.username; // username-login matches as typed
-        if (!who || loginPw !== account.password) return fail(!isEmail && input.toLowerCase() === account.username && input !== account.username ? c.lowercase : '');
+        // The sign-in page lower-cases a username before sending it, like the e-mail.
+        const who = input.toLowerCase() === (isEmail ? JANA.email : account.username);
+        if (!who || loginPw !== account.password) return fail();
         tick('signin');
         setResult({ tone: 'ok', title: isEmail ? c.signedInEmail : c.signedInUser, why: c.signedInWhy });
     };

@@ -59,6 +59,8 @@ export const sk: PartialDictionary = {
     'schedule.freePick': 'Pridať voľného člena…',
     'schedule.take': 'Vziať',
     'schedule.release': 'Uvoľniť z tímu',
+    'schedule.claimTaken': 'Tento človek už má vedúceho.',
+    'schedule.notYourTeam': 'Tento človek nie je vo vašom tíme.',
     'schedule.noFree': 'Žiadni voľní členovia.',
     'schedule.teamOnly': 'Len môj tím',
     'schedule.viewCalendar': 'Kalendár',

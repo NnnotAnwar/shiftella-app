@@ -51,12 +51,15 @@ export function useNotificationPrefs() {
     useEffect(() => {
         if (!user) return;
         let active = true;
-        fetchPrefs(user.id).then((p) => {
-            if (active) {
-                setPrefs(p);
-                setLoaded(true);
-            }
-        });
+        fetchPrefs(user.id)
+            .then((p) => {
+                if (active) setPrefs(p);
+            })
+            // A failed load still unlocks the switches: a change saves only its own key.
+            .catch((err) => console.error('Failed to load notification settings:', err))
+            .finally(() => {
+                if (active) setLoaded(true);
+            });
         return () => {
             active = false;
         };

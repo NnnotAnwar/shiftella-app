@@ -23,12 +23,15 @@ const PG_CODES: Record<string, TranslationKey> = {
     '23P01': 'schedule.overlap', // exclusion constraint = two shifts overlap
     '42501': 'error.permission', // insufficient_privilege
     '23505': 'error.duplicate', // unique_violation
+    same_password: 'auth.reset.samePassword', // Supabase Auth: new password = old one
     PGRST301: 'error.session', // JWT expired / invalid
     PGRST303: 'error.session',
 };
 
 /** Message patterns, tried in order. */
 const PATTERNS: [RegExp, TranslationKey][] = [
+    [/already has a manager/i, 'schedule.claimTaken'],
+    [/not on your team/i, 'schedule.notYourTeam'],
     [/SCHEDULE_OVERLAP|exclusion constraint/i, 'schedule.overlap'],
     [/failed to fetch|networkerror|network request failed|load failed|fetch failed|err_network|err_internet_disconnected/i, 'error.network'],
     [/permission denied|row-level security|insufficient[_ ]privilege|not allowed|forbidden/i, 'error.permission'],
@@ -77,6 +80,12 @@ export function userError(err: unknown, t: T, fallback: TranslationKey = 'common
     if (CODES[trimmed]) return t(CODES[trimmed]);
     if (PG_CODES[code]) return t(PG_CODES[code]);
     if (trimmed && isTranslatedMessage(trimmed)) return trimmed;
+    // Plan limits from the DB triggers: "PLAN_LIMIT_MEMBERS: Your plan allows up to 5 members…".
+    const limit = /PLAN_LIMIT_(MEMBERS|LOCATIONS)\b(?:\D*(\d+))?/.exec(message);
+    if (limit) {
+        const max = limit[2] ? Number(limit[2]) : limit[1] === 'MEMBERS' ? 5 : 1;
+        return logged(err, t(`billing.err.PLAN_LIMIT_${limit[1] as 'MEMBERS' | 'LOCATIONS'}`, { max }));
+    }
     for (const [re, key] of PATTERNS) if (re.test(message)) return logged(err, t(key));
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return logged(err, t('error.network'));
     return logged(err, t(fallback));

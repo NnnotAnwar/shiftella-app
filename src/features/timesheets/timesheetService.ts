@@ -177,6 +177,9 @@ export const timesheetService = {
         else query = query.not('action', 'in', `(${NOTIFICATION_ONLY_ACTIONS.join(',')})`);
         query = query
             .order('created_at', { ascending: sort === 'asc' })
+            // Tiebreaker: rows sharing a timestamp (one action logs several) keep a
+            // stable order, so offset pages never repeat or skip one.
+            .order('id', { ascending: sort === 'asc' })
             .range(offset, offset + limit - 1);
 
         const { data, error } = await inActiveOrg(query);

@@ -368,6 +368,7 @@ class Query implements PromiseLike<Result> {
                     const defaults: Row = this.table === 'shifts' ? { ended_at: null, previous_location_id: null } : {};
                     // shift_confirmations: confirmed_at defaults to now() (the app's schema requires it).
                     if (this.table === 'shift_confirmations') Object.assign(defaults, { confirmed_at: now });
+                    if (this.table === 'location_settings') Object.assign(defaults, { open_time: null, close_time: null, timezone: 'Europe/Prague', break_minutes: 0, network_check: false });
                     // shift_notes: the DB trigger copies the location from the shift.
                     if (this.table === 'shift_notes') {
                         const shift = (db.shifts ?? []).find((x) => x.id === p.shift_id);

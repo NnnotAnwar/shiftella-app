@@ -1928,4 +1928,6 @@ export const uk: PartialDictionary = {
     'error.duplicate': 'Таке вже існує.',
     'error.session': 'Сеанс завершився. Увійдіть знову.',
     'admin.loadError': 'Не вдалося завантажити дані команди.',
+    'unit.h': 'год',
+    'unit.min': 'хв',
 };

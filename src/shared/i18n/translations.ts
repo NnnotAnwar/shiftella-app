@@ -1971,6 +1971,8 @@ export const en = {
     'error.duplicate': 'That already exists.',
     'error.session': 'Your sign-in has expired. Sign in again.',
     'admin.loadError': "Couldn't load the team data.",
+    'unit.h': 'h',
+    'unit.min': 'min',
 } as const;
 
 export type TranslationKey = keyof typeof en;
@@ -3918,6 +3920,8 @@ export const cs: Record<TranslationKey, string> = {
     'error.duplicate': 'Tohle už existuje.',
     'error.session': 'Přihlášení vypršelo. Přihlaste se znovu.',
     'admin.loadError': 'Data týmu se nepodařilo načíst.',
+    'unit.h': 'h',
+    'unit.min': 'min',
 };
 
 /**

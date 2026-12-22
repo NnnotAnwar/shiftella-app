@@ -2,7 +2,7 @@ import { jsPDF } from 'jspdf';
 import { registerPdfFont } from '@shared/utils/pdfFont';
 import autoTable from 'jspdf-autotable';
 import { type Shift } from '@shared/types';
-import { shiftHours, fmtHours, fmtDuration, shiftGrossHours, shiftBreakHours } from '@features/shifts/shiftStats';
+import { shiftHours, fmtHoursPlain as fmtHours, fmtDurationPlain as fmtDuration, shiftGrossHours, shiftBreakHours } from '@features/shifts/shiftStats';
 import { formatClock, formatDateNumeric, monthShort, weekdayShort } from '@shared/utils/date';
 import type { Language, TranslationKey } from '@shared/i18n/translations';
 import { csvDecimalComma, csvFormat } from '@shared/utils/csv';

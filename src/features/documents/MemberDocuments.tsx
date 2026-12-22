@@ -10,6 +10,7 @@ import { DatePicker } from '@shared/components/DatePicker';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
 import { toast } from '@shared/toast/toastStore';
 import { formatDayNumeric } from '@shared/utils/date';
+import { fmtFileSize as fmtSize } from '@shared/utils/numberFormat';
 import type { Profile } from '@shared/types';
 import { documentsService, type MemberDocument } from './documentsService';
 import { DOC_UNDO_MS, pendingDeletes } from './pendingDeletes';
@@ -48,11 +49,6 @@ export function ExpiryChip({ validUntil, today }: { validUntil: string | null | 
             {text}
         </span>
     );
-}
-
-function fmtSize(bytes?: number | null): string {
-    if (!bytes) return '';
-    return bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} kB`;
 }
 
 /**

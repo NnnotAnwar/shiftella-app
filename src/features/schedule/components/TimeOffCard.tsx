@@ -167,7 +167,7 @@ export function TimeOffRequestModal({
                                     aria-label={t('timeoff.hours')}
                                     className="h-9 w-20"
                                 />
-                                h
+                                {t('unit.h')}
                             </label>
                         )}
                     </div>

@@ -1929,4 +1929,6 @@ export const sk: PartialDictionary = {
     'error.duplicate': 'Toto už existuje.',
     'error.session': 'Prihlásenie vypršalo. Prihláste sa znova.',
     'admin.loadError': 'Údaje tímu sa nepodarilo načítať.',
+    'unit.h': 'h',
+    'unit.min': 'min',
 };

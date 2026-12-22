@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { translations } from '@shared/i18n/translations';
+import { setLocalePreference } from '@shared/utils/date';
 import { DEFAULT_ENABLED_KINDS, KIND_KEYS, LEAVE_KINDS, clearsRota, fmtLeaveHours, isPartDay, leaveErr } from './timeOffShared';
 
 const t = (k: string) => k;
@@ -22,10 +23,13 @@ describe('absence types', () => {
     });
 
     it('formats hours with at most one decimal', () => {
-        expect(fmtLeaveHours(8)).toBe('8 h');
-        expect(fmtLeaveHours(7.5)).toBe('7.5 h');
-        expect(fmtLeaveHours(-6)).toBe('-6 h');
-        expect(fmtLeaveHours(null)).toBe('0 h');
+        expect(fmtLeaveHours(8)).toBe('8\u00a0h');
+        expect(fmtLeaveHours(7.5)).toBe('7.5\u00a0h');
+        expect(fmtLeaveHours(-6)).toBe('-6\u00a0h');
+        expect(fmtLeaveHours(null)).toBe('0\u00a0h');
+        setLocalePreference('cs');
+        expect(fmtLeaveHours(7.5)).toBe('7,5\u00a0h');
+        setLocalePreference('en');
     });
 
     it('maps the database errors to sentences', () => {

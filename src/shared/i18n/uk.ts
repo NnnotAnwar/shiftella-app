@@ -278,6 +278,7 @@ export const uk: PartialDictionary = {
     'settings.notif.shifts': 'Зміни у змінах',
     'settings.notif.account': 'Обліковий запис і профіль',
     'settings.notif.requests': 'Запити на розгляд',
+    'settings.notif.saveFailed': 'Не вдалося зберегти налаштування сповіщень. Спробуйте ще раз.',
     'settings.telegram.title': 'Telegram',
     'settings.telegram.hint': 'Сповіщення та швидкі команди в Telegram.',
     'settings.telegram.connect': 'Під’єднати',

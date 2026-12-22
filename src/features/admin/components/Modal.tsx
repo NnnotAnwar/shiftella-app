@@ -127,7 +127,7 @@ export function Modal({
             >
                 <div className="flex items-start justify-between gap-4 px-4 py-3.5 border-b border-ink/5 dark:border-white/6 shrink-0">
                     <div className="min-w-0">
-                        <h2 className="text-card-title text-ink dark:text-white truncate">{title}</h2>
+                        <h2 className="text-card-title text-ink dark:text-white break-words text-pretty">{title}</h2>
                         {subtitle && (
                             <p className="text-eyebrow text-emerald-600 dark:text-emerald-300 mt-1">{subtitle}</p>
                         )}

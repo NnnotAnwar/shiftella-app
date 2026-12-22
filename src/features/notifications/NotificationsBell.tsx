@@ -394,11 +394,11 @@ export function NotificationsBell({ variant = 'header' }: { variant?: 'header' |
                                             <div className="min-w-0 flex-1">
                                                 <div className="flex items-center gap-1.5">
                                                     {fresh && <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" aria-label="Unread" />}
-                                                    <p className={`text-small-strong ${fresh ? 'text-gray-900 dark:text-white' : 'text-gray-600 dark:text-gray-300'}`}>
+                                                    <p className={`min-w-0 break-words text-small-strong ${fresh ? 'text-gray-900 dark:text-white' : 'text-gray-600 dark:text-gray-300'}`}>
                                                         {title}
                                                     </p>
                                                 </div>
-                                                {detail && <p className="text-caption text-gray-500 dark:text-gray-400 truncate">{detail}</p>}
+                                                {detail && <p className="text-caption text-gray-500 dark:text-gray-400 line-clamp-2 break-words">{detail}</p>}
                                                 <p className="text-micro text-gray-400 mt-0.5">{fmtWhen(n.created_at)}</p>
                                             </div>
                                             <button

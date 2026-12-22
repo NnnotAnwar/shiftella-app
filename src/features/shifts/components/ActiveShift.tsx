@@ -109,7 +109,7 @@ export function ActiveShift({ onPickLocation }: { onPickLocation?: (locationId: 
                                 </span>
                             )}
                         </div>
-                        <h3 className="mt-1 truncate text-card-title text-ink dark:text-white">
+                        <h3 className="mt-1 break-words text-pretty text-card-title text-ink dark:text-white">
                             {userName}{' '}
                             <span className="font-sans text-meta tracking-normal text-ink-soft dark:text-slate-400">
                                 ({user.role.name})
@@ -118,7 +118,7 @@ export function ActiveShift({ onPickLocation }: { onPickLocation?: (locationId: 
                         {/* Each later segment carries its own leading dot, so a wrap
                             moves dot + text together and never strands a dot at a line end. */}
                         <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-meta text-ink-soft dark:text-slate-400">
-                            <span className="truncate">{locationName}</span>
+                            <span className="min-w-0 break-words">{locationName}</span>
                             <span className="flex items-center gap-2">
                                 <Dot />
                                 {t('shifts.startedAt', { time: startTime })}

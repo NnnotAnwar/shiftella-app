@@ -64,7 +64,7 @@ export function ShiftCards({ locationName, shifts, userShift, onSelectUser }: Sh
     >
       {/* Dark slate header — the location, and how many people are on shift there. */}
       <h3 className="flex items-center justify-between gap-3 rounded-xl bg-slate-ink px-3 py-2 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.08)] dark:bg-white/8">
-        <span className="truncate font-display text-sm font-bold tracking-[-0.01em]">{locationName}</span>
+        <span className="min-w-0 break-words text-pretty font-display text-sm font-bold tracking-[-0.01em]">{locationName}</span>
         <span className="flex shrink-0 items-center gap-1.5 text-caption font-medium text-white/60">
           <UsersIcon weight="bold" className="size-3.5" />
           {t('home.onShiftCount', { n: count })}
@@ -178,7 +178,7 @@ function PersonRow({
     >
       <BoardAvatar shift={shift} own={own} />
       <div className="flex min-w-0 flex-1 flex-col">
-        <p className="truncate text-sm font-semibold leading-snug text-ink dark:text-white">
+        <p className="break-words text-pretty text-sm font-semibold leading-snug text-ink dark:text-white">
           {shift.name}
           {own && <span className="ml-1.5 text-caption font-medium text-emerald-600 dark:text-emerald-300">· {t('shifts.you')}</span>}
         </p>
@@ -208,7 +208,7 @@ function UnassignedShiftCard({ shift }: { shift: ShiftDisplayData }) {
         <ClockCountdownIcon weight="bold" className="size-4" />
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <p className="truncate text-sm font-semibold leading-tight text-ink dark:text-white">{shift.name}</p>
+        <p className="break-words text-pretty text-sm font-semibold leading-tight text-ink dark:text-white">{shift.name}</p>
         <p className="flex min-w-0 text-caption">
           <RoleText shift={shift} />
         </p>

@@ -210,7 +210,8 @@ export function OpenShiftsCard({ user, locations, canManage }: { user: User; loc
                                     </span>
                                 </span>
 
-                                <span className="ml-auto flex shrink-0 items-center gap-1">
+                                {/* max-w-full + wrap: "Taken by <long name>" + "Add to rota" fit a 320 px phone */}
+                                <span className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-1">
                                     {!o.claimed_by && !canManage && (
                                         <Button size="sm" variant="tonal" icon={HandGrabbingIcon} loading={claim.isPending && claim.variables === o.id} onClick={() => claim.mutate(o.id)}>
                                             {t('open.claim')}

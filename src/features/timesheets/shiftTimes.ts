@@ -44,3 +44,14 @@ export function shiftEditorTimes(
     if (endDate.getTime() > now.getTime() + END_FUTURE_LEEWAY_MS) return { ok: false, error: 'endInFuture' };
     return { ok: true, started_at: startDate.toISOString(), ended_at: endDate.toISOString() };
 }
+
+/**
+ * The day the "Add shift" form starts on, as local "YYYY-MM-DD". Adding usually
+ * records a shift someone forgot to clock: before 16:00 the default 08:00–16:00
+ * hasn't ended today (an end can't be in the future), so it starts on yesterday.
+ */
+export function defaultAddShiftDate(now: Date = new Date()): string {
+    const d = new Date(now);
+    if (d.getHours() < 16) d.setDate(d.getDate() - 1);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}

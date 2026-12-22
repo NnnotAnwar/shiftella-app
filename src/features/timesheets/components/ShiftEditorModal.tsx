@@ -7,7 +7,7 @@ import { Button } from '@shared/components/Button';
 import { FormError } from '@shared/components/FormError';
 import type { Location, Shift, Profile } from '@shared/types';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
-import { shiftEditorTimes } from '../shiftTimes';
+import { defaultAddShiftDate, shiftEditorTimes } from '../shiftTimes';
 
 /**
  * --- SHIFT EDITOR MODAL ---
@@ -62,9 +62,7 @@ export function ShiftEditorModal({
     const pickable = locations.filter((l) => !l.archived_at || l.id === shift?.location_id);
 
     // Editing keeps the shift's own date fixed; adding lets you pick the day.
-    const [date, setDate] = useState(() =>
-        shift ? isoToDate(shift.started_at) : isoToDate(new Date().toISOString()),
-    );
+    const [date, setDate] = useState(() => (shift ? isoToDate(shift.started_at) : defaultAddShiftDate()));
 
     const [locationId, setLocationId] = useState(shift?.location_id ?? pickable[0]?.id ?? '');
     const [start, setStart] = useState(() => (shift ? isoToTime(shift.started_at) : '08:00'));

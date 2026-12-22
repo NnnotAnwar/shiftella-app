@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowLeftIcon, SunIcon, MoonIcon } from '@phosphor-icons/react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -95,7 +95,28 @@ function BackHome() {
  * ambient glow, theme toggle, the glass card with the brand mark + title, and
  * the footer line. Pages pass their form (and anything under the card).
  */
-export function AuthShell({ title, eyebrow, children, below }: { title: string; eyebrow: string; children: ReactNode; below?: ReactNode }) {
+export function AuthShell({
+    title,
+    eyebrow,
+    children,
+    below,
+    tabTitle,
+}: {
+    title: string;
+    eyebrow: string;
+    children: ReactNode;
+    below?: ReactNode;
+    /** Browser-tab title when the heading reads oddly there (default: the heading). */
+    tabTitle?: string;
+}) {
+    // The tab names the page in the chosen language ("Sign in · Shiftella"), not the static Czech title.
+    useEffect(() => {
+        const prev = document.title;
+        document.title = `${tabTitle ?? title} · ${APP_NAME}`;
+        return () => {
+            document.title = prev;
+        };
+    }, [title, tabTitle]);
     return (
         <div className="relative min-h-viewport flex items-center justify-center overflow-hidden px-4 pb-6 pt-[calc(3.25rem+env(safe-area-inset-top,0px))] sm:pb-10 sm:pt-10">
             {/* Ambient brand glow */}

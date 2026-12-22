@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@shared/api/supabaseClient';
 import { uniqueChannelName } from '@shared/api/realtimeChannels';
@@ -19,9 +19,60 @@ function loadDismissed(userId: string): Set<string> {
     }
 }
 
-// Global map so multiple <NotificationsBell /> instances (desktop + mobile)
-// don't create duplicate postgres_changes listeners on the same channel.
-const notificationChannels = new Map<string, { channel: RealtimeChannel; count: number }>();
+// --- Seen watermark + dismissals, shared by every bell of a user -------------------
+// The desktop rail and the mobile header each mount a bell; both read and write
+// the same per-user state here (and other tabs' changes arrive via `storage`).
+interface BellState {
+    seenAt: string;
+    dismissed: ReadonlySet<string>;
+}
+const NO_BELL: BellState = { seenAt: '', dismissed: new Set() };
+const bellStates = new Map<string, BellState>();
+const bellListeners = new Map<string, Set<() => void>>();
+
+function bellState(userId: string): BellState {
+    let state = bellStates.get(userId);
+    if (!state) {
+        state = { seenAt: localStorage.getItem(seenKey(userId)) ?? '', dismissed: loadDismissed(userId) };
+        bellStates.set(userId, state);
+    }
+    return state;
+}
+
+function setBellState(userId: string, patch: Partial<BellState>) {
+    bellStates.set(userId, { ...bellState(userId), ...patch });
+    bellListeners.get(userId)?.forEach((l) => l());
+}
+
+function subscribeBell(userId: string, onChange: () => void): () => void {
+    let set = bellListeners.get(userId);
+    if (!set) bellListeners.set(userId, (set = new Set()));
+    set.add(onChange);
+    const onStorage = (e: StorageEvent) => {
+        if (e.key !== null && e.key !== seenKey(userId) && e.key !== dismissedKey(userId)) return;
+        bellStates.delete(userId); // re-read on the next snapshot
+        onChange();
+    };
+    window.addEventListener('storage', onStorage);
+    return () => {
+        window.removeEventListener('storage', onStorage);
+        set.delete(onChange);
+        if (set.size === 0) {
+            bellListeners.delete(userId);
+            bellStates.delete(userId); // the next bell reads storage afresh
+        }
+    };
+}
+
+// --- Realtime: one channel per user, shared by all bells (ref-counted) ---------------
+// The retry timer lives on the entry, so it survives the bell that created it
+// unmounting while another bell is still there.
+interface ChannelEntry {
+    channel: RealtimeChannel;
+    count: number;
+    retry: ReturnType<typeof setTimeout> | null;
+}
+const notificationChannels = new Map<string, ChannelEntry>();
 
 /**
  * --- useNotifications ---
@@ -44,86 +95,66 @@ export function useNotifications() {
         enabled: !!userId,
     });
 
-    // Ref for retry timeout to avoid memory leaks
-    const retryTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
     useEffect(() => {
         if (!userId) return;
-
         const key = userId;
 
-        const ensureSubscription = () => {
-            let entry = notificationChannels.get(key);
-
-            if (entry) {
-                const ch = entry.channel;
-                // Recreate if channel is in bad state
-                if (ch.state !== 'joined' && ch.state !== 'joining') {
-                    supabase.removeChannel(ch);
-                    notificationChannels.delete(key);
-                    entry = undefined;
+        const openChannel = (): RealtimeChannel => {
+            const channel = supabase
+                .channel(uniqueChannelName(`notifications_${userId}`))
+                .on(
+                    'postgres_changes',
+                    { event: 'INSERT', schema: 'public', table: 'shift_audit_log', filter: `target_user_id=eq.${userId}` },
+                    () => qc.invalidateQueries({ queryKey: ['notifications', userId] }),
+                );
+            channel.subscribe((status, err) => {
+                if (status === 'SUBSCRIBED') {
+                    console.debug(`[notifications] Realtime subscribed for user ${userId}`);
+                } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+                    console.error(`[notifications] Realtime error for user ${userId}:`, err);
+                    // Auto-retry after backoff — swap the channel, keep the bells' count.
+                    const entry = notificationChannels.get(key);
+                    if (!entry || entry.channel !== channel) return;
+                    if (entry.retry) clearTimeout(entry.retry);
+                    entry.retry = setTimeout(() => {
+                        entry.retry = null;
+                        if (notificationChannels.get(key) !== entry) return; // every bell left meanwhile
+                        supabase.removeChannel(entry.channel);
+                        entry.channel = openChannel();
+                    }, 5000);
+                } else if (status === 'CLOSED') {
+                    console.warn(`[notifications] Realtime channel closed for user ${userId}`);
                 }
-            }
-
-            if (!entry) {
-                const channel = supabase
-                    .channel(uniqueChannelName(`notifications_${userId}`))
-                    .on(
-                        'postgres_changes',
-                        { event: 'INSERT', schema: 'public', table: 'shift_audit_log', filter: `target_user_id=eq.${userId}` },
-                        () => qc.invalidateQueries({ queryKey: ['notifications', userId] }),
-                    );
-
-                channel.subscribe((status, err) => {
-                    if (status === 'SUBSCRIBED') {
-                        console.debug(`[notifications] Realtime subscribed for user ${userId}`);
-                    } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-                        console.error(`[notifications] Realtime error for user ${userId}:`, err);
-                        // Auto-retry after backoff
-                        if (retryTimeoutRef.current) clearTimeout(retryTimeoutRef.current);
-                        retryTimeoutRef.current = setTimeout(() => {
-                            if (notificationChannels.has(key)) {
-                                const current = notificationChannels.get(key)!;
-                                supabase.removeChannel(current.channel);
-                                notificationChannels.delete(key);
-                                ensureSubscription();
-                            }
-                        }, 5000);
-                    } else if (status === 'CLOSED') {
-                        console.warn(`[notifications] Realtime channel closed for user ${userId}`);
-                    }
-                });
-
-                entry = { channel, count: 0 };
-                notificationChannels.set(key, entry);
-            }
-
-            entry.count += 1;
-            return entry;
+            });
+            return channel;
         };
 
-        ensureSubscription();
+        let entry = notificationChannels.get(key);
+        if (!entry) {
+            entry = { channel: openChannel(), count: 0, retry: null };
+            notificationChannels.set(key, entry);
+        } else if (entry.channel.state !== 'joined' && entry.channel.state !== 'joining' && !entry.retry) {
+            // Bad state with no retry pending: recreate it (the other bells stay counted).
+            supabase.removeChannel(entry.channel);
+            entry.channel = openChannel();
+        }
+        entry.count += 1;
 
         return () => {
-            if (retryTimeoutRef.current) {
-                clearTimeout(retryTimeoutRef.current);
-                retryTimeoutRef.current = null;
-            }
             const current = notificationChannels.get(key);
-            if (current) {
-                current.count -= 1;
-                if (current.count <= 0) {
-                    supabase.removeChannel(current.channel);
-                    notificationChannels.delete(key);
-                }
+            if (!current) return;
+            current.count -= 1;
+            if (current.count <= 0) {
+                if (current.retry) clearTimeout(current.retry);
+                supabase.removeChannel(current.channel);
+                notificationChannels.delete(key);
             }
         };
     }, [userId, qc]);
 
-    // The bell mounts only when a user is present, so reading localStorage lazily
-    // here is safe.
-    const [seenAt, setSeenAt] = useState<string>(() => (userId ? localStorage.getItem(seenKey(userId)) ?? '' : ''));
-    const [dismissed, setDismissed] = useState<Set<string>>(() => (userId ? loadDismissed(userId) : new Set()));
+    // Seen watermark + dismissals: one shared state per user for every bell.
+    const subscribe = useCallback((onChange: () => void) => (userId ? subscribeBell(userId, onChange) : () => {}), [userId]);
+    const { seenAt, dismissed } = useSyncExternalStore(subscribe, () => (userId ? bellState(userId) : NO_BELL));
 
     const all = query.data ?? [];
     const notifications = all.filter((n) => !dismissed.has(n.id));
@@ -135,12 +166,13 @@ export function useNotifications() {
         if (!userId) return;
         const now = new Date().toISOString();
         localStorage.setItem(seenKey(userId), now);
-        setSeenAt(now);
+        setBellState(userId, { seenAt: now });
     };
 
     const persistDismissed = (next: Set<string>) => {
-        if (userId) localStorage.setItem(dismissedKey(userId), JSON.stringify([...next]));
-        setDismissed(next);
+        if (!userId) return;
+        localStorage.setItem(dismissedKey(userId), JSON.stringify([...next]));
+        setBellState(userId, { dismissed: next });
     };
     const dismiss = (id: string) => {
         const next = new Set(dismissed);

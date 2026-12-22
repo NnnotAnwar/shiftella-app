@@ -71,6 +71,32 @@ Deno.test('announcements: audience lookup failed → a targeted notice goes to n
     deepStrictEqual(msgs, []);
 });
 
+Deno.test('name change: notifies whoever may decide requests (custom roles included), never the requester', async () => {
+    const may = new Set(['custom-reviewer', 'head', 'me']);
+    const admin = {
+        from: (table: string) => {
+            strictEqual(table, 'profiles');
+            return {
+                select: () => ({
+                    eq: (col: string, org: string) => {
+                        strictEqual(col, 'organization_id');
+                        strictEqual(org, 'o1');
+                        return Promise.resolve({ data: [{ id: 'me' }, { id: 'custom-reviewer' }, { id: 'old-admin-no-right' }, { id: 'head' }], error: null });
+                    },
+                }),
+            };
+        },
+        rpc: (fn: string, args: { p_user: string; p_area: string; p_action: string }) => {
+            strictEqual(fn, 'profile_has_permission');
+            deepStrictEqual([args.p_area, args.p_action], ['requests', 'write']);
+            return Promise.resolve({ data: may.has(args.p_user), error: null });
+        },
+    };
+    const msgs = await messagesFromWebhook(admin as never, 'name_change_requests', { id: 'n1', organization_id: 'o1', user_id: 'me', status: 'pending' });
+    deepStrictEqual(msgs.map((m) => m.userId), ['custom-reviewer', 'head']);
+    ok(msgs.every((m) => m.key === 'name_request_new' && m.route === '/requests'));
+});
+
 Deno.test('time off: every kind reads right in Czech ("žádost o …") and English', () => {
     const msg = (key: string, kind: string): Parameters<typeof render>[0] => ({ userId: 'u', key, vars: { who: 'Eva', kind, range: '29. 12.' } });
     deepStrictEqual(render(msg('timeoff_requested', 'comp_time'), 'cs'), { title: 'Žádost o volno', body: 'Eva žádá o náhradní volno: 29. 12..' });

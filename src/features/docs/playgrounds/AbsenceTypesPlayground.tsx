@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ArrowRightIcon } from '@phosphor-icons/react';
 import type { Language, TranslationKey } from '@shared/i18n/translations';
 import { usePreferences } from '@shared/preferences/PreferencesContext';
-import { BALANCE_KINDS, DEFAULT_ENABLED_KINDS, KIND_KEYS, LEAVE_KINDS, fmtLeaveHours, type LeaveKind } from '@features/schedule/timeOffShared';
+import { BALANCE_KINDS, DEFAULT_ENABLED_KINDS, KIND_KEYS, LEAVE_KINDS, clearsRota, fmtLeaveHours, type LeaveKind } from '@features/schedule/timeOffShared';
 import { Choice, FOCUS, Outcome, Panel } from './kit';
 import { ROTA, SAMPLE_LEAVES, balanceOf, fmtDayWd, leaveDays, leaveHours, personOf, plannedOn } from './timeOffSample';
 
@@ -55,6 +55,8 @@ interface Copy {
     noBalance: string;
     hours: string;
     rota: string;
+    /** Work elsewhere (home office, business trip): the shifts stay. */
+    rotaKept: string;
     rotaCode: string;
     disabledWhy: string;
     deciderWhy: string;
@@ -91,6 +93,7 @@ const COPY: Record<Language, Copy> = {
         noBalance: 'Nečerpá žádný zůstatek. Hodiny se zapíšou jen do podkladů pro mzdy.',
         hours: 'Hodiny se počítají jako u každého volna: Eva {range} = {h} (naplánované směny).',
         rota: 'Po schválení zmizí Evě směny v těch dnech a v tabulce rozpisu bude zkratka:',
+        rotaKept: 'Eva pracuje jinde, takže její směny v těch dnech v rozpisu zůstanou:',
         rotaCode: 'zkratka v rozpisu',
         disabledWhy: 'Vaše organizace tento typ nenabízí, proto je zašedlý. Kdo rozhoduje žádosti, ho za vás zadat může. Zapnete ho v nastavení výše.',
         deciderWhy: 'Kdo rozhoduje žádosti, může zadat jakýkoli typ, i ten, který zaměstnancům nabízený není.',
@@ -125,6 +128,7 @@ const COPY: Record<Language, Copy> = {
         noBalance: 'Draws on no balance. The hours only go into the payroll records.',
         hours: 'Hours are counted like any leave: Eva {range} = {h} (planned shifts).',
         rota: 'Once approved, Eva’s shifts on those days are removed and the rota grid shows the code:',
+        rotaKept: 'Eva works elsewhere, so her shifts on those days stay in the rota:',
         rotaCode: 'code in the rota',
         disabledWhy: 'Your organization does not offer this type, so it is greyed out. Someone who decides requests can still enter it for you. Turn it on in the setting above.',
         deciderWhy: 'People who decide requests can enter any type, even one employees are not offered.',
@@ -159,6 +163,7 @@ const COPY: Record<Language, Copy> = {
         noBalance: 'Nečerpá žiadny zostatok. Hodiny sa zapíšu len do podkladov pre mzdy.',
         hours: 'Hodiny sa počítajú ako pri každom voľne: Eva {range} = {h} (naplánované zmeny).',
         rota: 'Po schválení zmiznú Eve zmeny v tých dňoch a v tabuľke rozpisu bude skratka:',
+        rotaKept: 'Eva pracuje inde, takže jej zmeny v tých dňoch v rozpise zostanú:',
         rotaCode: 'skratka v rozpise',
         disabledWhy: 'Vaša organizácia tento typ neponúka, preto je sivý. Kto rozhoduje žiadosti, ho za vás zadať môže. Zapnete ho v nastavení vyššie.',
         deciderWhy: 'Kto rozhoduje žiadosti, môže zadať akýkoľvek typ, aj ten, ktorý zamestnancom ponúkaný nie je.',
@@ -193,6 +198,7 @@ const COPY: Record<Language, Copy> = {
         noBalance: 'Не списується з жодного залишку. Години лише потрапляють у дані для зарплати.',
         hours: 'Години рахуються, як для будь-якої відсутності: Ева {range} = {h} (заплановані зміни).',
         rota: 'Після схвалення зміни Еви в ці дні зникнуть, а в таблиці графіка буде скорочення:',
+        rotaKept: 'Ева працює деінде, тож її зміни в ці дні залишаться в графіку:',
         rotaCode: 'скорочення в графіку',
         disabledWhy: 'Ваша організація не пропонує цей тип, тому він сірий. Той, хто вирішує запити, може внести його за вас. Увімкніть його в налаштуванні вище.',
         deciderWhy: 'Ті, хто вирішує запити, можуть внести будь-який тип, навіть той, що працівникам недоступний.',
@@ -230,6 +236,8 @@ export default function AbsenceTypesPlayground() {
     const balance = balanceOf(EVA, SAMPLE_LEAVES, 2026);
     const days = leaveDays(EVA, EX_FROM, EX_TO);
     const exShifts = plannedOn('eva', EX_FROM, EX_TO, ROTA);
+    // Mirrors clear_shifts_for_time_off: work elsewhere keeps the rota.
+    const keepsShifts = !clearsRota(kind, false);
     const m = c.meaning[kind];
     const draws = BALANCE_KINDS.has(kind)
         ? fill(kind === 'vacation' ? c.drawsVacation : c.drawsComp, { left: fmtLeaveHours(kind === 'vacation' ? balance.vacation_left : balance.comp_left) })
@@ -326,7 +334,7 @@ export default function AbsenceTypesPlayground() {
                                     h: fmtLeaveHours(leaveHours(days)),
                                 })}
                             </p>
-                            <p>{c.rota}</p>
+                            <p>{keepsShifts ? c.rotaKept : c.rota}</p>
                         </dd>
                     </div>
                 </dl>
@@ -336,11 +344,19 @@ export default function AbsenceTypesPlayground() {
                         <li key={s.id} className="min-w-0 rounded-lg bg-white/70 px-1.5 py-1.5 text-center ring-1 ring-ink/5 dark:bg-white/5 dark:ring-white/6">
                             <p className="truncate text-micro text-ink-soft normal-case tracking-normal dark:text-slate-400">{fmtDayWd(s.date, language)}</p>
                             <p className="flex flex-wrap items-center justify-center gap-x-1 text-caption tabular-nums">
-                                <span className="text-ink-soft line-through dark:text-slate-500">{s.start}</span>
-                                <ArrowRightIcon weight="bold" aria-hidden="true" className="size-3 text-ink-soft" />
-                                <span className="rounded bg-amber-500/15 px-1 font-bold text-amber-800 dark:text-amber-200" title={c.rotaCode}>
-                                    {t(shortKey(kind))}
-                                </span>
+                                {keepsShifts ? (
+                                    <span className="text-ink dark:text-white">
+                                        {s.start}–{s.end}
+                                    </span>
+                                ) : (
+                                    <>
+                                        <span className="text-ink-soft line-through dark:text-slate-500">{s.start}</span>
+                                        <ArrowRightIcon weight="bold" aria-hidden="true" className="size-3 text-ink-soft" />
+                                        <span className="rounded bg-amber-500/15 px-1 font-bold text-amber-800 dark:text-amber-200" title={c.rotaCode}>
+                                            {t(shortKey(kind))}
+                                        </span>
+                                    </>
+                                )}
                             </p>
                         </li>
                     ))}

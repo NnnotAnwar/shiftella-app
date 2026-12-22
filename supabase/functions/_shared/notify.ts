@@ -698,17 +698,21 @@ export async function messagesFromWebhook(admin: SupabaseClient, table: string, 
     }
 
     if (table === 'name_change_requests' && record.status === 'pending') {
-        // Notify the org's admins/reviewers (rank >= 30), excluding the requester.
+        // Notify the people who decide requests, excluding the requester — the same
+        // rule as every other request type: a role with Requests change permission
+        // (profile_has_permission(…, 'requests', 'write'); custom roles included),
+        // not the old fixed rank >= 30.
         const orgId = record.organization_id as string;
         const requester = record.user_id as string;
-        const { data: admins } = await admin
-            .from('profiles')
-            .select('id, role:roles(rank)')
-            .eq('organization_id', orgId);
-        // (supabase-js infers the embed as an array; it's a to-one join at runtime.)
-        const reviewers = ((admins ?? []) as unknown as { id: string; role: { rank?: number } | null }[])
-            .filter((a) => (a.role?.rank ?? 0) >= 30 && a.id !== requester)
-            .map((a: { id: string }) => a.id);
+        const { data: members } = await admin.from('profiles').select('id').eq('organization_id', orgId);
+        const candidates = ((members ?? []) as { id: string }[]).map((m) => m.id).filter((id) => id && id !== requester);
+        const allowed = await Promise.all(
+            candidates.map(async (id) => {
+                const { data, error } = await admin.rpc('profile_has_permission', { p_user: id, p_area: 'requests', p_action: 'write' });
+                return !error && data === true;
+            }),
+        );
+        const reviewers = candidates.filter((_, i) => allowed[i]);
         return reviewers.map((id) => ({
             userId: id,
             key: 'name_request_new',

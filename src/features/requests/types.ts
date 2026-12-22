@@ -25,6 +25,8 @@ export interface RequestItem {
     kind?: TimeOff['kind'];
     startsOn?: string; // YYYY-MM-DD
     endsOn?: string;
+    /** Part of one day (own hours): approving it doesn't clear the rota. */
+    partDay?: boolean;
     // name change
     oldName?: string;
     newName?: string;

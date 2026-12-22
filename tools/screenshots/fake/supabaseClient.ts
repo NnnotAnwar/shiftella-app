@@ -373,6 +373,8 @@ class Query implements PromiseLike<Result> {
                         const shift = (db.shifts ?? []).find((x) => x.id === p.shift_id);
                         Object.assign(defaults, { location_id: shift?.location_id ?? null, handover: false, demo_batch: null });
                     }
+                    // time_off: a request that sets its own hours is part-day (hours_auto = false), like the DB trigger.
+                    if (this.table === 'time_off') Object.assign(defaults, { hours_auto: p.hours == null });
                     // app_feedback: the database fills sender, organization and status (BEFORE INSERT trigger).
                     let forced: Row = {};
                     if (this.table === 'app_feedback') {

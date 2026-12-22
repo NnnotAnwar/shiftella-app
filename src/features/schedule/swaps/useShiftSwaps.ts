@@ -1,6 +1,7 @@
-import { useEffect, useId } from 'react';
+import { useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@shared/api/supabaseClient';
+import { uniqueChannelName } from '@shared/api/realtimeChannels';
 import { toast } from '@shared/toast/toastStore';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
 import type { User } from '@shared/types';
@@ -19,14 +20,13 @@ export function useShiftSwaps(user: User | null) {
     const t = useTranslation();
     const qc = useQueryClient();
     const planError = usePlanErrorHandler();
-    const channelId = useId();
 
     const list = useQuery({ queryKey: swapKeys.all, queryFn: swapService.list, enabled: !!user });
 
     useEffect(() => {
         if (!user) return;
         const ch = supabase
-            .channel(`shift-swaps:${user.organization_id}:${channelId}`)
+            .channel(uniqueChannelName(`shift-swaps:${user.organization_id}`))
             .on('postgres_changes', { event: '*', schema: 'public', table: 'shift_swaps', filter: `organization_id=eq.${user.organization_id}` }, () => {
                 qc.invalidateQueries({ queryKey: swapKeys.all });
             })
@@ -34,7 +34,7 @@ export function useShiftSwaps(user: User | null) {
         return () => {
             supabase.removeChannel(ch);
         };
-    }, [user, channelId, qc]);
+    }, [user, qc]);
 
     const refresh = () => {
         qc.invalidateQueries({ queryKey: swapKeys.all });

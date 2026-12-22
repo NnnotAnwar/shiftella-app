@@ -1,6 +1,7 @@
-import { useEffect, useId } from 'react';
+import { useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@shared/api/supabaseClient';
+import { uniqueChannelName } from '@shared/api/realtimeChannels';
 import { toast } from '@shared/toast/toastStore';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
 import type { TranslationKey } from '@shared/i18n/translations';
@@ -26,10 +27,6 @@ export function useAnnouncements(user: User | null) {
   const enabled = !!user;
   const orgId = user?.organization_id ?? 'anon';
   const listKey = announcementKeys.list(orgId);
-  // Per-instance channel name: supabase.channel(name) hands back an existing,
-  // already-subscribed channel for a repeated name, and adding listeners to it
-  // throws — so two mounted users of this hook must not share one.
-  const instanceId = useId();
 
   const list = useQuery({
     queryKey: listKey,
@@ -76,10 +73,12 @@ export function useAnnouncements(user: User | null) {
   });
 
   // Live updates: any insert/update/delete in this org refreshes the list.
+  // Own channel name per subscription (see realtimeChannels.ts): two mounted users
+  // of this hook, or a quick re-mount, must not share a (leaving) channel.
   useEffect(() => {
     if (!user?.organization_id) return;
     const channel = supabase
-      .channel(`announcements:${user.organization_id}:${instanceId}`)
+      .channel(uniqueChannelName(`announcements:${user.organization_id}`))
       .on(
         'postgres_changes',
         {
@@ -97,7 +96,7 @@ export function useAnnouncements(user: User | null) {
     };
     // listKey is derived from orgId; re-subscribe only when the org changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.organization_id, instanceId]);
+  }, [user?.organization_id]);
 
   return { list, create, update, remove };
 }

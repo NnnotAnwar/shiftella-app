@@ -95,7 +95,12 @@ export function ShiftEditorModal({
         } catch (err) {
             const msg = err instanceof Error ? err.message : '';
             // The server's own check (admin_*_shift, 20261222010000) in the user's language.
-            setError(msg.includes('SHIFT_END_IN_FUTURE') ? t('shiftEditor.endInFuture') : msg || t('shiftEditor.saveError'));
+            setError(
+                msg.includes('SHIFT_END_IN_FUTURE') ? t('shiftEditor.endInFuture')
+                    // The member clocked out while this editor was open (20261222080000).
+                    : msg.includes('SHIFT_ALREADY_ENDED') ? t('shiftEditor.alreadyEnded')
+                        : msg || t('shiftEditor.saveError'),
+            );
             setBusy(false);
         }
     };

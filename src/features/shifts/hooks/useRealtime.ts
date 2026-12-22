@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase } from '@shared/api/supabaseClient';
+import { uniqueChannelName } from '@shared/api/realtimeChannels';
 import { type Shift, type ShiftWithProfile, type User } from '@shared/types';
 import { App } from '@capacitor/app';
 import { Capacitor, type PluginListenerHandle } from '@capacitor/core';
@@ -53,7 +54,7 @@ export function useShiftRealtime(user: User | null) {
 
         function connect() {
             activeChannel = supabase
-                .channel('realtime_shifts')
+                .channel(uniqueChannelName('realtime_shifts'))
                 .on(
                     'postgres_changes',
                     { event: '*', schema: 'public', table: 'shifts', ...orgFilter },

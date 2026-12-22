@@ -319,6 +319,26 @@ export function payrollDataFrom(month: string): { weeksFrom: string; yearFrom: s
     return { weeksFrom: overtimeWeeksOf(month).from, yearFrom: `${month.slice(0, 4)}-01-01` };
 }
 
+/**
+ * The public-holiday dates the report needs: from `weeksFrom` (the first
+ * overtime week) to the latest of the day after the month (a night shift on its
+ * last day runs into the next month — 31 Dec → 1 Jan, 30 Apr → 1 May), the end
+ * day of any loaded shift, and the end of any absence (cross-month leave is
+ * split by working days over its whole range).
+ */
+export function holidayRangeOf(month: string, timeOff: PayrollTimeOff[], shifts: PayrollShift[]): { from: string; to: string } {
+    const { last } = monthRange(month);
+    const from = timeOff.reduce((a, x) => (x.starts_on < a ? x.starts_on : a), payrollDataFrom(month).weeksFrom);
+    let to = addDaysStr(last, 1);
+    for (const x of timeOff) if (x.ends_on > to) to = x.ends_on;
+    for (const s of shifts) {
+        if (!s.ended_at) continue;
+        const end = localDate(new Date(s.ended_at));
+        if (end > to) to = end;
+    }
+    return { from, to };
+}
+
 function addDaysStr(day: string, n: number): string {
     const d = parseDay(day);
     return localDate(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n));

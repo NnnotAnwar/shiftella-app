@@ -73,7 +73,10 @@ export function safeInviteRedirect(requested: string, appUrl: string | undefined
     if (url.pathname !== '/accept-invite' || url.search || url.hash || url.username || url.password) return fallback;
     const allowed = new Set(['https://shiftella.app', 'https://www.shiftella.app', 'https://dev.shiftella.app']);
     if (fallbackOrigin) allowed.add(fallbackOrigin);
-    const local = (url.protocol === 'http:' || url.protocol === 'https:') && (url.hostname === 'localhost' || url.hostname === '127.0.0.1');
+    // A local dev server (http + a port). Not https://localhost: that is the
+    // Android app's own WebView origin, which an invitee's browser can't open —
+    // those invites fall back to the app URL.
+    const local = url.protocol === 'http:' && url.port !== '' && (url.hostname === 'localhost' || url.hostname === '127.0.0.1');
     return allowed.has(url.origin) || local ? `${url.origin}/accept-invite` : fallback;
 }
 

@@ -1,18 +1,9 @@
-import { Capacitor } from '@capacitor/core';
 import { supabase } from '@shared/api/supabaseClient';
 import { type User, type NameChangeRequest, type PermissionMap, type PermissionArea } from '@shared/types';
 import { ProfileSchema, NameChangeRequestSchema } from '@shared/types';
 import { EMAIL_NOT_CONFIRMED } from './authFlows';
+import { appOrigin } from '@shared/utils/appOrigin';
 
-/**
- * Where auth emails (confirm, reset password) link back to. The native app has
- * no web origin of its own, so it uses the public web URL (VITE_PUBLIC_SITE_URL),
- * falling back to https://shiftella.app.
- */
-function appOrigin(): string {
-  if (!Capacitor.isNativePlatform()) return window.location.origin;
-  return import.meta.env.VITE_PUBLIC_SITE_URL || 'https://shiftella.app';
-}
 
 /**
  * --- AUTH SERVICE ---

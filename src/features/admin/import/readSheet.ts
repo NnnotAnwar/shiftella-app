@@ -1,4 +1,4 @@
-import { decodeCsv, parseCsv, trimBlankRows } from './importLogic';
+import { decodeCsv, leadingBlankRows, parseCsvRaw, trimBlankRows } from './importLogic';
 
 /** Largest file we read (a member list is a few KB; this stops accidental huge uploads). */
 export const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
@@ -13,25 +13,34 @@ export const MAX_IMPORT_ROWS = 500;
  * preview's line numbers are the rows the user sees in Excel.
  */
 export async function readSheet(file: File): Promise<string[][]> {
+    return (await readSheetAt(file)).rows;
+}
+
+/** readSheet + `firstLine`: the file row (1-based) the returned grid starts on. */
+export async function readSheetAt(file: File): Promise<{ rows: string[][]; firstLine: number }> {
     if (file.size > MAX_IMPORT_BYTES) throw new Error('FILE_TOO_LARGE');
     const buffer = await file.arrayBuffer();
     const isCsv = /\.(csv|txt)$/i.test(file.name) || file.type === 'text/csv';
-    let rows: string[][];
+    let raw: string[][];
+    let origin = 0; // 0-based sheet row of the grid's first row
     if (isCsv) {
-        rows = parseCsv(decodeCsv(buffer));
+        raw = parseCsvRaw(decodeCsv(buffer));
     } else {
         const XLSX = await import('xlsx');
         const book = XLSX.read(buffer, { type: 'array', cellDates: false, cellFormula: false, cellHTML: false });
         const sheet = book.Sheets[book.SheetNames[0]];
         if (!sheet) throw new Error('FILE_UNREADABLE');
         const grid = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, raw: false, defval: '', blankrows: true });
-        rows = trimBlankRows(grid.map((r) => (r ?? []).map((c) => String(c ?? '').trim())));
+        raw = grid.map((r) => (r ?? []).map((c) => String(c ?? '').trim()));
+        if (sheet['!ref']) origin = XLSX.utils.decode_range(sheet['!ref']).s.r;
     }
+    const rows = trimBlankRows(raw);
+    const firstLine = origin + leadingBlankRows(raw) + 1;
     if (rows.length === 0) throw new Error('FILE_EMPTY');
     // At most MAX_IMPORT_ROWS filled rows + the header (blank rows don't count).
     let filled = 0;
     for (let i = 0; i < rows.length; i++) {
-        if (rows[i].some((c) => c.trim() !== '') && ++filled > MAX_IMPORT_ROWS + 1) return rows.slice(0, i);
+        if (rows[i].some((c) => c.trim() !== '') && ++filled > MAX_IMPORT_ROWS + 1) return { rows: rows.slice(0, i), firstLine };
     }
-    return rows;
+    return { rows, firstLine };
 }

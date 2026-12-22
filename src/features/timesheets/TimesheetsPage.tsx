@@ -449,13 +449,14 @@ function TimesheetsInner() {
             key: 'net',
             header: t('overview.colNet'),
             align: 'right',
-            width: canEdit ? 'w-24 sm:w-28' : 'w-24 sm:w-28',
-            footer: <span className="text-xs font-bold tabular-nums whitespace-nowrap text-emerald-600 dark:text-emerald-400">{fmtHours(totals.net)}</span>,
+            // Narrow on phones (the duration wraps "8 h / 15 min") so the location column keeps room.
+            width: canEdit ? 'w-16 sm:w-28' : 'w-20 sm:w-28',
+            footer: <span className="text-xs font-bold tabular-nums sm:whitespace-nowrap text-emerald-600 dark:text-emerald-400">{fmtHours(totals.net)}</span>,
             render: (s) => {
                 const ongoing = !s.ended_at;
                 return (
                     <>
-                        <span className={`block text-xs font-bold tabular-nums whitespace-nowrap ${ongoing ? 'text-amber-500' : 'text-emerald-600 dark:text-emerald-400'}`}>
+                        <span className={`block text-xs font-bold tabular-nums sm:whitespace-nowrap ${ongoing ? 'text-amber-500' : 'text-emerald-600 dark:text-emerald-400'}`}>
                             {fmtDuration(shiftHours(s))}
                         </span>
                         {ongoing && <span className="block text-micro text-amber-500">{t('overview.live')}</span>}

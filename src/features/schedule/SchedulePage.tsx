@@ -82,7 +82,7 @@ const sameLocalDay = (iso: string, date: string) =>
 
 export default function SchedulePage() {
     const { user } = useAuthContext();
-    const { locations } = useShiftContext();
+    const { locations, isLoading: contextLoading } = useShiftContext();
     const t = useTranslation();
     const qc = useQueryClient();
 
@@ -1054,7 +1054,7 @@ export default function SchedulePage() {
                         </div>
                     )}
                     {/* A fresh organization has nowhere to plan yet — say why, offer the fix. */}
-                    {sections.length === 0 && <NoLocationsHint />}
+                    {!contextLoading && sections.length === 0 && <NoLocationsHint />}
                     {/* Calendar view: a filter that hides every shift would leave blank months. */}
                     {viewMode === 'calendar' && filterActive && visibleShifts.length === 0 && shifts.length > 0 && (
                         <EmptyState

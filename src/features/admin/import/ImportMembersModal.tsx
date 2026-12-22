@@ -30,7 +30,7 @@ import {
     type ImportField,
     type ImportRow,
 } from './importLogic';
-import { MAX_IMPORT_ROWS, readSheet } from './readSheet';
+import { MAX_IMPORT_ROWS, readSheetAt } from './readSheet';
 import { contractService } from '@features/leave/contractTypes';
 import { leaveKeys } from '@features/leave/useLeave';
 
@@ -94,6 +94,7 @@ export function ImportMembersModal({ onClose, defaultOrgId }: { onClose: () => v
     const fileInput = useRef<HTMLInputElement>(null);
     const [fileName, setFileName] = useState('');
     const [sheet, setSheet] = useState<string[][] | null>(null);
+    const [firstLine, setFirstLine] = useState(1);
     const [mapping, setMapping] = useState<ColumnMapping>(EMPTY_MAPPING);
     const [hasHeader, setHasHeader] = useState(true);
     const [reading, setReading] = useState(false);
@@ -110,8 +111,8 @@ export function ImportMembersModal({ onClose, defaultOrgId }: { onClose: () => v
         [org],
     );
     const rows = useMemo(
-        () => (sheet ? buildRows(sheet, mapping, hasHeader, existingEmails, roleOptions) : []),
-        [sheet, mapping, hasHeader, existingEmails, roleOptions],
+        () => (sheet ? buildRows(sheet, mapping, hasHeader, existingEmails, roleOptions, firstLine) : []),
+        [sheet, mapping, hasHeader, existingEmails, roleOptions, firstLine],
     );
     const importable = rows.filter(isImportable);
     // Plan limit: your own org only (a Superadmin isn't limited, and doesn't see other orgs' usage).
@@ -135,9 +136,10 @@ export function ImportMembersModal({ onClose, defaultOrgId }: { onClose: () => v
         setReading(true);
         setError(null);
         try {
-            const grid = await readSheet(file);
+            const { rows: grid, firstLine: start } = await readSheetAt(file);
             const detected = detectMapping(grid);
             setSheet(grid);
+            setFirstLine(start);
             setMapping(detected.mapping);
             setHasHeader(detected.hasHeader);
             setFileName(file.name);
@@ -268,7 +270,7 @@ export function ImportMembersModal({ onClose, defaultOrgId }: { onClose: () => v
                         <input
                             ref={fileInput}
                             type="file"
-                            accept=".csv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
+                            accept=".csv,.txt,.tsv,.xlsx,.xls,text/csv,text/plain,text/tab-separated-values,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
                             className="hidden"
                             onChange={(e) => onFile(e.target.files?.[0])}
                         />

@@ -40,15 +40,26 @@ export function NextShiftCard() {
         },
     });
 
-    // While clocked in, the planned shift being worked (start within ±3 h of the
-    // clock-in — the same match auto-close uses) is not the "next" one.
+    // While clocked in, the ONE planned shift being worked is not the "next" one:
+    // the closest start within ±3 h of the clock-in (as auto-close matches), or an
+    // all-day shift that day. A later split shift the same day still shows.
     const working = activeShift ? new Date(activeShift.started_at) : null;
-    const isBeingWorked = (s: { starts_at: string; all_day: boolean }) =>
-        !!working &&
-        (s.all_day
-            ? new Date(s.starts_at).toDateString() === working.toDateString()
-            : Math.abs(new Date(s.starts_at).getTime() - working.getTime()) <= WORKING_MATCH_MS);
-    const next = q.data?.find((s) => !isBeingWorked(s)) ?? null;
+    let workedId: string | null = null;
+    if (working && q.data) {
+        let best = WORKING_MATCH_MS + 1;
+        for (const s of q.data) {
+            const gap = s.all_day
+                ? new Date(s.starts_at).toDateString() === working.toDateString()
+                    ? 0
+                    : Infinity
+                : Math.abs(new Date(s.starts_at).getTime() - working.getTime());
+            if (gap < best) {
+                best = gap;
+                workedId = s.id;
+            }
+        }
+    }
+    const next = q.data?.find((s) => s.id !== workedId) ?? null;
     if (!next) return null;
 
     const locName = next.location_id

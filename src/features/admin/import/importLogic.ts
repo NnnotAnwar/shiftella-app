@@ -138,6 +138,13 @@ export function detectDelimiter(text: string): string {
 
 const isBlankRow = (r: readonly string[]) => !r.some((c) => String(c ?? '').trim() !== '');
 
+/** How many blank rows the grid starts with (trimBlankRows drops them; line numbers add them back). */
+export function leadingBlankRows(rows: readonly string[][]): number {
+    let n = 0;
+    while (n < rows.length && isBlankRow(rows[n])) n++;
+    return n;
+}
+
 /** Drops blank rows at the start and the end; blank rows in between stay, so row numbers match the file. */
 export function trimBlankRows(rows: string[][]): string[][] {
     let start = 0;
@@ -154,6 +161,11 @@ export function trimBlankRows(rows: string[][]): string[][] {
  * rows the user sees in Excel.
  */
 export function parseCsv(input: string, delimiter = detectDelimiter(input.replace(/^\uFEFF/, ''))): string[][] {
+    return trimBlankRows(parseCsvRaw(input, delimiter));
+}
+
+/** parseCsv without trimming the blank rows at the start / end. */
+export function parseCsvRaw(input: string, delimiter = detectDelimiter(input.replace(/^\uFEFF/, ''))): string[][] {
     const text = input.replace(/^\uFEFF/, '');
     const rows: string[][] = [];
     let row: string[] = [];
@@ -185,7 +197,7 @@ export function parseCsv(input: string, delimiter = detectDelimiter(input.replac
         row.push(field);
         rows.push(row);
     }
-    return trimBlankRows(rows);
+    return rows;
 }
 
 /**
@@ -279,6 +291,8 @@ export function buildRows(
     hasHeader: boolean,
     existingEmails: ReadonlySet<string>,
     roles: readonly RoleOption[],
+    /** The file row the grid starts on (1-based) — data that begins lower in the sheet keeps Excel's numbers. */
+    firstLine = 1,
 ): ImportRow[] {
     const byName = new Map<string, RoleOption>();
     for (const r of roles) {
@@ -310,7 +324,7 @@ export function buildRows(
         if (looksLikeEmail(email)) seen.add(email);
 
         out.push({
-            line: i + 1,
+            line: i + firstLine,
             email,
             firstName,
             lastName,

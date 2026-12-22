@@ -96,7 +96,7 @@ export function RequestCard({
         <li className="glass rounded-2xl p-3">
             <div className="flex items-start gap-2.5">
                 {showPerson && (
-                    <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-emerald-500/12 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+                    <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-emerald-500/12 text-caption font-bold text-emerald-700 dark:text-emerald-300">
                         {item.personName ? (
                             <AvatarPhoto userId={item.userId}>{initials(item.personName)}</AvatarPhoto>
                         ) : (
@@ -107,20 +107,20 @@ export function RequestCard({
                 <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                         {showPerson && <span className="min-w-0 break-words text-meta font-semibold text-ink dark:text-white">{person}</span>}
-                        <span className="rounded-full bg-ink/6 px-2 py-0.5 text-[11px] font-semibold text-ink-soft dark:bg-white/8 dark:text-slate-300">{typeLabel}</span>
+                        <span className="rounded-full bg-ink/6 px-2 py-0.5 text-caption font-semibold text-ink-soft dark:bg-white/8 dark:text-slate-300">{typeLabel}</span>
                         {own && (
-                            <span className="rounded-full bg-emerald-500/12 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                            <span className="rounded-full bg-emerald-500/12 px-2 py-0.5 text-caption font-semibold text-emerald-700 dark:text-emerald-300">
                                 {t('requests.yours')}
                             </span>
                         )}
                         {item.anonymous && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-violet-500/12 px-2 py-0.5 text-[11px] font-semibold text-violet-700 dark:text-violet-300">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-violet-500/12 px-2 py-0.5 text-caption font-semibold text-violet-700 dark:text-violet-300">
                                 <EyeSlashIcon weight="bold" className="size-3" />
                                 {t('mreq.anonymousBadge')}
                             </span>
                         )}
                         {(!canDecide || item.status !== 'pending') && (
-                            <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${STATUS_TONE[item.status]}`}>{statusLabel}</span>
+                            <span className={`rounded-full px-2 py-0.5 text-caption font-semibold ${STATUS_TONE[item.status]}`}>{statusLabel}</span>
                         )}
                         <span className="ml-auto text-caption text-ink-soft dark:text-slate-400">
                             {t('requests.submitted', { date: formatDateShort(item.createdAt) })}

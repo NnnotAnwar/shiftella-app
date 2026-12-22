@@ -208,7 +208,7 @@ export function RosterGrid({ monthKey, rows, shifts, code, canManage, onCellTap,
                                         >
                                             <span className="block text-[9px] uppercase tracking-wide text-gray-400 leading-none">{d.label}</span>
                                             <span
-                                                className={`mt-0.5 inline-flex items-center justify-center text-[11px] tabular-nums font-bold leading-none ${
+                                                className={`mt-0.5 inline-flex items-center justify-center text-caption tabular-nums font-bold leading-none ${
                                                     d.key === todayKey
                                                         ? 'w-4.5 h-4.5 rounded-full bg-emerald-600 text-white'
                                                         : holiday
@@ -227,7 +227,7 @@ export function RosterGrid({ monthKey, rows, shifts, code, canManage, onCellTap,
                                     ))}
                                     {/* Month total per person — rendered on the second band only. */}
                                     <th className={`border-b border-l border-gray-100 dark:border-gray-800 px-0 pt-1.5 pb-1 ${SUM_W} ${bi === 0 ? 'opacity-0' : ''}`}>
-                                        <span className="text-[10px] font-bold text-gray-400">Σ</span>
+                                        <span className="text-micro text-gray-400">Σ</span>
                                     </th>
                                 </tr>
                             </thead>
@@ -362,7 +362,7 @@ export function RosterGrid({ monthKey, rows, shifts, code, canManage, onCellTap,
                                                         )}
                                                         {has &&
                                                             (allDay ? (
-                                                                <span className={`inline-block w-5.5 h-5.5 rounded-lg bg-emerald-500 text-white text-[11px] font-bold leading-5.5 shadow-sm shadow-emerald-500/30 ${items.some((s) => !s.published) ? 'opacity-50 ring-1 ring-emerald-600 ring-dashed' : ''} ${rest.length > 0 ? 'ring-2! ring-rose-500!' : amber ? 'ring-2! ring-amber-400!' : ''}`}>
+                                                                <span className={`inline-block w-5.5 h-5.5 rounded-lg bg-emerald-500 text-white text-caption font-bold leading-5.5 shadow-sm shadow-emerald-500/30 ${items.some((s) => !s.published) ? 'opacity-50 ring-1 ring-emerald-600 ring-dashed' : ''} ${rest.length > 0 ? 'ring-2! ring-rose-500!' : amber ? 'ring-2! ring-amber-400!' : ''}`}>
                                                                     {code || '✓'}
                                                                 </span>
                                                             ) : (
@@ -393,7 +393,7 @@ export function RosterGrid({ monthKey, rows, shifts, code, canManage, onCellTap,
                                                                 </span>
                                                             )
                                                         ) : (
-                                                            <span className="text-[11px] font-bold tabular-nums text-gray-500 dark:text-gray-400">
+                                                            <span className="text-caption font-bold tabular-nums text-gray-500 dark:text-gray-400">
                                                                 {(memberDays ? [...memberDays.values()].flat().length : 0) || ''}
                                                             </span>
                                                         )}

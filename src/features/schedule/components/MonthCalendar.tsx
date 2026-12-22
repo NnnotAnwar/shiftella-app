@@ -132,7 +132,7 @@ export function MonthCalendar({ monthKey, shifts, chipLabel, canManage, onDayCli
                                     {short && (
                                         <span
                                             title={t('coverage.short', { have, need })}
-                                            className="rounded px-1 text-[10px] font-bold leading-4 tabular-nums text-rose-600 bg-rose-500/10 dark:text-rose-300"
+                                            className="rounded px-1 text-micro leading-4 tabular-nums text-rose-600 bg-rose-500/10 dark:text-rose-300"
                                         >
                                             {have}/{need}
                                         </span>
@@ -169,7 +169,7 @@ export function MonthCalendar({ monthKey, shifts, chipLabel, canManage, onDayCli
                                             key={s.id}
                                             className={`w-full rounded-lg bg-emerald-100/80 dark:bg-emerald-900/30 text-emerald-800 dark:text-emerald-300 px-1 py-0.5 leading-tight ${s.published ? '' : 'opacity-50'}`}
                                         >
-                                            <span className="flex items-center gap-0.5 text-[11px] font-semibold tabular-nums">
+                                            <span className="flex items-center gap-0.5 text-caption font-semibold tabular-nums">
                                                 <span className="truncate">{chipText(s)}</span>
                                                 {s.published && isConfirmed?.(s) && (
                                                     <CheckIcon weight="bold" className="size-2.5 shrink-0" aria-label={t('confirm.done')} />

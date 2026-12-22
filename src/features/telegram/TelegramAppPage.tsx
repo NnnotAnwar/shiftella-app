@@ -93,16 +93,49 @@ export function TelegramAppPage() {
 
     if (!initData) return <Message t={t} code="no_launch" />;
     if (home.isPending) return <Loading />;
-    if (home.isError) {
-        const code = home.error instanceof TgAppError ? home.error.code : 'server';
-        return <Message t={t} code={code} onRetry={code === 'offline' || code === 'server' ? () => void home.refetch() : undefined} />;
+    const errorCode = home.isError ? (home.error instanceof TgAppError ? home.error.code : 'server') : null;
+    const transient = errorCode === 'offline' || errorCode === 'server';
+    // A failed BACKGROUND refresh (focus / ↻ with a weak signal) keeps what is
+    // already on screen — it used to swap the whole app for an error card. Only
+    // a first load, or an answer that makes the data unusable (expired launch,
+    // unlinked chat, plan), replaces it.
+    if (errorCode && (!home.data || !transient)) {
+        return <Message t={t} code={errorCode} onRetry={transient ? () => void home.refetch() : undefined} />;
     }
-    return <MiniApp data={home.data} t={t} lang={lang} initData={initData} onRefresh={refresh} refreshing={home.isFetching} />;
+    if (!home.data) return <Loading />;
+    return (
+        <MiniApp
+            data={home.data}
+            t={t}
+            lang={lang}
+            initData={initData}
+            onRefresh={refresh}
+            refreshing={home.isFetching}
+            stale={transient ? t(`tgApp.err.${errorCode}` as TranslationKey) : null}
+        />
+    );
 }
 
 // --- Shell ------------------------------------------------------------------------------
 
-function MiniApp({ data, t, lang, initData, onRefresh, refreshing }: { data: TgHome; t: T; lang: Language; initData: string; onRefresh: () => void; refreshing: boolean }) {
+function MiniApp({
+    data,
+    t,
+    lang,
+    initData,
+    onRefresh,
+    refreshing,
+    stale,
+}: {
+    data: TgHome;
+    t: T;
+    lang: Language;
+    initData: string;
+    onRefresh: () => void;
+    refreshing: boolean;
+    /** Why the last refresh failed, while the earlier data stays on screen. */
+    stale: string | null;
+}) {
     const manager = data.brief !== null;
     const [tab, setTab] = useState<Tab>('shifts');
     const tabs: { id: Tab; label: string; icon: Icon; badge?: number }[] = [
@@ -127,6 +160,11 @@ function MiniApp({ data, t, lang, initData, onRefresh, refreshing }: { data: TgH
                     <ArrowClockwiseIcon weight="bold" className={`size-4 ${refreshing ? 'animate-spin' : ''}`} />
                 </button>
             </header>
+            {stale && !refreshing && (
+                <div className="-mt-2 mb-2">
+                    <Status tone="warn">{stale}</Status>
+                </div>
+            )}
 
             <nav role="tablist" className="glass sticky top-2 z-10 mb-3 grid gap-1 rounded-2xl p-1" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
                 {tabs.map(({ id, label, icon: TabIcon, badge }) => (

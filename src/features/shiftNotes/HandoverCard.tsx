@@ -36,7 +36,7 @@ export function HandoverCard() {
                 <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-amber-500/12 text-amber-600 dark:text-amber-300">
                     <HandshakeIcon weight="duotone" className="size-4" />
                 </span>
-                <p className="min-w-0 flex-1 truncate text-eyebrow text-ink-soft dark:text-slate-400">
+                <p className="min-w-0 flex-1 break-words text-eyebrow leading-snug text-ink-soft dark:text-slate-400">
                     {t('notes.handoverTitle')}
                     {/* Phones already show the location right above the card. */}
                     {locationName && <span className="hidden md:inline"> · {locationName}</span>}

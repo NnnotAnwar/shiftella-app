@@ -1,4 +1,4 @@
-import { INTL_LOCALE, type Language } from '@shared/i18n/translations';
+import { INTL_LOCALE, translate, type Language } from '@shared/i18n/translations';
 
 /**
  * Formatting for the Telegram Mini App. Pure: the language comes from the
@@ -44,9 +44,9 @@ export function tgRange(s: { starts_at: string; ends_at: string; all_day?: boole
     return s.all_day ? allDay : `${tgTime(s.starts_at, lang)}–${tgTime(s.ends_at, lang)}`;
 }
 
-/** "37,5 h" / "37.5 h". */
+/** "37,5 h" / "37.5 h" / "37,5 год" — the unit in the Mini App's language, never split from the number. */
 export function tgHours(h: number, lang: Language): string {
-    return `${new Intl.NumberFormat(INTL_LOCALE[lang], { maximumFractionDigits: 1 }).format(h)} h`;
+    return `${new Intl.NumberFormat(INTL_LOCALE[lang], { maximumFractionDigits: 1 }).format(h)}\u00a0${translate(lang, 'unit.h')}`;
 }
 
 /** "December 2026" in the UI language. */

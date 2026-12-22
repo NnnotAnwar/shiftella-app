@@ -51,7 +51,11 @@ export function GettingStarted({ user, locationCount }: { user: User; locationCo
     const counts = useQuery({
         queryKey: ['getting-started', user.organization_id],
         enabled: eligible,
-        staleTime: 60_000,
+        // Always re-count when Home mounts: the owner comes back right after
+        // inviting someone / planning / publishing on another page, and a cached
+        // count left that step unticked for up to a minute. (Three head-only
+        // counts; the cached numbers still show while they refresh.)
+        staleTime: 0,
         queryFn: async () => {
             const [people, shifts, published] = await Promise.all([
                 countOf('profiles', user.organization_id),

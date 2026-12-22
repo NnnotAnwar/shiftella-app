@@ -149,8 +149,10 @@ export function UpcomingShifts({
                                     <button
                                         type="button"
                                         onClick={() => swaps.withdraw.mutate(swap.id, { onSuccess: () => toast(t('swap.withdrawn'), 'success') })}
+                                        // A second tap while the first is on its way got "Nothing to withdraw".
+                                        disabled={swaps.withdraw.isPending}
                                         title={t('swap.withdraw')}
-                                        className={`shrink-0 rounded-lg px-2 py-1 text-[11px] font-semibold ${
+                                        className={`shrink-0 rounded-lg px-2 py-1 text-[11px] font-semibold disabled:opacity-50 ${
                                             swap.status === 'taken'
                                                 ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300'
                                                 : 'bg-amber-500/12 text-amber-700 dark:text-amber-300'

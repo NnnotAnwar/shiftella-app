@@ -1,4 +1,5 @@
 import { calculateNetHours } from '@features/shifts/shiftStats';
+import { NBSP, unit } from '@shared/utils/numberFormat';
 
 /**
  * --- ROTA COST ---
@@ -190,7 +191,7 @@ export function formatMoney(byCurrency: Record<string, number>, locale?: string)
         .join(' + ');
 }
 
-/** Compact hours: 7.5 → "7,5 h" in Czech, "7.5 h" in English. */
+/** Compact hours: 7.5 → "7,5 h" in Czech, "7.5 h" in English, "7,5 год" in Ukrainian (unit kept on the number's line). */
 export function formatPlannedHours(h: number, locale?: string): string {
-    return `${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(Math.round(h * 10) / 10)} h`;
+    return `${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(Math.round(h * 10) / 10)}${NBSP}${unit('unit.h')}`;
 }

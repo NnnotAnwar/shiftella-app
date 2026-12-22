@@ -1230,6 +1230,7 @@ export const sk: PartialDictionary = {
     'open.deleteTitle': 'Odobrať voľnú zmenu',
     'open.deleteConfirm': 'Odobrať túto voľnú zmenu? Kto ju vzal, o ňu príde.',
     'open.roleOptional': 'Rola (nepovinné)',
+    'open.inPast': 'Táto zmena už skončila — zvoľte neskorší deň alebo čas.',
     'coverage.title': 'Minimálne obsadenie',
     'coverage.hint': 'Koľko ľudí tu potrebujete v jednotlivé dni. Dni pod minimom sa v pláne zvýraznia.',
     'coverage.short': 'Málo ľudí: {have} z {need}',

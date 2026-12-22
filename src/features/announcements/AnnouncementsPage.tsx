@@ -119,7 +119,10 @@ function TeamAnnouncements() {
 
   const { locations } = useOutletContext<AppOutletContext>();
   const roles = useOrgRoles(user?.organization_id).list.data ?? [];
-  const activeLocations = locations.filter((l) => !l.archived_at);
+  // Archived locations can't be picked for a new notice — but a notice already
+  // aimed at one keeps it in the list while being edited, so the picker shows
+  // (and saves) the real audience instead of silently showing "All locations".
+  const pickableLocations = locations.filter((l) => !l.archived_at || l.id === audience.locationId);
   const locationName = (id?: string | null) => (id ? locations.find((l) => l.id === id)?.name : null);
   const roleName = (id?: string | null) => (id ? roles.find((r) => r.id === id)?.name : null);
 
@@ -178,7 +181,7 @@ function TeamAnnouncements() {
             className="text-body min-h-20 w-full resize-none rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-gray-900 placeholder:text-gray-400 focus:ring-2 focus:ring-emerald-500/40 focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white"
           />
           <AudiencePicker
-            locations={activeLocations.map((l) => ({ id: l.id, name: l.name }))}
+            locations={pickableLocations.map((l) => ({ id: l.id, name: l.name }))}
             roles={roles.map((r) => ({ id: r.id, name: r.name }))}
             locationId={audience.locationId}
             roleId={audience.roleId}
@@ -250,7 +253,9 @@ function TeamAnnouncements() {
       <div className="flex flex-col gap-3">
         <AnimatePresence>
           {list.data?.map((a) => {
-            const isNew = !readIds.has(a.id);
+            // Your own post isn't news to you (same rule as the banner and the badge).
+            const own = a.author_id === user?.id;
+            const isNew = !own && !readIds.has(a.id);
             return (
               <motion.article
                 key={a.id}
@@ -259,7 +264,9 @@ function TeamAnnouncements() {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
                 transition={{ type: 'spring', stiffness: 500, damping: 40 }}
-                onClick={() => markRead.mutate(a.id)}
+                onClick={() => {
+                  if (!own) markRead.mutate(a.id);
+                }}
                 className="glass cursor-pointer rounded-2xl p-4"
               >
                 <div className="flex items-start justify-between gap-2">
@@ -316,6 +323,9 @@ function TeamAnnouncements() {
                             e.stopPropagation();
                             remove.mutate(a.id);
                             setConfirmDeleteId(null);
+                            // Deleting the notice that is open in the form: leave edit mode,
+                            // or "Save" would try to update a row that no longer exists.
+                            if (editingId === a.id) resetForm();
                           }}
                           className="-my-1.5 min-h-8 rounded-lg px-1.5 font-semibold text-red-500 hover:bg-red-500/10"
                         >

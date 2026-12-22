@@ -3,6 +3,11 @@ import { z } from 'zod';
 import { type User } from '@shared/types';
 import { OpenShiftSchema, type OpenShift, type OpenShiftInput } from './types';
 
+/** claim() matched no row: someone claimed the shift first (or it was removed). */
+export const OPEN_SHIFT_TAKEN = 'OPEN_SHIFT_TAKEN';
+/** remove() deleted nothing: RLS hid the row (no rota 'delete' right) or it is gone. */
+export const OPEN_SHIFT_NOT_REMOVED = 'OPEN_SHIFT_NOT_REMOVED';
+
 const SELECT_WITH_CLAIMER = '*, claimer:profiles!open_shifts_claimed_by_fkey(username, first_name, last_name)';
 
 /** Data access for open (claimable) shifts. RLS enforces who can post / claim. */
@@ -43,8 +48,9 @@ export const openShiftService = {
       .eq('id', id)
       .is('claimed_by', null) // first-come: only if still open
       .select(SELECT_WITH_CLAIMER)
-      .single();
+      .maybeSingle();
     if (error) throw error;
+    if (!data) throw new Error(OPEN_SHIFT_TAKEN);
     return OpenShiftSchema.parse(data);
   },
 
@@ -60,8 +66,10 @@ export const openShiftService = {
     return OpenShiftSchema.parse(data);
   },
 
+  /** RLS hides rows it won't delete, so "no error" can still mean "nothing deleted": check the rows. */
   async remove(id: string): Promise<void> {
-    const { error } = await supabase.from('open_shifts').delete().eq('id', id);
+    const { data, error } = await supabase.from('open_shifts').delete().eq('id', id).select('id');
     if (error) throw error;
+    if (!data || data.length === 0) throw new Error(OPEN_SHIFT_NOT_REMOVED);
   },
 };

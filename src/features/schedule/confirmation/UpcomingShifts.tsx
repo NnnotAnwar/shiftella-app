@@ -71,16 +71,16 @@ export function UpcomingShifts({
     return (
         <section className="glass rounded-2xl p-3">
             <header className="mb-2 flex items-center justify-between gap-2 px-1">
-                <h2 className="flex items-center gap-1.5 text-card-title text-ink dark:text-white">
+                <h2 className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-card-title text-ink dark:text-white">
                     {t('confirm.upcoming')}
                     {pendingIds.length > 0 && (
-                        <span className="rounded-full bg-amber-500/12 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+                        <span className="whitespace-nowrap rounded-full bg-amber-500/12 px-2 py-0.5 text-caption font-semibold text-amber-700 dark:text-amber-300">
                             {t('confirm.toConfirm', { n: pendingIds.length })}
                         </span>
                     )}
                 </h2>
                 {pendingIds.length > 1 && (
-                    <Button size="sm" variant="ghost" onClick={() => setSelected(allChosen ? new Set() : new Set(pendingIds))}>
+                    <Button size="sm" variant="ghost" className="shrink-0" onClick={() => setSelected(allChosen ? new Set() : new Set(pendingIds))}>
                         {allChosen ? t('confirm.clearSelection') : t('confirm.selectAll')}
                     </Button>
                 )}

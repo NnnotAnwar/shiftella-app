@@ -5,6 +5,7 @@ import { useNotificationPrefs } from './notificationPrefs';
 const upsert = vi.fn();
 const toastMock = vi.fn();
 let row: Record<string, boolean> | null = null;
+let loadError: { message: string } | null = null;
 
 vi.mock('@features/auth/AuthContext', () => ({ useAuthContext: () => ({ user: AUTH_USER }) }));
 vi.mock('@shared/preferences/PreferencesContext', () => ({ useTranslation: () => (k: string) => k }));
@@ -12,7 +13,7 @@ vi.mock('@shared/toast/toastStore', () => ({ toast: (...a: unknown[]) => toastMo
 vi.mock('@shared/api/supabaseClient', () => ({
     supabase: {
         from: () => ({
-            select: () => ({ eq: () => ({ maybeSingle: () => Promise.resolve({ data: row, error: null }) }) }),
+            select: () => ({ eq: () => ({ maybeSingle: () => Promise.resolve(loadError ? { data: null, error: loadError } : { data: row, error: null }) }) }),
             upsert: (...a: unknown[]) => upsert(...a),
         }),
     },
@@ -25,6 +26,7 @@ describe('useNotificationPrefs', () => {
         upsert.mockReset();
         toastMock.mockReset();
         row = { push_enabled: true, shifts: false, account: true, requests: true };
+        loadError = null;
     });
 
     it('is not loaded until the row arrives', async () => {
@@ -52,5 +54,17 @@ describe('useNotificationPrefs', () => {
         act(() => result.current.update({ push_enabled: false }));
         await waitFor(() => expect(result.current.prefs.push_enabled).toBe(true));
         expect(toastMock).toHaveBeenCalledWith('settings.notif.saveFailed', 'error');
+    });
+
+    it('a failed load keeps the switches locked (no fake "all on") until a retry works', async () => {
+        loadError = { message: 'network down' };
+        const { result } = renderHook(() => useNotificationPrefs());
+        await waitFor(() => expect(result.current.failed).toBe(true));
+        expect(result.current.loaded).toBe(false);
+        loadError = null;
+        act(() => result.current.retry());
+        await waitFor(() => expect(result.current.loaded).toBe(true));
+        expect(result.current.failed).toBe(false);
+        expect(result.current.prefs.shifts).toBe(false);
     });
 });

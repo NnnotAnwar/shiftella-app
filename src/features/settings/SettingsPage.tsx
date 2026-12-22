@@ -1,6 +1,7 @@
 import { AnimatePresence } from 'framer-motion';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Button } from '@shared/components/Button';
 import { Capacitor } from '@capacitor/core';
 import {
   CheckIcon,
@@ -156,7 +157,7 @@ export default function SettingsPage() {
     usePreferences();
   const { locations } = useShiftContext();
   const { user, logout } = useAuthContext();
-  const { prefs, loaded: prefsLoaded, update: updatePrefs } = useNotificationPrefs();
+  const { prefs, loaded: prefsLoaded, failed: prefsFailed, retry: retryPrefs, update: updatePrefs } = useNotificationPrefs();
   const biometricEnabled = useBiometricEnabled();
   const isReviewer = (user?.role.rank ?? 0) >= 30;
   // Request notifications go to whoever may decide requests (requests:write —
@@ -356,6 +357,14 @@ export default function SettingsPage() {
           <ToggleRow label={t('settings.notif.account')} checked={prefs.account} onChange={(v) => updatePrefs({ account: v })} disabled={!prefsLoaded || !prefs.push_enabled} />
           {getsRequests && (
             <ToggleRow label={t('settings.notif.requests')} checked={prefs.requests} onChange={(v) => updatePrefs({ requests: v })} disabled={!prefsLoaded || !prefs.push_enabled} />
+          )}
+          {prefsFailed && (
+            <div role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3.5 py-2.5">
+              <p className="min-w-0 flex-1 basis-48 text-caption break-words text-rose-700 dark:text-rose-300">{t('settings.notif.loadFailed')}</p>
+              <Button type="button" size="sm" variant="tonal" className="ml-auto shrink-0" onClick={retryPrefs}>
+                {t('common.retry')}
+              </Button>
+            </div>
           )}
           <p className="px-3.5 py-2.5 text-caption text-ink-soft dark:text-slate-400">{t('settings.notif.pushHint')}</p>
         </div>

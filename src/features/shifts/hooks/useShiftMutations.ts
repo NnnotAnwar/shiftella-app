@@ -25,6 +25,9 @@ export function useShiftMutations(user: User | null, t?: Translate) {
     const errorText = (err: unknown, fallback: string) => {
         const key = venueNetworkErrorKey(err);
         if (key && t) return t(key);
+        const msg = (err as { message?: unknown } | null)?.message;
+        // The location was archived / isn't yours (database guard, 20261222130000).
+        if (t && typeof msg === 'string' && msg.includes('LOCATION_UNAVAILABLE')) return t('shifts.locationUnavailable');
         return err instanceof Error ? err.message : fallback;
     };
     // Clocked in/out off the venue network but let through (an exception, or a

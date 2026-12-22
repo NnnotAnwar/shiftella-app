@@ -1,4 +1,5 @@
 import { supabase } from '@shared/api/supabaseClient';
+import { fetchAllPages } from '@shared/api/paging';
 import { z } from 'zod';
 import { type User } from '@shared/types';
 import { AvailabilitySchema, type Availability, type AvailabilityInput } from './types';
@@ -23,13 +24,19 @@ export const availabilityService = {
   },
 
   /** Everyone's availability in an org (manager planning view). */
+  // Past one-off dates are never cleaned up, so a team passes PostgREST's
+  // 1000-row cap over time — read page by page.
   async getForOrg(organizationId: string): Promise<Availability[]> {
-    const { data, error } = await supabase
-      .from('availability')
-      .select(SELECT_WITH_PROFILE)
-      .eq('organization_id', organizationId);
-    if (error) throw error;
-    return z.array(AvailabilitySchema).parse(data ?? []);
+    return fetchAllPages(
+      (from, to) =>
+        supabase
+          .from('availability')
+          .select(SELECT_WITH_PROFILE)
+          .eq('organization_id', organizationId)
+          .order('id')
+          .range(from, to),
+      (data) => z.array(AvailabilitySchema).parse(data),
+    );
   },
 
   async create(user: User, input: AvailabilityInput): Promise<Availability> {

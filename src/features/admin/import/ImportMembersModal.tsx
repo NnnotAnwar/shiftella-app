@@ -17,6 +17,7 @@ import { Modal } from '../components/Modal';
 import { Field } from '../components/FormControls';
 import { useAdminContext } from '../AdminContext';
 import { adminService, FunctionError } from '../adminService';
+import { inviteErrorMessage } from '../inviteErrors';
 import {
     buildRows,
     detectMapping,
@@ -215,7 +216,7 @@ export function ImportMembersModal({ onClose, defaultOrgId }: { onClose: () => v
                     break;
                 }
                 failed++;
-                setStatus(row.line, { status: 'failed', error: e instanceof Error ? e.message : t('admin.inviteSendError') });
+                setStatus(row.line, { status: 'failed', error: inviteErrorMessage(e, t, t('admin.inviteSendError')) });
             }
         }
         setRunning(false);

@@ -22,6 +22,8 @@ import {
     useCooldown,
     cooldownLeft,
     forgetCooldownsInMemory,
+    markRedeemed,
+    redeemedHere,
 } from './authFlows';
 import { authService } from './authService';
 import { ResendButton } from './ResendButton';
@@ -205,5 +207,20 @@ describe('resend cooldown', () => {
         // The handler is async (await onSend → setState): wait for the message.
         expect(await screen.findByText('auth.rateLimited')).toBeInTheDocument();
         expect(screen.getByRole('button')).toBeDisabled();
+    });
+});
+
+describe('one-time link redeemed in this tab', () => {
+    beforeEach(() => sessionStorage.clear());
+
+    it('reuses only the session this tab redeemed itself', () => {
+        expect(redeemedHere('invite', 'u1')).toBe(false);
+        markRedeemed('invite', 'u1');
+        expect(redeemedHere('invite', 'u1')).toBe(true);
+        // Someone else signed in on the same PC: not the invitee's link.
+        expect(redeemedHere('invite', 'admin')).toBe(false);
+        // Kinds are separate; no session never matches.
+        expect(redeemedHere('recovery', 'u1')).toBe(false);
+        expect(redeemedHere('invite', null)).toBe(false);
     });
 });

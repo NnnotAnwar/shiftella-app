@@ -160,6 +160,35 @@ export function useCooldown(key?: string, seconds = RESEND_COOLDOWN_S) {
     return { left, start };
 }
 
+/**
+ * One-time links (/accept-invite, /reset-password) redeem their token in THIS
+ * tab and remember whose session that made. When the token later fails (already
+ * used — a reload, StrictMode's double mount), only that session may be picked
+ * up again; any other signed-in account (a shared café PC) means "invalid link",
+ * never someone else's profile. sessionStorage: per tab, gone with it.
+ */
+export type RedeemKind = 'invite' | 'recovery';
+const redeemKey = (kind: RedeemKind) => `auth-redeemed:${kind}`;
+
+/** Remember that this tab redeemed a `kind` link for `userId`. */
+export function markRedeemed(kind: RedeemKind, userId: string): void {
+    try {
+        sessionStorage.setItem(redeemKey(kind), userId);
+    } catch {
+        // Storage blocked: a failed re-check then shows "invalid" — the safe side.
+    }
+}
+
+/** Whether this tab redeemed a `kind` link for exactly `userId`. */
+export function redeemedHere(kind: RedeemKind, userId: string | null | undefined): boolean {
+    if (!userId) return false;
+    try {
+        return sessionStorage.getItem(redeemKey(kind)) === userId;
+    } catch {
+        return false;
+    }
+}
+
 /** Caps Lock state from a keyboard event (false where the browser can't tell). */
 export function capsLockFrom(e: { getModifierState?: (key: 'CapsLock') => boolean }): boolean {
     return typeof e.getModifierState === 'function' ? e.getModifierState('CapsLock') : false;

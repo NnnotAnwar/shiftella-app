@@ -13,6 +13,7 @@ import { useAuthContext } from '@features/auth/AuthContext';
 import { openFeedback } from '@features/feedback/feedbackSignal';
 import { useOrgLabel, useOrgList } from '@features/orgView/useOrgList';
 import { useSwitchOrg } from '@features/orgView/useSwitchOrg';
+import { fold } from '@features/help/helpLogic';
 
 /**
  * --- COMMAND PALETTE (⌘K / Ctrl+K) ---
@@ -67,12 +68,13 @@ export function CommandPalette({ open, onClose, locations, selectedLocationId, o
     // Hardware back closes the palette before navigating.
     useBackHandler(open, onClose);
 
-    const q = query.trim().toLowerCase();
+    // Diacritics-insensitive: "smeny" finds "Směny", "kavarna" finds "Kavárna".
+    const q = fold(query);
 
     const pages: CmdItem[] = useMemo(
         () =>
             navItems
-                .filter((i) => i.label.toLowerCase().includes(q))
+                .filter((i) => fold(i.label).includes(q))
                 .map((i) => ({
                     key: `p:${i.id}`,
                     label: i.label,
@@ -92,7 +94,7 @@ export function CommandPalette({ open, onClose, locations, selectedLocationId, o
         // Recent-first when not searching; plain filtered list while typing.
         const recent = q ? [] : recentIds.map((id) => byId.get(id)).filter((l): l is LocationLike => !!l);
         const recentSet = new Set(recent.map((l) => l.id));
-        const rest = available.filter((l) => l.name.toLowerCase().includes(q) && !recentSet.has(l.id));
+        const rest = available.filter((l) => fold(l.name).includes(q) && !recentSet.has(l.id));
         return [...recent, ...rest].map((l) => ({
             key: `l:${l.id}`,
             label: l.name,
@@ -108,7 +110,7 @@ export function CommandPalette({ open, onClose, locations, selectedLocationId, o
     // Superadmin: jump into another organization from anywhere.
     const orgItems: CmdItem[] = useMemo(() => {
         const others = orgs.filter((o) => o.id !== user?.organization_id);
-        const hits = q ? others.filter((o) => `${o.name} ${o.contact ?? ''}`.toLowerCase().includes(q)) : others;
+        const hits = q ? others.filter((o) => fold(`${o.name} ${o.contact ?? ''}`).includes(q)) : others;
         return hits.slice(0, q ? 10 : 5).map((o) => ({
             key: `o:${o.id}`,
             label: orgLabel(o),
@@ -151,7 +153,7 @@ export function CommandPalette({ open, onClose, locations, selectedLocationId, o
                 },
             },
         ];
-        return all.filter((a) => a.label.toLowerCase().includes(q));
+        return all.filter((a) => fold(a.label).includes(q));
     }, [t, resolvedTheme, setTheme, logout, onClose, q]);
 
     const groups = useMemo(

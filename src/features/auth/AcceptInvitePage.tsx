@@ -6,9 +6,6 @@ import {
     IdentificationBadgeIcon,
     CheckCircleIcon,
     AtIcon,
-    LockIcon,
-    EyeIcon,
-    EyeSlashIcon,
     SunIcon,
     MoonIcon,
     WarningCircleIcon,
@@ -22,6 +19,8 @@ import { FormError } from '@shared/components/FormError';
 import { authService } from './authService';
 import { getRoleBadgeColor } from '@shared/utils/roleColors';
 import { LanguageToggle } from './AuthShell';
+import { PasswordField } from './PasswordField';
+import { MIN_PASSWORD, markRedeemed, redeemedHere } from './authFlows';
 
 /**
  * --- ACCEPT INVITE PAGE ---
@@ -88,7 +87,9 @@ export function AcceptInvitePage() {
     const [lastName, setLastName] = useState('');
     const [password, setPassword] = useState('');
     const [confirm, setConfirm] = useState('');
-    const [showPwd, setShowPwd] = useState(false);
+    // Names the inviter already filled in: the database lets only an admin
+    // change them (enforce_profile_self_edit), so they stay read-only here.
+    const [namesLocked, setNamesLocked] = useState(false);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
@@ -107,6 +108,7 @@ export function AcceptInvitePage() {
             setUsername(profile.username ?? '');
             setFirstName(profile.first_name ?? '');
             setLastName(profile.last_name ?? '');
+            setNamesLocked(!!(profile.first_name || profile.last_name));
             setStatus('ready');
         } catch {
             setStatus('invalid');
@@ -132,16 +134,27 @@ export function AcceptInvitePage() {
                     // Burn-once: drop the token from the URL so a reload (or a
                     // double-mount) can't re-submit the now-consumed token and
                     // bounce the user to "invalid".
+                    markRedeemed('invite', data.user.id);
                     window.history.replaceState({}, '', '/accept-invite');
                     await loadFromSession(data.user.id);
                     return;
                 }
-                // The token is one-time: a previous load in THIS browser may have
-                // already redeemed it and established the invitee's session. Fall
-                // through to the session check rather than failing outright.
+                // The token is one-time: a previous load in THIS tab may have
+                // already redeemed it. Pick up only that session — whoever else
+                // is signed in on this device (a shared PC) is not the invitee.
+                for (const wait of [0, 1200]) {
+                    if (wait) await new Promise<void>((r) => setTimeout(r, wait));
+                    const { data: { session } } = await supabase.auth.getSession();
+                    if (session && redeemedHere('invite', session.user.id)) {
+                        await loadFromSession(session.user.id);
+                        return;
+                    }
+                }
+                setStatus('invalid');
+                return;
             }
 
-            // Implicit hash flow, or recovery of a session redeemed moments ago.
+            // Implicit hash flow (detectSessionInUrl adopts the #access_token).
             const { data: { session } } = await supabase.auth.getSession();
             if (session) { await loadFromSession(session.user.id); return; }
 
@@ -160,28 +173,34 @@ export function AcceptInvitePage() {
         if (!USERNAME_RE.test(uname)) {
             return setError(t('profile.editor.usernameInvalid'));
         }
-        if (password.length < 6) return setError(t('invite.passwordShort'));
+        if (password.length < MIN_PASSWORD) return setError(t('signup.weakPassword', { n: MIN_PASSWORD }));
         if (password !== confirm) return setError(t('invite.passwordMismatch'));
 
         setBusy(true);
         setError(null);
         try {
-            const { error: updateError } = await supabase.auth.updateUser({
-                password,
-                data: { first_name: firstName.trim(), last_name: lastName.trim() },
-            });
-            if (updateError) throw updateError;
+            const { error: updateError } = await supabase.auth.updateUser(
+                namesLocked ? { password } : { password, data: { first_name: firstName.trim(), last_name: lastName.trim() } },
+            );
+            if (updateError) {
+                if ((updateError as { code?: string }).code === 'weak_password') {
+                    setError(t('signup.weakPassword', { n: MIN_PASSWORD }));
+                    setBusy(false);
+                    return;
+                }
+                throw updateError;
+            }
 
-            // Persist the chosen username + names to the profile row.
+            // Persist the chosen username (+ names, unless the inviter set them).
             const { data: { user } } = await supabase.auth.getUser();
             if (user) {
                 const { error: profileError } = await supabase
                     .from('profiles')
-                    .update({
-                        username: uname,
-                        first_name: firstName.trim() || null,
-                        last_name: lastName.trim() || null,
-                    })
+                    .update(
+                        namesLocked
+                            ? { username: uname }
+                            : { username: uname, first_name: firstName.trim() || null, last_name: lastName.trim() || null },
+                    )
                     .eq('id', user.id);
                 if (profileError) {
                     setError(
@@ -303,48 +322,53 @@ export function AcceptInvitePage() {
                             <p className="text-caption text-gray-400 mt-1.5 ml-1">{t('invite.usernameHint')}</p>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-3">
-                            <Input
-                                value={firstName}
-                                onChange={(e) => setFirstName(e.target.value)}
-                                placeholder={t('profile.field.firstName')}
-                                autoComplete="given-name"
-                            />
-                            <Input
-                                value={lastName}
-                                onChange={(e) => setLastName(e.target.value)}
-                                placeholder={t('profile.field.lastName')}
-                                autoComplete="family-name"
-                            />
+                        <div>
+                            <div className="grid grid-cols-2 gap-3">
+                                <Input
+                                    value={firstName}
+                                    onChange={(e) => setFirstName(e.target.value)}
+                                    placeholder={t('profile.field.firstName')}
+                                    aria-label={t('profile.field.firstName')}
+                                    autoComplete="given-name"
+                                    readOnly={namesLocked}
+                                    aria-describedby={namesLocked ? 'names-locked-hint' : undefined}
+                                    className={namesLocked ? 'cursor-default opacity-70' : ''}
+                                />
+                                <Input
+                                    value={lastName}
+                                    onChange={(e) => setLastName(e.target.value)}
+                                    placeholder={t('profile.field.lastName')}
+                                    aria-label={t('profile.field.lastName')}
+                                    autoComplete="family-name"
+                                    readOnly={namesLocked}
+                                    aria-describedby={namesLocked ? 'names-locked-hint' : undefined}
+                                    className={namesLocked ? 'cursor-default opacity-70' : ''}
+                                />
+                            </div>
+                            {namesLocked && (
+                                <p id="names-locked-hint" className="text-caption text-gray-400 mt-1.5 ml-1">
+                                    {t('invite.namesLocked')}
+                                </p>
+                            )}
                         </div>
 
-                        <Input
-                            icon={LockIcon}
-                            type={showPwd ? 'text' : 'password'}
+                        <PasswordField
+                            id="invite-password"
                             value={password}
-                            onChange={(e) => setPassword(e.target.value)}
+                            onChange={setPassword}
                             placeholder={t('auth.password')}
                             autoComplete="new-password"
+                            minLength={MIN_PASSWORD}
                             autoFocus
-                            trailing={
-                                <button
-                                    type="button"
-                                    onClick={() => setShowPwd((v) => !v)}
-                                    aria-label={showPwd ? t('auth.hidePassword') : t('auth.showPassword')}
-                                    className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/5 transition-colors"
-                                >
-                                    {showPwd ? <EyeSlashIcon weight="bold" className="w-4 h-4" /> : <EyeIcon weight="bold" className="w-4 h-4" />}
-                                </button>
-                            }
                         />
 
-                        <Input
-                            icon={LockIcon}
-                            type={showPwd ? 'text' : 'password'}
+                        <PasswordField
+                            id="invite-confirm"
                             value={confirm}
-                            onChange={(e) => setConfirm(e.target.value)}
+                            onChange={setConfirm}
                             placeholder={t('auth.confirmPassword')}
                             autoComplete="new-password"
+                            invalid={confirm.length > 0 && confirm.length >= password.length && confirm !== password}
                         />
 
                         <FormError message={error} />

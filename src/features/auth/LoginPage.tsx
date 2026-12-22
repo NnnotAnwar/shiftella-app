@@ -11,6 +11,7 @@ import { AuthShell } from './AuthShell';
 import { PasswordField } from './PasswordField';
 import { ResendButton } from './ResendButton';
 import { carryEmail, emailFromState, isEmailNotConfirmed, isRateLimited } from './authFlows';
+import { useAuthContext } from './AuthContext';
 
 /**
  * --- LOGIN PAGE ---
@@ -29,6 +30,10 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const [failure, setFailure] = useState<Failure | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  // Signed in, but the profile didn't load (AuthContext signed out again):
+  // stop the spinner and say so.
+  const { profileError, clearProfileError } = useAuthContext();
+  const busy = isLoading && !profileError;
 
   const t = useTranslation();
 
@@ -36,9 +41,12 @@ export function LoginPage() {
     e.preventDefault();
     setIsLoading(true);
     setFailure(null);
+    clearProfileError();
 
-    const input = loginInput.trim();
-    const isEmail = input.includes('@');
+    // Usernames are stored in lower case; "Jana.Nova" on a phone keyboard is the same account.
+    const typed = loginInput.trim();
+    const isEmail = typed.includes('@');
+    const input = isEmail ? typed : typed.toLowerCase();
     try {
       if (isEmail) {
         // Email + password — Supabase already returns a generic error on failure.
@@ -144,6 +152,7 @@ export function LoginPage() {
 
             {failure?.kind === 'invalid' && <FormError message={t('auth.invalidCredentials')} />}
             {failure?.kind === 'rateLimited' && <FormError message={t('auth.tooManyLogins')} />}
+            {profileError && !failure && <FormError message={t('auth.profileLoadFailed')} />}
 
             {failure?.kind === 'unconfirmed' && (
               <div
@@ -163,8 +172,8 @@ export function LoginPage() {
               </div>
             )}
 
-            <Button type="submit" size="lg" fullWidth loading={isLoading}>
-              {isLoading ? t('auth.signingIn') : t('auth.signIn')}
+            <Button type="submit" size="lg" fullWidth loading={busy}>
+              {busy ? t('auth.signingIn') : t('auth.signIn')}
             </Button>
           </form>
     </AuthShell>

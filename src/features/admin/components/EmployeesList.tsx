@@ -6,7 +6,7 @@ import type { Profile, User } from '@/shared/types';
 import { getFullInitials } from '@/shared/utils/getInitials';
 import { AvatarPhoto } from '@shared/avatars/AvatarPhoto';
 import { DataTable, type Column } from '@/shared/components/DataTable';
-import { canManageMember, RANK } from '@shared/auth/permissions';
+import { can, canManageMember, RANK } from '@shared/auth/permissions';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
 import { ActionButtons } from './ActionButtons';
 import { EmptyState } from './AdminStateViews';
@@ -120,6 +120,8 @@ export function EmployeesList({
     // column entirely so the Role badge sits flush right instead of leaving an
     // empty gutter.
     const anyManageable = items.some(manageable);
+    // Removing someone is its own permission (delete-employee checks members:delete).
+    const mayDelete = can(currentUser, 'members.delete');
 
     const columns: Column<EmployeeRow>[] = [
         { key: 'employee', header: t('admin.colEmployee'), render: (emp) => <EmployeeIdentity employee={emp} isSelf={emp.id === currentUser?.id} contract={contractTypes?.get(emp.id)} /> },
@@ -167,7 +169,7 @@ export function EmployeesList({
                     render: (emp: Profile) =>
                         manageable(emp) ? (
                             <div className="flex justify-end">
-                                <ActionButtons onEdit={() => onEdit(emp)} onDelete={() => onDelete(emp)} />
+                                <ActionButtons onEdit={() => onEdit(emp)} onDelete={mayDelete ? () => onDelete(emp) : undefined} />
                             </div>
                         ) : null,
                 },

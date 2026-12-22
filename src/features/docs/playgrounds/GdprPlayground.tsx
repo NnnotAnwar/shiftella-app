@@ -17,8 +17,11 @@ import { ADMIN_RANK, NOW } from './accountKit';
  * runs the delete-account Edge Function's guards
  * (supabase/functions/delete-account/index.ts), copied here:
  *   • an admin (rank ≥ 30) who is the last admin of a team that still has
- *     other members is refused until someone else is made admin;
- *   • the last person in a team has the paid subscription cancelled first;
+ *     other members is refused until someone else is made admin (the Head
+ *     Admin, rank 40, likewise until someone else is Head Admin — no sample
+ *     person here is Head Admin);
+ *   • the last person in a team has the paid subscription cancelled first
+ *     (and the empty organization is deleted after the account);
  *   • otherwise the auth user is deleted, which cascades (ON DELETE CASCADE) to
  *     attendance, rota, leave, requests …; the activity log keeps a
  *     "member left" entry. What goes and what stays is the public

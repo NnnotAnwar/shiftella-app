@@ -11,6 +11,7 @@
 //   * Admin/Head Admin (>=30)-> may delete a strictly lower-ranked member in
 //                               their OWN organization.
 //   * Everyone else         -> rejected.
+// Every error carries a machine `code` the app translates (admin/deleteErrors.ts).
 // =============================================================================
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
@@ -30,9 +31,12 @@ function json(body: unknown, status = 200) {
     });
 }
 
+/** An error the app shows in the admin's language, by `code` (English `error` for logs). */
+const fail = (code: string, error: string, status: number) => json({ error, code }, status);
+
 Deno.serve(async (req) => {
     if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
-    if (req.method !== 'POST') return json({ error: 'Method not allowed.' }, 405);
+    if (req.method !== 'POST') return fail('METHOD_NOT_ALLOWED', 'Method not allowed.', 405);
 
     try {
         const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
@@ -40,7 +44,7 @@ Deno.serve(async (req) => {
         const SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 
         const authHeader = req.headers.get('Authorization');
-        if (!authHeader) return json({ error: 'Missing Authorization header.' }, 401);
+        if (!authHeader) return fail('SESSION_EXPIRED', 'Missing Authorization header.', 401);
 
         // 1. Identify the caller from their JWT.
         const callerClient = createClient(SUPABASE_URL, ANON_KEY, {
@@ -50,7 +54,7 @@ Deno.serve(async (req) => {
             data: { user: caller },
             error: callerError,
         } = await callerClient.auth.getUser();
-        if (callerError || !caller) return json({ error: 'Invalid or expired session.' }, 401);
+        if (callerError || !caller) return fail('SESSION_EXPIRED', 'Invalid or expired session.', 401);
 
         // 2. Admin (service_role) client — bypasses RLS for trusted operations.
         const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
@@ -60,8 +64,8 @@ Deno.serve(async (req) => {
         // 3. Parse + validate input.
         const body = await req.json().catch(() => ({}));
         const targetId = body.user_id ? String(body.user_id) : '';
-        if (!targetId) return json({ error: 'A user_id is required.' }, 400);
-        if (targetId === caller.id) return json({ error: 'You cannot delete your own account.' }, 400);
+        if (!targetId) return fail('USER_ID_REQUIRED', 'A user_id is required.', 400);
+        if (targetId === caller.id) return fail('CANNOT_DELETE_SELF', 'You cannot delete your own account.', 400);
 
         // 4. Load caller + target profiles and their ranks.
         const { data: callerProfile, error: cpErr } = await admin
@@ -69,14 +73,14 @@ Deno.serve(async (req) => {
             .select('organization_id, role')
             .eq('id', caller.id)
             .single();
-        if (cpErr || !callerProfile) return json({ error: 'Caller profile not found.' }, 403);
+        if (cpErr || !callerProfile) return fail('PROFILE_NOT_FOUND', 'Caller profile not found.', 403);
 
         const { data: targetProfile, error: tpErr } = await admin
             .from('profiles')
             .select('organization_id, role')
             .eq('id', targetId)
             .single();
-        if (tpErr || !targetProfile) return json({ error: 'Target user not found.' }, 404);
+        if (tpErr || !targetProfile) return fail('TARGET_NOT_FOUND', 'Target user not found.', 404);
 
         // Hierarchy rank = position of each person's organization role (#124).
         const [{ data: callerRank }, { data: targetRank }, { data: mayDelete }] = await Promise.all([
@@ -93,7 +97,7 @@ Deno.serve(async (req) => {
             (!!mayDelete &&
                 callerProfile.organization_id === targetProfile.organization_id &&
                 Number(targetRank ?? 0) < Number(callerRank ?? 0));
-        if (!allowed) return json({ error: 'You are not allowed to remove this member.' }, 403);
+        if (!allowed) return fail('NOT_ALLOWED', 'You are not allowed to remove this member.', 403);
 
         // 6. Log it while the name still resolves, then delete the auth user —
         //    cascades to profiles + shifts. A failed delete takes the entry back.
@@ -110,7 +114,7 @@ Deno.serve(async (req) => {
         if (delErr) {
             if (logId) await admin.from('shift_audit_log').delete().eq('id', logId);
             console.error('[delete-employee] deleteUser failed', delErr.message);
-            return json({ error: 'Could not delete the account. Try again.' }, 400);
+            return fail('DELETE_FAILED', 'Could not delete the account. Try again.', 400);
         }
 
         // GDPR: their contracts / certificates and profile photo go with them.
@@ -123,6 +127,6 @@ Deno.serve(async (req) => {
         return json({ success: true }, 200);
     } catch (err) {
         console.error('[delete-employee] unexpected error', err);
-        return json({ error: 'Unexpected error.' }, 500);
+        return fail('UNEXPECTED', 'Unexpected error.', 500);
     }
 });

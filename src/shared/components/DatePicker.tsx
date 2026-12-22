@@ -74,8 +74,9 @@ export function DatePicker({ value, onChange, disabled, ...rest }: DatePickerPro
         place();
     }, [isOpen, place, viewY, viewM]);
 
+    // A bare "YYYY-MM-DD" parses as UTC midnight — the day before west of UTC.
     const label = value
-        ? formatDateLong(value)
+        ? formatDateLong(`${value}T00:00:00`)
         : t('common.pickDate');
 
     const prev = () => { if (viewM === 0) { setViewM(11); setViewY((y) => y - 1); } else setViewM((m) => m - 1); };

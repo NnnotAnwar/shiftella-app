@@ -20,7 +20,7 @@ import { authService } from './authService';
 import { getRoleBadgeColor } from '@shared/utils/roleColors';
 import { LanguageToggle } from './AuthShell';
 import { PasswordField } from './PasswordField';
-import { MIN_PASSWORD, markRedeemed, redeemedHere } from './authFlows';
+import { MIN_PASSWORD, linkSessionFresh, markRedeemed, redeemedHere } from './authFlows';
 import { userError } from '@shared/utils/userError';
 
 /**
@@ -156,12 +156,13 @@ export function AcceptInvitePage() {
             }
 
             // Implicit hash flow (detectSessionInUrl adopts the #access_token).
+            // Only a session that link just created — not whoever is signed in here.
             const { data: { session } } = await supabase.auth.getSession();
-            if (session) { await loadFromSession(session.user.id); return; }
+            if (session && linkSessionFresh('invite', session.user)) { await loadFromSession(session.user.id); return; }
 
             await new Promise<void>(r => setTimeout(r, 1200));
             const { data: { session: retry } } = await supabase.auth.getSession();
-            if (retry) await loadFromSession(retry.user.id);
+            if (retry && linkSessionFresh('invite', retry.user)) await loadFromSession(retry.user.id);
             else setStatus('invalid');
         }
 
@@ -180,19 +181,8 @@ export function AcceptInvitePage() {
         setBusy(true);
         setError(null);
         try {
-            const { error: updateError } = await supabase.auth.updateUser(
-                namesLocked ? { password } : { password, data: { first_name: firstName.trim(), last_name: lastName.trim() } },
-            );
-            if (updateError) {
-                if ((updateError as { code?: string }).code === 'weak_password') {
-                    setError(t('signup.weakPassword', { n: MIN_PASSWORD }));
-                    setBusy(false);
-                    return;
-                }
-                throw updateError;
-            }
-
-            // Persist the chosen username (+ names, unless the inviter set them).
+            // Username (+ names) first: a taken username used to fail AFTER the
+            // password was saved, and the retry then hit "choose a different password".
             const { data: { user } } = await supabase.auth.getUser();
             if (user) {
                 const { error: profileError } = await supabase
@@ -212,6 +202,19 @@ export function AcceptInvitePage() {
                     setBusy(false);
                     return;
                 }
+            }
+
+            const { error: updateError } = await supabase.auth.updateUser(
+                namesLocked ? { password } : { password, data: { first_name: firstName.trim(), last_name: lastName.trim() } },
+            );
+            if (updateError) {
+                if ((updateError as { code?: string }).code === 'weak_password') {
+                    setError(t('signup.weakPassword', { n: MIN_PASSWORD }));
+                    setBusy(false);
+                    return;
+                }
+                // A retry after an earlier attempt already saved this password.
+                if ((updateError as { code?: string }).code !== 'same_password') throw updateError;
             }
 
             // Full reload so AuthProvider re-initialises with the now-complete session.

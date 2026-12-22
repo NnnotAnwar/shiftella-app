@@ -9,7 +9,7 @@ import { supabase } from '@shared/api/supabaseClient';
 import { authService } from './authService';
 import { AuthShell } from './AuthShell';
 import { PasswordField } from './PasswordField';
-import { MIN_PASSWORD, markRedeemed, redeemedHere } from './authFlows';
+import { MIN_PASSWORD, linkSessionFresh, markRedeemed, redeemedHere } from './authFlows';
 
 /**
  * --- RESET PASSWORD ---
@@ -60,8 +60,9 @@ export function ResetPasswordPage() {
             }
             // Also covers the implicit #access_token=…&type=recovery link of the
             // default Supabase template (detectSessionInUrl adopts it).
+            // Only a session that link just created — not whoever is signed in here.
             const { data: { session } } = await supabase.auth.getSession();
-            setStatus(session ? 'ready' : 'invalid');
+            setStatus(session && linkSessionFresh('recovery', session.user) ? 'ready' : 'invalid');
         }
 
         void bootstrap();

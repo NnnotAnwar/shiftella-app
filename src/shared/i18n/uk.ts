@@ -13,6 +13,8 @@ export const uk: PartialDictionary = {
     'nav.team': 'Команда',
     'nav.schedule': 'Графік',
     'nav.announcements': 'Оголошення',
+    'nav.myHoursShort': 'Години',
+    'nav.announcementsShort': 'Новини',
     'announcements.section': 'Команда',
     'announcements.heading': 'Оголошення',
     'announcements.empty': 'Оголошень поки немає',

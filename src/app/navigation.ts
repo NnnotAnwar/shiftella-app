@@ -94,8 +94,8 @@ export interface NavItemDef {
 export const NAV_ITEMS: readonly NavItemDef[] = [
     { id: 'dashboard', labelKey: 'nav.dashboard', shortLabelKey: 'nav.home', icon: SquaresFourIcon, route: '/', section: 'work', mobileSlot: { staff: 1, manager: 1 } },
     { id: 'schedule', labelKey: 'nav.schedule', icon: CalendarBlankIcon, route: '/schedule', section: 'work', mobileSlot: { staff: 2, manager: 2 } },
-    { id: 'overview', labelKey: 'nav.myHours', icon: ChartBarIcon, route: '/overview', section: 'work', mobileSlot: { staff: 3 } },
-    { id: 'announcements', labelKey: 'nav.announcements', icon: MegaphoneIcon, route: '/announcements', section: 'work', mobileSlot: { staff: 4 }, badge: 'unreadAnnouncements' },
+    { id: 'overview', labelKey: 'nav.myHours', shortLabelKey: 'nav.myHoursShort', icon: ChartBarIcon, route: '/overview', section: 'work', mobileSlot: { staff: 3 } },
+    { id: 'announcements', labelKey: 'nav.announcements', shortLabelKey: 'nav.announcementsShort', icon: MegaphoneIcon, route: '/announcements', section: 'work', mobileSlot: { staff: 4 }, badge: 'unreadAnnouncements' },
     { id: 'requests', labelKey: 'nav.requests', icon: UserCircleGearIcon, route: '/requests', section: 'work', badge: 'pendingRequests' },
     { id: 'timesheets', labelKey: 'nav.timesheets', icon: ClockUserIcon, route: '/timesheets', section: 'manage', visible: (c) => c.timesheets, mobileSlot: { manager: 3 } },
     { id: 'notes', labelKey: 'nav.shiftNotes', icon: NotePencilIcon, route: '/notes', section: 'manage', visible: (c) => c.timesheets },

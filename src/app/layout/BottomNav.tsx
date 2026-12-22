@@ -283,7 +283,7 @@ export function BottomNav() {
                                 <span className={`flex h-7 w-12 items-center justify-center rounded-full transition-colors ${active ? 'bg-emerald-500/15' : ''}`}>
                                     <item.icon weight={active ? 'fill' : 'regular'} className="size-5" />
                                 </span>
-                                <span className={`text-caption ${active ? 'font-semibold' : ''}`}>{item.shortLabel}</span>
+                                <span className={`max-w-full px-0.5 text-center text-caption leading-tight break-words ${active ? 'font-semibold' : ''}`}>{item.shortLabel}</span>
                             </Link>
                         );
                     })}

@@ -16,6 +16,9 @@ export const en = {
     'nav.team': 'Team',
     'nav.schedule': 'Schedule',
     'nav.announcements': 'Announcements',
+    // Bottom bar on phones (64 px a tab at 320 px): short forms.
+    'nav.myHoursShort': 'Hours',
+    'nav.announcementsShort': 'Notices',
     'announcements.section': 'Team',
     'announcements.heading': 'Announcements',
     'announcements.empty': 'No announcements yet',
@@ -2036,6 +2039,9 @@ export const cs: Record<TranslationKey, string> = {
     'nav.team': 'Tým',
     'nav.schedule': 'Rozpis',
     'nav.announcements': 'Oznámení',
+    // Bottom bar on phones (64 px a tab at 320 px): short forms.
+    'nav.myHoursShort': 'Hodiny',
+    'nav.announcementsShort': 'Oznámení',
     'announcements.section': 'Tým',
     'announcements.heading': 'Oznámení',
     'announcements.empty': 'Zatím žádná oznámení',

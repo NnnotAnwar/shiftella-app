@@ -277,9 +277,23 @@ function MemberEditor({ row, year, onBack }: { row: LeaveBalance; year: number; 
                     </span>
                 </label>
             </div>
-            <Button size="sm" variant="secondary" loading={saveM.isPending} onClick={() => saveM.mutate()}>
-                {t('common.save')}
-            </Button>
+            {/* Until the saved values are in, untouched fields read empty — saving
+                then would reset them to the organization default. */}
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <Button size="sm" variant="secondary" loading={saveM.isPending} disabled={!member.isSuccess} onClick={() => saveM.mutate()}>
+                    {t('common.save')}
+                </Button>
+                {member.isError && (
+                    <>
+                        <span role="alert" className="min-w-0 flex-1 basis-40 text-caption break-words text-rose-700 dark:text-rose-300">
+                            {t('leave.memberLoadFailed')}
+                        </span>
+                        <Button size="sm" variant="ghost" onClick={() => void member.refetch()}>
+                            {t('common.retry')}
+                        </Button>
+                    </>
+                )}
+            </div>
 
             <div className="space-y-2 border-t border-ink/5 pt-3 dark:border-white/8">
                 <p className="text-meta font-semibold text-ink dark:text-white">{t('leave.adjust')}</p>

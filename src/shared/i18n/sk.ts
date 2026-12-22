@@ -154,6 +154,7 @@ export const sk: PartialDictionary = {
     'leave.used': 'Vyčerpané: {n}',
     'leave.adjusted': 'Upravené: {n}',
     'leave.saved': 'Uložené',
+    'leave.memberLoadFailed': 'Uložené hodnoty sa nepodarilo načítať — uloženie by ich vymazalo.',
     'leave.kinds': 'Typy neprítomnosti, o ktoré ľudia môžu žiadať',
     'leave.kindsHint': 'Kto schvaľuje žiadosti, môže zadať akýkoľvek typ.',
     'leave.weeklyDefault': 'Bežný týždenný úväzok (hodín)',

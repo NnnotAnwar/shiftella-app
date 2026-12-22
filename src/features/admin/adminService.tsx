@@ -229,6 +229,14 @@ export const adminService = {
         return typeof id === 'string' ? id : null;
     },
 
+    /** Members of the active org invited but not accepted yet (id → when invited). Member managers only. */
+    async pendingInvites(): Promise<Map<string, string>> {
+        const { data, error } = await supabase.rpc('org_pending_invites');
+        if (error) throw new Error(error.message);
+        const rows = (Array.isArray(data) ? data : []) as Array<{ user_id: string; invited_at: string }>;
+        return new Map(rows.map((r) => [r.user_id, r.invited_at]));
+    },
+
     /** One activity-log summary after a bulk (Excel / CSV) import. */
     async logMembersImported(organizationId: string, invited: number, failed: number): Promise<void> {
         const { error } = await supabase.rpc('log_members_imported', { p_org: organizationId, p_invited: invited, p_failed: failed });

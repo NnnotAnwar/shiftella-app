@@ -22,11 +22,14 @@ import type { Organization, Profile } from '@/shared/types';
 import { useAuthContext } from '@/features/auth/AuthContext';
 import { AdminProvider, useAdminContext } from './AdminContext';
 import { adminService } from './adminService';
+import { inviteErrorMessage } from './inviteErrors';
+import { BASE_LANGUAGE } from '@shared/i18n/translations';
+import { toast } from '@shared/toast/toastStore';
 import { can, canManageEmployees, canManageLocations } from '@shared/auth/permissions';
 import { RolesPanel } from '@features/roles/RolesPanel';
 import { useEntitlements, useUpgradeNudge } from '@features/billing/useBilling';
 import { UpgradeGate } from '@features/billing/UpgradeGate';
-import { useTranslation } from '@shared/preferences/PreferencesContext';
+import { usePreferences, useTranslation } from '@shared/preferences/PreferencesContext';
 import { ConfirmDialog } from './components/Modal';
 import { OrganizationForm } from './components/OrganizationForm';
 import { LocationForm, type LocationEditTarget } from './components/LocationForm';
@@ -90,6 +93,31 @@ function AdminPanel() {
     const canManageRoles = can(user, 'roles.view');
     // DPP / DPČ badges in the member list.
     const contractTypes = useContractTypes();
+    // Invited, not accepted yet: a badge + "send again" (invite-employee re-sends).
+    const pendingQ = useQuery({
+        queryKey: ['pending-invites', user?.organization_id ?? 'anon'],
+        queryFn: () => adminService.pendingInvites(),
+        enabled: !!user && canManageEmp,
+    });
+    const { language } = usePreferences();
+    const resendInvite = async (emp: Profile) => {
+        try {
+            await adminService.inviteEmployee({
+                email: emp.email,
+                organization_id: emp.organization_id,
+                role: emp.role.name,
+                org_role_id: emp.org_role_id ?? undefined,
+                first_name: emp.first_name,
+                last_name: emp.last_name,
+                // E-mails exist in cs/en only (sk → cs, uk → en).
+                language: BASE_LANGUAGE[language],
+            });
+            toast(t('admin.inviteResent', { email: emp.email }), 'success');
+            void pendingQ.refetch();
+        } catch (err) {
+            toast(inviteErrorMessage(err, t, t('admin.inviteSendError')), 'error');
+        }
+    };
 
     // `?tab=locations` (e.g. from the Home setup checklist) opens that tab;
     // `&new=1` also opens the new-location form (first-location prompts).
@@ -402,6 +430,8 @@ function AdminPanel() {
                                         })
                                     }
                                     onClearSearch={clearSearch}
+                                    pendingInvites={pendingQ.data}
+                                    onResend={canManageEmp ? (emp) => void resendInvite(emp) : undefined}
                                 />
                             )}
                             {/* A brand-new organization: the owner is the only person — say what's next. */}

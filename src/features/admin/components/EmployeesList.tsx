@@ -95,6 +95,16 @@ function EmployeeIdentity({ employee, isSelf, contract }: { employee: Profile; i
     );
 }
 
+/** "Invited, not accepted yet" — the invite can be sent again; unaccepted for 14 days it lapses. */
+function PendingPill() {
+    const t = useTranslation();
+    return (
+        <span className="shrink-0 whitespace-nowrap rounded-full bg-amber-100 px-1.5 py-px text-caption font-semibold text-amber-700 dark:bg-amber-900/40 dark:text-amber-300" title={t('admin.invitePendingHint')}>
+            {t('admin.invitePending')}
+        </span>
+    );
+}
+
 export function EmployeesList({
     items,
     isLoading,
@@ -105,6 +115,8 @@ export function EmployeesList({
     onEdit,
     onDelete,
     onClearSearch,
+    pendingInvites,
+    onResend,
 }: {
     items: EmployeeRow[];
     isLoading: boolean;
@@ -117,6 +129,9 @@ export function EmployeesList({
     onDelete: (emp: Profile) => void;
     /** Clears the search + role filter (offered in the "nothing found" state). */
     onClearSearch?: () => void;
+    /** Invited, not accepted yet (id → invited at): a badge + "send again". */
+    pendingInvites?: ReadonlyMap<string, string>;
+    onResend?: (emp: Profile) => void;
 }) {
     const t = useTranslation();
     const manageable = (emp: Profile) => (currentUser ? canManageMember(currentUser, emp) : false);
@@ -134,14 +149,20 @@ export function EmployeesList({
             header: t('profile.field.email'),
             hideOnMobile: 'lg',
             className: 'truncate',
-            render: (emp) => <span className="text-body text-gray-500 dark:text-gray-400">{visibleEmail(emp.email) ?? '—'}</span>,
+            render: (emp) => (
+                <span className="flex min-w-0 items-center gap-1.5">
+                    <span className="truncate text-body text-gray-500 dark:text-gray-400">{visibleEmail(emp.email) ?? '—'}</span>
+                    {pendingInvites?.has(emp.id) && <PendingPill />}
+                </span>
+            ),
             // Demo people have no real address: their card simply skips the line.
             cardRender: (emp) => {
                 const email = visibleEmail(emp.email);
                 return email ? (
-                    <span className="inline-flex items-baseline gap-1.5">
+                    <span className="inline-flex flex-wrap items-baseline gap-1.5">
                         <EnvelopeSimpleIcon weight="bold" className="size-3.5 shrink-0 translate-y-0.5" aria-label={t('profile.field.email')} />
                         <span className="[overflow-wrap:anywhere]">{email}</span>
+                        {pendingInvites?.has(emp.id) && <PendingPill />}
                     </span>
                 ) : null;
             },
@@ -169,11 +190,17 @@ export function EmployeesList({
                     key: 'actions',
                     header: '',
                     align: 'right' as const,
-                    width: 'w-20 sm:w-28',
+                    // A third button ("send again") needs the room when anyone is pending.
+                    width: items.some((e) => pendingInvites?.has(e.id)) ? 'w-28 sm:w-36' : 'w-20 sm:w-28',
                     render: (emp: Profile) =>
                         manageable(emp) ? (
                             <div className="flex justify-end">
-                                <ActionButtons name={[emp.first_name, emp.last_name].filter(Boolean).join(' ') || emp.username} onEdit={() => onEdit(emp)} onDelete={mayDelete ? () => onDelete(emp) : undefined} />
+                                <ActionButtons
+                                    name={[emp.first_name, emp.last_name].filter(Boolean).join(' ') || emp.username}
+                                    onEdit={() => onEdit(emp)}
+                                    onDelete={mayDelete ? () => onDelete(emp) : undefined}
+                                    onResend={onResend && pendingInvites?.has(emp.id) ? () => onResend(emp) : undefined}
+                                />
                             </div>
                         ) : null,
                 },

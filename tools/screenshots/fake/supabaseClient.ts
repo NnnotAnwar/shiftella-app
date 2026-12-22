@@ -561,6 +561,11 @@ const kioskRows = (orgId: unknown) => kioskTable().filter((d) => d.organization_
 const fakeFiles = new Map<string, Blob>();
 
 const rpcs: Record<string, (args: Row) => unknown> = {
+    // Team list "Invited" badge (20261222240000): the newest Employee plays the invitee.
+    org_pending_invites: () => {
+        const p = (db.profiles as Row[]).filter((r) => r.role === 'Employee').slice(-1)[0];
+        return p ? [{ user_id: p.id, invited_at: nowIso() }] : [];
+    },
     // Undo of a removed rota shift (20261222220000): the fake never deletes the
     // confirmation, so there is nothing to bring back.
     restore_shift_confirmations: () => 0,

@@ -32,6 +32,7 @@ import { useNotifications } from './useNotifications';
 import { subscribeOpenNotifications } from './notificationsPanel';
 import { KIND_LABEL as FEEDBACK_KIND_KEYS, type FeedbackKind } from '@features/feedback/feedbackLogic';
 import { EmptyState } from '@shared/components/EmptyState';
+import { useBackHandler } from '@shared/hooks/useBackHandler';
 
 
 function fmtClock(iso?: string | null): string {
@@ -297,6 +298,8 @@ export function NotificationsBell({ variant = 'header' }: { variant?: 'header' |
         setOpen(false);
         markSeen();
     };
+    // Android Back closes the panel instead of navigating the page behind it.
+    useBackHandler(open, close);
 
     useEffect(() => {
         if (!open) return;

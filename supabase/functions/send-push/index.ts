@@ -139,8 +139,9 @@ async function sendToUser(msg: PushMessage): Promise<number> {
                 sent++;
             } else {
                 const txt = await res.text();
-                // Drop tokens FCM reports as unregistered/invalid.
-                if (res.status === 404 || res.status === 400) {
+                // Drop only tokens FCM reports as gone or malformed — a 400 for a bad
+                // payload (e.g. an over-long title) must not wipe valid devices.
+                if (isDeadTokenError(res.status, txt)) {
                     await admin.from('device_tokens').delete().eq('token', token);
                 }
                 console.warn('[send-push] FCM error', res.status, txt);
@@ -148,6 +149,12 @@ async function sendToUser(msg: PushMessage): Promise<number> {
         }),
     );
     return sent;
+}
+
+/** FCM v1: 404 / UNREGISTERED = the app was removed; INVALID_ARGUMENT about the token = not a token. */
+export function isDeadTokenError(status: number, body: string): boolean {
+    if (status === 404 || /UNREGISTERED/.test(body)) return true;
+    return status === 400 && /registration token|message\.token/i.test(body);
 }
 
 // --- Caller check ---------------------------------------------------------------

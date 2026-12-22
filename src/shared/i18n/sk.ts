@@ -14,6 +14,8 @@ export const sk: PartialDictionary = {
     'nav.team': 'Tím',
     'nav.schedule': 'Rozpis',
     'nav.announcements': 'Oznamy',
+    'nav.myHoursShort': 'Hodiny',
+    'nav.announcementsShort': 'Oznamy',
     'announcements.section': 'Tím',
     'announcements.heading': 'Oznamy',
     'announcements.empty': 'Zatiaľ žiadne oznamy',

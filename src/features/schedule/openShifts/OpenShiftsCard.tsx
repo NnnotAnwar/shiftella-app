@@ -12,7 +12,7 @@ import { FormError } from '@shared/components/FormError';
 import { Modal, ConfirmDialog } from '@features/admin/components/Modal';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
 import { toast } from '@shared/toast/toastStore';
-import { formatTime, weekdayShort } from '@shared/utils/date';
+import { formatDateShort, formatTime, weekdayShort } from '@shared/utils/date';
 import { buildShiftDates } from '@features/timesheets/shiftTimes';
 import { scheduleService } from '../scheduleService';
 import { useOpenShifts } from './useOpenShifts';
@@ -240,8 +240,8 @@ export function OpenShiftsCard({ user, locations, canManage }: { user: User; loc
                                             type="button"
                                             onClick={() => setDeleting(o)}
                                             title={t('open.deleteTitle')}
-                                            aria-label={t('open.deleteTitle')}
-                                            className="flex size-7 items-center justify-center rounded-lg text-ink-soft transition-colors hover:bg-rose-500/10 hover:text-rose-600 dark:text-slate-400"
+                                            aria-label={`${t('open.deleteTitle')}: ${locationName(o.location_id)}, ${formatDateShort(o.starts_at)} ${formatTime(o.starts_at)}–${formatTime(o.ends_at)}`}
+                                            className="flex size-8 items-center justify-center rounded-lg text-ink-soft transition-colors hover:bg-rose-500/10 hover:text-rose-600 dark:text-slate-400"
                                         >
                                             <TrashIcon weight="bold" className="size-3.5" />
                                         </button>

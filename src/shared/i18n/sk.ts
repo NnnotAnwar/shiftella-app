@@ -1946,4 +1946,8 @@ export const sk: PartialDictionary = {
     'admin.ph.locationName': 'Bratislava — Staré Mesto',
     'admin.ph.orgName': 'Kaviareň Pod Hradom',
     'admin.ph.orgSlug': 'kaviaren-pod-hradom',
+    'picker.prevMonth': 'Predchádzajúci mesiac',
+    'picker.nextMonth': 'Nasledujúci mesiac',
+    'picker.prevYear': 'Predchádzajúci rok',
+    'picker.nextYear': 'Nasledujúci rok',
 };

@@ -1988,6 +1988,10 @@ export const en = {
     'admin.ph.locationName': 'Prague — Main Office',
     'admin.ph.orgName': 'Acme Hospitality',
     'admin.ph.orgSlug': 'acme-hospitality',
+    'picker.prevMonth': 'Previous month',
+    'picker.nextMonth': 'Next month',
+    'picker.prevYear': 'Previous year',
+    'picker.nextYear': 'Next year',
 } as const;
 
 export type TranslationKey = keyof typeof en;
@@ -3952,6 +3956,10 @@ export const cs: Record<TranslationKey, string> = {
     'admin.ph.locationName': 'Praha — Vinohrady',
     'admin.ph.orgName': 'Kavárna U Mostu',
     'admin.ph.orgSlug': 'kavarna-u-mostu',
+    'picker.prevMonth': 'Předchozí měsíc',
+    'picker.nextMonth': 'Další měsíc',
+    'picker.prevYear': 'Předchozí rok',
+    'picker.nextYear': 'Další rok',
 };
 
 /**

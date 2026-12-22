@@ -285,7 +285,7 @@ export function RosterGrid({ monthKey, rows, shifts, code, canManage, onCellTap,
                                                     {/* Row actions once, on the first band. Always visible on
                                                         touch (no hover there); revealed on hover for mouse. Stacked on
                                                         phones so the name keeps most of the narrow column. */}
-                                                    <span className="ml-auto flex shrink-0 flex-col sm:flex-row">
+                                                    <span className="ml-auto flex shrink-0 items-center">
                                                         {bi === 0 && canManage && row.editable && onQuickFill && (
                                                             <button
                                                                 onClick={(e) => {
@@ -295,8 +295,8 @@ export function RosterGrid({ monthKey, rows, shifts, code, canManage, onCellTap,
                                                                     );
                                                                 }}
                                                                 title={t('schedule.quickFill')}
-                                                                aria-label={t('schedule.quickFill')}
-                                                                className="p-0.5 sm:p-1 rounded text-gray-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition-colors sm:opacity-0 sm:group-hover:opacity-100"
+                                                                aria-label={`${t('schedule.quickFill')}: ${row.name}`}
+                                                                className="flex h-8 w-6 sm:w-8 items-center justify-center rounded-lg text-gray-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition-colors sm:opacity-0 sm:group-hover:opacity-100"
                                                             >
                                                                 <LightningIcon weight="fill" className="w-3.5 h-3.5" />
                                                             </button>
@@ -306,7 +306,7 @@ export function RosterGrid({ monthKey, rows, shifts, code, canManage, onCellTap,
                                                                 onClick={() => onRemoveRow(row.id)}
                                                                 title={t('schedule.removeTitle')}
                                                                 aria-label={`${t('schedule.removeTitle')}: ${row.name}`}
-                                                                className="p-0.5 sm:p-1 rounded text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors sm:opacity-0 sm:group-hover:opacity-100"
+                                                                className="flex h-8 w-6 sm:w-8 items-center justify-center rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors sm:opacity-0 sm:group-hover:opacity-100"
                                                             >
                                                                 <XIcon weight="bold" className="w-3.5 h-3.5" />
                                                             </button>

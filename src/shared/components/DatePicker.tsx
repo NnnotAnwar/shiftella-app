@@ -121,11 +121,11 @@ export function DatePicker({ value, onChange, disabled, ...rest }: DatePickerPro
                         className="glass glass-menu z-70 w-64 rounded-2xl p-2.5"
                     >
                         <div className="flex items-center justify-between mb-2 px-1">
-                            <button type="button" onClick={prev} className="p-1.5 hover:bg-ink/5 dark:hover:bg-white/8 rounded-lg transition-colors">
+                            <button type="button" onClick={prev} aria-label={t('picker.prevMonth')} className="flex size-8 items-center justify-center hover:bg-ink/5 dark:hover:bg-white/8 rounded-lg transition-colors">
                                 <CaretLeftIcon weight="bold" className="size-3 text-ink dark:text-white" />
                             </button>
                             <span className="font-display font-bold text-sm text-ink dark:text-white">{monthLong(new Date(viewY, viewM, 1))} {viewY}</span>
-                            <button type="button" onClick={next} className="p-1.5 hover:bg-ink/5 dark:hover:bg-white/8 rounded-lg transition-colors">
+                            <button type="button" onClick={next} aria-label={t('picker.nextMonth')} className="flex size-8 items-center justify-center hover:bg-ink/5 dark:hover:bg-white/8 rounded-lg transition-colors">
                                 <CaretRightIcon weight="bold" className="size-3 text-ink dark:text-white" />
                             </button>
                         </div>

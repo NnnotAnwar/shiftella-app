@@ -1945,4 +1945,8 @@ export const uk: PartialDictionary = {
     'admin.ph.locationName': 'Прага — Виногради',
     'admin.ph.orgName': 'Кав’ярня «Біля мосту»',
     'admin.ph.orgSlug': 'kavarna-u-mostu',
+    'picker.prevMonth': 'Попередній місяць',
+    'picker.nextMonth': 'Наступний місяць',
+    'picker.prevYear': 'Попередній рік',
+    'picker.nextYear': 'Наступний рік',
 };

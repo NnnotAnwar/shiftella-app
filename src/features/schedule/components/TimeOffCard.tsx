@@ -336,15 +336,15 @@ export function TimeOffCard({
                                 <span className="flex items-center gap-1 shrink-0">
                                     <button
                                         onClick={() => reviewM.mutate({ id: e.id, approve: true })}
-                                        aria-label={t('common.approve')}
-                                        className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition-colors"
+                                        aria-label={`${t('common.approve')}: ${personName(e)}, ${t(KIND_KEYS[e.kind])}, ${range(e)}`}
+                                        className="flex size-8 items-center justify-center rounded-lg text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition-colors"
                                     >
                                         <CheckIcon weight="bold" className="w-4 h-4" />
                                     </button>
                                     <button
                                         onClick={() => reviewM.mutate({ id: e.id, approve: false })}
-                                        aria-label={t('common.reject')}
-                                        className="p-1.5 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
+                                        aria-label={`${t('common.reject')}: ${personName(e)}, ${t(KIND_KEYS[e.kind])}, ${range(e)}`}
+                                        className="flex size-8 items-center justify-center rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
                                     >
                                         <XIcon weight="bold" className="w-4 h-4" />
                                     </button>

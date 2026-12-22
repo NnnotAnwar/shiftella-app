@@ -35,7 +35,7 @@ import { AvatarPhoto } from '@shared/avatars/AvatarPhoto';
 import { usePreferences, useTranslation } from '@shared/preferences/PreferencesContext';
 import { type Shift, type Profile } from '@shared/types';
 import { shiftHours, fmtHours, fmtDuration, shiftGrossHours, shiftBreakHours } from '@features/shifts/shiftStats';
-import { formatClock, monthShort, monthKey, weekdayShort } from '@shared/utils/date';
+import { formatClock, formatDateShort, monthShort, monthKey, weekdayShort } from '@shared/utils/date';
 
 import { timesheetService } from './timesheetService';
 import { type ExportFormat, makeExportLabels } from './exportShifts';
@@ -469,7 +469,7 @@ function TimesheetsInner() {
                     width: 'w-16 sm:w-24',
                     render: (s: Shift) => (
                         <div className="flex justify-end">
-                            <ActionButtons onEdit={() => setEditing({ shift: s })} onDelete={() => setDeleting(s)} />
+                            <ActionButtons name={`${formatDateShort(s.started_at)} ${fmtTimeRange(s)}`} onEdit={() => setEditing({ shift: s })} onDelete={() => setDeleting(s)} />
                         </div>
                     ),
                 },

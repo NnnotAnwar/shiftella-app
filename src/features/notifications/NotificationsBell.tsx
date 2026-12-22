@@ -403,8 +403,8 @@ export function NotificationsBell({ variant = 'header' }: { variant?: 'header' |
                                             </div>
                                             <button
                                                 onClick={() => dismiss(n.id)}
-                                                aria-label={t('notif.dismiss')}
-                                                className="shrink-0 self-start -mr-1 -mt-0.5 p-1 rounded-lg text-gray-300 hover:text-gray-500 hover:bg-gray-100 dark:text-gray-600 dark:hover:text-gray-300 dark:hover:bg-white/5 transition-colors"
+                                                aria-label={`${t('notif.dismiss')}: ${title}`}
+                                                className="shrink-0 self-start -mr-2 -mt-1.5 flex size-8 items-center justify-center rounded-lg text-gray-300 hover:text-gray-500 hover:bg-gray-100 dark:text-gray-600 dark:hover:text-gray-300 dark:hover:bg-white/5 transition-colors"
                                             >
                                                 <XIcon weight="bold" className="w-3.5 h-3.5" />
                                             </button>

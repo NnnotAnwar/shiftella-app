@@ -49,7 +49,9 @@ export function HolidayWarningBody({
                 >
                     {dontShow && <CheckIcon weight="bold" className="size-3" />}
                 </button>
-                <span onClick={() => onDontShowChange(!dontShow)}>{t('holiday.dontShow')}</span>
+                {/* No onClick here: the <label> already forwards a click on its text to the
+                    checkbox button — a second handler toggled twice, i.e. not at all. */}
+                <span>{t('holiday.dontShow')}</span>
             </label>
         </div>
     );

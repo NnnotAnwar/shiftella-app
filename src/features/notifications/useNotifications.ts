@@ -162,11 +162,16 @@ export function useNotifications() {
     const isUnread = (n: ShiftAuditLog) => new Date(n.created_at).getTime() > seenMs;
     const unread = notifications.filter(isUnread).length;
 
+    // The watermark is the newest loaded notification's server time, not the
+    // device clock: a phone running fast would otherwise hide what arrives in
+    // the next minutes (created_at < a future "seen"). Nothing loaded → nothing to mark.
     const markSeen = () => {
         if (!userId) return;
-        const now = new Date().toISOString();
-        localStorage.setItem(seenKey(userId), now);
-        setBellState(userId, { seenAt: now });
+        const newest = all.reduce((max, n) => Math.max(max, new Date(n.created_at).getTime() || 0), 0);
+        if (!newest) return;
+        const seen = new Date(newest).toISOString();
+        localStorage.setItem(seenKey(userId), seen);
+        setBellState(userId, { seenAt: seen });
     };
 
     const persistDismissed = (next: Set<string>) => {

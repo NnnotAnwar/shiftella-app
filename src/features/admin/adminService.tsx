@@ -1,4 +1,5 @@
 import { supabase } from "@/shared/api/supabaseClient";
+import { appOrigin } from '@shared/utils/appOrigin';
 import { inActiveOrg } from '@shared/api/orgScope';
 import {
     type Organization,
@@ -218,7 +219,8 @@ export const adminService = {
      * Resolves to the new user's id (the profile exists right away), when sent.
      */
     async inviteEmployee(payload: EmployeeInvite): Promise<string | null> {
-        const redirect_to = `${window.location.origin}/accept-invite`;
+        // Not window.location.origin: in the Android app that is https://localhost.
+        const redirect_to = `${appOrigin()}/accept-invite`;
         const { data, error } = await supabase.functions.invoke('invite-employee', {
             body: { ...payload, redirect_to },
         });

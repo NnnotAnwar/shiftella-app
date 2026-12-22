@@ -37,6 +37,9 @@ Deno.test('safeInviteRedirect: own origins pass, anything else falls back to the
     strictEqual(safeInviteRedirect('https://shiftella.app/accept-invite', app), 'https://shiftella.app/accept-invite');
     strictEqual(safeInviteRedirect('https://dev.shiftella.app/accept-invite', app), 'https://dev.shiftella.app/accept-invite');
     strictEqual(safeInviteRedirect('http://localhost:5173/accept-invite', app), 'http://localhost:5173/accept-invite');
+    // The Android app's WebView origin (Capacitor) and iOS's are no use in an email.
+    strictEqual(safeInviteRedirect('https://localhost/accept-invite', app), 'https://shiftella.app/accept-invite');
+    strictEqual(safeInviteRedirect('capacitor://localhost/accept-invite', app), 'https://shiftella.app/accept-invite');
     strictEqual(safeInviteRedirect('https://evil.example/accept-invite', app), 'https://shiftella.app/accept-invite');
     strictEqual(safeInviteRedirect('https://shiftella.app.evil.example/accept-invite', app), 'https://shiftella.app/accept-invite');
     strictEqual(safeInviteRedirect('https://shiftella.app/somewhere', app), 'https://shiftella.app/accept-invite');

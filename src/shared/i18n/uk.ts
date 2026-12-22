@@ -153,6 +153,7 @@ export const uk: PartialDictionary = {
     'leave.used': 'Використано: {n}',
     'leave.adjusted': 'Скориговано: {n}',
     'leave.saved': 'Збережено',
+    'leave.memberLoadFailed': 'Не вдалося завантажити збережені значення — збереження їх скинуло б.',
     'leave.kinds': 'Типи відсутності, які люди можуть запитувати',
     'leave.kindsHint': 'Ті, хто схвалює запити, завжди можуть внести будь-який тип.',
     'leave.weeklyDefault': 'Стандартна кількість годин на тиждень',

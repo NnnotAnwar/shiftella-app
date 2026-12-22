@@ -36,11 +36,19 @@ export const scheduleService = {
         return z.array(ScheduledShiftSchema).parse(data ?? []);
     },
 
-    /** One planned assignment to insert — each member can have their own times. */
+    /** Planned assignments to insert in ONE statement (all land or none) — each
+     *  member can have their own times. A row's own location / note override
+     *  `common`; `published` restores a removed shift as it was (default: draft). */
     async createMany(
         orgId: string,
         createdBy: string,
-        rows: Array<Pick<ScheduledInput, 'user_id' | 'starts_at' | 'ends_at' | 'all_day'>>,
+        rows: Array<
+            Pick<ScheduledInput, 'user_id' | 'starts_at' | 'ends_at' | 'all_day'> & {
+                location_id?: string | null;
+                note?: string | null;
+                published?: boolean;
+            }
+        >,
         common: { location_id: string | null; note?: string | null },
     ): Promise<void> {
         if (rows.length === 0) return;
@@ -48,11 +56,12 @@ export const scheduleService = {
             rows.map((r) => ({
                 user_id: r.user_id,
                 organization_id: orgId,
-                location_id: common.location_id,
+                location_id: r.location_id !== undefined ? r.location_id : common.location_id,
                 starts_at: r.starts_at,
                 ends_at: r.ends_at,
                 all_day: r.all_day,
-                note: common.note ?? null,
+                note: (r.note !== undefined ? r.note : common.note) ?? null,
+                published: r.published ?? false,
                 created_by: createdBy,
             })),
         );

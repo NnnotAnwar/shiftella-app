@@ -25,7 +25,8 @@ import { RosterGrid, type RosterRow, type RowSum } from './components/RosterGrid
 import { useRotaCost } from './useRotaCost';
 import { formatMoney, formatPlannedHours, locKey, overtimePremium } from './rotaCost';
 import { MemberSearchAdd } from './components/MemberSearchAdd';
-import { quickFillDays, copyTargetDay } from './scheduleLogic';
+import { quickFillDays, planCopyMonth, planPatternReplace } from './scheduleLogic';
+import { leaveLocksDay } from './timeOffShared';
 import { MyTeam } from './components/MyTeam';
 import { TimeOffCard } from './components/TimeOffCard';
 import { toast } from '@shared/toast/toastStore';
@@ -49,7 +50,7 @@ import { tplTime } from './templates/templateTime';
 import { TemplateBrush } from './templates/TemplateBrush';
 import { TemplatesDialog } from './templates/TemplatesDialog';
 import { useLocationSettings } from '@features/locations/settings/useLocationSettings';
-import { restIssues, restIssuesFor, type RestIssue } from './restRules';
+import { restIssuesFor, restIssuesWithin, type RestIssue } from './restRules';
 import { isSerious, labourIssuesFor, lateDrafts, noticeShortfall, type LabourIssue } from './labourRules';
 import { useLabourRules } from './useLabourRules';
 import { openingHours, isOutsideHours, isHoursShift, fullDayShift, type OpeningHours } from '@features/locations/settings/openingHours';
@@ -202,9 +203,13 @@ export default function SchedulePage() {
     const [managingTemplates, setManagingTemplates] = useState(false);
 
 
-    /** Approved leave covering a local day, if any. */
+    /** Approved leave covering a local day, if any (shown in the grid and exports). */
     const leaveOn = (userId: string, date: string): TimeOff | undefined =>
         timeOff.find((e) => e.status === 'approved' && e.user_id === userId && e.starts_on <= date && date <= e.ends_on);
+    /** Approved leave that takes the whole day off the rota — part-day leave and
+     *  work elsewhere (business trip, home office) leave the day plannable. */
+    const lockingLeaveOn = (userId: string, date: string): TimeOff | undefined =>
+        timeOff.find((e) => e.status === 'approved' && e.user_id === userId && e.starts_on <= date && date <= e.ends_on && leaveLocksDay(e));
 
     // Managers (rank 20) plan only for members assigned to them (+ themselves);
     // admins (rank >= 30) plan for everyone.
@@ -216,10 +221,15 @@ export default function SchedulePage() {
 
     const invalidate = () => qc.invalidateQueries({ queryKey: ['schedule'] });
     const applyDayM = useMutation({
-        // The day editor's diff: unassign first (so re-ticking with new times
-        // can't collide with the old row), then update, then create.
+        // The day editor's diff: create first, then update, then unassign — so a
+        // rejected insert (overlap, RLS) leaves the day as it was instead of
+        // losing the unticked rows. Re-timing someone is an update (one row per
+        // member here), and busy members are locked, so the order can't collide.
         mutationFn: async (values: DayEditorResult) => {
-            await scheduleService.removeMany(values.removed_shift_ids);
+            await scheduleService.createMany(user!.organization_id, user!.id, values.added, {
+                location_id: values.location_id,
+                note: values.note,
+            });
             for (const u of values.updated) {
                 await scheduleService.update(u.shift.id, {
                     user_id: u.shift.user_id,
@@ -230,12 +240,10 @@ export default function SchedulePage() {
                     note: u.shift.note ?? null,
                 });
             }
-            await scheduleService.createMany(user!.organization_id, user!.id, values.added, {
-                location_id: values.location_id,
-                note: values.note,
-            });
+            await scheduleService.removeMany(values.removed_shift_ids);
         },
-        onSuccess: invalidate,
+        // Refresh on failure too: an earlier step may already have landed.
+        onSettled: invalidate,
     });
 
     const publishM = useMutation({
@@ -250,20 +258,28 @@ export default function SchedulePage() {
     // Quick roster-grid toggles (tap a cell): run the service call + refresh.
     const quickM = useMutation({
         mutationFn: (fn: () => Promise<void>) => fn(),
-        onSuccess: invalidate,
+        // Refresh on failure too: a multi-step change may have partly landed.
+        onSettled: invalidate,
         onError: (err) => toast(err instanceof Error && err.message !== 'SCHEDULE_OVERLAP' ? err.message : t('schedule.overlap'), 'error'),
     });
 
     const shifts = useMemo(() => scheduleQ.data ?? [], [scheduleQ.data]);
-    // Czech rest rules (11 h between shifts, days in a row) across every
-    // location of the month — warnings for the planner, never blocks.
     const restOn = ent.can('restRules');
-    const rest = useMemo(() => (restOn ? restIssues(shifts) : new Map<string, RestIssue[]>()), [shifts, restOn]);
-    const restText = (i: RestIssue) => (i.kind === 'short-rest' ? t('rest.short', { h: i.hours }) : t('rest.streak', { n: i.day }));
     const teamView = canObserve && activeTab === 'team';
     // Labour-law warnings (12 h shifts, DPP / DPČ hours, overtime, rota notice) — the
     // same Business feature as the rest rules; warnings only (./labourRules.ts).
     const labour = useLabourRules({ enabled: restOn && teamView, monthKey: selectedMonth, monthShifts: shifts, now });
+    // Czech rest rules (11 h between shifts, days in a row) across every
+    // location — warnings for the planner, never blocks. They look at the wider
+    // labour window (the weeks around the month + the rest of the year) so a
+    // short rest or a streak across the month boundary is caught, but only
+    // issues touching this month's shifts are shown.
+    const restWindow = labour.on ? labour.shifts : shifts;
+    const rest = useMemo(
+        () => (restOn ? restIssuesWithin(restWindow, new Set(shifts.map((s) => s.id))) : new Map<string, RestIssue[]>()),
+        [restWindow, shifts, restOn],
+    );
+    const restText = (i: RestIssue) => (i.kind === 'short-rest' ? t('rest.short', { h: i.hours }) : t('rest.streak', { n: i.day }));
     const draftCount = useMemo(() => shifts.filter((s) => !s.published).length, [shifts]);
 
     // "My team only" + free-text person filter narrow what the calendars show.
@@ -369,7 +385,7 @@ export default function SchedulePage() {
     /** Rest rules + labour law for a shift the day editor is about to save. */
     const editorWarnings = (memberId: string, candidate: { starts_at: string; ends_at: string; all_day: boolean }, replacing?: string): EditorWarning[] => {
         if (!restOn) return [];
-        const rested = restIssuesFor({ user_id: memberId, ...candidate }, shifts.filter((s) => s.id !== replacing)).map((i) => ({ text: restText(i), serious: true }));
+        const rested = restIssuesFor({ user_id: memberId, ...candidate }, restWindow.filter((s) => s.id !== replacing)).map((i) => ({ text: restText(i), serious: true }));
         const law = labour.on
             ? labourIssuesFor({ user_id: memberId, ...candidate }, labour.shifts.filter((s) => s.id !== replacing), labour.ctx).map((i) => ({ text: labourText(i), serious: isSerious(i) }))
             : [];
@@ -416,7 +432,7 @@ export default function SchedulePage() {
         return money(byCurrency);
     })();
 
-    const periodLabel = monthStart.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+    const periodLabel = monthStart.toLocaleDateString(INTL_LOCALE[language], { month: 'long', year: 'numeric' });
 
     // Labour-law summary for the people on screen: row notes, 12 h+ shifts and rest-rule breaches.
     const labourItems = (() => {
@@ -464,9 +480,10 @@ export default function SchedulePage() {
             const when = s.all_day ? t('schedule.allDay') : `${formatTime(s.starts_at)}–${formatTime(s.ends_at)}`;
             busy.set(s.user_id, `${locationName(s.location_id)} · ${when}`);
         }
-        // Approved leave locks the member for the day too.
+        // Approved leave locks the member for the day too — except part-day leave
+        // and work elsewhere (business trip, home office).
         for (const e of timeOff) {
-            if (e.status !== 'approved' || busy.has(e.user_id)) continue;
+            if (e.status !== 'approved' || busy.has(e.user_id) || !leaveLocksDay(e)) continue;
             if (e.starts_on <= date && date <= e.ends_on) {
                 busy.set(e.user_id, t(`timeoff.${e.kind}` as 'timeoff.vacation'));
             }
@@ -510,14 +527,15 @@ export default function SchedulePage() {
     /** Tap a roster cell: toggle an all-day assignment for that member+day at
      *  this location; if they're busy elsewhere that day, explain via a toast. */
     const cellTap = (locId: string | null) => (memberId: string, date: string) => {
-        const leave = leaveOn(memberId, date);
+        const leave = lockingLeaveOn(memberId, date);
         if (leave) {
             toast(t('schedule.busyAt', { where: t(`timeoff.${leave.kind}` as 'timeoff.vacation') }), 'info');
             return;
         }
         const sameDay = shifts.filter((s) => s.user_id === memberId && sameLocalDay(s.starts_at, date));
         const here = sameDay.filter((s) => s.location_id === locId);
-        // Tapping an existing shift removes it at once — Undo in the toast puts it back.
+        // Tapping an existing shift removes it at once — Undo in the toast puts it
+        // back as it was (its note, and published or still a draft).
         if (here.length > 0) {
             quickM.mutate(() => scheduleService.removeMany(here.map((s) => s.id)), {
                 onSuccess: () =>
@@ -529,8 +547,15 @@ export default function SchedulePage() {
                                     scheduleService.createMany(
                                         user.organization_id,
                                         user.id,
-                                        here.map((s) => ({ user_id: s.user_id, starts_at: s.starts_at, ends_at: s.ends_at, all_day: s.all_day })),
-                                        { location_id: locId, note: here[0].note ?? null },
+                                        here.map((s) => ({
+                                            user_id: s.user_id,
+                                            starts_at: s.starts_at,
+                                            ends_at: s.ends_at,
+                                            all_day: s.all_day,
+                                            note: s.note ?? null,
+                                            published: !!s.published,
+                                        })),
+                                        { location_id: locId },
                                     ),
                                 ),
                         },
@@ -578,7 +603,7 @@ export default function SchedulePage() {
         }
 
         // Replace previous full-day fills (letters); keep hand-set timed shifts.
-        const removeIds = mineHere.filter(isLetterShift).map((s) => s.id);
+        const oldFills = mineHere.filter(isLetterShift);
         // Days that stay blocked: their timed shifts here + anything elsewhere.
         const blocked = new Set(
             shifts
@@ -592,16 +617,23 @@ export default function SchedulePage() {
         const rows: Array<{ user_id: string; starts_at: string; ends_at: string; all_day: boolean }> = [];
         for (const day of quickFillDays(selectedMonth, action)) {
             const dateKey = `${selectedMonth}-${pad(day)}`;
-            if (blocked.has(dateKey) || leaveOn(memberId, dateKey)) continue;
+            if (blocked.has(dateKey) || lockingLeaveOn(memberId, dateKey)) continue;
             rows.push({ user_id: memberId, ...fullDayShift(dateKey, hoursOf(locId)) });
         }
-        if (rows.length === 0 && removeIds.length === 0) {
+        // Keep identical days, re-time reused ones, insert the rest — and only
+        // then remove what the new pattern dropped, so a rejected insert never
+        // loses the old pattern.
+        const plan = planPatternReplace(oldFills, rows);
+        if (plan.insert.length === 0 && plan.update.length === 0 && plan.remove.length === 0) {
             toast(t('schedule.nothingToFill'), 'info');
             return;
         }
         quickM.mutate(async () => {
-            await scheduleService.removeMany(removeIds);
-            await scheduleService.createMany(user.organization_id, user.id, rows, { location_id: locId, note: null });
+            await scheduleService.createMany(user.organization_id, user.id, plan.insert, { location_id: locId, note: null });
+            for (const { shift, row } of plan.update) {
+                await scheduleService.update(shift.id, { ...row, location_id: shift.location_id, note: shift.note ?? null });
+            }
+            await scheduleService.removeMany(plan.remove);
         });
     };
 
@@ -638,58 +670,43 @@ export default function SchedulePage() {
     };
 
     /** Copy last month's rota into this one, matching by (week index, weekday)
-     *  so Mon-shifts land on Mondays. Days already holding anything for that
-     *  member are skipped; timed shifts keep their time of day and duration. */
+     *  so Mon-shifts land on Mondays — one copy per shift, so split days copy
+     *  whole. Days already planned for that member, or on leave that locks the
+     *  day, are skipped; timed shifts keep their time of day and duration.
+     *  Everything goes in ONE insert (all or nothing), and shifts an earlier
+     *  copy already created are skipped, so trying again is always safe. */
     const copyLastMonth = () => {
         if (!ent.can('templates')) return nudge('templates');
         const [y, m] = selectedMonth.split('-').map(Number);
         const prevStart = new Date(y, m - 2, 1);
         const prevEnd = new Date(y, m - 1, 1);
-        const prevLabel = prevStart.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+        const prevLabel = prevStart.toLocaleDateString(INTL_LOCALE[language], { month: 'long', year: 'numeric' });
         setConfirming({
             title: t('schedule.copyLast'),
             message: t('schedule.confirmCopyLast', { from: prevLabel, to: periodLabel }),
             run: async () => {
-                const prev = await scheduleService.getRange(prevStart.toISOString(), prevEnd.toISOString());
-                const plannableIds = new Set(plannableMembers.map((mm) => mm.id));
-                const daysInTarget = new Date(y, m, 0).getDate();
-                const prevOffset = (prevStart.getDay() + 6) % 7;
-                const targetOffset = (new Date(y, m - 1, 1).getDay() + 6) % 7;
-                const taken = new Set(
-                    shifts.map((s) => {
-                        const d = new Date(s.starts_at);
-                        return `${s.user_id}|${d.getDate()}`;
-                    }),
-                );
-                const byLocation = new Map<string | null, Array<{ user_id: string; starts_at: string; ends_at: string; all_day: boolean }>>();
-                for (const s of prev) {
-                    if (!plannableIds.has(s.user_id)) continue;
-                    const d = new Date(s.starts_at);
-                    const targetDay = copyTargetDay(d, prevOffset, targetOffset);
-                    if (targetDay < 1 || targetDay > daysInTarget) continue;
-                    const key = `${s.user_id}|${targetDay}`;
-                    if (taken.has(key)) continue;
-                    taken.add(key);
-                    let starts: Date;
-                    let ends: Date;
-                    if (s.all_day) {
-                        starts = new Date(y, m - 1, targetDay);
-                        ends = new Date(y, m - 1, targetDay + 1);
-                    } else {
-                        const src = new Date(s.starts_at);
-                        starts = new Date(y, m - 1, targetDay, src.getHours(), src.getMinutes());
-                        ends = new Date(starts.getTime() + (new Date(s.ends_at).getTime() - src.getTime()));
-                    }
-                    const loc = s.location_id ?? null;
-                    byLocation.set(loc, [
-                        ...(byLocation.get(loc) ?? []),
-                        { user_id: s.user_id, starts_at: starts.toISOString(), ends_at: ends.toISOString(), all_day: s.all_day },
+                try {
+                    // Fresh reads: the cached month may be behind (e.g. a retry after an error).
+                    const [prev, existing] = await Promise.all([
+                        scheduleService.getRange(prevStart.toISOString(), prevEnd.toISOString()),
+                        scheduleService.getRange(monthStart.toISOString(), monthEnd.toISOString()),
                     ]);
+                    const plannableIds = new Set(plannableMembers.map((mm) => mm.id));
+                    const rows = planCopyMonth({
+                        monthKey: selectedMonth,
+                        source: prev,
+                        existing,
+                        others: prev,
+                        canPlan: (id) => plannableIds.has(id),
+                        dayLocked: (id, dateKey) => !!lockingLeaveOn(id, dateKey),
+                    });
+                    await scheduleService.createMany(user.organization_id, user.id, rows, { location_id: null, note: null });
+                } catch (err) {
+                    const msg = err instanceof Error ? err.message : '';
+                    throw new Error(msg === 'SCHEDULE_OVERLAP' ? t('schedule.copyOverlap') : msg || t('common.actionFailedRetry'));
+                } finally {
+                    invalidate();
                 }
-                for (const [loc, rows] of byLocation) {
-                    await scheduleService.createMany(user.organization_id, user.id, rows, { location_id: loc, note: null });
-                }
-                invalidate();
             },
         });
     };
@@ -1121,6 +1138,7 @@ export default function SchedulePage() {
                                                                 const e = leaveOn(memberId, date);
                                                                 return e ? t(`timeoff.short_${e.kind}` as 'timeoff.short_vacation') : undefined;
                                                             }}
+                                                            leaveLocks={(memberId, date) => !!lockingLeaveOn(memberId, date)}
                                                             canManage={canManage}
                                                             onCellTap={(memberId, date) => cellTap(sec.id)(memberId, date)}
                                                             onQuickFill={quickFill(sec.id)}

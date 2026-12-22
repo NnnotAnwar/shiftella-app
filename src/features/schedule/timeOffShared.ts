@@ -42,6 +42,18 @@ export const KIND_KEYS = {
 /** Kinds that draw on a balance: vacation hours for the year, the náhradní volno bank. */
 export const BALANCE_KINDS = new Set<LeaveKind>(['vacation', 'comp_time']);
 
+/** "Absences" where the person still works, just not at the venue. */
+export const WORK_ELSEWHERE_KINDS = new Set<LeaveKind>(['business_trip', 'home_office']);
+
+/**
+ * Does approved leave take the whole day off the rota (lock it for planning)?
+ * Not when the person works elsewhere (business trip, home office), and not for
+ * part of a day (the request set its own hours, hours_auto = false — e.g. a 2 h
+ * doctor visit). The DB trigger clear_shifts_for_time_off follows the same rule.
+ */
+export const leaveLocksDay = (e: Pick<TimeOff, 'kind' | 'hours_auto'>): boolean =>
+    e.hours_auto !== false && !WORK_ELSEWHERE_KINDS.has(e.kind);
+
 export const todayStr = () => {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

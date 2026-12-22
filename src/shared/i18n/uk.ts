@@ -215,6 +215,7 @@ export const uk: PartialDictionary = {
     'schedule.colStart': 'Початок',
     'schedule.colEnd': 'Кінець',
     'schedule.colNote': 'Примітка',
+    'schedule.exportDraftLegend': '* чернетка — ще не опубліковано',
     'schedule.noLocation': 'Без локації',
     'schedule.nextShift': 'Наступна зміна',
     'nav.admin': 'Адміністрування',

@@ -772,6 +772,7 @@ export default function SchedulePage() {
                 colStart: t('schedule.colStart'),
                 colEnd: t('schedule.colEnd'),
                 colNote: t('schedule.colNote'),
+                draftLegend: t('schedule.exportDraftLegend'),
             },
         });
     };

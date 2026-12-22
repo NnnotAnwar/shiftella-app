@@ -1964,6 +1964,7 @@ export const sk: PartialDictionary = {
     'unit.h': 'h',
     'unit.min': 'min',
     'timeoff.removedToast': 'Voľno odobraté.',
+    'requests.withdrawnToast': 'Žiadosť stiahnutá.',
     'nav.closeMenu': 'Zavrieť menu',
     'nav.primary': 'Hlavná navigácia',
     'time.hour': 'Hodina',

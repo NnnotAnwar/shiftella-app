@@ -4,6 +4,22 @@ What changed in Shiftella for its users, newest first. The same notes, in Czech,
 
 <!-- Generated from the published What’s new posts (npx jiti tools/update-changelog.ts) — do not edit by hand. -->
 
+## 1.17.4 — 2026-12-22
+
+**Every language at its own address.** Search engines find Shiftella more easily, and you can share a link in the right language.
+
+### New
+
+- Every language has its own address (for example shiftella.app/?lang=uk). This works for the how-tos too, so you can send a colleague a link in the language they read.
+
+### Improved
+
+- On the web, the privacy policy, terms and data processing agreement have a CZ/EN/SK/UA switch and their own name in the browser tab.
+
+### Fixed
+
+- Search engines now see the home page in Czech. Google had stored it in English, so Czech searches hardly found it.
+
 ## 1.17.3 — 2026-12-21
 
 **Comparisons that read well on a phone.** Small fixes to the documentation and the link preview.

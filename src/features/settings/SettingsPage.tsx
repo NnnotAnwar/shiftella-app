@@ -155,7 +155,7 @@ export default function SettingsPage() {
     usePreferences();
   const { locations } = useShiftContext();
   const { user, logout } = useAuthContext();
-  const { prefs, update: updatePrefs } = useNotificationPrefs();
+  const { prefs, loaded: prefsLoaded, update: updatePrefs } = useNotificationPrefs();
   const biometricEnabled = useBiometricEnabled();
   const isReviewer = (user?.role.rank ?? 0) >= 30;
   // Managers who ticked "don't show again" on the holiday warning can bring it back.
@@ -347,11 +347,11 @@ export default function SettingsPage() {
       <div className="space-y-2">
         <h3 className="px-1 text-eyebrow text-ink-soft dark:text-slate-400">{t('settings.notifications')}</h3>
         <div className={`${cardClass} overflow-hidden divide-y divide-ink/5 dark:divide-white/6`}>
-          <ToggleRow label={t('settings.notif.push')} checked={prefs.push_enabled} onChange={(v) => updatePrefs({ push_enabled: v })} />
-          <ToggleRow label={t('settings.notif.shifts')} checked={prefs.shifts} onChange={(v) => updatePrefs({ shifts: v })} disabled={!prefs.push_enabled} />
-          <ToggleRow label={t('settings.notif.account')} checked={prefs.account} onChange={(v) => updatePrefs({ account: v })} disabled={!prefs.push_enabled} />
+          <ToggleRow label={t('settings.notif.push')} checked={prefs.push_enabled} onChange={(v) => updatePrefs({ push_enabled: v })} disabled={!prefsLoaded} />
+          <ToggleRow label={t('settings.notif.shifts')} checked={prefs.shifts} onChange={(v) => updatePrefs({ shifts: v })} disabled={!prefsLoaded || !prefs.push_enabled} />
+          <ToggleRow label={t('settings.notif.account')} checked={prefs.account} onChange={(v) => updatePrefs({ account: v })} disabled={!prefsLoaded || !prefs.push_enabled} />
           {isReviewer && (
-            <ToggleRow label={t('settings.notif.requests')} checked={prefs.requests} onChange={(v) => updatePrefs({ requests: v })} disabled={!prefs.push_enabled} />
+            <ToggleRow label={t('settings.notif.requests')} checked={prefs.requests} onChange={(v) => updatePrefs({ requests: v })} disabled={!prefsLoaded || !prefs.push_enabled} />
           )}
           <p className="px-3.5 py-2.5 text-caption text-ink-soft dark:text-slate-400">{t('settings.notif.pushHint')}</p>
         </div>

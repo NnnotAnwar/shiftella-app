@@ -4,6 +4,7 @@ import {
     buildPayrollReport,
     clipAbsence,
     countDays,
+    holidayRangeOf,
     overtimeWeeksOf,
     payrollDataFrom,
     splitShiftHours,
@@ -439,5 +440,30 @@ describe('insurance thresholds (estimated base pay vs the month threshold)', () 
         expect(dpp[header.indexOf('payroll.colContract')]).toBe('contract.short.dpp');
         expect(dpp[header.indexOf('payroll.colInsurance')]).toBe('payroll.insuredYes');
         expect(dpp[header.indexOf('payroll.colGross')]).toBe(12000);
+    });
+});
+
+describe('holiday range (night shifts past the month end)', () => {
+    it('reaches the day after the month even with no shifts or absences', () => {
+        expect(holidayRangeOf('2026-12', [], [])).toEqual({ from: payrollDataFrom('2026-12').weeksFrom, to: '2027-01-01' });
+        expect(holidayRangeOf('2026-04', [], []).to).toBe('2026-05-01');
+    });
+
+    it('covers the latest shift end and absence end', () => {
+        const r = holidayRangeOf('2026-12', [leave({ starts_on: '2026-11-20', ends_on: '2027-01-08' })], [shift(at(2026, 12, 31, 22), at(2027, 1, 2, 6))]);
+        expect(r).toEqual({ from: '2026-11-20', to: '2027-01-08' });
+        expect(holidayRangeOf('2026-12', [], [shift(at(2026, 12, 31, 22), at(2027, 1, 2, 6))]).to).toBe('2027-01-02');
+    });
+
+    it('31 Dec 22:00 → 1 Jan 06:00 gets its New Year hours', () => {
+        const night = shift(at(2026, 12, 31, 22), at(2027, 1, 1, 6));
+        const { to } = holidayRangeOf('2026-12', [], [night]);
+        // Holidays as the modal loads them: the DB rows inside [from, to].
+        const all = ['2026-12-24', '2026-12-25', '2026-12-26', '2027-01-01'];
+        const holidays = new Set(all.filter((d) => d <= to));
+        const [r] = buildPayrollReport({ month: '2026-12', people: PEOPLE, shifts: [night], timeOff: [], holidays }).rows;
+        // 8 h gross, 7.5 net: the 6 h after midnight are New Year's Day, scaled by 7.5 / 8.
+        expect(r.holidayHours).toBe(5.63);
+        expect(r.nightHours).toBe(7.5);
     });
 });

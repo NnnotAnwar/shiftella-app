@@ -12,7 +12,8 @@ export interface KioskAvatars {
 /**
  * Members' pictures on the kiosk. Ready-made ones are drawn locally; uploaded
  * photos come as signed links from kiosk-avatars (the tablet has no session)
- * and are downloaded once into blob: URLs (CSP img-src allows blob:).
+ * and are downloaded once into blob: URLs (CSP img-src allows blob:), freed
+ * again when replaced or on unmount.
  */
 export function useKioskAvatars(token: string | null | undefined, members: KioskMember[] | undefined): KioskAvatars {
     const paths = useMemo(
@@ -47,11 +48,20 @@ export function useKioskAvatars(token: string | null | undefined, members: Kiosk
                 }),
             );
             if (live) setLoaded({ key, photos: next });
+            else for (const u of next.values()) URL.revokeObjectURL(u); // superseded while downloading
         })();
         return () => {
             live = false;
         };
     }, [token, key]);
+
+    // Free a set of blob: URLs once a newer set has replaced it, and on unmount.
+    useEffect(() => {
+        const photos = loaded.photos;
+        return () => {
+            for (const u of photos.values()) URL.revokeObjectURL(u);
+        };
+    }, [loaded]);
 
     return { paths, photos: loaded.key === key ? loaded.photos : EMPTY };
 }

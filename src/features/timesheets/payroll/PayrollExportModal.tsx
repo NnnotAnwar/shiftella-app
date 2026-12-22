@@ -19,7 +19,7 @@ import { holidayService } from '@features/schedule/holidays/holidayService';
 import { wageService } from '@features/wages/wageService';
 import { contractOf, useContractTypesQuery } from '@features/leave/contractTypes';
 import { useLeaveSettings, useMemberWeeklyHours } from '@features/leave/useLeave';
-import { buildPayrollReport, monthRange, payrollDataFrom, type PayrollRow, type PayrollWage } from './payrollAggregate';
+import { buildPayrollReport, holidayRangeOf, monthRange, payrollDataFrom, type PayrollRow, type PayrollWage } from './payrollAggregate';
 import { buildPayrollFile, rowNotes, type PayrollFormat } from './payrollExport';
 import { payrollService } from './payrollService';
 import { canSetPersonalNumber, usePersonalNumbers } from './personalNumbers';
@@ -74,9 +74,8 @@ export function PayrollExportModal({ month, members, onClose }: { month: string;
                 scheduleService.getTimeOff(weeksFrom, last),
                 showWages && user ? wageService.getForOrg(user.organization_id) : Promise.resolve([]),
             ]);
-            // Holidays over every absence's whole range (cross-month leave is split by working days).
-            const from = timeOff.reduce((a, x) => (x.starts_on < a ? x.starts_on : a), weeksFrom); // weeksFrom ≤ the 1st
-            const to = timeOff.reduce((a, x) => (x.ends_on > a ? x.ends_on : a), last);
+            // Holidays over every absence's whole range and past the month's end (night shifts on the last day).
+            const { from, to } = holidayRangeOf(month, timeOff, shifts);
             const holidays = await holidayService.getHolidays(from, to);
             return {
                 shifts,

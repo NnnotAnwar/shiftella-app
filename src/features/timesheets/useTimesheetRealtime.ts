@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase } from '@shared/api/supabaseClient';
+import { uniqueChannelName } from '@shared/api/realtimeChannels';
 
 /**
  * --- TIMESHEET REALTIME ---
@@ -26,7 +27,7 @@ export function useTimesheetRealtime() {
 
         function connect() {
             activeChannel = supabase
-                .channel('timesheets-realtime')
+                .channel(uniqueChannelName('timesheets-realtime'))
                 .on('postgres_changes', { event: '*', schema: 'public', table: 'shifts' }, () => {
                     qc.invalidateQueries({ queryKey: ['timesheets', 'shifts'] });
                     qc.invalidateQueries({ queryKey: ['timesheets', 'audit'] });

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@shared/api/supabaseClient';
+import { uniqueChannelName } from '@shared/api/realtimeChannels';
 import { useAuthContext } from '@features/auth/AuthContext';
 import { notificationsService } from './notificationsService';
 import type { RealtimeChannel } from '@supabase/supabase-js';
@@ -66,7 +67,7 @@ export function useNotifications() {
 
             if (!entry) {
                 const channel = supabase
-                    .channel(`notifications_${userId}`)
+                    .channel(uniqueChannelName(`notifications_${userId}`))
                     .on(
                         'postgres_changes',
                         { event: 'INSERT', schema: 'public', table: 'shift_audit_log', filter: `target_user_id=eq.${userId}` },

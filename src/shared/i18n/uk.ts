@@ -67,7 +67,7 @@ export const uk: PartialDictionary = {
     'schedule.teamOnly': 'Лише моя команда',
     'schedule.viewCalendar': 'Календар',
     'schedule.viewGrid': 'Таблиця графіка',
-    'schedule.addToLocation': 'Додати працівника на цю локацію…',
+    'schedule.addToLocation': 'Додати людину сюди…',
     'schedule.rosterEmpty': 'На цій локації поки нікого немає — додайте когось нижче.',
     'schedule.rosterEmptyView': 'Цього місяця тут нікого не заплановано.',
     'schedule.rosterNoMatch': 'Тут ніхто не відповідає фільтру.',

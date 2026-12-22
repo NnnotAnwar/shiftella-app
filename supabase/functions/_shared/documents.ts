@@ -39,12 +39,22 @@ export async function removeDocumentFiles(admin: SupabaseClient, paths: string[]
 
 export const AVATARS_BUCKET = 'avatars';
 
-/** Every profile photo a member has stored (normally one). */
+/**
+ * Every profile photo a member has stored (normally one): their folder in the
+ * current organization + the photo the profile points at, which still sits in
+ * the old organization's folder after a Superadmin moved the member.
+ */
 export async function avatarPaths(admin: SupabaseClient, userId: string, orgId: string | null): Promise<string[]> {
-    if (!orgId) return [];
-    const folder = `${orgId}/${userId}`;
-    const { data: files } = await admin.storage.from(AVATARS_BUCKET).list(folder, { limit: 100 });
-    return ((files ?? []) as { name: string }[]).filter((f) => f.name).map((f) => `${folder}/${f.name}`);
+    const paths = new Set<string>();
+    const { data: profile } = await admin.from('profiles').select('avatar_path').eq('id', userId).maybeSingle();
+    const current = (profile as { avatar_path?: string | null } | null)?.avatar_path;
+    if (current && !current.startsWith('preset:')) paths.add(current);
+    if (orgId) {
+        const folder = `${orgId}/${userId}`;
+        const { data: files } = await admin.storage.from(AVATARS_BUCKET).list(folder, { limit: 100 });
+        for (const f of (files ?? []) as { name: string }[]) if (f.name) paths.add(`${folder}/${f.name}`);
+    }
+    return [...paths];
 }
 
 /** Remove profile photos (best effort). */

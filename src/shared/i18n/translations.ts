@@ -1048,6 +1048,7 @@ export const en = {
     'common.you': 'You',
     // Admin forms
     'admin.employeeUpdateError': 'Could not update employee.',
+    'admin.moveHasDocuments': 'This person has documents in their current organization. Download or delete them first, then move the person.',
     'admin.inviteEmailRequired': 'A valid email is required.',
     'admin.inviteSendError': 'Could not send the invitation.',
     'admin.locationNameRequired': 'Location name is required.',
@@ -3083,6 +3084,7 @@ export const cs: Record<TranslationKey, string> = {
     'admin.administrator': 'Administrátor',
     'common.you': 'Vy',
     'admin.employeeUpdateError': 'Zaměstnance se nepodařilo aktualizovat.',
+    'admin.moveHasDocuments': 'Tento člověk má dokumenty ve své současné organizaci. Nejdřív je stáhněte nebo smažte, pak ho přesuňte.',
     'admin.inviteEmailRequired': 'Je vyžadován platný e-mail.',
     'admin.inviteSendError': 'Pozvánku se nepodařilo odeslat.',
     'admin.locationNameRequired': 'Název místa je povinný.',

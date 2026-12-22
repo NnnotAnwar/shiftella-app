@@ -22,16 +22,15 @@ const minutes = (hm: string) => {
     return h * 60 + m;
 };
 
-/** Local-midnight Date for the calendar day of `d`, shifted by `addDays`. */
-const dayStart = (d: Date, addDays = 0) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + addDays);
-
 /** The opening window that begins on the day `base` (plus `addDays`). */
 function windowOn(base: Date, hours: OpeningHours, addDays: number): [number, number] {
-    const day = dayStart(base, addDays).getTime();
-    const open = minutes(hours.open);
-    let close = minutes(hours.close);
-    if (close <= open) close += 24 * 60; // closes after midnight
-    return [day + open * 60_000, day + close * 60_000];
+    // Wall-clock times, not midnight + N minutes: on the DST days (a 23 h or
+    // 25 h day) the latter put 08:00–16:00 an hour off and flagged every shift.
+    const [oh, om] = hours.open.split(':').map(Number);
+    const [ch, cm] = hours.close.split(':').map(Number);
+    const afterMidnight = minutes(hours.close) <= minutes(hours.open); // closes after midnight
+    const y = base.getFullYear(), m = base.getMonth(), d = base.getDate() + addDays;
+    return [new Date(y, m, d, oh, om).getTime(), new Date(y, m, d + (afterMidnight ? 1 : 0), ch, cm).getTime()];
 }
 
 /**

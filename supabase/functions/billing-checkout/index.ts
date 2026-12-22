@@ -34,6 +34,7 @@ import {
     priceFor,
     quantityFor,
     requireBillingCaller,
+    TEAM_MAX_LOCATIONS,
     stripeClient,
     stripeLocale,
     type Interval,
@@ -66,8 +67,39 @@ Deno.serve(async (req) => {
             return json({ error: 'You already have a subscription — switch plans on the Billing page.', code: 'HAS_SUBSCRIPTION' }, 409);
         }
 
+        // Team must fit, as billing-change-plan already checks (people above 15 are billed; locations are capped).
+        if (plan === 'team') {
+            const { count: locations, error: locErr } = await admin
+                .from('locations')
+                .select('id', { count: 'exact', head: true })
+                .eq('organization_id', organizationId)
+                .is('archived_at', null);
+            if (locErr) throw new Error(`Could not count locations: ${locErr.message}`);
+            if ((locations ?? 0) > TEAM_MAX_LOCATIONS) {
+                return json(
+                    {
+                        error: `Team allows up to ${TEAM_MAX_LOCATIONS} active locations — your organization has ${locations}. Archive some first, or choose Business.`,
+                        code: 'PLAN_LIMIT_LOCATIONS',
+                        limit: TEAM_MAX_LOCATIONS,
+                        count: locations,
+                    },
+                    409,
+                );
+            }
+        }
+
         const stripe = await stripeClient();
         const base = appUrl();
+
+        // The subscriptions row is written by the webhook and can lag behind a
+        // just-finished Checkout (or a second tab): ask Stripe itself, so an org
+        // never ends up paying for two subscriptions.
+        if (row?.stripe_customer_id) {
+            const live = await stripe.subscriptions.list({ customer: row.stripe_customer_id, status: 'all', limit: 10 });
+            if (live.data.some((s) => ['trialing', 'active', 'past_due', 'incomplete', 'unpaid'].includes(s.status))) {
+                return json({ error: 'You already have a subscription — switch plans on the Billing page.', code: 'HAS_SUBSCRIPTION' }, 409);
+            }
+        }
 
         // One Stripe customer per organization.
         let customerId = row?.stripe_customer_id ?? null;

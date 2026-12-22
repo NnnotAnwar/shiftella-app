@@ -116,6 +116,16 @@ export function formatDateLong(isoString: string | null | undefined): string {
   }
 }
 
+/** Localised "Fri, 11 Dec" — weekday + date without the year (near-term dates). */
+export function formatWeekdayShort(isoString: string | null | undefined): string {
+  if (!isoString) return '';
+  try {
+    return new Date(isoString).toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' });
+  } catch {
+    return '';
+  }
+}
+
 /**
  * Localised "3 January 2027" / "3. ledna 2027" — a date inside a sentence
  * (no weekday: Czech "ne" for Sunday reads as "not").

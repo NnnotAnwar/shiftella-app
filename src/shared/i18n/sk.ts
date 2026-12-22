@@ -313,6 +313,7 @@ export const sk: PartialDictionary = {
     'common.retry': 'Skúsiť znova',
     'common.unknown': 'Neznáme',
     'common.today': 'Dnes',
+    'common.tomorrow': 'Zajtra',
     'common.all': 'Všetko',
     'common.pickDate': 'Vyberte dátum',
     'month.allTime': 'Celé obdobie',

@@ -312,6 +312,7 @@ export const uk: PartialDictionary = {
     'common.retry': 'Спробувати ще раз',
     'common.unknown': 'Невідомо',
     'common.today': 'Сьогодні',
+    'common.tomorrow': 'Завтра',
     'common.all': 'Усі',
     'common.pickDate': 'Виберіть дату',
     'month.allTime': 'Увесь час',

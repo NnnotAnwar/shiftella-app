@@ -34,7 +34,8 @@ function AdminBadgeWithTooltip() {
                     e.stopPropagation();
                     setIsVisible(!isVisible);
                 }}
-                className="shrink-0 w-4 h-4 rounded bg-amber-400/10 border border-amber-500/20 flex items-center justify-center cursor-help transition-colors hover:bg-amber-500/20"
+                aria-label={t('admin.administrator')}
+                className="relative shrink-0 w-4 h-4 rounded bg-amber-400/10 border border-amber-500/20 flex items-center justify-center cursor-help transition-colors hover:bg-amber-500/20 after:absolute after:-inset-2 after:content-['']"
             >
                 <span className="text-micro text-amber-600 dark:text-amber-400">A</span>
             </button>
@@ -169,7 +170,7 @@ export function EmployeesList({
                     render: (emp: Profile) =>
                         manageable(emp) ? (
                             <div className="flex justify-end">
-                                <ActionButtons onEdit={() => onEdit(emp)} onDelete={mayDelete ? () => onDelete(emp) : undefined} />
+                                <ActionButtons name={[emp.first_name, emp.last_name].filter(Boolean).join(' ') || emp.username} onEdit={() => onEdit(emp)} onDelete={mayDelete ? () => onDelete(emp) : undefined} />
                             </div>
                         ) : null,
                 },

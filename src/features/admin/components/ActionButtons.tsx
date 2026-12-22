@@ -13,14 +13,24 @@ import { useTranslation } from '@shared/preferences/PreferencesContext';
 const BTN =
     'flex items-center justify-center shrink-0 min-h-11 px-1.5 sm:px-2.5 rounded-lg text-gray-400 transition-colors';
 
-export function ActionButtons({ onEdit, onDelete }: { onEdit: () => void; onDelete?: () => void }) {
+export function ActionButtons({
+    onEdit,
+    onDelete,
+    name,
+}: {
+    onEdit: () => void;
+    onDelete?: () => void;
+    /** What the row is ("Jana Nováková"): screen readers hear "Edit: Jana Nováková", not a list of identical "Edit"s. */
+    name?: string;
+}) {
     const t = useTranslation();
+    const label = (action: string) => (name ? `${action}: ${name}` : action);
     return (
         <div className="flex items-center justify-end gap-0.5 sm:gap-1" onClick={(e) => e.stopPropagation()}>
             <button
                 onClick={onEdit}
                 className={`${BTN} hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-500/10`}
-                aria-label={t('common.edit')}
+                aria-label={label(t('common.edit'))}
             >
                 <PencilSimpleIcon className="w-4 h-4" weight="bold" />
             </button>
@@ -28,7 +38,7 @@ export function ActionButtons({ onEdit, onDelete }: { onEdit: () => void; onDele
                 <button
                     onClick={onDelete}
                     className={`${BTN} hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-500/10`}
-                    aria-label={t('common.delete')}
+                    aria-label={label(t('common.delete'))}
                 >
                     <TrashIcon className="w-4 h-4" weight="bold" />
                 </button>

@@ -37,6 +37,7 @@ import { canManageBilling } from '@features/billing/useBilling';
 import { CalendarFeedCard } from './calendar/CalendarFeedCard';
 import { KioskPinCard } from '@features/kiosk/KioskPinCard';
 import { openFeedback } from '@features/feedback/feedbackSignal';
+import { userError } from '@shared/utils/userError';
 
 const APP_VERSION = __APP_VERSION__;
 
@@ -173,7 +174,7 @@ export default function SettingsPage() {
     try {
       await exportMyData();
     } catch (err) {
-      toast(err instanceof Error ? err.message : t('common.actionFailed'), 'error');
+      toast(userError(err, t), 'error');
     } finally {
       setExporting(false);
     }
@@ -229,7 +230,7 @@ export default function SettingsPage() {
                     onClick={() => setComboKey(key)}
                     title={label}
                     aria-pressed={isActive}
-                    className={`group rounded-2xl p-1 transition-all focus:outline-none ${isActive
+                    className={`group rounded-2xl p-1 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/70 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent ${isActive
                       ? 'ring-2 ring-emerald-500 ring-offset-2 ring-offset-transparent'
                       : 'hover:scale-[1.02]'
                       }`}

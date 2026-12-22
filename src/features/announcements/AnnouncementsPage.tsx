@@ -295,14 +295,14 @@ function TeamAnnouncements() {
                   </div>
                   {isManager &&
                     (confirmDeleteId === a.id ? (
-                      <div className="text-micro flex shrink-0 items-center gap-3">
+                      <div className="text-micro flex shrink-0 items-center gap-1">
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
                             remove.mutate(a.id);
                             setConfirmDeleteId(null);
                           }}
-                          className="font-semibold text-red-500"
+                          className="-my-1.5 min-h-8 rounded-lg px-1.5 font-semibold text-red-500 hover:bg-red-500/10"
                         >
                           {t('common.delete')}?
                         </button>
@@ -311,22 +311,23 @@ function TeamAnnouncements() {
                             e.stopPropagation();
                             setConfirmDeleteId(null);
                           }}
-                          className="text-gray-400"
+                          className="-my-1.5 min-h-8 rounded-lg px-1.5 text-gray-400 hover:bg-ink/5 dark:hover:bg-white/5"
                         >
                           {t('common.cancel')}
                         </button>
                       </div>
                     ) : (
-                      <div className="flex shrink-0 items-center gap-3">
+                      <div className="-my-1 -mr-1.5 flex shrink-0 items-center gap-0.5">
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
                             startEdit(a);
                           }}
                           title={t('common.edit')}
-                          className="text-gray-400 transition-colors hover:text-emerald-500"
+                          aria-label={`${t('common.edit')}: ${a.title}`}
+                          className="flex size-8 items-center justify-center rounded-lg transition-colors text-gray-400 hover:bg-ink/5 hover:text-emerald-500 dark:hover:bg-white/5"
                         >
-                          <PencilSimpleIcon className="h-5 w-5" />
+                          <PencilSimpleIcon className="size-4.5" />
                         </button>
                         <button
                           onClick={(e) => {
@@ -334,9 +335,10 @@ function TeamAnnouncements() {
                             setConfirmDeleteId(a.id);
                           }}
                           title={t('common.delete')}
-                          className="text-gray-400 transition-colors hover:text-red-500"
+                          aria-label={`${t('common.delete')}: ${a.title}`}
+                          className="flex size-8 items-center justify-center rounded-lg transition-colors text-gray-400 hover:bg-ink/5 hover:text-red-500 dark:hover:bg-white/5"
                         >
-                          <TrashIcon className="h-5 w-5" />
+                          <TrashIcon className="size-4.5" />
                         </button>
                         <button
                           onClick={(e) => {
@@ -351,11 +353,13 @@ function TeamAnnouncements() {
                               ? t('announcements.unpin')
                               : t('announcements.pin')
                           }
-                          className={`transition-colors ${a.pinned ? 'text-amber-500' : 'text-gray-400 hover:text-amber-500'}`}
+                          aria-label={`${a.pinned ? t('announcements.unpin') : t('announcements.pin')}: ${a.title}`}
+                          aria-pressed={a.pinned}
+                          className={`flex size-8 items-center justify-center rounded-lg transition-colors hover:bg-ink/5 dark:hover:bg-white/5 ${a.pinned ? 'text-amber-500' : 'text-gray-400 hover:text-amber-500'}`}
                         >
                           <PushPinIcon
                             weight={a.pinned ? 'fill' : 'regular'}
-                            className="h-5 w-5"
+                            className="size-4.5"
                           />
                         </button>
                       </div>

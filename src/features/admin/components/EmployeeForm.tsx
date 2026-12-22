@@ -15,6 +15,7 @@ import { canSetPersonalNumber, usePersonalNumbers } from '@features/timesheets/p
 import { visibleEmail } from '@shared/utils/demoEmail';
 import { canSetContractType, contractOf, useContractTypesQuery, useSetContractType } from '@features/leave/contractTypes';
 import { CONTRACT_TYPES, type ContractType } from '@shared/labourLaw';
+import { userError } from '@shared/utils/userError';
 
 /**
  * Edit an employee's name, role and (for people below you) hourly rate,
@@ -117,7 +118,7 @@ export function EmployeeForm({ employee, onClose }: { employee: Profile; onClose
                 setIsBusy(false);
                 return;
             }
-            setError(planFeatureMessage(err, t) ?? (err instanceof Error ? err.message : t('admin.employeeUpdateError')));
+            setError(planFeatureMessage(err, t) ?? userError(err, t, 'admin.employeeUpdateError'));
             setIsBusy(false);
         }
     };
@@ -127,10 +128,10 @@ export function EmployeeForm({ employee, onClose }: { employee: Profile; onClose
             <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="grid grid-cols-2 gap-3">
                     <Field label={t('profile.field.firstName')}>
-                        <TextInput value={firstName} onChange={(e) => setFirstName(e.target.value)} placeholder="Jane" autoFocus />
+                        <TextInput value={firstName} onChange={(e) => setFirstName(e.target.value)} placeholder={t('admin.ph.firstName')} autoFocus />
                     </Field>
                     <Field label={t('profile.field.lastName')}>
-                        <TextInput value={lastName} onChange={(e) => setLastName(e.target.value)} placeholder="Doe" />
+                        <TextInput value={lastName} onChange={(e) => setLastName(e.target.value)} placeholder={t('admin.ph.lastName')} />
                     </Field>
                 </div>
 

@@ -1,13 +1,14 @@
 import { Navigate, Outlet } from 'react-router-dom';
 import { useAuthContext } from './AuthContext';
 import { can } from '@shared/auth/permissions';
+import { PageLoader } from '@shared/components/PageLoader';
 
 export function RoleGuard() {
     const { user, isLoading, isAuthChecking } = useAuthContext();
 
     // 1. Wait until we actually know who the user is
     if (isLoading || isAuthChecking) {
-        return <div className="flex min-h-viewport items-center justify-center">Loading...</div>;
+        return <PageLoader />;
     }
 
     // 2. Gate on the role hierarchy (Manager+). is_admin is legacy and was

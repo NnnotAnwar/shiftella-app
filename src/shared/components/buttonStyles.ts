@@ -10,7 +10,16 @@ export type Size = 'sm' | 'md' | 'lg' | 'xl';
 
 export const BASE =
     'inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-all ' +
-    'active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none whitespace-nowrap select-none';
+    'active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none select-none';
+
+/**
+ * One line by default; `wrap` lets a long label (uk/sk at 320 px) break onto a
+ * second balanced line instead of overflowing. min-h stays, the small py gives
+ * two lines room. fullWidth buttons wrap by default — they sit in narrow,
+ * equal-width dialog footers where the label can't widen the button.
+ */
+export const NOWRAP = 'whitespace-nowrap';
+export const WRAP = 'whitespace-normal text-balance text-center leading-tight py-1.5';
 
 export const SIZES: Record<Size, string> = {
     sm: 'text-meta px-3 min-h-9 md:min-h-8 gap-1.5',
@@ -50,6 +59,11 @@ export const VARIANTS: Record<Variant, string> = {
 };
 
 /** Button classes for a non-<button> element (e.g. a router <Link> CTA). */
-export function buttonClass({ variant = 'primary', size = 'md', fullWidth = false }: { variant?: Variant; size?: Size; fullWidth?: boolean } = {}): string {
-    return `${BASE} ${SIZES[size]} ${VARIANTS[variant]}${fullWidth ? ' w-full' : ''}`;
+export function buttonClass({
+    variant = 'primary',
+    size = 'md',
+    fullWidth = false,
+    wrap = fullWidth,
+}: { variant?: Variant; size?: Size; fullWidth?: boolean; wrap?: boolean } = {}): string {
+    return `${BASE} ${wrap ? WRAP : NOWRAP} ${SIZES[size]} ${VARIANTS[variant]}${fullWidth ? ' w-full' : ''}`;
 }

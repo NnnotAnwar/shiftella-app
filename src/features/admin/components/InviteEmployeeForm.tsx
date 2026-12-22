@@ -78,17 +78,17 @@ export function InviteEmployeeForm({ onClose, defaultOrgId }: { onClose: () => v
                         type="email"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
-                        placeholder="new.member@company.com"
+                        placeholder={t('admin.ph.email')}
                         autoFocus
                     />
                 </Field>
 
                 <div className="grid grid-cols-2 gap-3">
                     <Field label={t('profile.field.firstName')}>
-                        <TextInput value={firstName} onChange={(e) => setFirstName(e.target.value)} placeholder="Jane" />
+                        <TextInput value={firstName} onChange={(e) => setFirstName(e.target.value)} placeholder={t('admin.ph.firstName')} />
                     </Field>
                     <Field label={t('profile.field.lastName')}>
-                        <TextInput value={lastName} onChange={(e) => setLastName(e.target.value)} placeholder="Doe" />
+                        <TextInput value={lastName} onChange={(e) => setLastName(e.target.value)} placeholder={t('admin.ph.lastName')} />
                     </Field>
                 </div>
 

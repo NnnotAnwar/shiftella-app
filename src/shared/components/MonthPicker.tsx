@@ -78,11 +78,11 @@ export function MonthPicker({ value, onChange }: MonthPickerProps) {
                         className={`glass glass-menu absolute ${DROPDOWN_SIDE_CLASS[side]} top-full z-50 w-52 max-w-[calc(100vw-1rem)] rounded-2xl p-2.5 overflow-hidden`}
                     >
                         <div className="flex items-center justify-between mb-3 px-1">
-                            <button onClick={() => setViewYear((v) => v - 1)} className="p-1.5 hover:bg-ink/5 dark:hover:bg-white/8 rounded-lg transition-colors">
+                            <button type="button" onClick={() => setViewYear((v) => v - 1)} aria-label={t('picker.prevYear')} className="flex size-8 items-center justify-center hover:bg-ink/5 dark:hover:bg-white/8 rounded-lg transition-colors">
                                 <CaretLeftIcon weight="bold" className="size-3 text-ink dark:text-white" />
                             </button>
                             <span className="font-display font-bold text-sm text-ink dark:text-white">{viewYear}</span>
-                            <button onClick={() => setViewYear((v) => v + 1)} className="p-1.5 hover:bg-ink/5 dark:hover:bg-white/8 rounded-lg transition-colors">
+                            <button type="button" onClick={() => setViewYear((v) => v + 1)} aria-label={t('picker.nextYear')} className="flex size-8 items-center justify-center hover:bg-ink/5 dark:hover:bg-white/8 rounded-lg transition-colors">
                                 <CaretRightIcon weight="bold" className="size-3 text-ink dark:text-white" />
                             </button>
                         </div>

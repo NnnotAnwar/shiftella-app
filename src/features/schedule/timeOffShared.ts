@@ -1,5 +1,7 @@
 import type { useTranslation } from '@shared/preferences/PreferencesContext';
 import type { TimeOff } from '@shared/types';
+import { fmtDecimal, NBSP, unit } from '@shared/utils/numberFormat';
+import { userError } from '@shared/utils/userError';
 
 /** Shared bits of the time-off UI (Schedule card + Requests page + balances). */
 
@@ -64,11 +66,8 @@ export const todayStr = () => {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
-/** "7.5 h" / "8 h" — hours with at most one decimal. */
-export const fmtLeaveHours = (h: number | null | undefined, unit = 'h') => {
-    const v = Math.round((h ?? 0) * 10) / 10;
-    return `${Number.isInteger(v) ? v : v.toFixed(1)} ${unit}`;
-};
+/** "7.5 h" / "7,5 h" / "8 год" — hours with at most one decimal, in the UI language. */
+export const fmtLeaveHours = (h: number | null | undefined, unitLabel = unit('unit.h')) => `${fmtDecimal(h ?? 0, 1)}${NBSP}${unitLabel}`;
 
 export type Translate = (key: Parameters<ReturnType<typeof useTranslation>>[0]) => string;
 
@@ -79,5 +78,5 @@ export const leaveErr = (err: unknown, t: Translate): string => {
     if (msg.includes('TIMEOFF_ALREADY_DECIDED')) return t('timeoff.alreadyDecided');
     if (msg.includes('TIMEOFF_KIND_DISABLED')) return t('timeoff.kindDisabled');
     if (msg.includes('TIMEOFF_HOURS')) return t('timeoff.badHours');
-    return msg || t('common.actionFailed');
+    return userError(err, t);
 };

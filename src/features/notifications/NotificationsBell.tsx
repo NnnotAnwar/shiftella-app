@@ -393,18 +393,18 @@ export function NotificationsBell({ variant = 'header' }: { variant?: 'header' |
                                             </div>
                                             <div className="min-w-0 flex-1">
                                                 <div className="flex items-center gap-1.5">
-                                                    {fresh && <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" aria-label="Unread" />}
-                                                    <p className={`text-small-strong ${fresh ? 'text-gray-900 dark:text-white' : 'text-gray-600 dark:text-gray-300'}`}>
+                                                    {fresh && <span role="img" className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" aria-label={t('notif.unread')} />}
+                                                    <p className={`min-w-0 break-words text-small-strong ${fresh ? 'text-gray-900 dark:text-white' : 'text-gray-600 dark:text-gray-300'}`}>
                                                         {title}
                                                     </p>
                                                 </div>
-                                                {detail && <p className="text-caption text-gray-500 dark:text-gray-400 truncate">{detail}</p>}
+                                                {detail && <p className="text-caption text-gray-500 dark:text-gray-400 line-clamp-2 break-words">{detail}</p>}
                                                 <p className="text-micro text-gray-400 mt-0.5">{fmtWhen(n.created_at)}</p>
                                             </div>
                                             <button
                                                 onClick={() => dismiss(n.id)}
-                                                aria-label={t('notif.dismiss')}
-                                                className="shrink-0 self-start -mr-1 -mt-0.5 p-1 rounded-lg text-gray-300 hover:text-gray-500 hover:bg-gray-100 dark:text-gray-600 dark:hover:text-gray-300 dark:hover:bg-white/5 transition-colors"
+                                                aria-label={`${t('notif.dismiss')}: ${title}`}
+                                                className="shrink-0 self-start -mr-2 -mt-1.5 flex size-8 items-center justify-center rounded-lg text-gray-300 hover:text-gray-500 hover:bg-gray-100 dark:text-gray-600 dark:hover:text-gray-300 dark:hover:bg-white/5 transition-colors"
                                             >
                                                 <XIcon weight="bold" className="w-3.5 h-3.5" />
                                             </button>

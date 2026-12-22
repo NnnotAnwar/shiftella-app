@@ -49,7 +49,9 @@ export function HolidayWarningBody({
                 >
                     {dontShow && <CheckIcon weight="bold" className="size-3" />}
                 </button>
-                <span onClick={() => onDontShowChange(!dontShow)}>{t('holiday.dontShow')}</span>
+                {/* No onClick here: the <label> already forwards a click on its text to the
+                    checkbox button — a second handler toggled twice, i.e. not at all. */}
+                <span>{t('holiday.dontShow')}</span>
             </label>
         </div>
     );
@@ -73,7 +75,7 @@ export function HolidayWarningDialog({
         <Modal title={t('holiday.label')} onClose={onClose}>
             <div className="space-y-4">
                 <HolidayWarningBody date={date} name={name} dontShow={dontShow} onDontShowChange={setDontShow} />
-                <div className="flex gap-2">
+                <div className="flex flex-col-reverse gap-2 min-[400px]:flex-row">
                     <Button variant="secondary" fullWidth onClick={onClose}>
                         {t('common.cancel')}
                     </Button>

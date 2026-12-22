@@ -23,6 +23,7 @@ import { buildPayrollReport, holidayRangeOf, monthRange, payrollDataFrom, type P
 import { buildPayrollFile, rowNotes, type PayrollFormat } from './payrollExport';
 import { payrollService } from './payrollService';
 import { canSetPersonalNumber, usePersonalNumbers } from './personalNumbers';
+import { userError } from '@shared/utils/userError';
 
 const EMPTY_CONTRACTS: ReadonlyMap<string, ContractType> = new Map();
 
@@ -141,7 +142,7 @@ export function PayrollExportModal({ month, members, onClose }: { month: string;
             if (missing.length > 0) toast(t('payroll.missingNumbers', { names: missing.join(', ') }), 'info');
             else toast(t('payroll.done'), 'success');
         } catch (e) {
-            toast(e instanceof Error ? e.message : t('common.actionFailed'), 'error');
+            toast(userError(e, t), 'error');
         } finally {
             setBusy(null);
         }

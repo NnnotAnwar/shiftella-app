@@ -7,6 +7,7 @@ import { deleteErrorMessage } from './deleteErrors';
 import { useAuthContext } from '@/features/auth/AuthContext';
 import { isSuperAdmin as checkSuperAdmin } from '@shared/auth/permissions';
 import type { Organization, Role } from '@/shared/types';
+import { userError } from '@shared/utils/userError';
 
 /**
  * --- ADMIN CONTEXT ---
@@ -162,11 +163,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
         adminData: treeQuery.data ?? null,
         roles: rolesQuery.data ?? [],
         isLoading: treeQuery.isLoading,
-        error: treeQuery.error
-            ? treeQuery.error instanceof Error
-                ? treeQuery.error.message
-                : 'Failed to load admin data.'
-            : null,
+        error: treeQuery.error ? userError(treeQuery.error, t, 'admin.loadError') : null,
         isSuperAdmin,
         refreshData: async () => {
             await invalidateTree();

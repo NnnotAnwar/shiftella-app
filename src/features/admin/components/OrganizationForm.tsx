@@ -5,6 +5,7 @@ import { useAdminContext } from '../AdminContext';
 import type { Organization } from '@/shared/types';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
 import { OrgPlanControl } from '@features/billing/OrgPlanAdmin';
+import { userError } from '@shared/utils/userError';
 
 /** Turns a free-text name into a url-safe slug. */
 function slugify(value: string): string {
@@ -52,7 +53,7 @@ export function OrganizationForm({ org, onClose }: { org?: Organization; onClose
             }
             onClose();
         } catch (err) {
-            setError(err instanceof Error ? err.message : t('admin.orgSaveError'));
+            setError(userError(err, t, 'admin.orgSaveError'));
             setIsBusy(false);
         }
     };
@@ -68,7 +69,7 @@ export function OrganizationForm({ org, onClose }: { org?: Organization; onClose
                     <TextInput
                         value={name}
                         onChange={(e) => handleNameChange(e.target.value)}
-                        placeholder="Acme Hospitality"
+                        placeholder={t('admin.ph.orgName')}
                         autoFocus
                     />
                 </Field>
@@ -79,7 +80,7 @@ export function OrganizationForm({ org, onClose }: { org?: Organization; onClose
                             setSlugTouched(true);
                             setSlug(e.target.value);
                         }}
-                        placeholder="acme-hospitality"
+                        placeholder={t('admin.ph.orgSlug')}
                     />
                 </Field>
                 <FormError message={error} />

@@ -59,6 +59,7 @@ import { useEntitlements, useUpgradeNudge } from '@features/billing/useBilling';
 import { HelpLink } from '@features/help/HelpLink';
 import { RotaReadChip } from './readLog/RotaReadChip';
 import { RotaAckBanner } from './readLog/RotaAckBanner';
+import { userError } from '@shared/utils/userError';
 
 /**
  * --- SCHEDULE PAGE (rota) ---
@@ -147,7 +148,7 @@ export default function SchedulePage() {
         mutationFn: ({ locationId, userId }: { locationId: string; userId: string }) =>
             scheduleService.addToRoster(user!.organization_id, user!.id, locationId, userId),
         onSuccess: () => qc.invalidateQueries({ queryKey: ['location-roster'] }),
-        onError: (err) => toast(err instanceof Error ? err.message : t('common.actionFailed'), 'error'),
+        onError: (err) => toast(userError(err, t), 'error'),
     });
 
     // Leave (vacation / sick / other) overlapping this month.
@@ -252,7 +253,7 @@ export default function SchedulePage() {
             invalidate();
             toast(t('schedule.publishedToast'), 'success');
         },
-        onError: (err) => toast(err instanceof Error ? err.message : t('common.actionFailed'), 'error'),
+        onError: (err) => toast(userError(err, t), 'error'),
     });
 
     // Quick roster-grid toggles (tap a cell): run the service call + refresh.
@@ -260,7 +261,7 @@ export default function SchedulePage() {
         mutationFn: (fn: () => Promise<void>) => fn(),
         // Refresh on failure too: a multi-step change may have partly landed.
         onSettled: invalidate,
-        onError: (err) => toast(err instanceof Error && err.message !== 'SCHEDULE_OVERLAP' ? err.message : t('schedule.overlap'), 'error'),
+        onError: (err) => toast(userError(err, t), 'error'),
     });
 
     const shifts = useMemo(() => scheduleQ.data ?? [], [scheduleQ.data]);
@@ -1221,7 +1222,7 @@ export default function SchedulePage() {
                         warningsFor={editorWarnings}
                         noticeFor={labour.on ? editorNotice : undefined}
                         onSaveTemplate={ent.can('templates') ? (input) => templates.create.mutateAsync(input) : undefined}
-                        onRemoveTemplate={(id) => templates.remove.mutate(id)}
+                        onRemoveTemplate={(id) => templates.removeQuiet.mutate(id)}
                     />
                 )}
                 {confirming && (

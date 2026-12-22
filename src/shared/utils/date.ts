@@ -8,19 +8,31 @@
  * simple; PreferencesProvider keeps them in sync and re-renders consumers.
  */
 
-import { INTL_LOCALE, isLanguage } from '@shared/i18n/translations';
+import { INTL_LOCALE, isLanguage, type Language } from '@shared/i18n/translations';
 
 export type TimeFormat = '12h' | '24h';
 
 let timeFormat: TimeFormat = '24h';
 let locale = 'en-GB';
+let uiLanguage: Language = 'en';
 
 export function setTimeFormatPreference(format: TimeFormat) {
   timeFormat = format;
 }
 
 export function setLocalePreference(language: string) {
-  locale = isLanguage(language) ? INTL_LOCALE[language] : 'en-GB';
+  uiLanguage = isLanguage(language) ? language : 'en';
+  locale = INTL_LOCALE[uiLanguage];
+}
+
+/** The UI language PreferencesProvider last set — for formatters that aren't hooks (hours, sizes). */
+export function getUiLanguage(): Language {
+  return uiLanguage;
+}
+
+/** The Intl (BCP 47) locale matching the UI language. */
+export function getIntlLocale(): string {
+  return locale;
 }
 
 const hour12 = () => timeFormat === '12h';

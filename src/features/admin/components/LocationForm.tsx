@@ -11,6 +11,7 @@ import { KioskDevicesPanel } from '@features/kiosk/KioskDevicesPanel';
 import { VenueNetworkSettings } from '@features/locations/venueNetwork/VenueNetworkSettings';
 import { useEntitlements } from '@features/billing/useBilling';
 import { can } from '@shared/auth/permissions';
+import { userError } from '@shared/utils/userError';
 
 export interface LocationEditTarget {
     id: string;
@@ -101,7 +102,7 @@ export function LocationForm({ location, onClose, defaultOrgId }: { location?: L
             }
             onClose();
         } catch (err) {
-            setError(err instanceof Error ? err.message : t('admin.locationSaveError'));
+            setError(userError(err, t, 'admin.locationSaveError'));
             setIsBusy(false);
         }
     };
@@ -113,7 +114,7 @@ export function LocationForm({ location, onClose, defaultOrgId }: { location?: L
                     <TextInput
                         value={name}
                         onChange={(e) => setName(e.target.value)}
-                        placeholder="Prague — Main Office"
+                        placeholder={t('admin.ph.locationName')}
                         autoFocus
                     />
                 </Field>

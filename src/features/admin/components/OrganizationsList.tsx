@@ -61,7 +61,7 @@ export function OrganizationsList({
         },
         { key: 'locs', header: t('admin.colLocs'), align: 'right', width: 'w-20', hideOnMobile: true, card: 'skip', render: (org) => <span className="text-metric-sm dark:text-white">{org.locations.length}</span> },
         { key: 'users', header: t('admin.colUsers'), align: 'right', width: 'w-16 sm:w-20', card: 'skip', render: (org) => <span className="text-metric-sm dark:text-white">{org.profiles.length}</span> },
-        { key: 'actions', header: '', align: 'right', width: 'w-20 sm:w-28', render: (org) => <div className="flex justify-end"><ActionButtons onEdit={() => onEdit(org)} onDelete={() => onDelete(org)} /></div> },
+        { key: 'actions', header: '', align: 'right', width: 'w-20 sm:w-28', render: (org) => <div className="flex justify-end"><ActionButtons name={org.name} onEdit={() => onEdit(org)} onDelete={() => onDelete(org)} /></div> },
     ];
 
     return (

@@ -967,6 +967,7 @@ export const sk: PartialDictionary = {
     'admin.administrator': 'Administrátor',
     'common.you': 'Vy',
     'admin.employeeUpdateError': 'Zamestnanca sa nepodarilo aktualizovať.',
+    'admin.moveHasDocuments': 'Tento človek má dokumenty vo svojej súčasnej organizácii. Najprv ich stiahnite alebo zmažte, potom ho presuňte.',
     'admin.inviteEmailRequired': 'Je potrebný platný e-mail.',
     'admin.inviteSendError': 'Pozvánku sa nepodarilo odoslať.',
     'admin.locationNameRequired': 'Názov miesta je povinný.',

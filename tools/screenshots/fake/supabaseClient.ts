@@ -1050,6 +1050,9 @@ const rpcs: Record<string, (args: Row) => unknown> = {
         if (open && Date.parse(String(open.started_at)) > Date.now() - 60_000) {
             return { ok: false, error: 'too_soon', started_at: open.started_at, name: first };
         }
+        // A tap right after clocking out (lost answer) doesn't start a new shift (20261222160000).
+        const justOut = !open && db.shifts.find((s) => s.user_id === p.id && s.ended_at && Date.parse(String(s.ended_at)) > Date.parse(now) - 60_000);
+        if (justOut) return { ok: false, error: 'just_out', ended_at: justOut.ended_at, name: first };
         if (open) {
             open.ended_at = now;
             const worked = Math.floor((Date.parse(now) - Date.parse(String(open.started_at))) / 60_000);

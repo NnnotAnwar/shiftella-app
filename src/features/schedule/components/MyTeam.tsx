@@ -51,7 +51,7 @@ export function MyTeam({ members, userId, userRank }: { members: Profile[]; user
                             {name(m)}
                             <button
                                 onClick={() => claimM.mutate({ id: m.id, claim: false })}
-                                aria-label={t('schedule.release')}
+                                aria-label={`${t('schedule.release')}: ${name(m)}`}
                                 title={t('schedule.release')}
                                 className="p-0.5 rounded-full hover:bg-emerald-200/70 dark:hover:bg-emerald-800/50 transition-colors"
                             >

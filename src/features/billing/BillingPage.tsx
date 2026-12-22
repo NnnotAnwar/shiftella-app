@@ -455,6 +455,8 @@ function BillingInner() {
                             size="sm"
                             variant="tonal"
                             icon={ChatsCircleIcon}
+                            // Long labels (uk/sk) wrap instead of widening the page on a phone.
+                            className="max-w-full whitespace-normal py-1.5 text-left"
                             onClick={() => openFeedback({ kind: 'question', message: t('billing.onboardingMessage'), mayContact: true })}
                         >
                             {t('billing.onboardingCta')}

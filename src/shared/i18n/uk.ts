@@ -57,7 +57,7 @@ export const uk: PartialDictionary = {
     'schedule.myTeam': 'Моя команда',
     'schedule.freePick': 'Додати вільного працівника…',
     'schedule.take': 'Взяти',
-    'schedule.release': 'Звільнити з команди',
+    'schedule.release': 'Прибрати з моєї команди',
     'schedule.noFree': 'Немає вільних працівників.',
     'schedule.teamOnly': 'Лише моя команда',
     'schedule.viewCalendar': 'Календар',

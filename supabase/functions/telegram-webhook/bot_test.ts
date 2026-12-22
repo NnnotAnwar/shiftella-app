@@ -3,6 +3,7 @@
 import { deepStrictEqual, ok, strictEqual } from 'node:assert';
 import {
     calculateNetHours,
+    confirmFrom,
     copy,
     formatOpenShift,
     daysWindow,
@@ -115,6 +116,16 @@ Deno.test('weekWindow / monthWindow: paging offsets in Prague time', () => {
     deepStrictEqual(pragueDate(back.from), { y: 2025, m: 12, d: 1 });
     deepStrictEqual(pragueDate(back.to), { y: 2026, m: 1, d: 1 });
     deepStrictEqual(monthWindow(now, 0), monthWindow(now));
+});
+
+Deno.test('confirmFrom: an overnight shift already in progress stays inside the Confirm window', () => {
+    const winFrom = new Date('2026-12-21T23:00:00Z'); // Prague midnight, 22 Dec
+    // Started 22:00 the evening before (Prague), still running: listed, so it must be confirmable.
+    strictEqual(confirmFrom(winFrom, [{ starts_at: '2026-12-21T21:00:00.500Z' }, { starts_at: '2026-12-22T08:00:00Z' }]).toISOString(), '2026-12-21T21:00:00.000Z');
+    // Everything inside the window: the window's own start.
+    strictEqual(confirmFrom(winFrom, [{ starts_at: '2026-12-22T08:00:00Z' }]).toISOString(), winFrom.toISOString());
+    strictEqual(confirmFrom(winFrom, []).toISOString(), winFrom.toISOString());
+    strictEqual(confirmFrom(winFrom, [{ starts_at: 'garbage' }]).toISOString(), winFrom.toISOString());
 });
 
 Deno.test('isLinkCode: exactly 40 lowercase hex', () => {

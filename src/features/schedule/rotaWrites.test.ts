@@ -131,16 +131,23 @@ describe('restIssuesWithin — month boundaries', () => {
     });
 });
 
-describe('leaveLocksDay', () => {
+describe('leaveLocksDay (same rule as clear_shifts_for_time_off)', () => {
+    const one = { starts_on: '2026-07-08', ends_on: '2026-07-08' };
+    const week = { starts_on: '2026-07-06', ends_on: '2026-07-10' };
+
     it('whole-day absences lock the rota day', () => {
-        expect(leaveLocksDay({ kind: 'vacation', hours_auto: true })).toBe(true);
-        expect(leaveLocksDay({ kind: 'sick' })).toBe(true);
+        expect(leaveLocksDay({ kind: 'vacation', hours_auto: true, ...week })).toBe(true);
+        expect(leaveLocksDay({ kind: 'sick', ...one })).toBe(true);
     });
 
-    it('part of a day (own hours) and work elsewhere do not', () => {
-        expect(leaveLocksDay({ kind: 'doctor', hours_auto: false })).toBe(false);
-        expect(leaveLocksDay({ kind: 'vacation', hours_auto: false })).toBe(false);
-        expect(leaveLocksDay({ kind: 'home_office', hours_auto: true })).toBe(false);
-        expect(leaveLocksDay({ kind: 'business_trip' })).toBe(false);
+    it('part of one day (own hours) and work elsewhere do not', () => {
+        expect(leaveLocksDay({ kind: 'doctor', hours_auto: false, ...one })).toBe(false);
+        expect(leaveLocksDay({ kind: 'vacation', hours_auto: false, ...one })).toBe(false);
+        expect(leaveLocksDay({ kind: 'home_office', hours_auto: true, ...week })).toBe(false);
+        expect(leaveLocksDay({ kind: 'business_trip', ...one })).toBe(false);
+    });
+
+    it('own hours over several days still lock them (not "part of one day")', () => {
+        expect(leaveLocksDay({ kind: 'vacation', hours_auto: false, ...week })).toBe(true);
     });
 });

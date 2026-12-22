@@ -34,16 +34,23 @@ export function useAnnouncementReads(user: User | null) {
 
   const markRead = useMutation({
     mutationFn: async (announcementId: string) => {
-      if (!user) throw new Error('You must be signed in.');
+      if (!user) throw new Error('Not signed in.');
+      // Already read: nothing to write (every click on a card lands here).
+      if (readIds.has(announcementId)) return false;
+      // ON CONFLICT DO NOTHING: announcement_reads has no UPDATE policy, so a plain
+      // upsert of a row another tab / device already wrote would fail.
       const { error } = await supabase
         .from('announcement_reads')
         .upsert(
           { announcement_id: announcementId, user_id: user.id, organization_id: user.organization_id },
-          { onConflict: 'announcement_id,user_id' },
+          { onConflict: 'announcement_id,user_id', ignoreDuplicates: true },
         );
       if (error) throw error;
+      return true;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: key }),
+    onSuccess: (wrote) => {
+      if (wrote) void qc.invalidateQueries({ queryKey: key });
+    },
   });
 
   return { reads, readIds, markRead };

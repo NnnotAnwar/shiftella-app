@@ -1,7 +1,7 @@
 // Deno tests for the reminder + digest copy (send-push / Telegram).
 //   cp -R supabase/functions /tmp/fn && cd /tmp/fn && deno test _shared/notify_test.ts
 import { deepStrictEqual, ok, strictEqual } from 'node:assert';
-import { digestBody, feedbackCopy, messagesFromWebhook, pragueClock, render } from './notify.ts';
+import { digestBody, feedbackCopy, messagesFromWebhook, pragueClock, render, shiftDay } from './notify.ts';
 
 Deno.test('pragueClock: Prague time, both languages (winter UTC+1)', () => {
     strictEqual(pragueClock('2026-11-25T07:00:00Z', 'cs'), '8:00');
@@ -37,6 +37,39 @@ Deno.test('webhook rows → messages for the targeted person', async () => {
     deepStrictEqual(digest, [{ userId: 'a1', key: 'daily_digest', vars: { shifts: 3, people: 3, open: 0, requests: 1 }, route: '/', category: 'shifts' }]);
 });
 
+Deno.test('shift + swap dates: Prague day (not UTC), in the recipient\'s language', async () => {
+    // 23:30 UTC on 24 Dec = 00:30 on 25 Dec in Prague.
+    const late = '2026-12-24T23:30:00Z';
+    strictEqual(shiftDay(late, 'en'), '25 Dec');
+    strictEqual(shiftDay(late, 'cs'), '25. 12.');
+    strictEqual(shiftDay(late, 'sk'), '25. 12.');
+    ok(shiftDay(late, 'uk').startsWith('25'));
+    strictEqual(shiftDay('nonsense', 'en'), '');
+
+    const created = await messagesFromWebhook({} as never, 'shift_audit_log', {
+        target_user_id: 'u1',
+        action: 'create',
+        details: { actor_name: 'Jana', new: { started_at: late, location_name: 'Bar' } },
+    });
+    deepStrictEqual(created[0].vars, { actor: 'Jana', when_at: late, when_loc: 'Bar' });
+    strictEqual(render(created[0], 'cs').body, 'Jana vám přidal(a) směnu: 25. 12. · Bar.');
+    strictEqual(render(created[0], 'en').body, 'Jana added a shift: 25 Dec · Bar.');
+    ok(render(created[0], 'sk').body.includes('25. 12. · Bar'));
+    ok(!/Dec/.test(render(created[0], 'uk').body));
+
+    const swap = await messagesFromWebhook({} as never, 'shift_audit_log', {
+        target_user_id: 'u2',
+        action: 'swap_approved',
+        details: { scheduled_start: late, location_name: 'Bar' },
+    });
+    strictEqual(render(swap[0], 'cs').body, 'Výměna směny (25. 12. · Bar) byla schválena.');
+    strictEqual(render(swap[0], 'en').body, 'The shift swap (25 Dec · Bar) was approved.');
+
+    // No date, no place: no "when" at all.
+    const bare = await messagesFromWebhook({} as never, 'shift_audit_log', { target_user_id: 'u1', action: 'delete', details: {} });
+    strictEqual(render(bare[0], 'en').body, 'Someone removed your shift.');
+});
+
 Deno.test('rota_ack_reminder: month name in both languages, routed to the schedule', async () => {
     const [msg] = await messagesFromWebhook({} as never, 'shift_audit_log', {
         target_user_id: 'm1',
@@ -69,6 +102,32 @@ Deno.test('announcements: audience lookup failed → a targeted notice goes to n
         id: 'a2', organization_id: 'o1', author_id: null, title: 'T', body: 'B', org_role_id: 'r1',
     });
     deepStrictEqual(msgs, []);
+});
+
+Deno.test('name change: notifies whoever may decide requests (custom roles included), never the requester', async () => {
+    const may = new Set(['custom-reviewer', 'head', 'me']);
+    const admin = {
+        from: (table: string) => {
+            strictEqual(table, 'profiles');
+            return {
+                select: () => ({
+                    eq: (col: string, org: string) => {
+                        strictEqual(col, 'organization_id');
+                        strictEqual(org, 'o1');
+                        return Promise.resolve({ data: [{ id: 'me' }, { id: 'custom-reviewer' }, { id: 'old-admin-no-right' }, { id: 'head' }], error: null });
+                    },
+                }),
+            };
+        },
+        rpc: (fn: string, args: { p_user: string; p_area: string; p_action: string }) => {
+            strictEqual(fn, 'profile_has_permission');
+            deepStrictEqual([args.p_area, args.p_action], ['requests', 'write']);
+            return Promise.resolve({ data: may.has(args.p_user), error: null });
+        },
+    };
+    const msgs = await messagesFromWebhook(admin as never, 'name_change_requests', { id: 'n1', organization_id: 'o1', user_id: 'me', status: 'pending' });
+    deepStrictEqual(msgs.map((m) => m.userId), ['custom-reviewer', 'head']);
+    ok(msgs.every((m) => m.key === 'name_request_new' && m.route === '/requests'));
 });
 
 Deno.test('time off: every kind reads right in Czech ("žádost o …") and English', () => {

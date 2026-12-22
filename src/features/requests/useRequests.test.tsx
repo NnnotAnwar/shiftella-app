@@ -26,7 +26,7 @@ vi.mock('./requestsService', () => ({
 }));
 vi.mock('@features/schedule/swaps/swapService', () => ({
     swapService: { list: vi.fn(async () => []), review: vi.fn(), withdraw: vi.fn() },
-    swapBlockReason: () => null,
+    swapErrorKey: () => null,
 }));
 vi.mock('./memberRequestsService', async (orig) => {
     const real = await orig<typeof import('./memberRequestsService')>();
@@ -56,7 +56,7 @@ import { toast } from '@shared/toast/toastStore';
 function setup() {
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
     const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={qc}>{children}</QueryClientProvider>;
-    return renderHook(() => useRequests(), { wrapper });
+    return Object.assign(renderHook(() => useRequests(), { wrapper }), { qc });
 }
 
 beforeEach(() => vi.clearAllMocks());
@@ -98,6 +98,27 @@ describe('useRequests — the shared inbox', () => {
             await result.current.decide.mutateAsync({ item: role, approve: true }).catch(() => {});
         });
         expect(toast).toHaveBeenLastCalledWith('mreq.err.request_role_gone', 'error');
+    });
+
+    it('a leave someone else already decided: friendly message, and the inbox + balances refresh', async () => {
+        vi.mocked(scheduleService.reviewTimeOff).mockRejectedValueOnce(new Error('TIMEOFF_ALREADY_DECIDED'));
+        const { result, qc } = setup();
+        const invalidate = vi.spyOn(qc, 'invalidateQueries');
+        await waitFor(() => expect(result.current.isLoading).toBe(false));
+        await act(async () => {
+            await result.current.decide.mutateAsync({ item: result.current.toReview[0], approve: true }).catch(() => {});
+        });
+        expect(toast).toHaveBeenLastCalledWith('timeoff.alreadyDecided', 'error');
+        expect(invalidate).toHaveBeenCalledWith({ queryKey: ['time-off'] });
+        expect(invalidate).toHaveBeenCalledWith({ queryKey: ['leave'] });
+    });
+
+    it('a decision refreshes the leave balances too', async () => {
+        const { result, qc } = setup();
+        const invalidate = vi.spyOn(qc, 'invalidateQueries');
+        await waitFor(() => expect(result.current.isLoading).toBe(false));
+        await act(() => result.current.decide.mutateAsync({ item: result.current.toReview[0], approve: true }));
+        expect(invalidate).toHaveBeenCalledWith({ queryKey: ['leave'] });
     });
 
     it('withdraws a member request through its own RPC, leave through time off', async () => {

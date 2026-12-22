@@ -274,6 +274,7 @@ class Query implements PromiseLike<Result> {
     private payload: Row[] = [];
     private patch: Row = {};
     private conflict = 'id';
+    private ignoreDuplicates = false;
     private table: string;
 
     constructor(table: string) {
@@ -292,10 +293,12 @@ class Query implements PromiseLike<Result> {
         this.payload = Array.isArray(rows) ? rows : [rows];
         return this;
     }
-    upsert(rows: Row | Row[], opts?: { onConflict?: string }) {
+    upsert(rows: Row | Row[], opts?: { onConflict?: string; ignoreDuplicates?: boolean }) {
         this.op = 'upsert';
         this.payload = Array.isArray(rows) ? rows : [rows];
         if (opts?.onConflict) this.conflict = opts.onConflict;
+        // ON CONFLICT DO NOTHING: an existing row stays as it is.
+        this.ignoreDuplicates = !!opts?.ignoreDuplicates;
         return this;
     }
     update(patch: Row) {
@@ -344,6 +347,7 @@ class Query implements PromiseLike<Result> {
             const keys = this.conflict.split(',').map((k) => k.trim());
             for (const p of this.payload) {
                 const existing = this.op === 'upsert' ? rows.find((r) => keys.every((k) => p[k] !== undefined && r[k] === p[k])) : undefined;
+                if (existing && this.ignoreDuplicates) continue;
                 if (existing) {
                     Object.assign(existing, p, { updated_at: now });
                     affected.push(existing);
@@ -536,6 +540,14 @@ const kioskRows = (orgId: unknown) => kioskTable().filter((d) => d.organization_
 const fakeFiles = new Map<string, Blob>();
 
 const rpcs: Record<string, (args: Row) => unknown> = {
+    // Push token (migration 20261222040002): moves the token to the signed-in user.
+    register_device_token: ({ p_token, p_platform }) => {
+        const list = db.device_tokens as Row[];
+        const kept = list.filter((r) => r.token !== p_token);
+        list.length = 0;
+        list.push(...kept, { id: uuid(), user_id: meId(), token: p_token, platform: p_platform, created_at: nowIso(), updated_at: nowIso() });
+        return null;
+    },
     // GDPR export (migration 20261220120000): the caller's own rows, one key per section.
     export_my_data: () => {
         const me = currentProfile();

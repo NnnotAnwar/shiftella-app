@@ -189,7 +189,7 @@ export const scheduleService = {
     },
 
     async reviewTimeOff(id: string, approve: boolean, reviewerId: string, note?: string | null): Promise<void> {
-        const { error } = await supabase
+        const { data, error } = await supabase
             .from('time_off')
             .update({
                 status: approve ? 'approved' : 'declined',
@@ -197,13 +197,24 @@ export const scheduleService = {
                 review_note: note?.trim() || null,
                 reviewed_at: new Date().toISOString(),
             })
-            .eq('id', id);
-        if (error) throw new Error(error.code === '23P01' ? 'TIMEOFF_OVERLAP' : error.message);
+            .eq('id', id)
+            // A decision is taken once: only while the request still waits. Another
+            // reviewer deciding first (or the member withdrawing) leaves no row to
+            // update — the DB trigger a0_time_off_decide_once refuses the rest.
+            .eq('status', 'pending')
+            .select('id');
+        if (error) {
+            if (error.code === '23P01') throw new Error('TIMEOFF_OVERLAP');
+            throw new Error(error.message.includes('TIMEOFF_ALREADY_DECIDED') ? 'TIMEOFF_ALREADY_DECIDED' : error.message);
+        }
+        if (!data?.length) throw new Error('TIMEOFF_ALREADY_DECIDED');
     },
 
     /** Withdraw (member, pending only per RLS) or remove (manager) leave. */
     async deleteTimeOff(id: string): Promise<void> {
-        const { error } = await supabase.from('time_off').delete().eq('id', id);
+        const { data, error } = await supabase.from('time_off').delete().eq('id', id).select('id');
         if (error) throw new Error(error.message);
+        // Nothing deleted: already gone, or (a member) already decided — RLS hides it.
+        if (!data?.length) throw new Error('TIMEOFF_ALREADY_DECIDED');
     },
 };

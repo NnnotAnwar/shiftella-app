@@ -84,6 +84,7 @@ async function home(chatId: number, ctx: Ctx) {
             .from('shifts')
             .select('started_at, ended_at')
             .eq('user_id', ctx.user_id)
+            .eq('organization_id', ctx.organization_id)
             .gte('started_at', month.from.toISOString())
             .lt('started_at', month.to.toISOString())
             .limit(500),

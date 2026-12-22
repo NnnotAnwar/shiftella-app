@@ -130,7 +130,7 @@ export const timeOffArticles: HelpArticle[] = [
                 steps: [
                     'Open {{nav.requests}} → {{requests.toReview}}. Time off, swaps, name changes and other requests all land here.',
                     'Check the dates and any warning about planned shifts, add a reason if you like, then {{requests.approve}} or {{requests.decline}}.',
-                    'Approving removes that person’s planned shifts on those days — the button says how many.',
+                    'Approving removes that person’s planned shifts on those days — the button says how many. Home office, a business trip and part of a day leave the rota as it is.',
                     'Need to record leave yourself (a sick call, say)? On the {{timeoff.title}} card in {{nav.schedule}} → {{schedule.tabTeam}}, tap {{timeoff.add}}; it is approved at once.',
                 ],
                 tip: 'You never decide your own requests — a colleague does.',
@@ -142,7 +142,7 @@ export const timeOffArticles: HelpArticle[] = [
                 steps: [
                     'Otevřete {{nav.requests}} → {{requests.toReview}}. Volno, výměny, změny jména i další žádosti se sbíhají sem.',
                     'Zkontrolujte data a případné upozornění na naplánované směny, volitelně doplňte důvod a zvolte {{requests.approve}} nebo {{requests.decline}}.',
-                    'Schválení odstraní naplánované směny daného člověka v těch dnech — tlačítko ukáže kolik.',
+                    'Schválení odstraní naplánované směny daného člověka v těch dnech — tlačítko ukáže kolik. Práce z domova, služební cesta a část dne rozpis nemění.',
                     'Potřebujete volno zadat sami (např. telefonát o nemoci)? Na kartě {{timeoff.title}} v sekci {{nav.schedule}} → {{schedule.tabTeam}} klepněte na {{timeoff.add}}; je rovnou schválené.',
                 ],
                 tip: 'Své vlastní žádosti nikdy nerozhodujete — rozhodne kolega.',
@@ -154,7 +154,7 @@ export const timeOffArticles: HelpArticle[] = [
                 steps: [
                     'Otvorte {{nav.requests}} → {{requests.toReview}}. Voľno, výmeny, zmeny mena aj ďalšie žiadosti sa zbiehajú sem.',
                     'Skontrolujte dátumy a prípadné upozornenie na naplánované zmeny, voliteľne doplňte dôvod a zvoľte {{requests.approve}} alebo {{requests.decline}}.',
-                    'Schválenie odstráni naplánované zmeny daného človeka v tých dňoch — tlačidlo ukáže koľko.',
+                    'Schválenie odstráni naplánované zmeny daného človeka v tých dňoch — tlačidlo ukáže koľko. Práca z domu, služobná cesta a časť dňa rozpis nemenia.',
                     'Potrebujete voľno zadať sami (napr. telefonát o chorobe)? Na karte {{timeoff.title}} v sekcii {{nav.schedule}} → {{schedule.tabTeam}} ťuknite na {{timeoff.add}}; je hneď schválené.',
                 ],
                 tip: 'Svoje vlastné žiadosti nikdy nerozhodujete — rozhodne kolega.',
@@ -166,7 +166,7 @@ export const timeOffArticles: HelpArticle[] = [
                 steps: [
                     'Відкрийте {{nav.requests}} → {{requests.toReview}}. Вихідні, обміни, зміни імені та інші запити — усе тут.',
                     'Перевірте дати й можливе попередження про заплановані зміни, за бажанням додайте причину й виберіть {{requests.approve}} або {{requests.decline}}.',
-                    'Схвалення прибирає заплановані зміни цієї людини в ці дні — на кнопці видно, скільки.',
+                    'Схвалення прибирає заплановані зміни цієї людини в ці дні — на кнопці видно, скільки. Робота з дому, відрядження й частина дня графік не змінюють.',
                     'Треба внести вихідний самому (наприклад, дзвінок про хворобу)? На картці {{timeoff.title}} у розділі {{nav.schedule}} → {{schedule.tabTeam}} натисніть {{timeoff.add}}; його одразу схвалено.',
                 ],
                 tip: 'Власні запити ви ніколи не вирішуєте — це зробить колега.',

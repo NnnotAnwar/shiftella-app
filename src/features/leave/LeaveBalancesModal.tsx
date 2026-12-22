@@ -32,6 +32,9 @@ export function LeaveBalancesModal({ selfId, canDecide, onClose }: { selfId: str
     const [year, setYear] = useState(currentYear());
     const [editing, setEditing] = useState<LeaveBalance | null>(null);
     const balances = useLeaveBalances(year);
+    // The editor shows the live row: after a save / adjustment the balances refetch,
+    // and the row captured on click would keep the old numbers.
+    const editingRow = editing ? (balances.data?.find((b) => b.user_id === editing.user_id) ?? editing) : null;
 
     return (
         <Modal title={t('leave.title')} onClose={onClose} wide>
@@ -56,8 +59,8 @@ export function LeaveBalancesModal({ selfId, canDecide, onClose }: { selfId: str
 
                 {tab === 'settings' && canDecide ? (
                     <LeaveSettingsForm />
-                ) : editing ? (
-                    <MemberEditor row={editing} year={year} onBack={() => setEditing(null)} />
+                ) : editingRow ? (
+                    <MemberEditor row={editingRow} year={year} onBack={() => setEditing(null)} />
                 ) : (
                     <>
                         <div className="flex items-center justify-between gap-3">

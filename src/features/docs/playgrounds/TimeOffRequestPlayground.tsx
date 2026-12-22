@@ -20,7 +20,7 @@ import {
     leaveHours,
     overlaps,
     personOf,
-    plannedOn,
+    removedOnApproval,
     weeklyHoursOf,
     type DaySource,
     type LeaveDay,
@@ -289,7 +289,7 @@ export default function TimeOffRequestPlayground() {
 
     const decide = (l: SampleLeave, approve: boolean) => {
         if (approve) {
-            const removed = plannedOn(l.person, l.from, l.to, rota);
+            const removed = removedOnApproval(l, rota);
             setRota((r) => r.filter((s) => !removed.includes(s)));
             setLeaves((list) => list.map((x) => (x.id === l.id ? { ...x, status: 'approved', reviewer: 'Jakub Marek' } : x)));
             setResult({ tone: 'ok', title: c.approved, why: removed.length ? fill(c.approvedWhy, { n: String(removed.length) }) : c.approvedNoShifts, at: 'list' });

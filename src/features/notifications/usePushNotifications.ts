@@ -35,7 +35,9 @@ export function usePushNotifications(userId: string | undefined): void {
             handles.push(
                 await PushNotifications.addListener('registration', (token) => {
                     localStorage.setItem('push-token', token.value); // so logout can unregister it
-                    void saveDeviceToken(userId, token.value, Capacitor.getPlatform());
+                    saveDeviceToken(token.value, Capacitor.getPlatform()).catch((err) => {
+                        console.warn('[push] could not register the device token', err);
+                    });
                 }),
                 await PushNotifications.addListener('registrationError', (err) => {
                     console.warn('[push] registration error', err);

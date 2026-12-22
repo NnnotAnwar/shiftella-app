@@ -42,17 +42,22 @@ export const KIND_KEYS = {
 /** Kinds that draw on a balance: vacation hours for the year, the náhradní volno bank. */
 export const BALANCE_KINDS = new Set<LeaveKind>(['vacation', 'comp_time']);
 
-/** "Absences" where the person still works, just not at the venue. */
-export const WORK_ELSEWHERE_KINDS = new Set<LeaveKind>(['business_trip', 'home_office']);
+/**
+ * Does approving this leave clear the person's planned shifts on those days?
+ * Mirrors clear_shifts_for_time_off (migration 20261222020300): not for work
+ * elsewhere (home office, business trip) and not for part of one day.
+ */
+export const clearsRota = (kind: LeaveKind | undefined, partDay: boolean) => !partDay && kind !== 'home_office' && kind !== 'business_trip';
+
+/** A single-day request with its own hours (the app sets hours only for "part of the day"). */
+export const isPartDay = (e: Pick<TimeOff, 'hours_auto' | 'starts_on' | 'ends_on'>) => e.hours_auto === false && e.starts_on === e.ends_on;
 
 /**
  * Does approved leave take the whole day off the rota (lock it for planning)?
- * Not when the person works elsewhere (business trip, home office), and not for
- * part of a day (the request set its own hours, hours_auto = false — e.g. a 2 h
- * doctor visit). The DB trigger clear_shifts_for_time_off follows the same rule.
+ * The same rule as clearsRota / clear_shifts_for_time_off: not for work
+ * elsewhere (home office, business trip), not for part of one day.
  */
-export const leaveLocksDay = (e: Pick<TimeOff, 'kind' | 'hours_auto'>): boolean =>
-    e.hours_auto !== false && !WORK_ELSEWHERE_KINDS.has(e.kind);
+export const leaveLocksDay = (e: Pick<TimeOff, 'kind' | 'hours_auto' | 'starts_on' | 'ends_on'>): boolean => clearsRota(e.kind, isPartDay(e));
 
 export const todayStr = () => {
     const d = new Date();
@@ -67,10 +72,11 @@ export const fmtLeaveHours = (h: number | null | undefined, unit = 'h') => {
 
 export type Translate = (key: Parameters<ReturnType<typeof useTranslation>>[0]) => string;
 
-/** Localize service errors (overlap, a type the org doesn't offer, too many hours). */
+/** Localize service errors (overlap, already decided, a type the org doesn't offer, too many hours). */
 export const leaveErr = (err: unknown, t: Translate): string => {
     const msg = err instanceof Error ? err.message : '';
     if (msg === 'TIMEOFF_OVERLAP') return t('timeoff.overlap');
+    if (msg.includes('TIMEOFF_ALREADY_DECIDED')) return t('timeoff.alreadyDecided');
     if (msg.includes('TIMEOFF_KIND_DISABLED')) return t('timeoff.kindDisabled');
     if (msg.includes('TIMEOFF_HOURS')) return t('timeoff.badHours');
     return msg || t('common.actionFailed');

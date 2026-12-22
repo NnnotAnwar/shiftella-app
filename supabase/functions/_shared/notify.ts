@@ -148,6 +148,30 @@ export function shiftWhen(start: string | undefined, end: string | undefined, la
     return `${day} ${times}`;
 }
 
+/** "25. 12." / "25 Dec" / "25.12" — the Prague calendar day of an instant; '' when unreadable. */
+export function shiftDay(iso: string | undefined, lang: Lang): string {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '';
+    const locale = { cs: 'cs-CZ', en: 'en-GB', sk: 'sk-SK', uk: 'uk-UA' }[lang];
+    return new Intl.DateTimeFormat(locale, {
+        timeZone: 'Europe/Prague',
+        day: 'numeric',
+        month: lang === 'en' ? 'short' : 'numeric',
+    }).format(d);
+}
+
+/**
+ * Shift / swap messages carry the shift's start instant (`when_at`) and place
+ * (`when_loc`); `when` ("25. 12. · Bar") is built here, at render time, in the
+ * recipient's language and in Prague time (the server runs in UTC).
+ */
+function withWhen(v: Record<string, string | number | undefined>, lang: Lang): Record<string, string | number | undefined> {
+    if (v.when_at === undefined && v.when_loc === undefined) return v;
+    const when = [shiftDay(v.when_at ? String(v.when_at) : undefined, lang), v.when_loc ? String(v.when_loc) : ''].filter(Boolean).join(' · ');
+    return { ...v, when };
+}
+
 /** The morning digest's body: "5 shifts · 4 people · 1 open shift · 2 requests waiting". */
 export function digestBody(v: { shifts?: number; people?: number; open?: number; requests?: number }, lang: Lang): string {
     if (isExtra(lang)) return digestBodyExtra(v, lang);
@@ -249,7 +273,7 @@ export function render(msg: PushMessage, language: Lang): { title: string; body:
     if (msg.title !== undefined || msg.body !== undefined) {
         return { title: msg.title ?? '', body: msg.body ?? '' };
     }
-    const v = msg.vars ?? {};
+    const v = withWhen(msg.vars ?? {}, language);
     if (isExtra(language)) {
         const extra = renderExtra(msg.key, v, language);
         if (extra) return extra;
@@ -486,21 +510,12 @@ export async function messagesFromWebhook(admin: SupabaseClient, table: string, 
         const actor = displayName(record, details);
         if (!target) return [];
 
-        // Date part of a shift snapshot ("5 Jul"); the location is passed
-        // separately so the render layer can localize the "at"/"v" joiner.
-        const shiftDate = (snap: Record<string, unknown> | undefined | null): string => {
-            if (snap && typeof snap.started_at === 'string') {
-                try {
-                    return new Date(snap.started_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-                } catch { /* ignore */ }
-            }
-            return '';
-        };
-        const whenOf = (snap: Record<string, unknown> | undefined | null): string => {
-            const d = shiftDate(snap);
-            const loc = snap && typeof snap.location_name === 'string' ? snap.location_name : '';
-            return [d, loc && `· ${loc}`].filter(Boolean).join(' ');
-        };
+        // A shift snapshot's start + place; render() turns them into "5 Jul · Bar"
+        // in the recipient's language, in Prague time (withWhen).
+        const whenOf = (snap: Record<string, unknown> | undefined | null): { when_at: string; when_loc: string } => ({
+            when_at: snap && typeof snap.started_at === 'string' ? snap.started_at : '',
+            when_loc: snap && typeof snap.location_name === 'string' ? snap.location_name : '',
+        });
         const nu = details.new as Record<string, unknown> | undefined;
         const ol = details.old as Record<string, unknown> | undefined;
         const dateRange = (): string =>
@@ -508,11 +523,11 @@ export async function messagesFromWebhook(admin: SupabaseClient, table: string, 
 
         switch (action) {
             case 'create':
-                return [{ userId: target, key: 'create', vars: { actor, when: whenOf(nu) }, route: '/overview', category: 'shifts' }];
+                return [{ userId: target, key: 'create', vars: { actor, ...whenOf(nu) }, route: '/overview', category: 'shifts' }];
             case 'update':
-                return [{ userId: target, key: 'update', vars: { actor, when: whenOf(nu) }, route: '/overview', category: 'shifts' }];
+                return [{ userId: target, key: 'update', vars: { actor, ...whenOf(nu) }, route: '/overview', category: 'shifts' }];
             case 'delete':
-                return [{ userId: target, key: 'delete', vars: { actor, when: whenOf(ol) }, route: '/overview', category: 'shifts' }];
+                return [{ userId: target, key: 'delete', vars: { actor, ...whenOf(ol) }, route: '/overview', category: 'shifts' }];
             case 'name_request_approved':
                 return [{ userId: target, key: 'name_request_approved', route: '/profile', category: 'account' }];
             case 'name_request_rejected':
@@ -614,17 +629,16 @@ export async function messagesFromWebhook(admin: SupabaseClient, table: string, 
             case 'swap_requested':
             case 'swap_approved':
             case 'swap_declined': {
-                let when = '';
-                if (typeof details.scheduled_start === 'string') {
-                    try {
-                        when = new Date(details.scheduled_start).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-                    } catch { /* ignore */ }
-                }
-                if (typeof details.location_name === 'string' && details.location_name) when = [when, details.location_name].filter(Boolean).join(' · ');
+                // Date + place are formatted per recipient at render time (withWhen).
                 return [{
                     userId: target,
                     key: action,
-                    vars: { from: (details.from_name as string) || '', taker: (details.taker_name as string) || '', when },
+                    vars: {
+                        from: (details.from_name as string) || '',
+                        taker: (details.taker_name as string) || '',
+                        when_at: typeof details.scheduled_start === 'string' ? details.scheduled_start : '',
+                        when_loc: typeof details.location_name === 'string' ? details.location_name : '',
+                    },
                     route: action === 'swap_taken' ? '/schedule' : '/requests',
                     category: 'requests',
                 }];
@@ -698,17 +712,21 @@ export async function messagesFromWebhook(admin: SupabaseClient, table: string, 
     }
 
     if (table === 'name_change_requests' && record.status === 'pending') {
-        // Notify the org's admins/reviewers (rank >= 30), excluding the requester.
+        // Notify the people who decide requests, excluding the requester — the same
+        // rule as every other request type: a role with Requests change permission
+        // (profile_has_permission(…, 'requests', 'write'); custom roles included),
+        // not the old fixed rank >= 30.
         const orgId = record.organization_id as string;
         const requester = record.user_id as string;
-        const { data: admins } = await admin
-            .from('profiles')
-            .select('id, role:roles(rank)')
-            .eq('organization_id', orgId);
-        // (supabase-js infers the embed as an array; it's a to-one join at runtime.)
-        const reviewers = ((admins ?? []) as unknown as { id: string; role: { rank?: number } | null }[])
-            .filter((a) => (a.role?.rank ?? 0) >= 30 && a.id !== requester)
-            .map((a: { id: string }) => a.id);
+        const { data: members } = await admin.from('profiles').select('id').eq('organization_id', orgId);
+        const candidates = ((members ?? []) as { id: string }[]).map((m) => m.id).filter((id) => id && id !== requester);
+        const allowed = await Promise.all(
+            candidates.map(async (id) => {
+                const { data, error } = await admin.rpc('profile_has_permission', { p_user: id, p_area: 'requests', p_action: 'write' });
+                return !error && data === true;
+            }),
+        );
+        const reviewers = candidates.filter((_, i) => allowed[i]);
         return reviewers.map((id) => ({
             userId: id,
             key: 'name_request_new',

@@ -1,6 +1,6 @@
 import { czechHolidays } from '@/seo/law';
 import { calculateNetHours } from '@features/shifts/shiftStats';
-import type { LeaveKind } from '@features/schedule/timeOffShared';
+import { clearsRota, type LeaveKind } from '@features/schedule/timeOffShared';
 import type { LeaveBalance } from '@features/leave/leaveService';
 import { agreementHoursMissing, agreementVacationHours, AGREEMENT_VACATION_MIN_WORKED_HOURS, AGREEMENT_VACATION_WEEKLY_HOURS, isAgreement, type ContractType } from '@shared/labourLaw';
 import { INTL_LOCALE, type Language } from '@shared/i18n/translations';
@@ -15,14 +15,16 @@ import { INTL_LOCALE, type Language } from '@shared/i18n/translations';
  *     nothing planned counts weekly hours ÷ 5; weekends and public holidays 0.
  *   - weeklyHoursOf                 ← public._weekly_hours (20261215140000):
  *     member override → 20 h for DPP / DPČ → organization default.
- *   - balanceOf                     ← public.leave_balances (20261215140000):
- *     vacation = entitlement + adjustments − approved vacation starting that
- *     year (pending shown apart); náhradní volno = hours clocked on public
- *     holidays + adjustments − approved comp_time (all time).
+ *   - balanceOf                     ← public.leave_balances (20261222020400):
+ *     vacation = entitlement + adjustments − approved vacation in that year
+ *     (a range over New Year: its share of the hours inside the year; own
+ *     hours count in the start year), pending shown apart; náhradní volno =
+ *     hours clocked on public holidays + adjustments − approved comp_time (all time).
  *   - overlaps                      ← constraint time_off_no_overlap
  *     (pending / approved entries of one person may not overlap; declined don't).
- *   - plannedOn                     ← trigger clear_shifts_for_time_off
- *     (approved leave removes the person's planned shifts on those days).
+ *   - plannedOn / removedOnApproval ← trigger clear_shifts_for_time_off
+ *     (20261222020300: approved leave removes the person's planned shifts on
+ *     those days — not for home office, a business trip or part of a day).
  * Pure: no React, no network. Fixed dates (Dec 2026 / Jan 2027).
  */
 
@@ -164,7 +166,7 @@ export function leaveDays(p: SamplePerson, from: string, to: string, rota: Plann
 
 export const leaveHours = (days: LeaveDay[]) => round2(days.reduce((s, d) => s + d.hours, 0));
 
-/** Planned shifts of a person on those days (what approving removes). */
+/** Planned shifts of a person on those days. */
 export const plannedOn = (person: PersonId, from: string, to: string, rota: PlannedShift[] = ROTA) =>
     rota.filter((s) => s.person === person && s.date >= from && s.date <= to);
 
@@ -193,6 +195,28 @@ export interface SampleLeave {
     submitted: string;
 }
 
+/** What approving this leave removes from the rota (work elsewhere and part of a day: nothing). */
+export const removedOnApproval = (l: Pick<SampleLeave, 'person' | 'kind' | 'from' | 'to' | 'hoursAuto'>, rota: PlannedShift[] = ROTA) =>
+    clearsRota(l.kind, !l.hoursAuto && l.from === l.to) ? plannedOn(l.person, l.from, l.to, rota) : [];
+
+/**
+ * Hours of one entry inside `year` (mirror of _leave_hours_in_year): an entry
+ * over New Year splits its hours by the working hours of each part (calendar
+ * days when those are 0); own hours stay whole in the start year.
+ */
+export function hoursInYear(p: SamplePerson, l: SampleLeave, year: number, org: OrgLeave = ORG): number {
+    const y0 = Number(l.from.slice(0, 4));
+    if (!l.hoursAuto || y0 === Number(l.to.slice(0, 4))) return y0 === year ? l.hours : 0;
+    const from = l.from > `${year}-01-01` ? l.from : `${year}-01-01`;
+    const to = l.to < `${year}-12-31` ? l.to : `${year}-12-31`;
+    if (from > to) return 0;
+    // Approved leave has had its rota cleared, so only weekdays weigh (as in the database).
+    const rota = l.status === 'approved' ? [] : ROTA;
+    const whole = leaveHours(leaveDays(p, l.from, l.to, rota, org));
+    if (whole > 0) return round2((l.hours * leaveHours(leaveDays(p, from, to, rota, org))) / whole);
+    return round2((l.hours * dayCount(from, to)) / dayCount(l.from, l.to));
+}
+
 /** The time_off_no_overlap constraint: pending / approved entries of one person may not overlap. */
 export const overlaps = (leaves: SampleLeave[], person: PersonId, from: string, to: string) =>
     leaves.some((l) => l.person === person && l.status !== 'declined' && l.from <= to && from <= l.to);
@@ -205,7 +229,7 @@ export function balanceOf(p: SamplePerson, leaves: SampleLeave[], year: number, 
     const status = p.customVacation != null ? 'custom' : agreement && worked < AGREEMENT_VACATION_MIN_WORKED_HOURS ? 'agreement_not_yet_eligible' : agreement ? 'agreement' : 'standard';
     const mine = leaves.filter((l) => l.person === p.id);
     const sum = (kind: LeaveKind, st: LeaveStatus, inYear: boolean) =>
-        round2(mine.filter((l) => l.kind === kind && l.status === st && (!inYear || Number(l.from.slice(0, 4)) === year)).reduce((s, l) => s + l.hours, 0));
+        round2(mine.filter((l) => l.kind === kind && l.status === st).reduce((s, l) => s + (inYear ? hoursInYear(p, l, year, org) : l.hours), 0));
     const vAdj = p.adjust.vacation[year] ?? 0;
     const vUsed = sum('vacation', 'approved', true);
     const cEarn = org.holidayComp ? p.holidayHours : 0;

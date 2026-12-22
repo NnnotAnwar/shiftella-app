@@ -22,7 +22,7 @@ import {
     leaveHours,
     overlaps,
     personOf,
-    plannedOn,
+    removedOnApproval,
     type PersonId,
     type PlannedShift,
     type SampleLeave,
@@ -274,7 +274,7 @@ export default function DecideTimeOffPlayground() {
 
     /** Approve: recount hours from the rota (as the trigger does), remove the planned shifts, take the balance. */
     const approve = (l: SampleLeave, at: Result['at'], titleKey: 'approvedTitle' | 'addedTitle', base: SampleLeave[] = leaves) => {
-        const gone = plannedOn(l.person, l.from, l.to, rota);
+        const gone = removedOnApproval(l, rota);
         const hours = l.hoursAuto ? leaveHours(leaveDays(personOf(l.person), l.from, l.to, rota)) : l.hours;
         const approved: SampleLeave = { ...l, hours, status: 'approved', reviewer: personOf(ME).name };
         // Decided entries move to the end, so History lists the latest decision first.
@@ -328,7 +328,7 @@ export default function DecideTimeOffPlayground() {
     const card = (l: SampleLeave) => {
         const p = personOf(l.person);
         const own = l.person === ME;
-        const conflicts = l.status === 'pending' ? plannedOn(l.person, l.from, l.to, rota).length : 0;
+        const conflicts = l.status === 'pending' ? removedOnApproval(l, rota).length : 0;
         const canDecide = l.status === 'pending' && !own;
         return (
             <li key={l.id} className="rounded-xl bg-white/70 p-2.5 ring-1 ring-ink/5 dark:bg-white/5 dark:ring-white/6">

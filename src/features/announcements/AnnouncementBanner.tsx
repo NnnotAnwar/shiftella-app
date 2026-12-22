@@ -10,7 +10,8 @@ export function AnnouncementBanner() {
     const { readIds, markRead } = useAnnouncementReads(user);
 
     // Последнее НЕпрочитанное (список уже отсортирован: pinned/свежие сверху).
-    const latest = list.data?.find((a) => !readIds.has(a.id));
+    // Your own post isn't news to you (same rule as the unread badge).
+    const latest = list.data?.find((a) => a.author_id !== user?.id && !readIds.has(a.id));
     if (!latest) return null; // всё прочитано — баннера нет
 
     return (

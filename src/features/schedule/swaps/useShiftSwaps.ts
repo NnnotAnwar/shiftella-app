@@ -5,7 +5,7 @@ import { toast } from '@shared/toast/toastStore';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
 import type { User } from '@shared/types';
 import { usePlanErrorHandler } from '@features/billing/useBilling';
-import { swapBlockReason, swapService } from './swapService';
+import { swapErrorKey, swapService } from './swapService';
 
 export const swapKeys = { all: ['shift-swaps'] as const };
 
@@ -41,8 +41,8 @@ export function useShiftSwaps(user: User | null) {
         qc.invalidateQueries({ queryKey: ['schedule'] });
     };
     const blockedMsg = (e: unknown) => {
-        const r = swapBlockReason(e);
-        return r ? t(`swap.blocked_${r}` as 'swap.blocked_busy') : t('swap.error');
+        const key = swapErrorKey(e);
+        return key ? t(key) : t('swap.error');
     };
 
     const offer = useMutation({

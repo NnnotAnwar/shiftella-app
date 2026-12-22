@@ -231,12 +231,19 @@ export function TimeOffCard({
     const reviewM = useMutation({
         mutationFn: ({ id, approve }: { id: string; approve: boolean }) => scheduleService.reviewTimeOff(id, approve, selfId),
         onSuccess: invalidate,
-        onError: (err) => toast(leaveErr(err, t), 'error'),
+        // Someone else may have decided (or the member withdrawn) meanwhile: show the current state.
+        onError: (err) => {
+            invalidate();
+            toast(leaveErr(err, t), 'error');
+        },
     });
     const deleteM = useMutation({
         mutationFn: (id: string) => scheduleService.deleteTimeOff(id),
         onSuccess: invalidate,
-        onError: (err) => toast(err instanceof Error ? err.message : t('common.actionFailed'), 'error'),
+        onError: (err) => {
+            invalidate();
+            toast(leaveErr(err, t), 'error');
+        },
     });
 
     const visible = managerMode ? entries : entries.filter((e) => e.user_id === selfId);

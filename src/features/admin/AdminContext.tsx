@@ -3,6 +3,7 @@ import { useTranslation } from '@shared/preferences/PreferencesContext';
 import { createContext, useContext, useCallback, type ReactNode } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { adminService, type EmployeeUpdate, type EmployeeInvite } from './adminService';
+import { deleteErrorMessage } from './deleteErrors';
 import { useAuthContext } from '@/features/auth/AuthContext';
 import { isSuperAdmin as checkSuperAdmin } from '@shared/auth/permissions';
 import type { Organization, Role } from '@/shared/types';
@@ -142,13 +143,19 @@ export function AdminProvider({ children }: { children: ReactNode }) {
         },
         [run, queryClient],
     );
+    const myId = user?.id;
     const deleteEmployee = useCallback(
         (id: string) =>
             run(async () => {
-                if (id === user?.id) throw new Error('You cannot delete your own account.');
-                await adminService.deleteEmployee(id);
+                try {
+                    if (id === myId) throw Object.assign(new Error('You cannot delete your own account.'), { code: 'CANNOT_DELETE_SELF' });
+                    await adminService.deleteEmployee(id);
+                } catch (e) {
+                    // delete-employee answers with a `code` — show it in the UI language.
+                    throw new Error(deleteErrorMessage(e, t));
+                }
             }),
-        [user?.id, run],
+        [myId, run, t],
     );
 
     const value: AdminContextType = {

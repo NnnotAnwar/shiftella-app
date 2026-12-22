@@ -4,7 +4,8 @@ import autoTable from 'jspdf-autotable';
 import { type Shift } from '@shared/types';
 import { shiftHours, fmtHours, fmtDuration, shiftGrossHours, shiftBreakHours } from '@features/shifts/shiftStats';
 import { formatClock, monthShort, weekdayShort } from '@shared/utils/date';
-import type { TranslationKey } from '@shared/i18n/translations';
+import type { Language, TranslationKey } from '@shared/i18n/translations';
+import { csvDecimalComma, csvFormat } from '@shared/utils/csv';
 import { APP_NAME } from '@shared/brand';
 
 /**
@@ -39,13 +40,16 @@ export interface ExportLabels {
     colGross: string;
     colBreak: string;
     colNet: string;
+    /** CSV style: `;` + decimal comma (cs/sk/uk Excel) or `,` + decimal point (en). */
+    decimalComma: boolean;
 }
 
 type Translate = (key: TranslationKey, params?: Record<string, string | number>) => string;
 
 /** Build the export label set from a translator — call once in the component. */
-export function makeExportLabels(t: Translate): ExportLabels {
+export function makeExportLabels(t: Translate, language: Language): ExportLabels {
     return {
+        decimalComma: csvDecimalComma(language),
         title: t('export.title'),
         teamTitle: t('export.teamTitle'),
         employee: t('export.employee'),
@@ -80,7 +84,8 @@ export interface ExportContext {
     labels: ExportLabels;
 }
 
-const round1 = (n: number) => Math.round(n * 10) / 10;
+// Hours to 2 decimals (like the payroll export): rows rounded to 0.1 h didn't add up to the total.
+const round2 = (n: number) => Math.round(n * 100) / 100;
 
 function timeOnly(iso: string): string {
     return formatClock(iso);
@@ -238,35 +243,30 @@ function exportPDF(ctx: ExportContext, opts: ExportOptions = {}) {
 // ---------------------------------------------------------------------
 // CSV
 // ---------------------------------------------------------------------
-const csvCell = (v: string | number) => {
-    const s = String(v);
-    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-};
-
-function exportCSV(ctx: ExportContext, opts: ExportOptions = {}) {
+/**
+ * One member's timesheet as CSV text (with a UTF-8 BOM so Excel reads accented
+ * names). Separator / decimal comma follow the language (labels.decimalComma),
+ * like the payroll CSV; text cells are quoted and formula-safe (shared/utils/csv).
+ */
+export function timesheetCsv(ctx: ExportContext): string {
     const { rows, totals } = build(ctx);
     const L = ctx.labels;
+    const { row } = csvFormat(L.decimalComma);
     const header = [L.colDate, L.colDay, L.colLocation, L.colStart, L.colEnd, hoursHdr(L.colGross), hoursHdr(L.colBreak), hoursHdr(L.colNet)];
     const lines: string[] = [];
-    lines.push(`${L.title} — ${ctx.employeeName} — ${ctx.periodLabel}`);
-    lines.push(L.breakLegend);
+    lines.push(row([`${L.title} — ${ctx.employeeName} — ${ctx.periodLabel}`]));
+    lines.push(row([L.breakLegend]));
     lines.push('');
-    lines.push(header.map(csvCell).join(','));
+    lines.push(row(header));
     for (const r of rows) {
-        lines.push(
-            [r.date, r.day, r.location, r.start, r.end, round1(r.gross), round1(r.brk), round1(r.net)]
-                .map(csvCell)
-                .join(','),
-        );
+        lines.push(row([r.date, r.day, r.location, r.start, r.end, round2(r.gross), round2(r.brk), round2(r.net)]));
     }
-    lines.push(
-        [L.total, '', '', '', '', round1(totals.gross), round1(totals.brk), round1(totals.net)]
-            .map(csvCell)
-            .join(','),
-    );
+    lines.push(row([L.total, '', '', '', '', round2(totals.gross), round2(totals.brk), round2(totals.net)]));
+    return '﻿' + lines.join('\r\n');
+}
 
-    // UTF-8 BOM so Excel reads accented names correctly.
-    const csv = '﻿' + lines.join('\r\n');
+function exportCSV(ctx: ExportContext, opts: ExportOptions = {}) {
+    const csv = timesheetCsv(ctx);
     if (opts.returnData) {
         return { text: csv };
     }
@@ -293,11 +293,11 @@ async function exportExcel(ctx: ExportContext, opts: ExportOptions = {}) {
             r.location,
             r.start,
             r.end,
-            round1(r.gross),
-            round1(r.brk),
-            round1(r.net),
+            round2(r.gross),
+            round2(r.brk),
+            round2(r.net),
         ]),
-        [L.total, '', '', '', '', round1(totals.gross), round1(totals.brk), round1(totals.net)],
+        [L.total, '', '', '', '', round2(totals.gross), round2(totals.brk), round2(totals.net)],
     ];
 
     const ws = XLSX.utils.aoa_to_sheet(aoa);
@@ -375,15 +375,16 @@ function exportAllPDF(ctx: ExportAllContext, opts: ExportOptions = {}) {
     doc.save(`${allFileStem(ctx.periodLabel)}.pdf`);
 }
 
-/** CSV: one file, with a leading Employee column and a per-employee total row. */
-function exportAllCSV(ctx: ExportAllContext, opts: ExportOptions = {}) {
+/** CSV text for the whole team: a leading Employee column and a per-employee total row. */
+export function teamTimesheetCsv(ctx: ExportAllContext): string {
     const L = ctx.labels;
+    const { row } = csvFormat(L.decimalComma);
     const header = [L.employee, L.colDate, L.colDay, L.colLocation, L.colStart, L.colEnd, hoursHdr(L.colGross), hoursHdr(L.colBreak), hoursHdr(L.colNet)];
     const lines: string[] = [];
-    lines.push(`${L.teamTitle} — ${ctx.periodLabel}`);
-    lines.push(L.breakLegend);
+    lines.push(row([`${L.teamTitle} — ${ctx.periodLabel}`]));
+    lines.push(row([L.breakLegend]));
     lines.push('');
-    lines.push(header.map(csvCell).join(','));
+    lines.push(row(header));
 
     for (const g of ctx.groups) {
         const { rows, totals } = build({
@@ -395,20 +396,15 @@ function exportAllCSV(ctx: ExportAllContext, opts: ExportOptions = {}) {
         });
         if (rows.length === 0) continue;
         for (const r of rows) {
-            lines.push(
-                [g.employeeName, r.date, r.day, r.location, r.start, r.end, round1(r.gross), round1(r.brk), round1(r.net)]
-                    .map(csvCell)
-                    .join(','),
-            );
+            lines.push(row([g.employeeName, r.date, r.day, r.location, r.start, r.end, round2(r.gross), round2(r.brk), round2(r.net)]));
         }
-        lines.push(
-            [`${g.employeeName} — ${L.total}`, '', '', '', '', '', round1(totals.gross), round1(totals.brk), round1(totals.net)]
-                .map(csvCell)
-                .join(','),
-        );
+        lines.push(row([`${g.employeeName} — ${L.total}`, '', '', '', '', '', round2(totals.gross), round2(totals.brk), round2(totals.net)]));
     }
+    return '﻿' + lines.join('\r\n');
+}
 
-    const csv = '﻿' + lines.join('\r\n');
+function exportAllCSV(ctx: ExportAllContext, opts: ExportOptions = {}) {
+    const csv = teamTimesheetCsv(ctx);
     if (opts.returnData) {
         return { text: csv };
     }
@@ -449,8 +445,8 @@ async function exportAllExcel(ctx: ExportAllContext, opts: ExportOptions = {}) {
             [L.breakLegend],
             [],
             [L.colDate, L.colDay, L.colLocation, L.colStart, L.colEnd, hoursHdr(L.colGross), hoursHdr(L.colBreak), hoursHdr(L.colNet)],
-            ...rows.map((r) => [r.date, r.day, r.location, r.start, r.end, round1(r.gross), round1(r.brk), round1(r.net)]),
-            [L.total, '', '', '', '', round1(totals.gross), round1(totals.brk), round1(totals.net)],
+            ...rows.map((r) => [r.date, r.day, r.location, r.start, r.end, round2(r.gross), round2(r.brk), round2(r.net)]),
+            [L.total, '', '', '', '', round2(totals.gross), round2(totals.brk), round2(totals.net)],
         ];
         const ws = XLSX.utils.aoa_to_sheet(aoa);
         ws['!cols'] = [{ wch: 16 }, { wch: 6 }, { wch: 22 }, { wch: 8 }, { wch: 8 }, { wch: 10 }, { wch: 10 }, { wch: 10 }];

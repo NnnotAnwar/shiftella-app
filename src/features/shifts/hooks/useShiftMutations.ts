@@ -6,6 +6,7 @@ import { shiftKeys } from '../shiftKeys';
 import type { ActiveShiftStatus } from '../shiftService';
 import type { TranslationKey } from '@shared/i18n/translations';
 import { venueNetworkErrorKey } from '@features/locations/venueNetwork/venueNetworkErrors';
+import { AlreadyClockedInError } from '../clockErrors';
 
 type Translate = (key: TranslationKey) => string;
 
@@ -95,6 +96,12 @@ export function useShiftMutations(user: User | null, t?: Translate) {
             if (ctx && user) {
                 qc.setQueryData(['shift-status', user.id], ctx.prevStatus ?? null);
             }
+            // Clocked in from another device a moment ago: not a failure — say so;
+            // onSettled refetches the running shift so the screen shows it.
+            if (err instanceof AlreadyClockedInError) {
+                toast(t ? t('shifts.alreadyIn') : "You're already clocked in.", 'info');
+                return;
+            }
             toast(errorText(err, 'Could not start your shift. Please try again.'));
         },
         onSuccess: (shift) => {
@@ -182,7 +189,8 @@ export function useShiftMutations(user: User | null, t?: Translate) {
             if (ctx?.prevStatus !== undefined && user) {
                 qc.setQueryData(['shift-status', user.id], ctx.prevStatus);
             }
-            toast(err instanceof Error ? err.message : 'Could not change location. Please try again.');
+            // e.g. VENUE_NETWORK_REQUIRED: moving to a location that needs its Wi-Fi.
+            toast(errorText(err, 'Could not change location. Please try again.'));
         },
         onSettled: reconcileActiveBoard,
     });

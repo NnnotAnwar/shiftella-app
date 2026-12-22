@@ -341,6 +341,18 @@ class Query implements PromiseLike<Result> {
         let affected: Row[] = [];
         const now = new Date().toISOString();
         if (this.op === 'insert' || this.op === 'upsert') {
+            // shifts_one_open_per_user (20261222010001): one running shift per person.
+            if (this.table === 'shifts' && this.op === 'insert') {
+                const clash = this.payload.some((p) => p.ended_at == null && rows.some((r) => r.user_id === p.user_id && r.ended_at == null));
+                if (clash) {
+                    return {
+                        data: null,
+                        error: { code: '23505', message: 'duplicate key value violates unique constraint "shifts_one_open_per_user"', details: '', hint: '' },
+                        status: 409,
+                        statusText: 'Conflict',
+                    };
+                }
+            }
             const keys = this.conflict.split(',').map((k) => k.trim());
             for (const p of this.payload) {
                 const existing = this.op === 'upsert' ? rows.find((r) => keys.every((k) => p[k] !== undefined && r[k] === p[k])) : undefined;
@@ -454,6 +466,12 @@ function mustFind(table: string, rowId: unknown): Row {
 function done<T>(v: T): T {
     persist();
     return v;
+}
+/** admin_create_shift / admin_update_shift (20261222010000): no end more than 5 min ahead. */
+function assertEndNotInFuture(endedAt: unknown) {
+    if (endedAt && Date.parse(String(endedAt)) > Date.now() + 5 * 60_000) {
+        throw new Error("SHIFT_END_IN_FUTURE: The end time can't be in the future.");
+    }
 }
 
 /** Rota read status of a local month (YYYY-MM), mirroring rota_read_status(). */
@@ -722,6 +740,7 @@ const rpcs: Record<string, (args: Row) => unknown> = {
     remind_rota_ack: (args) => rotaStatus(String(args.p_month).slice(0, 7)).filter((r) => r.user_id !== meId() && (!r.acknowledged_at || r.stale)).length,
     // Timesheets: manager edits of clock records.
     admin_create_shift: (args) => {
+        assertEndNotInFuture(args.p_ended_at);
         const p = db.profiles.find((x) => x.id === args.p_user_id);
         db.shifts.unshift({
             id: crypto.randomUUID(), user_id: args.p_user_id, organization_id: p?.organization_id, location_id: args.p_location_id,
@@ -730,6 +749,7 @@ const rpcs: Record<string, (args: Row) => unknown> = {
         return done(null);
     },
     admin_update_shift: (args) => {
+        assertEndNotInFuture(args.p_ended_at);
         const sh = mustFind('shifts', args.p_shift_id);
         Object.assign(sh, { started_at: args.p_started_at, ended_at: args.p_ended_at, location_id: args.p_location_id });
         return done(null);

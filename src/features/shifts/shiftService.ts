@@ -1,6 +1,8 @@
 import { supabase } from '@shared/api/supabaseClient';
 import { type Shift, type ShiftWithProfile, type User, ShiftSchema, ShiftWithProfileSchema } from '@shared/types';
 import { z } from 'zod';
+import { fetchAllPages } from '@shared/api/paging';
+import { AlreadyClockedInError, isUniqueViolation } from './clockErrors';
 
 /**
  * --- SHIFT SERVICE ---
@@ -34,7 +36,8 @@ export interface ActiveShiftStatus {
 
 export const shiftService = {
   /**
-   * Fetches the currently running shift for a specific user.
+   * Fetches the currently running shift for a specific user. There is at most
+   * one (unique index); should two ever exist, the newest wins instead of an error.
    */
   async getActiveShift(userId: string): Promise<Shift | null> {
     const { data, error } = await supabase
@@ -42,6 +45,8 @@ export const shiftService = {
       .select(SHIFT_SELECT)
       .eq('user_id', userId)
       .is('ended_at', null)
+      .order('started_at', { ascending: false })
+      .limit(1)
       .maybeSingle();
 
     if (error) throw error;
@@ -60,6 +65,8 @@ export const shiftService = {
       .select(STATUS_SELECT)
       .eq('user_id', userId)
       .is('ended_at', null)
+      .order('started_at', { ascending: false })
+      .limit(1)
       .maybeSingle();
 
     if (error) throw error;
@@ -94,22 +101,26 @@ export const shiftService = {
   },
 
   /**
-   * Fetches all shifts (past and present) for a specific user.
+   * Fetches all shifts (past and present) for a specific user, newest first.
+   * Paged: PostgREST stops at 1000 rows per request.
    */
   async getAllUserShifts(userId: string): Promise<Shift[]> {
-    const { data, error } = await supabase
-      .from('shifts')
-      .select(SHIFT_SELECT)
-      .eq("user_id", userId);
-
-    if (error) throw error;
-    if (!data) return [];
-
-    return z.array(ShiftSchema).parse(data);
+    return fetchAllPages(
+      (from, to) =>
+        supabase
+          .from('shifts')
+          .select(SHIFT_SELECT)
+          .eq('user_id', userId)
+          .order('started_at', { ascending: false })
+          .order('id', { ascending: true })
+          .range(from, to),
+      (data) => z.array(ShiftSchema).parse(data),
+    );
   },
 
   /**
-   * Starts a new shift.
+   * Starts a new shift. Throws {@link AlreadyClockedInError} when the user
+   * already has an open shift (clocked in from another device a moment ago).
    */
   async startShift(user: User, locationId: string): Promise<Shift> {
     const { data, error } = await supabase
@@ -124,7 +135,7 @@ export const shiftService = {
       .select()
       .single();
 
-    if (error) throw error;
+    if (error) throw isUniqueViolation(error) ? new AlreadyClockedInError() : error;
     return ShiftSchema.parse(data);
   },
 

@@ -1,5 +1,6 @@
 import { supabase } from '@shared/api/supabaseClient';
 import { inActiveOrg } from '@shared/api/orgScope';
+import { fetchAllPages } from '@shared/api/paging';
 import {
     type Shift,
     type Profile,
@@ -88,16 +89,19 @@ export const timesheetService = {
         return z.array(LocationSchema).parse(data ?? []);
     },
 
-    /** Every shift for one member, newest first. Filtering by month is done in the UI. */
+    /** Every shift for one member, newest first (paged). Filtering by month is done in the UI. */
     async getMemberShifts(userId: string): Promise<Shift[]> {
-        const { data, error } = await supabase
-            .from('shifts')
-            .select('*')
-            .eq('user_id', userId)
-            .order('started_at', { ascending: false });
-
-        if (error) throw error;
-        return z.array(ShiftSchema).parse(data ?? []);
+        return fetchAllPages(
+            (from, to) =>
+                supabase
+                    .from('shifts')
+                    .select('*')
+                    .eq('user_id', userId)
+                    .order('started_at', { ascending: false })
+                    .order('id', { ascending: true })
+                    .range(from, to),
+            (data) => z.array(ShiftSchema).parse(data),
+        );
     },
 
     /** Create a shift for a member (RPC enforces authorization + audits). */
@@ -145,14 +149,18 @@ export const timesheetService = {
      * for the "export everyone" action. `month` is `YYYY-MM`, or null for all-time.
      */
     async getMonthShifts(month: string | null): Promise<Shift[]> {
-        let query = supabase.from('shifts').select('*').order('started_at', { ascending: false });
-        if (month) {
-            const { start, end } = monthBounds(month);
-            query = query.gte('started_at', start).lt('started_at', end);
-        }
-        const { data, error } = await inActiveOrg(query);
-        if (error) throw error;
-        return z.array(ShiftSchema).parse(data ?? []);
+        const bounds = month ? monthBounds(month) : null;
+        return fetchAllPages(
+            (from, to) => {
+                let query = supabase.from('shifts').select('*');
+                if (bounds) query = query.gte('started_at', bounds.start).lt('started_at', bounds.end);
+                return inActiveOrg(query)
+                    .order('started_at', { ascending: false })
+                    .order('id', { ascending: true })
+                    .range(from, to);
+            },
+            (data) => z.array(ShiftSchema).parse(data),
+        );
     },
 
     /**

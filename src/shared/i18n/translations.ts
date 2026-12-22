@@ -1050,6 +1050,7 @@ export const en = {
     // Admin forms
     'admin.employeeUpdateError': 'Could not update employee.',
     'admin.moveHasDocuments': 'This person has documents in their current organization. Download or delete them first, then move the person.',
+    'admin.locationMoveHasHistory': 'This location already has shifts or other history, so it can’t move to another organization. Add a new location there and archive this one.',
     'admin.inviteEmailRequired': 'A valid email is required.',
     'admin.inviteSendError': 'Could not send the invitation.',
     'admin.invitePending': 'Invited',
@@ -3093,6 +3094,7 @@ export const cs: Record<TranslationKey, string> = {
     'common.you': 'Vy',
     'admin.employeeUpdateError': 'Zaměstnance se nepodařilo aktualizovat.',
     'admin.moveHasDocuments': 'Tento člověk má dokumenty ve své současné organizaci. Nejdřív je stáhněte nebo smažte, pak ho přesuňte.',
+    'admin.locationMoveHasHistory': 'Tahle pobočka už má směny nebo jinou historii, proto ji nejde přesunout do jiné organizace. Přidejte tam novou pobočku a tuhle archivujte.',
     'admin.inviteEmailRequired': 'Je vyžadován platný e-mail.',
     'admin.inviteSendError': 'Pozvánku se nepodařilo odeslat.',
     'admin.invitePending': 'Pozván',

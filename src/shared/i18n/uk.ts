@@ -968,6 +968,7 @@ export const uk: PartialDictionary = {
     'common.you': 'Ви',
     'admin.employeeUpdateError': 'Не вдалося оновити дані працівника.',
     'admin.moveHasDocuments': 'У цієї людини є документи в поточній організації. Спершу завантажте або видаліть їх, потім переносьте людину.',
+    'admin.locationMoveHasHistory': 'Ця локація вже має зміни чи іншу історію, тому її не можна перенести в іншу організацію. Додайте там нову локацію, а цю архівуйте.',
     'admin.inviteEmailRequired': 'Потрібна дійсна е-пошта.',
     'admin.inviteSendError': 'Не вдалося надіслати запрошення.',
     'admin.invitePending': 'Запрошено',

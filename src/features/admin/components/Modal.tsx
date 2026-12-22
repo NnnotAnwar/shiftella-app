@@ -8,6 +8,7 @@ import { FormError } from '@shared/components/FormError';
 import { useBackHandler } from '@shared/hooks/useBackHandler';
 import { Capacitor } from '@capacitor/core';
 import { Keyboard } from '@capacitor/keyboard';
+import { userError } from '@shared/utils/userError';
 
 /**
  * --- MODAL ---
@@ -205,7 +206,7 @@ export function ConfirmDialog({
             await onConfirm();
             onClose();
         } catch (err) {
-            setError(err instanceof Error ? err.message : t('common.actionFailedRetry'));
+            setError(userError(err, t, 'common.actionFailedRetry'));
             setIsBusy(false);
         }
     };

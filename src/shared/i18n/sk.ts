@@ -1924,4 +1924,9 @@ export const sk: PartialDictionary = {
     'audit.a.kiosk_pin_reset': 'PIN pre kiosk zrušený',
     'audit.viaKiosk': 'kiosk: {name}',
     'audit.kioskFails': 'chybných PINov: {n}',
+    'error.permission': 'Na to nemáte oprávnenie.',
+    'error.network': 'Nie ste pripojení. Skontrolujte internet a skúste to znova.',
+    'error.duplicate': 'Toto už existuje.',
+    'error.session': 'Prihlásenie vypršalo. Prihláste sa znova.',
+    'admin.loadError': 'Údaje tímu sa nepodarilo načítať.',
 };

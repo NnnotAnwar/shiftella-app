@@ -37,6 +37,7 @@ import { canManageBilling } from '@features/billing/useBilling';
 import { CalendarFeedCard } from './calendar/CalendarFeedCard';
 import { KioskPinCard } from '@features/kiosk/KioskPinCard';
 import { openFeedback } from '@features/feedback/feedbackSignal';
+import { userError } from '@shared/utils/userError';
 
 const APP_VERSION = __APP_VERSION__;
 
@@ -173,7 +174,7 @@ export default function SettingsPage() {
     try {
       await exportMyData();
     } catch (err) {
-      toast(err instanceof Error ? err.message : t('common.actionFailed'), 'error');
+      toast(userError(err, t), 'error');
     } finally {
       setExporting(false);
     }

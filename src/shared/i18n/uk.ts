@@ -1923,4 +1923,9 @@ export const uk: PartialDictionary = {
     'audit.a.kiosk_pin_reset': 'PIN для кіоску скинуто',
     'audit.viaKiosk': 'кіоск: {name}',
     'audit.kioskFails': 'неправильних PIN: {n}',
+    'error.permission': 'У вас немає дозволу на цю дію.',
+    'error.network': 'Немає з’єднання. Перевірте інтернет і спробуйте ще раз.',
+    'error.duplicate': 'Таке вже існує.',
+    'error.session': 'Сеанс завершився. Увійдіть знову.',
+    'admin.loadError': 'Не вдалося завантажити дані команди.',
 };

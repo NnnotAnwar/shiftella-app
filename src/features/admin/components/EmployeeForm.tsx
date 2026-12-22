@@ -15,6 +15,7 @@ import { canSetPersonalNumber, usePersonalNumbers } from '@features/timesheets/p
 import { visibleEmail } from '@shared/utils/demoEmail';
 import { canSetContractType, contractOf, useContractTypesQuery, useSetContractType } from '@features/leave/contractTypes';
 import { CONTRACT_TYPES, type ContractType } from '@shared/labourLaw';
+import { userError } from '@shared/utils/userError';
 
 /**
  * Edit an employee's name, role and (for people below you) hourly rate,
@@ -116,7 +117,7 @@ export function EmployeeForm({ employee, onClose }: { employee: Profile; onClose
                 setIsBusy(false);
                 return;
             }
-            setError(planFeatureMessage(err, t) ?? (err instanceof Error ? err.message : t('admin.employeeUpdateError')));
+            setError(planFeatureMessage(err, t) ?? userError(err, t, 'admin.employeeUpdateError'));
             setIsBusy(false);
         }
     };

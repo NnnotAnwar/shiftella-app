@@ -1966,6 +1966,11 @@ export const en = {
     'audit.a.kiosk_pin_reset': 'Kiosk PIN reset',
     'audit.viaKiosk': 'kiosk: {name}',
     'audit.kioskFails': '{n} wrong PINs',
+    'error.permission': "You don't have permission to do that.",
+    'error.network': 'No connection. Check your internet and try again.',
+    'error.duplicate': 'That already exists.',
+    'error.session': 'Your sign-in has expired. Sign in again.',
+    'admin.loadError': "Couldn't load the team data.",
 } as const;
 
 export type TranslationKey = keyof typeof en;
@@ -3908,6 +3913,11 @@ export const cs: Record<TranslationKey, string> = {
     'audit.a.kiosk_pin_reset': 'PIN pro kiosk zrušen',
     'audit.viaKiosk': 'kiosk: {name}',
     'audit.kioskFails': 'chybných PINů: {n}',
+    'error.permission': 'K tomu nemáte oprávnění.',
+    'error.network': 'Nejste připojeni. Zkontrolujte internet a zkuste to znovu.',
+    'error.duplicate': 'Tohle už existuje.',
+    'error.session': 'Přihlášení vypršelo. Přihlaste se znovu.',
+    'admin.loadError': 'Data týmu se nepodařilo načíst.',
 };
 
 /**

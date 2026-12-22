@@ -21,6 +21,7 @@ import { getRoleBadgeColor } from '@shared/utils/roleColors';
 import { LanguageToggle } from './AuthShell';
 import { PasswordField } from './PasswordField';
 import { MIN_PASSWORD, markRedeemed, redeemedHere } from './authFlows';
+import { userError } from '@shared/utils/userError';
 
 /**
  * --- ACCEPT INVITE PAGE ---
@@ -206,7 +207,7 @@ export function AcceptInvitePage() {
                     setError(
                         profileError.code === '23505'
                             ? t('profile.editor.usernameTaken')
-                            : profileError.message || t('invite.saveError'),
+                            : userError(profileError, t, 'invite.saveError'),
                     );
                     setBusy(false);
                     return;
@@ -216,7 +217,7 @@ export function AcceptInvitePage() {
             // Full reload so AuthProvider re-initialises with the now-complete session.
             window.location.replace('/');
         } catch (err) {
-            setError(err instanceof Error ? err.message : t('invite.setupError'));
+            setError(userError(err, t, 'invite.setupError'));
             setBusy(false);
         }
     };

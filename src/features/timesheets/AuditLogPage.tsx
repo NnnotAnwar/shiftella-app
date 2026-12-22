@@ -65,6 +65,7 @@ import type { TranslationKey } from '@shared/i18n/translations';
 import { fmtLeaveHours } from '@features/schedule/timeOffShared';
 import { PageHeader } from '@shared/components/PageHeader';
 import { isContractType } from '@shared/labourLaw';
+import { userError } from '@shared/utils/userError';
 
 const PAGE = 50;
 
@@ -274,7 +275,7 @@ function AuditLogInner() {
                     <div className="py-16 text-center space-y-1">
                         <p className="text-label text-red-500">{t('state.error')}</p>
                         <p className="text-small text-gray-400">
-                            {error instanceof Error ? error.message : t('audit.loadError')}
+                            {userError(error, t, 'audit.loadError')}
                         </p>
                     </div>
                 ) : isLoading ? (

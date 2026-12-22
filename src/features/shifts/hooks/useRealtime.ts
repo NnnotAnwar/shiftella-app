@@ -36,17 +36,29 @@ export function useShiftRealtime(user: User | null) {
         // mirroring the initial board fetch.
         const orgFilter = { filter: `organization_id=eq.${orgId}` };
 
-        // MOBILE ONLY: refetch when the app returns from background.
+        // Back from the background: events missed while the socket slept are
+        // never replayed — refetch the board and the bell (a tapped push opens it).
+        const refreshAfterSleep = () => {
+            qc.invalidateQueries({ queryKey: shiftKeys.all });
+            qc.invalidateQueries({ queryKey: ['notifications', userId] });
+        };
         let listener: PluginListenerHandle | null = null;
         let cancelled = false;
         if (Capacitor.isNativePlatform()) {
             App.addListener('appStateChange', ({ isActive }) => {
-                if (isActive) qc.invalidateQueries({ queryKey: shiftKeys.all });
+                if (isActive) refreshAfterSleep();
             }).then((l) => {
                 if (cancelled) l.remove();
                 else listener = l;
             });
         }
+        // Web / PWA / Telegram Mini App: the same after the tab was hidden a while.
+        let hiddenAt = 0;
+        const onVisibility = () => {
+            if (document.visibilityState === 'hidden') hiddenAt = Date.now();
+            else if (hiddenAt && Date.now() - hiddenAt > 60_000) refreshAfterSleep();
+        };
+        if (!Capacitor.isNativePlatform()) document.addEventListener('visibilitychange', onVisibility);
 
         let retryCount = 0;
         let retryTimer: ReturnType<typeof setTimeout> | null = null;
@@ -120,6 +132,8 @@ export function useShiftRealtime(user: User | null) {
                 )
                 .subscribe((status) => {
                     if (status === 'SUBSCRIBED') {
+                        // Reconnected after a drop: catch up on what happened meanwhile.
+                        if (retryCount > 0) refreshAfterSleep();
                         retryCount = 0;
                     } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
                         if (cancelled) return;
@@ -140,6 +154,7 @@ export function useShiftRealtime(user: User | null) {
             if (retryTimer) clearTimeout(retryTimer);
             if (activeChannel) supabase.removeChannel(activeChannel);
             if (listener) listener.remove();
+            document.removeEventListener('visibilitychange', onVisibility);
         };
     }, [user, qc]);
 }

@@ -172,10 +172,13 @@ export const shiftService = {
         previous_location_id: previousLocationId
       })
       .eq('id', shiftId)
+      // Clocked out meanwhile (kiosk / another device): no row, not the trigger's English refusal.
+      .is('ended_at', null)
       .select()
-      .single();
+      .maybeSingle();
 
     if (error) throw error;
+    if (!data) throw new Error('ALREADY_ENDED');
     return ShiftSchema.parse(data);
   }
 };

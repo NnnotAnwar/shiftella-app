@@ -536,6 +536,14 @@ const kioskRows = (orgId: unknown) => kioskTable().filter((d) => d.organization_
 const fakeFiles = new Map<string, Blob>();
 
 const rpcs: Record<string, (args: Row) => unknown> = {
+    // Push token (migration 20261222040002): moves the token to the signed-in user.
+    register_device_token: ({ p_token, p_platform }) => {
+        const list = db.device_tokens as Row[];
+        const kept = list.filter((r) => r.token !== p_token);
+        list.length = 0;
+        list.push(...kept, { id: uuid(), user_id: meId(), token: p_token, platform: p_platform, created_at: nowIso(), updated_at: nowIso() });
+        return null;
+    },
     // GDPR export (migration 20261220120000): the caller's own rows, one key per section.
     export_my_data: () => {
         const me = currentProfile();

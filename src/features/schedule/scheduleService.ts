@@ -23,6 +23,9 @@ export interface ScheduledInput {
 // Embed the member profile via the user_id FK for the manager's roster view.
 const SELECT = '*, profiles:user_id(username, first_name, last_name)';
 
+/** Ids per delete request (each uuid is ~37 characters of URL). */
+const REMOVE_CHUNK = 150;
+
 export const scheduleService = {
     /** Planned shifts starting in [startISO, endISO). Paged: a big team's month
      *  passes PostgREST's 1000-row cap, which cut the rota, its export and
@@ -101,14 +104,20 @@ export const scheduleService = {
     /** Unassign several rows at once (unticking members in the day editor). */
     async removeMany(ids: string[]): Promise<void> {
         if (ids.length === 0) return;
-        const { data, error } = await supabase.from('scheduled_shifts').delete().in('id', ids).select('id');
-        if (error) throw new Error(error.message);
+        // The ids travel in the URL (in.(…)); clearing a big team's month is
+        // hundreds of them — send them in chunks so no request gets too long.
+        let deleted = 0;
+        for (let i = 0; i < ids.length; i += REMOVE_CHUNK) {
+            const { data, error } = await supabase.from('scheduled_shifts').delete().in('id', ids.slice(i, i + REMOVE_CHUNK)).select('id');
+            if (error) throw new Error(error.message);
+            deleted += (data ?? []).length;
+        }
         // RLS (rota → delete) filters the rows silently: a role that may plan but
         // not delete got "nothing happened". Say so instead.
         // Zero rows can also mean they were already gone (a double tap, another
         // admin, a stale cache) — only a row that still exists means no right.
-        if ((data ?? []).length === 0) {
-            const { data: left, error: e2 } = await supabase.from('scheduled_shifts').select('id').in('id', ids);
+        if (deleted === 0) {
+            const { data: left, error: e2 } = await supabase.from('scheduled_shifts').select('id').in('id', ids.slice(0, REMOVE_CHUNK));
             if (e2) throw new Error(e2.message);
             if ((left ?? []).length > 0) throw new Error('NO_DELETE_RIGHT');
         }

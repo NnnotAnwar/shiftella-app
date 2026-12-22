@@ -939,6 +939,7 @@ export const uk: PartialDictionary = {
     'common.approve': 'Схвалити',
     'common.reject': 'Відхилити',
     'common.undo': 'Скасувати',
+    'common.removedToast': 'Видалено.',
     'common.back': 'Назад',
     'common.actionFailed': 'Дію не виконано.',
     'common.actionFailedRetry': 'Дію не виконано. Спробуйте ще раз.',

@@ -940,6 +940,7 @@ export const sk: PartialDictionary = {
     'common.approve': 'Schváliť',
     'common.reject': 'Zamietnuť',
     'common.undo': 'Späť',
+    'common.removedToast': 'Odstránené.',
     'common.back': 'Späť',
     'common.actionFailed': 'Akcia sa nepodarila.',
     'common.actionFailedRetry': 'Akcia sa nepodarila. Skúste to, prosím, znova.',

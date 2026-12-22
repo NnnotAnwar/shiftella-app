@@ -11,6 +11,7 @@ import { formatDateLong, weekdayLong, weekdayShortLabels } from '@shared/utils/d
 import { useAvailability } from './useAvailability';
 import { availabilityWindow } from './availabilityLogic';
 import type { Availability } from './types';
+import { useUndoableRemove } from '@shared/hooks/useUndoableRemove';
 
 /**
  * --- MY AVAILABILITY ---
@@ -49,6 +50,7 @@ function Seg<T extends string>({ value, onChange, options }: { value: T; onChang
 export function AvailabilityCard({ user }: { user: User }) {
     const t = useTranslation();
     const { mine, create, remove } = useAvailability(user);
+    const undo = useUndoableRemove((id, restore) => remove.mutate(id, { onError: restore }));
 
     const [open, setOpen] = useState(false);
     const [kind, setKind] = useState<'unavailable' | 'preferred'>('unavailable');
@@ -85,7 +87,7 @@ export function AvailabilityCard({ user }: { user: User }) {
 
     // Weekly rules first (Mon→Sun), then one-off dates (soonest first); past dates drop off.
     const entries = (mine.data ?? [])
-        .filter((e) => !e.specific_date || e.specific_date >= todayISO())
+        .filter((e) => !undo.hidden.has(e.id) && (!e.specific_date || e.specific_date >= todayISO()))
         .sort((a, b) => {
             if (!a.specific_date !== !b.specific_date) return a.specific_date ? 1 : -1;
             if (a.specific_date && b.specific_date) return a.specific_date.localeCompare(b.specific_date);
@@ -205,15 +207,14 @@ export function AvailabilityCard({ user }: { user: User }) {
                                     {cant ? <ProhibitIcon weight="bold" className="size-4" /> : <HeartIcon weight="fill" className="size-4" />}
                                 </span>
                                 <span className="min-w-0 flex-1">
-                                    <span className="block truncate text-meta font-semibold text-ink first-letter:uppercase dark:text-white">{whenLabel(e)}</span>
-                                    <span className="block truncate text-caption text-ink-soft dark:text-slate-400">
+                                    <span className="block break-words text-meta font-semibold text-ink first-letter:uppercase dark:text-white">{whenLabel(e)}</span>
+                                    <span className="block break-words text-caption text-ink-soft dark:text-slate-400">
                                         {[cant ? t('avail.unavailable') : t('avail.preferred'), win || t('schedule.allDay'), e.note].filter(Boolean).join(' · ')}
                                     </span>
                                 </span>
                                 <button
                                     type="button"
-                                    onClick={() => remove.mutate(e.id)}
-                                    disabled={remove.isPending}
+                                    onClick={() => undo.remove(e.id)}
                                     aria-label={`${t('timeoff.withdraw')}: ${whenLabel(e)}`}
                                     title={t('timeoff.withdraw')}
                                     className="flex size-7 shrink-0 items-center justify-center rounded-lg text-ink-soft transition-colors hover:bg-rose-500/10 hover:text-rose-600 dark:text-slate-400"

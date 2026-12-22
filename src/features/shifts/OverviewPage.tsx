@@ -221,7 +221,7 @@ export default function OverviewPage() {
       key: 'gross',
       header: t('overview.colGross'),
       align: 'right',
-      width: 'w-24',
+      width: 'w-28', // "41 год 37 хв" (uk) must fit
       hideOnMobile: true,
       className: 'text-xs font-bold tabular-nums whitespace-nowrap text-gray-600 dark:text-gray-300',
       footer: <span className="text-xs font-bold tabular-nums whitespace-nowrap dark:text-white">{fmtDuration(stats.totalGross)}</span>,
@@ -231,7 +231,7 @@ export default function OverviewPage() {
       key: 'break',
       header: t('overview.colBreak'),
       align: 'right',
-      width: 'w-24', // the monthly total ("−1h 30m") must fit
+      width: 'w-28', // the monthly total ("−2 год 30 хв") must fit
       hideOnMobile: true,
       className: 'text-xs font-bold tabular-nums whitespace-nowrap text-amber-600 dark:text-amber-400',
       footer: <span className="text-xs font-bold tabular-nums whitespace-nowrap text-amber-600 dark:text-amber-400">−{fmtDuration(stats.totalBreak)}</span>,
@@ -244,7 +244,7 @@ export default function OverviewPage() {
       key: 'net',
       header: t('overview.colNet'),
       align: 'right',
-      width: 'w-20 sm:w-24',
+      width: 'w-24 sm:w-28',
       footer: <span className="text-xs font-bold tabular-nums whitespace-nowrap text-emerald-700 dark:text-emerald-300">{fmtDuration(stats.totalHours)}</span>,
       render: (shift) => {
         const ongoing = !shift.ended_at;

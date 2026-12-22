@@ -31,6 +31,8 @@ export interface ScheduleExportLabels {
     colStart: string;
     colEnd: string;
     colNote: string;
+    /** Legend for the "*" on unpublished (draft) shifts, e.g. "* draft — not published yet". */
+    draftLegend: string;
 }
 
 export interface ScheduleExportSection {
@@ -67,6 +69,9 @@ export interface ScheduleExportContext {
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');
+/** Drafts are marked "*" so a printed rota can't pass a plan nobody published as final. */
+const draftMark = (s: ScheduledShift) => (s.published ? '' : '*');
+const hasDrafts = (shifts: ScheduledShift[]) => shifts.some((s) => !s.published);
 const dayKey = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
 /** Full Mon-first weeks covering the month. */
@@ -122,6 +127,12 @@ function memberDayMap(shifts: ScheduledShift[]): Map<string, ScheduledShift[]> {
     return map;
 }
 
+/** "Title · Generated on: date" — plus the draft legend when the section has drafts. */
+function subtitle(labels: ScheduleExportLabels, shifts: ScheduledShift[]): string {
+    const base = `${labels.title} · ${labels.generatedOn}: ${formatDateNumeric(new Date())}`;
+    return hasDrafts(shifts) ? `${base} · ${labels.draftLegend}` : base;
+}
+
 /** One grid cell as plain text: letter/mark, times, or a leave code.
  *  `allDayMark` is the fallback for an all-day cell with no location letter —
  *  '✓' on screen/Excel, '•' for PDF (the embedded font has no checkmark glyph). */
@@ -129,7 +140,7 @@ function gridCellText(section: ScheduleExportGridSection, byDay: Map<string, Sch
     const items = byDay.get(`${memberId}|${date}`) ?? [];
     if (items.length > 0) {
         return items
-            .map((s) => (s.all_day || section.isLetter?.(s) ? section.code || allDayMark : `${formatTime(s.starts_at)}–${formatTime(s.ends_at)}`))
+            .map((s) => (s.all_day || section.isLetter?.(s) ? section.code || allDayMark : `${formatTime(s.starts_at)}–${formatTime(s.ends_at)}`) + draftMark(s))
             .join('\n');
     }
     return section.leaveFor?.(memberId, date) ?? '';
@@ -155,7 +166,7 @@ function buildGridPdf(ctx: ScheduleExportContext): jsPDF {
         doc.text(`${section.name} — ${ctx.periodLabel}`, 14, 16);
         doc.setFontSize(9);
         doc.setTextColor(120);
-        doc.text(`${ctx.labels.title} · ${ctx.labels.generatedOn}: ${formatDateNumeric(new Date())}`, 14, 22);
+        doc.text(subtitle(ctx.labels, section.shifts), 14, 22);
 
         // Two bands like the on-screen grid (1–15 / 16–end): bigger, printable
         // cells. Σ only on the second band, same as the interface.
@@ -226,7 +237,7 @@ function buildPdf(ctx: ScheduleExportContext): jsPDF {
         doc.text(`${section.name} — ${ctx.periodLabel}`, 14, 16);
         doc.setFontSize(9);
         doc.setTextColor(120);
-        doc.text(`${ctx.labels.title} · ${ctx.labels.generatedOn}: ${formatDateNumeric(new Date())}`, 14, 22);
+        doc.text(subtitle(ctx.labels, section.shifts), 14, 22);
 
         autoTable(doc, {
             startY: 27,
@@ -237,7 +248,7 @@ function buildPdf(ctx: ScheduleExportContext): jsPDF {
                     if (day.getMonth() !== month - 1) return '';
                     const items = byDay.get(dayKey(day)) ?? [];
                     const lines = items.map((s) =>
-                        s.all_day ? section.label(s) : `${formatTime(s.starts_at)}–${formatTime(s.ends_at)} ${section.label(s)}`,
+                        (s.all_day ? section.label(s) : `${formatTime(s.starts_at)}–${formatTime(s.ends_at)} ${section.label(s)}`) + draftMark(s),
                     );
                     return [String(day.getDate()), ...lines].join('\n');
                 }),
@@ -272,7 +283,7 @@ async function buildExcel(ctx: ScheduleExportContext) {
             const byDay = memberDayMap(section.shifts);
             const aoa: (string | number)[][] = [
                 [`${section.name} — ${ctx.periodLabel}`],
-                [`${L.generatedOn}: ${formatDateNumeric(new Date())}`],
+                [`${L.generatedOn}: ${formatDateNumeric(new Date())}`, ...(hasDrafts(section.shifts) ? [L.draftLegend] : [])],
                 [],
                 [L.colMember, ...Array.from({ length: days }, (_, d) => d + 1), 'Σ'],
                 ...section.rows.map((row) => [
@@ -300,7 +311,7 @@ async function buildExcel(ctx: ScheduleExportContext) {
         const rows = [...section.shifts].sort((a, b) => a.starts_at.localeCompare(b.starts_at));
         const aoa: (string | number)[][] = [
             [`${section.name} — ${ctx.periodLabel}`],
-            [`${L.generatedOn}: ${formatDateNumeric(new Date())}`],
+            [`${L.generatedOn}: ${formatDateNumeric(new Date())}`, ...(hasDrafts(section.shifts) ? [L.draftLegend] : [])],
             [],
             [L.colDate, L.colDay, L.colMember, L.colStart, L.colEnd, L.colNote],
             ...rows.map((s) => {
@@ -308,7 +319,7 @@ async function buildExcel(ctx: ScheduleExportContext) {
                 return [
                     `${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear()}`,
                     weekdayShortLabels()[(d.getDay() + 6) % 7],
-                    section.label(s),
+                    section.label(s) + draftMark(s),
                     s.all_day ? '—' : formatTime(s.starts_at),
                     s.all_day ? '—' : formatTime(s.ends_at),
                     s.note ?? '',

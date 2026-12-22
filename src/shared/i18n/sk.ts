@@ -216,6 +216,7 @@ export const sk: PartialDictionary = {
     'schedule.colStart': 'Začiatok',
     'schedule.colEnd': 'Koniec',
     'schedule.colNote': 'Poznámka',
+    'schedule.exportDraftLegend': '* koncept — zatiaľ nezverejnené',
     'schedule.noLocation': 'Bez miesta',
     'schedule.nextShift': 'Ďalšia zmena',
     'nav.admin': 'Správa',

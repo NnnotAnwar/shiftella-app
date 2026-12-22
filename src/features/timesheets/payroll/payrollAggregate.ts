@@ -357,6 +357,24 @@ function netHoursBetween(shifts: PayrollShift[], from: string, to: string): numb
 }
 
 /**
+ * Kinds where the person is working, just not on site: they stay on the rota
+ * (clear_shifts_for_time_off leaves them). A day of these that is also clocked
+ * is already in `worked` — it must not lower the limit too.
+ */
+const WORKING_ABSENCES: ReadonlySet<LeaveKind> = new Set<LeaveKind>(['home_office', 'business_trip']);
+
+/** How much one approved absence lowers the week's overtime limit. */
+function limitShare(t: PayrollTimeOff, monday: string, sunday: string, shifts: PayrollShift[], holidays: ReadonlySet<string>): number {
+    if (!WORKING_ABSENCES.has(t.kind)) return absenceShare(t, monday, sunday, holidays)?.hours ?? 0;
+    const clocked = new Set(shifts.filter((s) => s.ended_at).map((s) => localDate(new Date(s.started_at))));
+    let sum = 0;
+    for (let d = monday; d <= sunday; d = addDaysStr(d, 1)) {
+        if (!clocked.has(d)) sum += absenceShare(t, d, d, holidays)?.hours ?? 0;
+    }
+    return sum;
+}
+
+/**
  * HPP overtime, week by week, for the weeks ending in the month: worked net
  * hours (shift counted on its start day) above the weekly hours less the
  * approved absence hours in that week. Pass one person's shifts and approved
@@ -373,7 +391,7 @@ export function overtimeFor(
     for (const monday of overtimeWeeksOf(month).mondays) {
         const sunday = addDaysStr(monday, 6);
         const worked = netHoursBetween(shifts, monday, sunday);
-        const absent = timeOff.reduce((a, t) => a + (absenceShare(t, monday, sunday, holidays)?.hours ?? 0), 0);
+        const absent = timeOff.reduce((a, t) => a + limitShare(t, monday, sunday, shifts, holidays), 0);
         const limit = Math.max(0, weeklyHours - absent);
         const over = worked - limit;
         if (over > 0.005) out.push({ monday, worked: round2(worked), limit: round2(limit), over: round2(over) });

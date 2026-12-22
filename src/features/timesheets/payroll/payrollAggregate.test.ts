@@ -299,6 +299,21 @@ describe('overtime weeks (Mon–Sun, counted in the month of the Sunday)', () =>
         expect(report(late, [], '2026-12').rows[0].overtimeHours).toBe(2.5);
     });
 
+    it('home office / business trip lower the limit only on days nobody clocked', () => {
+        // Home office Mon–Fri 2–6 Nov (40 h), and the person clocks 8–16 (7.5 h net) every day:
+        // 37.5 h is a normal week, not 37.5 h of overtime (the limit used to drop to 0).
+        const clocked = weekdays(2026, 11, [2, 3, 4, 5, 6], 8, 16);
+        const ho = leave({ kind: 'home_office', starts_on: '2026-11-02', ends_on: '2026-11-06', hours: 40 });
+        expect(report(clocked, [ho]).rows[0].overtimeHours).toBe(0);
+        // Clocked only Mon–Tue (15 h net): Wed–Fri (24 h) still lower the limit → 40 − 24 = 16, no overtime.
+        expect(report(weekdays(2026, 11, [2, 3], 8, 16), [ho]).rows[0].overtimeHours).toBe(0);
+        // …but working long on the clocked days still shows: Mon–Tue 2 × 10 h (19 h net) vs 16 → 3 h.
+        expect(report(weekdays(2026, 11, [2, 3], 8, 18), [ho]).rows[0].overtimeHours).toBe(3);
+        // A business trip day with a clocked 10 h shift: 9.5 h net vs 40 → no overtime either.
+        const trip = leave({ kind: 'business_trip', starts_on: '2026-11-02', ends_on: '2026-11-02', hours: 8 });
+        expect(report(weekdays(2026, 11, [2], 8, 18), [trip]).rows[0].overtimeHours).toBe(0);
+    });
+
     it('open shifts are not overtime', () => {
         const shifts = [...weekdays(2026, 11, [2, 3, 4, 5]), shift(at(2026, 11, 6, 8), null)];
         expect(report(shifts).rows[0].overtimeHours).toBe(0);

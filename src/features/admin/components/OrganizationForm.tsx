@@ -69,7 +69,7 @@ export function OrganizationForm({ org, onClose }: { org?: Organization; onClose
                     <TextInput
                         value={name}
                         onChange={(e) => handleNameChange(e.target.value)}
-                        placeholder="Acme Hospitality"
+                        placeholder={t('admin.ph.orgName')}
                         autoFocus
                     />
                 </Field>
@@ -80,7 +80,7 @@ export function OrganizationForm({ org, onClose }: { org?: Organization; onClose
                             setSlugTouched(true);
                             setSlug(e.target.value);
                         }}
-                        placeholder="acme-hospitality"
+                        placeholder={t('admin.ph.orgSlug')}
                     />
                 </Field>
                 <FormError message={error} />

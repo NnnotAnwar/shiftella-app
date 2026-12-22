@@ -268,7 +268,7 @@ export function AppShell() {
                       {toastItem.action.label}
                     </button>
                   )}
-                  <button onClick={() => toastStore.dismiss(toastItem.id)} aria-label="Dismiss" className="shrink-0 -m-1 p-1 hover:bg-white/20 rounded-lg transition-colors">
+                  <button onClick={() => toastStore.dismiss(toastItem.id)} aria-label={t('common.close')} className="shrink-0 -m-1 p-1 hover:bg-white/20 rounded-lg transition-colors">
                     <XIcon weight="bold" className="w-4 h-4" />
                   </button>
                 </div>

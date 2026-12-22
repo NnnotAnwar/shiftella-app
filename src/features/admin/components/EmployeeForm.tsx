@@ -127,10 +127,10 @@ export function EmployeeForm({ employee, onClose }: { employee: Profile; onClose
             <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="grid grid-cols-2 gap-3">
                     <Field label={t('profile.field.firstName')}>
-                        <TextInput value={firstName} onChange={(e) => setFirstName(e.target.value)} placeholder="Jane" autoFocus />
+                        <TextInput value={firstName} onChange={(e) => setFirstName(e.target.value)} placeholder={t('admin.ph.firstName')} autoFocus />
                     </Field>
                     <Field label={t('profile.field.lastName')}>
-                        <TextInput value={lastName} onChange={(e) => setLastName(e.target.value)} placeholder="Doe" />
+                        <TextInput value={lastName} onChange={(e) => setLastName(e.target.value)} placeholder={t('admin.ph.lastName')} />
                     </Field>
                 </div>
 

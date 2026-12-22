@@ -1974,6 +1974,20 @@ export const en = {
     'unit.h': 'h',
     'unit.min': 'min',
     'timeoff.removedToast': 'Time off removed.',
+    'nav.closeMenu': 'Close menu',
+    'nav.primary': 'Main navigation',
+    'time.hour': 'Hour',
+    'time.minute': 'Min',
+    'ts.viewProfile': "View {name}'s profile",
+    'notif.unread': 'Unread',
+    'error.boundaryBody': 'An unexpected error occurred. Reloading usually fixes it.',
+    'error.reload': 'Reload app',
+    'admin.ph.firstName': 'Jane',
+    'admin.ph.lastName': 'Doe',
+    'admin.ph.email': 'new.member@company.com',
+    'admin.ph.locationName': 'Prague — Main Office',
+    'admin.ph.orgName': 'Acme Hospitality',
+    'admin.ph.orgSlug': 'acme-hospitality',
 } as const;
 
 export type TranslationKey = keyof typeof en;
@@ -3924,6 +3938,20 @@ export const cs: Record<TranslationKey, string> = {
     'unit.h': 'h',
     'unit.min': 'min',
     'timeoff.removedToast': 'Volno odebráno.',
+    'nav.closeMenu': 'Zavřít menu',
+    'nav.primary': 'Hlavní navigace',
+    'time.hour': 'Hodina',
+    'time.minute': 'Min',
+    'ts.viewProfile': 'Zobrazit profil: {name}',
+    'notif.unread': 'Nepřečteno',
+    'error.boundaryBody': 'Došlo k nečekané chybě. Obvykle pomůže aplikaci znovu načíst.',
+    'error.reload': 'Znovu načíst aplikaci',
+    'admin.ph.firstName': 'Jana',
+    'admin.ph.lastName': 'Nováková',
+    'admin.ph.email': 'jana.novakova@firma.cz',
+    'admin.ph.locationName': 'Praha — Vinohrady',
+    'admin.ph.orgName': 'Kavárna U Mostu',
+    'admin.ph.orgSlug': 'kavarna-u-mostu',
 };
 
 /**

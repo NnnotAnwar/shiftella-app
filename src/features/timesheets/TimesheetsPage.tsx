@@ -627,7 +627,7 @@ function TimesheetsInner() {
                         <button
                             onClick={() => setProfileOpen(true)}
                             className="flex items-center gap-3 min-w-0 flex-1 text-left rounded-xl -m-1 p-1 hover:bg-gray-50 dark:hover:bg-white/5 transition-colors"
-                            aria-label={`View ${memberName(selected)}'s profile`}
+                            aria-label={t('ts.viewProfile', { name: memberName(selected) })}
                         >
                             <div className="w-10 h-10 rounded-full bg-emerald-100 dark:bg-emerald-900/40 border-2 border-white dark:border-white/10 flex items-center justify-center text-emerald-700 dark:text-emerald-400 text-xs font-bold shrink-0 overflow-hidden">
                                 <AvatarPhoto userId={selected.id}>{getFullInitials(selected.first_name, selected.last_name)}</AvatarPhoto>

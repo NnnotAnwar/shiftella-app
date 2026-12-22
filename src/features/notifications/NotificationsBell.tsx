@@ -393,7 +393,7 @@ export function NotificationsBell({ variant = 'header' }: { variant?: 'header' |
                                             </div>
                                             <div className="min-w-0 flex-1">
                                                 <div className="flex items-center gap-1.5">
-                                                    {fresh && <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" aria-label="Unread" />}
+                                                    {fresh && <span role="img" className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" aria-label={t('notif.unread')} />}
                                                     <p className={`min-w-0 break-words text-small-strong ${fresh ? 'text-gray-900 dark:text-white' : 'text-gray-600 dark:text-gray-300'}`}>
                                                         {title}
                                                     </p>

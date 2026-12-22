@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, useLayoutEffect, useCallback } from 'react
 import { createPortal } from 'react-dom';
 import { motion } from 'framer-motion';
 import { ClockIcon, CaretDownIcon } from '@phosphor-icons/react';
+import { useTranslation } from '@shared/preferences/PreferencesContext';
 
 /**
  * --- TIME PICKER ---
@@ -32,6 +33,7 @@ interface TimePickerProps {
 }
 
 export function TimePicker({ value, onChange, disabled, placeholder, ...rest }: TimePickerProps) {
+    const t = useTranslation();
     const [isOpen, setIsOpen] = useState(false);
     const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
     const triggerRef = useRef<HTMLButtonElement>(null);
@@ -145,7 +147,7 @@ export function TimePicker({ value, onChange, disabled, placeholder, ...rest }: 
                     >
                         <div className="grid grid-cols-2 gap-2">
                             <div>
-                                <p className="text-micro text-gray-400 mb-1.5 px-1">Hour</p>
+                                <p className="text-micro text-gray-400 mb-1.5 px-1">{t('time.hour')}</p>
                                 <div ref={hoursRef} className="max-h-44 overflow-y-auto overscroll-contain pr-1 space-y-0.5 scrollbar-hide">
                                     {HOURS.map((hour) => (
                                         <button
@@ -161,7 +163,7 @@ export function TimePicker({ value, onChange, disabled, placeholder, ...rest }: 
                                 </div>
                             </div>
                             <div>
-                                <p className="text-micro text-gray-400 mb-1.5 px-1">Min</p>
+                                <p className="text-micro text-gray-400 mb-1.5 px-1">{t('time.minute')}</p>
                                 <div ref={minutesRef} className="max-h-44 overflow-y-auto overscroll-contain pr-1 space-y-0.5 scrollbar-hide">
                                     {MINUTES.map((minute) => (
                                         <button

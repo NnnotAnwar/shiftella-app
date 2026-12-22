@@ -114,7 +114,7 @@ export function LocationForm({ location, onClose, defaultOrgId }: { location?: L
                     <TextInput
                         value={name}
                         onChange={(e) => setName(e.target.value)}
-                        placeholder="Prague — Main Office"
+                        placeholder={t('admin.ph.locationName')}
                         autoFocus
                     />
                 </Field>

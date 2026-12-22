@@ -83,12 +83,13 @@ const KioskClockSchema = z.union([
         error: z.string(),
         locked_until: z.string().nullable().optional(),
         started_at: z.string().nullable().optional(),
+        ended_at: z.string().nullable().optional(),
         name: z.string().nullable().optional(),
     }),
 ]);
 export type KioskClockResult = z.infer<typeof KioskClockSchema>;
 /** Server answers plus `offline` when the request never got through. */
-export type KioskError = 'invalid' | 'unpaired' | 'plan' | 'rate_limited' | 'device_locked' | 'locked' | 'wrong_pin' | 'not_member' | 'too_soon' | 'offline' | 'network_required' | 'already_in';
+export type KioskError = 'invalid' | 'unpaired' | 'plan' | 'rate_limited' | 'device_locked' | 'locked' | 'wrong_pin' | 'not_member' | 'too_soon' | 'just_out' | 'offline' | 'network_required' | 'already_in';
 
 const KioskPairSchema = z.union([
     z.object({ ok: z.literal(true), token: z.string(), label: z.string(), location: z.string().nullable().optional() }),

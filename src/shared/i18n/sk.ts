@@ -1895,6 +1895,7 @@ export const sk: PartialDictionary = {
     'kiosk.err.lockedUntil': 'Príliš veľa chybných PINov. Skúste to po {time}.',
     'kiosk.err.slowDown': 'Na tomto zariadení je príliš veľa pokusov. Počkajte pár minút.',
     'kiosk.err.tooSoon': 'Príchod máte zapísaný o {time}. Odchod pôjde zapísať až minútu po príchode — skúste to o chvíľu.',
+    'kiosk.err.justOut': 'Odchod máte zapísaný o {time}. Nový príchod pôjde zapísať až minútu po odchode — skúste to o chvíľu.',
     'kiosk.err.alreadyIn': 'Príchod už máte zapísaný.',
     'kiosk.err.offline': 'Zariadenie nie je pripojené na internet. Nič sa neuložilo — skúste to znova, keď bude online.',
     'kiosk.err.plan': 'Kiosk je súčasťou tarifu Team.',

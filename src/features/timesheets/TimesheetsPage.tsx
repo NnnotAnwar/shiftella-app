@@ -196,7 +196,10 @@ function TimesheetsInner() {
         const now = new Date();
         return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
     });
-    const [editing, setEditing] = useState<{ shift: Shift | null } | null>(null);
+    // `seq` keys the editor: every open is a fresh form, even reopening the same
+    // shift (or "new") while the previous one is still animating out.
+    const [editing, setEditing] = useState<{ shift: Shift | null; seq: number } | null>(null);
+    const openSeq = useRef(0);
     const [deleting, setDeleting] = useState<Shift | null>(null);
     const [exportOpen, setExportOpen] = useState(false);
     const [exporting, setExporting] = useState(false);
@@ -473,7 +476,7 @@ function TimesheetsInner() {
                     width: 'w-16 sm:w-24',
                     render: (s: Shift) => (
                         <div className="flex justify-end">
-                            <ActionButtons name={`${formatDateShort(s.started_at)} ${fmtTimeRange(s)}`} onEdit={() => setEditing({ shift: s })} onDelete={() => setDeleting(s)} />
+                            <ActionButtons name={`${formatDateShort(s.started_at)} ${fmtTimeRange(s)}`} onEdit={() => setEditing({ shift: s, seq: ++openSeq.current })} onDelete={() => setDeleting(s)} />
                         </div>
                     ),
                 },
@@ -678,7 +681,7 @@ function TimesheetsInner() {
                         </p>
                         {canEdit && (
                             <button
-                                onClick={() => setEditing({ shift: null })}
+                                onClick={() => setEditing({ shift: null, seq: ++openSeq.current })}
                                 className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500 text-white text-label shadow-lg shadow-emerald-500/20 hover:bg-emerald-600 active:scale-95 transition-all"
                             >
                                 <PlusIcon weight="bold" className="w-4 h-4" /> {t('ts.addShift')}
@@ -709,7 +712,7 @@ function TimesheetsInner() {
                 {editing && selected && (
                     <ShiftEditorModal
                         // Keyed: reopening during the exit animation must not reuse the last form's state.
-                        key={editing.shift?.id ?? 'new'}
+                        key={editing.seq}
                         member={selected}
                         shift={editing.shift}
                         locations={locations}

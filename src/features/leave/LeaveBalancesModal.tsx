@@ -207,7 +207,7 @@ function MemberEditor({ row, year, onBack }: { row: LeaveBalance; year: number; 
         onError: () => setError(t('common.actionFailed')),
     });
     const delM = useMutation({ mutationFn: (id: string) => leaveService.deleteAdjustment(id), onSuccess: refresh, onError: () => setError(t('common.actionFailed')) });
-    const undoDel = useUndoableRemove((id, restore) => delM.mutate(id, { onError: restore }));
+    const undoDel = useUndoableRemove((id) => delM.mutateAsync(id));
     const shownAdjustments = (adjustments.data ?? []).filter((a) => !undoDel.hidden.has(a.id));
 
     const agreement = isAgreementRow(row);

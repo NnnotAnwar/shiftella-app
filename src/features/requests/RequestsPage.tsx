@@ -33,9 +33,9 @@ export function RequestsPage() {
     const [tab, setTab] = useState<Tab>(canObserve ? 'review' : 'mine');
     const [requesting, setRequesting] = useState(false);
     const [asking, setAsking] = useState(false);
-    const undo = useUndoableRemove((key, restore) => {
+    const undo = useUndoableRemove(async (key) => {
         const item = mine.find((i) => i.key === key);
-        if (item) withdraw.mutate(item, { onError: restore });
+        if (item) await withdraw.mutateAsync(item);
     });
 
     // Looking at your own requests clears the "new decision" badge.

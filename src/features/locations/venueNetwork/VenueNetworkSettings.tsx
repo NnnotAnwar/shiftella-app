@@ -23,17 +23,23 @@ export function VenueNetworkSettings({ locationId, organizationId, checkOn }: { 
     const { networks, exemptions, members, addCurrent, remove, setCheck, setExemptions } = useVenueNetwork(locationId, organizationId);
     const [label, setLabel] = useState('');
     // Removing a network is one tap + Undo: it can only be saved again on site.
-    const undo = useUndoableRemove((id, restore) => remove.mutate(id, { onError: restore }));
+    const undo = useUndoableRemove((id) => remove.mutateAsync(id));
     const list = (networks.data ?? []).filter((n) => !undo.hidden.has(n.id));
     const full = list.length >= MAX_VENUE_NETWORKS;
     const none = !networks.isLoading && list.length === 0;
     // The server switches the check off with the last network; mirror that here.
     const on = checkOn && list.length > 0;
 
-    const save = () =>
+    // A network removed a moment ago is only hidden until its Undo toast ends:
+    // finish those deletes first, or re-adding the same network would return the
+    // hidden row and the delete would then remove it (and the 3-network limit
+    // would still count it).
+    const save = async () => {
+        await undo.flush();
         addCurrent.mutate(label.trim() || null, {
             onSuccess: () => setLabel(''),
         });
+    };
 
     return (
         <div className="space-y-2.5 rounded-xl bg-white/55 p-3 ring-1 ring-ink/5 dark:bg-white/4 dark:ring-white/6">

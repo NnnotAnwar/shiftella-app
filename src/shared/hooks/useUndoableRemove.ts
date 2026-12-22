@@ -1,23 +1,32 @@
-import { useCallback, useState } from 'react';
-import { toast } from '@shared/toast/toastStore';
+import { useCallback, useRef, useState } from 'react';
+import { toast, toastStore } from '@shared/toast/toastStore';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
 
 /**
  * One tap + Undo for removing a row (the app's rule for frequent actions — no
  * confirm popups). `remove(id)` hides the row at once and shows a toast with
  * Undo; the real delete (`commit`) runs only when the toast expires. `commit`
- * gets a `restore` callback: call it if the delete fails so the row comes back
- * (the mutation's own onError shows the error).
+ * returns the request's promise (use `mutateAsync`): if it rejects, the row
+ * comes back (the mutation's own onError shows the error). Using the promise,
+ * not per-call `mutate` callbacks, keeps that working when two removals
+ * overlap on the same mutation.
  *
- *   const undo = useUndoableRemove((id, restore) => del.mutate(id, { onError: restore }));
+ * `restore(id)` brings a row back and cancels its pending delete. `flush()`
+ * commits every pending removal now — call it before an action that must see
+ * them done (e.g. adding a row back that is only hidden, or a count limit).
+ *
+ *   const undo = useUndoableRemove((id) => del.mutateAsync(id));
  *   rows.filter((r) => !undo.hidden.has(r.id))
  *   <button onClick={() => undo.remove(r.id)} />
  */
-export function useUndoableRemove(commit: (id: string, restore: () => void) => void, defaultMessage?: string) {
+export function useUndoableRemove(commit: (id: string) => Promise<unknown>, defaultMessage?: string) {
     const t = useTranslation();
     const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set());
+    /** Removals waiting for their toast to expire: row id → toast id. */
+    const pending = useRef(new Map<string, number>());
 
     const restore = useCallback((id: string) => {
+        pending.current.delete(id);
         setHidden((prev) => {
             if (!prev.has(id)) return prev;
             const next = new Set(prev);
@@ -26,13 +35,31 @@ export function useUndoableRemove(commit: (id: string, restore: () => void) => v
         });
     }, []);
 
-    const remove = (id: string, message?: string) => {
-        setHidden((prev) => new Set(prev).add(id));
-        toast(message ?? defaultMessage ?? t('common.removedToast'), 'success', {
-            action: { label: t('common.undo'), onClick: () => restore(id) },
-            onExpire: () => commit(id, () => restore(id)),
-        });
+    const run = (id: string) => {
+        pending.current.delete(id);
+        return commit(id).catch(() => restore(id));
     };
 
-    return { hidden, remove, restore };
+    const remove = (id: string, message?: string) => {
+        if (pending.current.has(id)) return; // a double tap: already on its way out
+        setHidden((prev) => new Set(prev).add(id));
+        const toastId = toast(message ?? defaultMessage ?? t('common.removedToast'), 'success', {
+            action: { label: t('common.undo'), onClick: () => restore(id) },
+            // Restored meanwhile (Undo, or restore() from code): nothing to delete.
+            onExpire: () => {
+                if (pending.current.has(id)) void run(id);
+            },
+        });
+        pending.current.set(id, toastId);
+    };
+
+    const flush = () =>
+        Promise.all(
+            [...pending.current.entries()].map(([id, toastId]) => {
+                toastStore.dismiss(toastId, true); // closes the toast without its onExpire
+                return run(id);
+            }),
+        );
+
+    return { hidden, remove, restore, flush };
 }

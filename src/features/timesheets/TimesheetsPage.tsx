@@ -423,7 +423,7 @@ function TimesheetsInner() {
             key: 'gross',
             header: t('overview.colGross'),
             align: 'right',
-            width: 'w-20',
+            width: 'w-28', // "7 год 50 хв" (uk) must fit
             hideOnMobile: true,
             className: 'text-xs font-bold tabular-nums whitespace-nowrap text-gray-600 dark:text-gray-300',
             footer: <span className="text-xs font-bold tabular-nums dark:text-white">{fmtHours(totals.gross)}</span>,
@@ -433,7 +433,7 @@ function TimesheetsInner() {
             key: 'break',
             header: t('overview.colBreak'),
             align: 'right',
-            width: 'w-20',
+            width: 'w-24',
             hideOnMobile: true,
             className: 'text-xs font-bold tabular-nums text-amber-500',
             footer: <span className="text-xs font-bold tabular-nums text-amber-500">-{fmtHours(totals.brk)}</span>,
@@ -446,7 +446,7 @@ function TimesheetsInner() {
             key: 'net',
             header: t('overview.colNet'),
             align: 'right',
-            width: canEdit ? 'w-16 sm:w-20' : 'w-20 sm:w-24',
+            width: canEdit ? 'w-24 sm:w-28' : 'w-24 sm:w-28',
             footer: <span className="text-xs font-bold tabular-nums whitespace-nowrap text-emerald-600 dark:text-emerald-400">{fmtHours(totals.net)}</span>,
             render: (s) => {
                 const ongoing = !s.ended_at;

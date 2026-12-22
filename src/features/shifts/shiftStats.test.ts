@@ -78,7 +78,7 @@ describe('fmtDuration', () => {
 
     it('formats hours and minutes', () => {
         expect(fmtDuration(8.25)).toBe('8\u00a0h 15\u00a0min');
-        expect(fmtDuration(1)).toBe('1\u00a0h 0\u00a0min');
+        expect(fmtDuration(1)).toBe('1\u00a0h'); // whole hours: no "0 min"
     });
 
     it('drops the hour part under an hour', () => {

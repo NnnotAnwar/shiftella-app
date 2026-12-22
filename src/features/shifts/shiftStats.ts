@@ -49,7 +49,10 @@ export function fmtDuration(h: number): string {
     const hrs = Math.floor(totalMin / 60);
     const min = totalMin % 60;
     const m = `${min}${NBSP}${unit('unit.min')}`;
-    return hrs > 0 ? `${hrs}${NBSP}${unit('unit.h')} ${m}` : m;
+    if (hrs === 0) return m;
+    const hPart = `${hrs}${NBSP}${unit('unit.h')}`;
+    // Whole hours read "8 h", not "8 h 0 min".
+    return min === 0 ? hPart : `${hPart} ${m}`;
 }
 
 /** Fixed, language-neutral hours for exports (PDF / CSV): 7.5 -> "7.5h". */

@@ -66,6 +66,7 @@ export const sk: PartialDictionary = {
     'schedule.release': 'Uvoľniť z tímu',
     'schedule.claimTaken': 'Tento človek už má vedúceho.',
     'schedule.notYourTeam': 'Tento človek nie je vo vašom tíme.',
+    'schedule.noDeleteRight': 'Vaša rola nemôže mazať z rozpisu — požiadajte administrátora.',
     'schedule.noFree': 'Žiadni voľní členovia.',
     'schedule.teamOnly': 'Len môj tím',
     'schedule.viewCalendar': 'Kalendár',

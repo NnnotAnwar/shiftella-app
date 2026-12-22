@@ -51,7 +51,12 @@ const FANOUT = new Set([
     'timeoff_requested', 'swap_requested', 'swap_approved', 'swap_declined', 'request_submitted', 'document_expiring',
     // One org-wide audit row + a row per person told about it (posted → members, claimed → the poster).
     'open_shift_posted', 'open_shift_claimed',
+    // The late member + each manager told (subject = the late member, 20261222210000).
+    'late_15', 'late_60',
 ]);
+
+/** Fan-outs where one run writes several SUBJECTS at the same instant: the subject is part of the key. */
+const PER_SUBJECT = new Set(['document_expiring', 'late_15', 'late_60']);
 
 export function dedupeFanout<
     T extends { action: string; created_at: string; actor_id: string | null; subject_id?: string | null; details?: { document_id?: string | null } | null },
@@ -59,8 +64,10 @@ export function dedupeFanout<
     const seen = new Set<string>();
     return rows.filter((r) => {
         if (!FANOUT.has(r.action)) return true;
-        // One cron run reminds about several documents at the same instant.
-        const doc = r.action === 'document_expiring' ? `|${r.subject_id ?? ''}|${r.details?.document_id ?? ''}` : '';
+        // Older late rows have no subject: several people's alerts of one run would merge — keep them.
+        if (PER_SUBJECT.has(r.action) && r.action !== 'document_expiring' && !r.subject_id) return true;
+        // One cron run reminds about several documents / late people at the same instant.
+        const doc = PER_SUBJECT.has(r.action) ? `|${r.subject_id ?? ''}|${r.details?.document_id ?? ''}` : '';
         const key = `${r.action}|${r.created_at}|${r.actor_id ?? ''}${doc}`;
         if (seen.has(key)) return false;
         seen.add(key);

@@ -55,6 +55,8 @@ export const scheduleService = {
         createdBy: string,
         rows: Array<
             Pick<ScheduledInput, 'user_id' | 'starts_at' | 'ends_at' | 'all_day'> & {
+                /** Undo puts a removed shift back under its own id (its confirmation can follow). */
+                id?: string;
                 location_id?: string | null;
                 note?: string | null;
                 published?: boolean;
@@ -65,6 +67,7 @@ export const scheduleService = {
         if (rows.length === 0) return;
         const { error } = await supabase.from('scheduled_shifts').insert(
             rows.map((r) => ({
+                ...(r.id ? { id: r.id } : {}),
                 user_id: r.user_id,
                 organization_id: orgId,
                 location_id: r.location_id !== undefined ? r.location_id : common.location_id,

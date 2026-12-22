@@ -9,9 +9,34 @@ import { formatDateLong } from '@shared/utils/date';
  * still ahead ("3 left · next Fri 20 Nov"). Counted in shifts, not hours: many
  * rota entries are all-day, which carry no planned duration.
  */
-export function MonthPlanCard({ planned, worked, now }: { planned: ScheduledShift[]; worked: number; now: number }) {
+const THREE_H = 3 * 60 * 60 * 1000;
+
+export function MonthPlanCard({
+    planned,
+    worked,
+    now,
+    clockedInAt = null,
+}: {
+    planned: ScheduledShift[];
+    worked: number;
+    now: number;
+    /** started_at of the running clock-in, if any — it already counts as worked. */
+    clockedInAt?: string | null;
+}) {
+    // The planned shift being worked right now (closest start within ±3 h of the
+    // clock-in, as auto-end matches) is in "worked" already — not also "left".
+    const inProgressId = (() => {
+        if (!clockedInAt) return null;
+        const at = new Date(clockedInAt).getTime();
+        let best: { id: string; d: number } | null = null;
+        for (const s of planned) {
+            const d = Math.abs(new Date(s.starts_at).getTime() - at);
+            if (d <= THREE_H && (!best || d < best.d)) best = { id: s.id, d };
+        }
+        return best?.id ?? null;
+    })();
     const t = useTranslation();
-    const upcoming = planned.filter((s) => new Date(s.ends_at).getTime() > now).sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+    const upcoming = planned.filter((s) => s.id !== inProgressId && new Date(s.ends_at).getTime() > now).sort((a, b) => a.starts_at.localeCompare(b.starts_at));
     const pct = planned.length > 0 ? Math.min(100, (worked / planned.length) * 100) : 0;
 
     return (

@@ -21,6 +21,8 @@ import { timesheetService } from '@features/timesheets/timesheetService';
 import { formatTime } from '@shared/utils/date';
 import type { ScheduledShift, TimeOff } from '@shared/types';
 import { scheduleService } from './scheduleService';
+import { shiftConfirmationService } from './confirmation/shiftConfirmationService';
+import { shiftConfirmationKeys } from './confirmation/shiftConfirmationKeys';
 import { UserProfileModal } from '@features/profile/components/UserProfileModal';
 import { ScheduledShiftEditor, type DayEditorResult, type EditorWarning } from './components/ScheduledShiftEditor';
 import { MonthCalendar } from './components/MonthCalendar';
@@ -560,11 +562,12 @@ export default function SchedulePage() {
                         action: {
                             label: t('common.undo'),
                             onClick: () =>
-                                quickM.mutate(() =>
-                                    scheduleService.createMany(
+                                quickM.mutate(async () => {
+                                    await scheduleService.createMany(
                                         user.organization_id,
                                         user.id,
                                         here.map((s) => ({
+                                            id: s.id,
                                             user_id: s.user_id,
                                             starts_at: s.starts_at,
                                             ends_at: s.ends_at,
@@ -573,8 +576,11 @@ export default function SchedulePage() {
                                             published: !!s.published,
                                         })),
                                         { location_id: locId },
-                                    ),
-                                ),
+                                    );
+                                    // …and the employee's confirmation, if they had confirmed it.
+                                    const back = await shiftConfirmationService.restoreAfterUndo(here.filter((s) => s.published).map((s) => s.id)).catch(() => 0);
+                                    if (back > 0) qc.invalidateQueries({ queryKey: shiftConfirmationKeys.org(user.organization_id) });
+                                }),
                         },
                     }),
             });

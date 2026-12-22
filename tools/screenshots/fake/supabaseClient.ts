@@ -561,6 +561,9 @@ const kioskRows = (orgId: unknown) => kioskTable().filter((d) => d.organization_
 const fakeFiles = new Map<string, Blob>();
 
 const rpcs: Record<string, (args: Row) => unknown> = {
+    // Undo of a removed rota shift (20261222220000): the fake never deletes the
+    // confirmation, so there is nothing to bring back.
+    restore_shift_confirmations: () => 0,
     // Push token (migration 20261222040002): moves the token to the signed-in user.
     register_device_token: ({ p_token, p_platform }) => {
         const list = db.device_tokens as Row[];

@@ -199,9 +199,12 @@ function AnalyticsBody({ data, lang }: { data: Analytics; lang: string }) {
     const punct = punctuality(data.lateness);
     // A running period compares against the plan up to today, not the whole month.
     const today = localToday();
-    const running = data.to >= today;
+    // A period that hasn't started yet (next month) shows its whole plan and no
+    // variance — "of 0 h planned so far · −100 %" said nothing useful.
+    const started = data.from <= today;
+    const running = started && data.to >= today;
     const plannedToDate = running ? data.days.filter((d) => d.day <= today).reduce((sum, d) => sum + d.planned, 0) : totals.planned;
-    const varPct = variance(totals.worked, plannedToDate);
+    const varPct = started ? variance(totals.worked, plannedToDate) : null;
     const bucketLabel = (b: HoursBucket) => fmtDay(b.key, lang);
     const locName = (name: string | null) => name ?? t('analytics.noLocation');
 

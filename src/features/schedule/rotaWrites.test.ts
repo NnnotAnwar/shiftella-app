@@ -60,6 +60,14 @@ describe('planCopyMonth', () => {
         expect(rows.every((r) => new Date(r.starts_at).getDate() === 8)).toBe(true);
     });
 
+    it('a night shift copied onto a DST night keeps its wall-clock end', () => {
+        // Sat 27 Feb 2027 22:00 → 06:00; copied to Sat 27 Mar 2027 (clocks go forward that night).
+        const source = [timed('n', 'u', 2027, 2, 27, 22, 30)];
+        const [row] = planCopyMonth({ monthKey: '2027-03', canPlan: () => true, dayLocked: () => false, source, existing: [] });
+        expect(new Date(row.starts_at).getDate()).toBe(27);
+        expect([new Date(row.ends_at).getDate(), new Date(row.ends_at).getHours()]).toEqual([28, 6]);
+    });
+
     it('skips days on leave that locks the day', () => {
         const source = [dayRow('a', 'u', 2026, 6, 10)];
         expect(planCopyMonth({ ...base, source, existing: [] })).toHaveLength(1);

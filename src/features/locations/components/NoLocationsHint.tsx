@@ -3,6 +3,7 @@ import { MapPinPlusIcon, MapPinIcon } from '@phosphor-icons/react';
 import { useAuthContext } from '@features/auth/AuthContext';
 import { canManageLocations } from '@shared/auth/permissions';
 import { buttonClass } from '@shared/components/buttonStyles';
+import { EmptyState } from '@shared/components/EmptyState';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
 
 /** Opens Team → Locations with the "new location" form already open. */
@@ -47,18 +48,13 @@ export function NoLocationsHint({
     ) : null;
 
     return (
-        <div
-            className={`flex flex-col items-center text-center ${variant === 'card' ? 'glass rounded-2xl px-5 py-6' : 'px-3 py-4'} ${className}`}
-            role="status"
-        >
-            <div className="mb-2.5 flex size-11 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-300">
-                <MapPinIcon weight="duotone" className="size-6" aria-hidden />
-            </div>
-            <p className="text-body-strong text-pretty text-ink dark:text-white">{manager ? t('noLoc.title') : t('noLoc.staffTitle')}</p>
-            <p className="mt-1 max-w-xs text-caption text-pretty text-ink-soft dark:text-slate-400">
-                {manager ? t('noLoc.hint') : t('noLoc.staffHint')}
-            </p>
-            {action && <div className="mt-3.5">{action}</div>}
-        </div>
+        <EmptyState
+            icon={MapPinIcon}
+            variant={variant}
+            title={manager ? t('noLoc.title') : t('noLoc.staffTitle')}
+            hint={manager ? t('noLoc.hint') : t('noLoc.staffHint')}
+            action={action}
+            className={className}
+        />
     );
 }

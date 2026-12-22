@@ -93,7 +93,7 @@ const COPY: Record<Language, Copy> = {
         emailLang: { cs: 'česky', en: 'anglicky' },
         pending: 'Pozvánka odeslána',
         resend: 'Poslat znovu',
-        resendWhy: 'Samostatné „poslat znovu“ aplikace nemá: s pozvánkou už vznikl účet. Odeberte {name} košem a pozvěte znovu — přijde nový odkaz.',
+        resendWhy: 'Dokud {name} pozvánku nepřijme, stačí ho pozvat znovu stejným e-mailem — přijde nový odkaz. Kdo ji nepřijme do 14 dnů a nemá v rozpisu žádnou směnu, z týmu sám zmizí.',
         remove: 'Odebrat',
         removed: 'Odebráno: {name}',
         removedWhy: 'Odkaz z pozvánky přestane fungovat a v tarifu se uvolní místo.',
@@ -124,7 +124,7 @@ const COPY: Record<Language, Copy> = {
         emailLang: { cs: 'in Czech', en: 'in English' },
         pending: 'Invitation sent',
         resend: 'Send again',
-        resendWhy: 'The app has no separate resend: the invitation already made the account. Remove {name} with the bin and invite again — a fresh link goes out.',
+        resendWhy: 'Until {name} accepts, just invite the same e-mail again — a fresh link goes out. Anyone who hasn\'t accepted within 14 days and has no shift on the rota leaves the team on their own.',
         remove: 'Remove',
         removed: '{name} removed',
         removedWhy: 'The invitation link stops working and a place on the plan frees up.',
@@ -155,7 +155,7 @@ const COPY: Record<Language, Copy> = {
         emailLang: { cs: 'po česky', en: 'po anglicky' },
         pending: 'Pozvánka odoslaná',
         resend: 'Poslať znova',
-        resendWhy: 'Samostatné „poslať znova“ aplikácia nemá: s pozvánkou už vznikol účet. Odoberte {name} košom a pozvite znova — príde nový odkaz.',
+        resendWhy: 'Kým {name} pozvánku neprijme, stačí ho pozvať znova tým istým e-mailom — príde nový odkaz. Kto ju neprijme do 14 dní a nemá v rozpise žiadnu zmenu, z tímu sám zmizne.',
         remove: 'Odobrať',
         removed: 'Odobrané: {name}',
         removedWhy: 'Odkaz z pozvánky prestane fungovať a v tarife sa uvoľní miesto.',
@@ -186,7 +186,7 @@ const COPY: Record<Language, Copy> = {
         emailLang: { cs: 'чеською', en: 'англійською' },
         pending: 'Запрошення надіслано',
         resend: 'Надіслати ще раз',
-        resendWhy: 'Окремого «надіслати ще раз» у застосунку немає: із запрошенням уже створено обліковий запис. Видаліть {name} кошиком і запросіть знову — прийде нове посилання.',
+        resendWhy: 'Поки {name} не прийме запрошення, просто запросіть ту саму адресу ще раз — прийде нове посилання. Хто не прийме його за 14 днів і не має змін у графіку, зникне з команди сам.',
         remove: 'Видалити',
         removed: 'Видалено: {name}',
         removedWhy: 'Посилання із запрошення перестане працювати, а в тарифі звільниться місце.',
@@ -251,12 +251,21 @@ export default function InvitePeoplePlayground() {
         say({ at: 'top', tone: 'warn', title: message, why: isOwner ? fill(c.nudgeOwnerWhy, { seePlans: t('billing.seePlans') }) : c.nudgeAdminWhy });
     };
 
+    // Not accepted yet → the same invite form sends a fresh link (invite-employee re-sends).
+    const resend = (m: Member) => say({ at: 'list', tone: 'ok', title: fill(c.sent, { email: m.email }), why: fill(c.resendWhy, { name: nameOf(m) }) });
     const send = () => {
         const address = email.trim().toLowerCase();
         if (!address.includes('@')) return say({ at: 'form', tone: 'error', title: t('admin.inviteEmailRequired'), why: c.noAtWhy });
         // invite-employee: member limit first, then an existing account.
         if (!canAddOne(plan, 'members', members.length)) {
             return say({ at: 'form', tone: 'error', title: inviteErrorMessage({ code: 'PLAN_LIMIT_MEMBERS', limit: max ?? undefined }, t, t('admin.inviteSendError')), why: c.limitFormWhy });
+        }
+        // Invited but not accepted yet: the same form sends the invitation again.
+        const pending = members.find((m) => m.email === address && m.invited);
+        if (pending) {
+            setFormOpen(false);
+            setEmail('');
+            return resend(pending);
         }
         if (members.some((m) => m.email === address)) {
             return say({ at: 'form', tone: 'error', title: inviteErrorMessage({ code: 'email_exists' }, t, t('admin.inviteSendError')), why: c.existsWhy });
@@ -272,8 +281,6 @@ export default function InvitePeoplePlayground() {
         say({ at: 'list', tone: 'ok', title: fill(c.sent, { email: address }), why });
     };
 
-    const resend = (m: Member) =>
-        say({ at: 'list', tone: 'error', title: inviteErrorMessage({ code: 'email_exists' }, t, t('admin.inviteSendError')), why: fill(c.resendWhy, { name: nameOf(m) }) });
     const remove = (m: Member) => {
         setMembers((l) => l.filter((x) => x.key !== m.key));
         if (editing === m.key) setEditing(null);

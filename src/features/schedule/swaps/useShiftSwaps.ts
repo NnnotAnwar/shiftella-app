@@ -1,11 +1,12 @@
-import { useEffect, useId } from 'react';
+import { useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@shared/api/supabaseClient';
+import { uniqueChannelName } from '@shared/api/realtimeChannels';
 import { toast } from '@shared/toast/toastStore';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
 import type { User } from '@shared/types';
 import { usePlanErrorHandler } from '@features/billing/useBilling';
-import { swapBlockReason, swapService } from './swapService';
+import { swapErrorKey, swapService } from './swapService';
 
 export const swapKeys = { all: ['shift-swaps'] as const };
 
@@ -19,14 +20,13 @@ export function useShiftSwaps(user: User | null) {
     const t = useTranslation();
     const qc = useQueryClient();
     const planError = usePlanErrorHandler();
-    const channelId = useId();
 
     const list = useQuery({ queryKey: swapKeys.all, queryFn: swapService.list, enabled: !!user });
 
     useEffect(() => {
         if (!user) return;
         const ch = supabase
-            .channel(`shift-swaps:${user.organization_id}:${channelId}`)
+            .channel(uniqueChannelName(`shift-swaps:${user.organization_id}`))
             .on('postgres_changes', { event: '*', schema: 'public', table: 'shift_swaps', filter: `organization_id=eq.${user.organization_id}` }, () => {
                 qc.invalidateQueries({ queryKey: swapKeys.all });
             })
@@ -34,21 +34,26 @@ export function useShiftSwaps(user: User | null) {
         return () => {
             supabase.removeChannel(ch);
         };
-    }, [user, channelId, qc]);
+    }, [user, qc]);
 
     const refresh = () => {
         qc.invalidateQueries({ queryKey: swapKeys.all });
         qc.invalidateQueries({ queryKey: ['schedule'] });
     };
     const blockedMsg = (e: unknown) => {
-        const r = swapBlockReason(e);
-        return r ? t(`swap.blocked_${r}` as 'swap.blocked_busy') : t('swap.error');
+        const key = swapErrorKey(e);
+        return key ? t(key) : t('swap.error');
     };
 
     const offer = useMutation({
         mutationFn: (shiftId: string) => swapService.offer(shiftId),
         onSuccess: refresh,
-        onError: (e) => planError(e) || toast(t('swap.error'), 'error'),
+        // e.g. offered meanwhile on another device / it already started: reload so
+        // the row shows its real state instead of a dead "Offer" button.
+        onError: (e) => {
+            refresh();
+            if (!planError(e)) toast(t('swap.error'), 'error');
+        },
     });
     const take = useMutation({
         mutationFn: (id: string) => swapService.take(id),
@@ -64,7 +69,11 @@ export function useShiftSwaps(user: User | null) {
     const withdraw = useMutation({
         mutationFn: (id: string) => swapService.withdraw(id),
         onSuccess: refresh,
-        onError: () => toast(t('swap.error'), 'error'),
+        // Already decided / taken back elsewhere: reload so the stale chip goes away.
+        onError: () => {
+            refresh();
+            toast(t('swap.error'), 'error');
+        },
     });
 
     return { list, swaps: list.data ?? [], offer, take, withdraw, blockedMsg };

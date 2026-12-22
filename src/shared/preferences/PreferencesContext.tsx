@@ -30,6 +30,15 @@ interface PreferencesContextType {
 const STORAGE = { language: 'language', timeFormat: 'time-format' } as const;
 const defaultLocationKey = (userId: string) => `default-location-id:${userId}`;
 
+/** A signed-in session is kept in localStorage under supabase-js's "sb-<ref>-auth-token". */
+function hasStoredSession(): boolean {
+    try {
+        return Object.keys(localStorage).some((k) => k.startsWith('sb-') && k.endsWith('-auth-token'));
+    } catch {
+        return false;
+    }
+}
+
 function readLanguage(): Language {
     // A link that names its language (/?lang=en, the hreflang alternates) wins and is kept.
     const fromUrl = languageFromSearch(window.location.search);
@@ -39,14 +48,14 @@ function readLanguage(): Language {
     }
     const v = localStorage.getItem(STORAGE.language);
     if (isLanguage(v)) return v;
-    // No saved choice yet. Public pages: Czech (sk / uk browsers get theirs), so search
-    // engines, which render as en-US, index the Czech page; kept, so the app that
-    // follows sign-up speaks the language the visitor just read. Elsewhere (invite
-    // links, kiosk, the native apps) → follow the browser (cs / sk / uk, else English).
-    if (!Capacitor.isNativePlatform() && isPublicPath(window.location.pathname)) {
-        const lang = detectPublicLanguage(browserLanguages());
-        localStorage.setItem(STORAGE.language, lang);
-        return lang;
+    // No saved choice yet. A signed-out visitor on a public web page: Czech (sk / uk
+    // browsers get theirs), so search engines, which render as en-US, index the Czech
+    // page. Not saved — a guess is not a choice; the provider saves the language once
+    // someone signs in, so the app that follows sign-up speaks the language just read.
+    // Everyone else ("/" is also the signed-in home, invite links, kiosk, the native
+    // apps) → follow the browser (cs / sk / uk, else English).
+    if (!Capacitor.isNativePlatform() && isPublicPath(window.location.pathname) && !hasStoredSession()) {
+        return detectPublicLanguage(browserLanguages());
     }
     return detectLanguage(browserLanguages());
 }
@@ -112,7 +121,8 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
     setLocalePreference(language);
 
     const setLanguage = useCallback((lang: Language) => {
-        const before = readLanguage();
+        const saved = localStorage.getItem(STORAGE.language);
+        const before = isLanguage(saved) ? saved : lang;
         localStorage.setItem(STORAGE.language, lang);
         setLanguageState(lang);
         // The demo picks its sample texts once, at load: reload so they follow the new language.
@@ -125,6 +135,9 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
     // only the language column is written, so category toggles are untouched.
     useEffect(() => {
         if (!userId) return;
+        // Signed in without a saved choice (e.g. right after sign-up on the Czech landing
+        // page): keep the language in use, so a reload doesn't switch it.
+        if (!isLanguage(localStorage.getItem(STORAGE.language))) localStorage.setItem(STORAGE.language, language);
         void supabase
             .from('notification_preferences')
             .upsert({ user_id: userId, language, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });

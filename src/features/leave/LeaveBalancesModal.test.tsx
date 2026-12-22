@@ -80,6 +80,21 @@ describe('LeaveBalancesModal', () => {
         expect(leaveService.addAdjustment).toHaveBeenCalledWith('eva', 'vacation', 16, 'carry-over', new Date().getFullYear());
     });
 
+    it('the editor shows the refetched numbers after an adjustment, not the row it opened with', async () => {
+        renderModal(true);
+        await userEvent.click(await screen.findByRole('button', { name: 'leave.edit: Eva' }));
+        expect(screen.getByText('leave.ofTotal:96 h,160 h')).toBeInTheDocument();
+        const original = vi.mocked(leaveService.balances).getMockImplementation()!;
+        const before = await original(new Date().getFullYear());
+        vi.mocked(leaveService.balances).mockImplementation(async () =>
+            before.map((b) => (b.user_id === 'eva' ? { ...b, vacation_adjust: 16, vacation_left: 112 } : b)),
+        );
+        await userEvent.type(screen.getByRole('textbox', { name: 'leave.adjustHours' }), '16');
+        await userEvent.click(screen.getByRole('button', { name: 'leave.adjustAdd' }));
+        expect(await screen.findByText('leave.ofTotal:112 h,176 h')).toBeInTheDocument();
+        vi.mocked(leaveService.balances).mockImplementation(original);
+    });
+
     it('settings: switching a kind on and saving', async () => {
         renderModal(true);
         await userEvent.click(await screen.findByRole('button', { name: 'leave.tabSettings' }));

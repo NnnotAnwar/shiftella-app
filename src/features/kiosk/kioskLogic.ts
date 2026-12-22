@@ -72,7 +72,7 @@ export function kioskGreeting(res: Extract<KioskClockResult, { ok: true }>, t: T
 }
 
 /** What the screen says for a refusal. Wrong PIN and "no PIN set" read the same. */
-export function kioskErrorText(error: string, t: T, extra: { until?: string | null; started?: string | null } = {}): string {
+export function kioskErrorText(error: string, t: T, extra: { until?: string | null; started?: string | null; ended?: string | null } = {}): string {
     switch (error as KioskError) {
         case 'wrong_pin':
         case 'not_member':
@@ -84,6 +84,10 @@ export function kioskErrorText(error: string, t: T, extra: { until?: string | nu
             return t('kiosk.err.slowDown');
         case 'too_soon':
             return t('kiosk.err.tooSoon', { time: extra.started ?? '' });
+        case 'just_out':
+            return t('kiosk.err.justOut', { time: extra.ended ?? '' });
+        case 'already_in':
+            return t('kiosk.err.alreadyIn');
         case 'offline':
             return t('kiosk.err.offline');
         case 'network_required':

@@ -1,5 +1,6 @@
 /* eslint-disable react-refresh/only-export-components */
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { authService } from './authService';
 import { type User } from '@shared/types';
 import { supabase } from '@shared/api/supabaseClient';
@@ -18,6 +19,13 @@ interface AuthContextType {
   user: User | null; // The logged-in user, or null.
   isLoading: boolean; // True during the first profile load.
   isAuthChecking: boolean; // True until the initial session check resolves.
+  /**
+   * The session is fine but the profile couldn't be loaded (network, RLS, a
+   * missing row). The login page says so instead of spinning forever.
+   */
+  profileError: boolean;
+  /** Forget profileError (a new sign-in attempt starts). */
+  clearProfileError: () => void;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>; // Re-pull the profile (e.g. after editing it).
   /** Superadmin: work inside another organization (null = back to their own). */
@@ -28,25 +36,71 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUserState] = useState<User | null>(null);
+  const qc = useQueryClient();
+  // Who the cached data belongs to. Several query keys carry no user / org id
+  // (['schedule', month], ['schedule-members'], …): another account signing in
+  // on the same device must not see them, even for the 30 s staleTime.
+  const loadedId = useRef<string | null>(null);
   // Queries read the active org synchronously, so set it before React renders.
   const setUser = useCallback((next: User | null) => {
+    const id = next?.id ?? null;
+    if (id !== loadedId.current) {
+      if (loadedId.current !== null) qc.clear();
+      loadedId.current = id;
+    }
     setActiveOrgId(next?.organization_id ?? null);
     setUserState(next);
-  }, []);
+  }, [qc]);
   const [isLoading, setIsLoading] = useState(true);
   const [isAuthChecking, setIsAuthChecking] = useState(true);
+  const [profileError, setProfileError] = useState(false);
+  const clearProfileError = useCallback(() => setProfileError(false), []);
 
   useEffect(() => {
     let active = true;
 
-    const loadProfile = async (userId: string) => {
+    // `signOutOnFail`: a fresh sign-in whose profile can't load would leave a
+    // session the app can't use — sign out so the next attempt starts clean.
+    // (Not on the initial restore: an offline start keeps its session.)
+    const loadProfile = async (userId: string, signOutOnFail = false) => {
+      // Only a profile that is really missing signs out. A network blip or a
+      // parse error (also on a SIGNED_IN echoed from another tab) keeps the session.
+      let missing = false;
       try {
         const profile = await authService.getUserProfile(userId);
-        if (active) setUser(profile ?? null);
+        if (!profile) {
+          missing = true;
+          throw new Error('Profile not found.');
+        }
+        if (active) {
+          setProfileError(false);
+          setUser(profile);
+        }
       } catch (err) {
         console.error('Failed to load profile:', err);
-        if (active) setUser(null);
+        if (!active) return;
+        // .single() reports "no row" as PGRST116.
+        if ((err as { code?: string } | null)?.code === 'PGRST116') missing = true;
+        // The tab / app came back (supabase-js re-emits SIGNED_IN) while the network
+        // isn't up yet: keep the user we have — bouncing to /login lost the page.
+        if (!missing && loadedId.current === userId) return;
+        setUser(null);
+        setProfileError(true);
+        if (signOutOnFail && missing) await authService.signOut().catch(() => undefined);
+        // Offline start: try again once the network is back.
+        if (!missing) retryOnline(userId);
       }
+    };
+
+    let onlineRetry: (() => void) | null = null;
+    const retryOnline = (userId: string) => {
+      if (onlineRetry) window.removeEventListener('online', onlineRetry);
+      onlineRetry = () => {
+        if (onlineRetry) window.removeEventListener('online', onlineRetry);
+        onlineRetry = null;
+        if (active) void loadProfile(userId);
+      };
+      window.addEventListener('online', onlineRetry);
     };
 
     // 1. Initial session restore — flip isAuthChecking only AFTER the profile is
@@ -73,11 +127,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setUser(null);
         return;
       }
-      loadProfile(session.user.id);
+      void loadProfile(session.user.id, event === 'SIGNED_IN');
     });
 
     return () => {
       active = false;
+      if (onlineRetry) window.removeEventListener('online', onlineRetry);
       sub.subscription.unsubscribe();
     };
   }, [setUser]);
@@ -111,7 +166,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [refreshUser],
   );
 
-  const value = { user, isLoading, isAuthChecking, logout, refreshUser, switchOrg };
+  const value = { user, isLoading, isAuthChecking, profileError, clearProfileError, logout, refreshUser, switchOrg };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

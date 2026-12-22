@@ -74,8 +74,9 @@ export function DatePicker({ value, onChange, disabled, ...rest }: DatePickerPro
         place();
     }, [isOpen, place, viewY, viewM]);
 
+    // A bare "YYYY-MM-DD" parses as UTC midnight — the day before west of UTC.
     const label = value
-        ? formatDateLong(value)
+        ? formatDateLong(`${value}T00:00:00`)
         : t('common.pickDate');
 
     const prev = () => { if (viewM === 0) { setViewM(11); setViewY((y) => y - 1); } else setViewM((m) => m - 1); };
@@ -120,11 +121,11 @@ export function DatePicker({ value, onChange, disabled, ...rest }: DatePickerPro
                         className="glass glass-menu z-70 w-64 rounded-2xl p-2.5"
                     >
                         <div className="flex items-center justify-between mb-2 px-1">
-                            <button type="button" onClick={prev} className="p-1.5 hover:bg-ink/5 dark:hover:bg-white/8 rounded-lg transition-colors">
+                            <button type="button" onClick={prev} aria-label={t('picker.prevMonth')} className="flex size-8 items-center justify-center hover:bg-ink/5 dark:hover:bg-white/8 rounded-lg transition-colors">
                                 <CaretLeftIcon weight="bold" className="size-3 text-ink dark:text-white" />
                             </button>
                             <span className="font-display font-bold text-sm text-ink dark:text-white">{monthLong(new Date(viewY, viewM, 1))} {viewY}</span>
-                            <button type="button" onClick={next} className="p-1.5 hover:bg-ink/5 dark:hover:bg-white/8 rounded-lg transition-colors">
+                            <button type="button" onClick={next} aria-label={t('picker.nextMonth')} className="flex size-8 items-center justify-center hover:bg-ink/5 dark:hover:bg-white/8 rounded-lg transition-colors">
                                 <CaretRightIcon weight="bold" className="size-3 text-ink dark:text-white" />
                             </button>
                         </div>

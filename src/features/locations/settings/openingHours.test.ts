@@ -64,3 +64,13 @@ describe('full-day shifts (the location letter)', () => {
         expect(isHoursShift(b.starts_at, b.ends_at, false, bar)).toBe(true);
     });
 });
+
+describe('isOutsideHours on the DST days (Prague: 29 Mar / 25 Oct 2026)', () => {
+    const day = openingHours('08:00', '16:00');
+    it('an 08:00–16:00 shift is inside 08:00–16:00 hours on a 23 h and a 25 h day', () => {
+        expect(isOutsideHours(at('2026-03-29', '08:00'), at('2026-03-29', '16:00'), day)).toBe(false);
+        expect(isOutsideHours(at('2026-10-25', '08:00'), at('2026-10-25', '16:00'), day)).toBe(false);
+        expect(isOutsideHours(at('2026-10-25', '08:00'), at('2026-10-25', '16:30'), day)).toBe(true);
+    });
+});
+

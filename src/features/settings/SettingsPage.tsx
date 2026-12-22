@@ -1,6 +1,7 @@
 import { AnimatePresence } from 'framer-motion';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Button } from '@shared/components/Button';
 import { Capacitor } from '@capacitor/core';
 import {
   CheckIcon,
@@ -37,6 +38,7 @@ import { canManageBilling } from '@features/billing/useBilling';
 import { CalendarFeedCard } from './calendar/CalendarFeedCard';
 import { KioskPinCard } from '@features/kiosk/KioskPinCard';
 import { openFeedback } from '@features/feedback/feedbackSignal';
+import { userError } from '@shared/utils/userError';
 
 const APP_VERSION = __APP_VERSION__;
 
@@ -155,9 +157,12 @@ export default function SettingsPage() {
     usePreferences();
   const { locations } = useShiftContext();
   const { user, logout } = useAuthContext();
-  const { prefs, update: updatePrefs } = useNotificationPrefs();
+  const { prefs, loaded: prefsLoaded, failed: prefsFailed, retry: retryPrefs, update: updatePrefs } = useNotificationPrefs();
   const biometricEnabled = useBiometricEnabled();
   const isReviewer = (user?.role.rank ?? 0) >= 30;
+  // Request notifications go to whoever may decide requests (requests:write —
+  // custom roles included, see notify.ts), not to a fixed level.
+  const getsRequests = can(user, 'requests.decide');
   // Managers who ticked "don't show again" on the holiday warning can bring it back.
   const holidayWarn = useDismissibleWarning(HOLIDAY_WARNING_KEY);
   const canPlan = can(user, 'rota.edit');
@@ -173,14 +178,14 @@ export default function SettingsPage() {
     try {
       await exportMyData();
     } catch (err) {
-      toast(err instanceof Error ? err.message : t('common.actionFailed'), 'error');
+      toast(userError(err, t), 'error');
     } finally {
       setExporting(false);
     }
   };
 
   const handleDelete = async () => {
-    await deleteMyAccount();
+    await deleteMyAccount(t);
     await logout();
   };
 
@@ -229,7 +234,7 @@ export default function SettingsPage() {
                     onClick={() => setComboKey(key)}
                     title={label}
                     aria-pressed={isActive}
-                    className={`group rounded-2xl p-1 transition-all focus:outline-none ${isActive
+                    className={`group rounded-2xl p-1 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/70 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent ${isActive
                       ? 'ring-2 ring-emerald-500 ring-offset-2 ring-offset-transparent'
                       : 'hover:scale-[1.02]'
                       }`}
@@ -347,18 +352,26 @@ export default function SettingsPage() {
       <div className="space-y-2">
         <h3 className="px-1 text-eyebrow text-ink-soft dark:text-slate-400">{t('settings.notifications')}</h3>
         <div className={`${cardClass} overflow-hidden divide-y divide-ink/5 dark:divide-white/6`}>
-          <ToggleRow label={t('settings.notif.push')} checked={prefs.push_enabled} onChange={(v) => updatePrefs({ push_enabled: v })} />
-          <ToggleRow label={t('settings.notif.shifts')} checked={prefs.shifts} onChange={(v) => updatePrefs({ shifts: v })} disabled={!prefs.push_enabled} />
-          <ToggleRow label={t('settings.notif.account')} checked={prefs.account} onChange={(v) => updatePrefs({ account: v })} disabled={!prefs.push_enabled} />
-          {isReviewer && (
-            <ToggleRow label={t('settings.notif.requests')} checked={prefs.requests} onChange={(v) => updatePrefs({ requests: v })} disabled={!prefs.push_enabled} />
+          <ToggleRow label={t('settings.notif.push')} checked={prefs.push_enabled} onChange={(v) => updatePrefs({ push_enabled: v })} disabled={!prefsLoaded} />
+          <ToggleRow label={t('settings.notif.shifts')} checked={prefs.shifts} onChange={(v) => updatePrefs({ shifts: v })} disabled={!prefsLoaded || !prefs.push_enabled} />
+          <ToggleRow label={t('settings.notif.account')} checked={prefs.account} onChange={(v) => updatePrefs({ account: v })} disabled={!prefsLoaded || !prefs.push_enabled} />
+          {getsRequests && (
+            <ToggleRow label={t('settings.notif.requests')} checked={prefs.requests} onChange={(v) => updatePrefs({ requests: v })} disabled={!prefsLoaded || !prefs.push_enabled} />
+          )}
+          {prefsFailed && (
+            <div role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3.5 py-2.5">
+              <p className="min-w-0 flex-1 basis-48 text-caption break-words text-rose-700 dark:text-rose-300">{t('settings.notif.loadFailed')}</p>
+              <Button type="button" size="sm" variant="tonal" className="ml-auto shrink-0" onClick={retryPrefs}>
+                {t('common.retry')}
+              </Button>
+            </div>
           )}
           <p className="px-3.5 py-2.5 text-caption text-ink-soft dark:text-slate-400">{t('settings.notif.pushHint')}</p>
         </div>
       </div>
 
       {/* TELEGRAM — link the bot (hidden until VITE_TELEGRAM_BOT_USERNAME is set) */}
-      <TelegramSettings isReviewer={isReviewer} />
+      <TelegramSettings isReviewer={getsRequests} />
 
       {/* SUBSCRIPTION — the org's plan (Head Admin / Superadmin), see /billing */}
       {canManageBilling(user) && (

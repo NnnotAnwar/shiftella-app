@@ -55,6 +55,10 @@ export function TimeOffRequestModal({
     managerMode: boolean;
     onClose: () => void;
 }) {
+    const { user: me } = useAuthContext();
+    // Leave you add for someone else counts as approved only if you may decide
+    // requests (the DB: can_review_request) — rota rights alone don't.
+    const decidesForOthers = managerMode && can(me, 'requests.decide');
     const t = useTranslation();
     const qc = useQueryClient();
     const invalidateLeave = useInvalidateLeave();
@@ -95,8 +99,8 @@ export function TimeOffRequestModal({
                 note: note.trim() || null,
                 // A manager entering leave for someone approves it directly; their
                 // own leave is a request like anyone's (someone else approves).
-                approved: managerMode && userId !== selfId,
-                reviewed_by: managerMode && userId !== selfId ? selfId : null,
+                approved: decidesForOthers && userId !== selfId,
+                reviewed_by: decidesForOthers && userId !== selfId ? selfId : null,
             });
             qc.invalidateQueries({ queryKey: ['time-off'] });
             // Approved leave deletes the member's rota shifts on those days (DB trigger).
@@ -167,7 +171,7 @@ export function TimeOffRequestModal({
                                     aria-label={t('timeoff.hours')}
                                     className="h-9 w-20"
                                 />
-                                h
+                                {t('unit.h')}
                             </label>
                         )}
                     </div>
@@ -180,7 +184,7 @@ export function TimeOffRequestModal({
                     <Textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} placeholder={t('schedule.notePlaceholder')} />
                 </div>
                 <FormError message={error} />
-                <div className="flex gap-2 pt-1">
+                <div className="flex flex-col-reverse gap-2 min-[360px]:flex-row pt-1">
                     <Button variant="secondary" fullWidth onClick={onClose} disabled={busy}>
                         {t('common.cancel')}
                     </Button>
@@ -220,6 +224,10 @@ export function TimeOffCard({
     const [balancesOpen, setBalancesOpen] = useState(false);
     const invalidateLeave = useInvalidateLeave();
     const seesBalances = can(user, 'requests.view');
+    // The buttons follow the request rights the DB checks (not rota rights):
+    // deciding needs Requests → change, removing others' / decided leave Requests → delete.
+    const canDecide = can(user, 'requests.decide');
+    const canDeleteAny = can(user, 'requests.delete');
     const own = useLeaveBalances(new Date().getFullYear()).data?.find((b) => b.user_id === selfId);
 
     const invalidate = () => {
@@ -231,15 +239,44 @@ export function TimeOffCard({
     const reviewM = useMutation({
         mutationFn: ({ id, approve }: { id: string; approve: boolean }) => scheduleService.reviewTimeOff(id, approve, selfId),
         onSuccess: invalidate,
-        onError: (err) => toast(leaveErr(err, t), 'error'),
+        // Someone else may have decided (or the member withdrawn) meanwhile: show the current state.
+        onError: (err) => {
+            invalidate();
+            toast(leaveErr(err, t), 'error');
+        },
     });
+    // Removing is one tap with Undo: the entry hides at once and is deleted
+    // only when the toast's window has passed. A failed delete shows it again.
+    const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set());
+    const unhide = (id: string) =>
+        setHidden((prev) => {
+            const next = new Set(prev);
+            next.delete(id);
+            return next;
+        });
     const deleteM = useMutation({
         mutationFn: (id: string) => scheduleService.deleteTimeOff(id),
         onSuccess: invalidate,
-        onError: (err) => toast(err instanceof Error ? err.message : t('common.actionFailed'), 'error'),
+        onError: (err, id) => {
+            unhide(id);
+            invalidate();
+            toast(leaveErr(err, t), 'error');
+        },
     });
 
-    const visible = managerMode ? entries : entries.filter((e) => e.user_id === selfId);
+    const withdraw = (e: TimeOff) => {
+        setHidden((prev) => new Set(prev).add(e.id));
+        toast(t('timeoff.removedToast'), 'success', {
+            action: {
+                label: t('common.undo'),
+                onClick: () => unhide(e.id),
+            },
+            onExpire: () => deleteM.mutate(e.id),
+        });
+    };
+
+    const shown = entries.filter((e) => !hidden.has(e.id));
+    const visible = managerMode ? shown : shown.filter((e) => e.user_id === selfId);
     const pending = visible.filter((e) => e.status === 'pending');
     const decided = visible.filter((e) => e.status !== 'pending');
 
@@ -305,35 +342,35 @@ export function TimeOffCard({
                                     {e.note ? <span className="text-gray-400"> · {e.note}</span> : null}
                                 </span>
                             </span>
-                            {e.status === 'pending' && managerMode && e.user_id !== selfId ? (
+                            {e.status === 'pending' && managerMode && e.user_id !== selfId && canDecide ? (
                                 <span className="flex items-center gap-1 shrink-0">
                                     <button
                                         onClick={() => reviewM.mutate({ id: e.id, approve: true })}
-                                        aria-label={t('common.approve')}
-                                        className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition-colors"
+                                        aria-label={`${t('common.approve')}: ${personName(e)}, ${t(KIND_KEYS[e.kind])}, ${range(e)}`}
+                                        className="flex size-8 items-center justify-center rounded-lg text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition-colors"
                                     >
                                         <CheckIcon weight="bold" className="w-4 h-4" />
                                     </button>
                                     <button
                                         onClick={() => reviewM.mutate({ id: e.id, approve: false })}
-                                        aria-label={t('common.reject')}
-                                        className="p-1.5 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
+                                        aria-label={`${t('common.reject')}: ${personName(e)}, ${t(KIND_KEYS[e.kind])}, ${range(e)}`}
+                                        className="flex size-8 items-center justify-center rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
                                     >
                                         <XIcon weight="bold" className="w-4 h-4" />
                                     </button>
                                 </span>
-                            ) : e.status === 'pending' || managerMode ? (
+                            ) : (e.user_id === selfId && e.status === 'pending') || (managerMode && canDeleteAny) ? (
                                 <button
-                                    onClick={() => deleteM.mutate(e.id)}
-                                    aria-label={t('timeoff.withdraw')}
+                                    onClick={() => withdraw(e)}
+                                    aria-label={`${t('timeoff.withdraw')}: ${t(KIND_KEYS[e.kind])}, ${range(e)}`}
                                     title={t('timeoff.withdraw')}
-                                    className="shrink-0 p-1.5 rounded-lg text-gray-300 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
+                                    className="shrink-0 flex size-8 items-center justify-center rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 dark:text-gray-500 dark:hover:bg-red-900/20 transition-colors"
                                 >
-                                    <TrashIcon weight="bold" className="w-3.5 h-3.5" />
+                                    <TrashIcon weight="bold" className="size-4" />
                                 </button>
                             ) : (
                                 <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-micro font-bold normal-case tracking-normal ${STATUS_TONE[e.status]}`}>
-                                    {t(e.status === 'approved' ? 'timeoff.approved' : 'timeoff.declined')}
+                                    {t(e.status === 'approved' ? 'timeoff.approved' : e.status === 'declined' ? 'timeoff.declined' : 'timeoff.waiting')}
                                 </span>
                             )}
                         </li>

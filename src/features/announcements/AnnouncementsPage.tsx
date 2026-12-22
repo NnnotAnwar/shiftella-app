@@ -5,12 +5,15 @@ import { useAnnouncements } from './useAnnouncements';
 import { formatDateShort } from '@shared/utils/date';
 import { useAnnouncementReads } from './reads/useAnnouncementReads';
 import { AnimatePresence, motion } from 'framer-motion';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   PushPinIcon,
   PencilSimpleIcon,
   TrashIcon,
+  MegaphoneSimpleIcon,
 } from '@phosphor-icons/react';
+import { Button } from '@shared/components/Button';
+import { EmptyState } from '@shared/components/EmptyState';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
 import { PageHeader } from '@shared/components/PageHeader';
 import { useOutletContext, useSearchParams } from 'react-router-dom';
@@ -104,8 +107,11 @@ function TeamAnnouncements() {
   const t = useTranslation();
 
   const [title, setTitle] = useState('');
+  // The empty state's "Write an announcement" jumps here.
+  const titleRef = useRef<HTMLInputElement>(null);
   const [body, setBody] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
+  const editingAuthor = editingId ? ((list.data ?? []).find((a) => a.id === editingId)?.author_id ?? null) : null;
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   // Audience: a location's roster and / or a role; both empty = whole organization.
   const [audience, setAudience] = useState<{ locationId: string | null; roleId: string | null }>({ locationId: null, roleId: null });
@@ -114,7 +120,10 @@ function TeamAnnouncements() {
 
   const { locations } = useOutletContext<AppOutletContext>();
   const roles = useOrgRoles(user?.organization_id).list.data ?? [];
-  const activeLocations = locations.filter((l) => !l.archived_at);
+  // Archived locations can't be picked for a new notice — but a notice already
+  // aimed at one keeps it in the list while being edited, so the picker shows
+  // (and saves) the real audience instead of silently showing "All locations".
+  const pickableLocations = locations.filter((l) => !l.archived_at || l.id === audience.locationId);
   const locationName = (id?: string | null) => (id ? locations.find((l) => l.id === id)?.name : null);
   const roleName = (id?: string | null) => (id ? roles.find((r) => r.id === id)?.name : null);
 
@@ -160,6 +169,7 @@ function TeamAnnouncements() {
       {isManager && (
         <div className="glass space-y-2 rounded-2xl p-4">
           <input
+            ref={titleRef}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder={t('announcements.titlePlaceholder')}
@@ -172,10 +182,11 @@ function TeamAnnouncements() {
             className="text-body min-h-20 w-full resize-none rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-gray-900 placeholder:text-gray-400 focus:ring-2 focus:ring-emerald-500/40 focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white"
           />
           <AudiencePicker
-            locations={activeLocations.map((l) => ({ id: l.id, name: l.name }))}
+            locations={pickableLocations.map((l) => ({ id: l.id, name: l.name }))}
             roles={roles.map((r) => ({ id: r.id, name: r.name }))}
             locationId={audience.locationId}
             roleId={audience.roleId}
+            authorId={editingAuthor !== user?.id ? editingAuthor : null}
             onChange={setAudience}
           />
           <div className="flex justify-end gap-2">
@@ -226,16 +237,27 @@ function TeamAnnouncements() {
 
       {/* 2) Загрузилось, но пусто */}
       {!list.isLoading && !list.isError && (list.data?.length ?? 0) === 0 && (
-        <p className="text-body py-10 text-center text-gray-400">
-          {t('announcements.empty')}
-        </p>
+        <EmptyState
+          icon={MegaphoneSimpleIcon}
+          title={t('announcements.empty')}
+          hint={isManager ? t('announcements.emptyHintManager') : t('announcements.emptyHintStaff')}
+          action={
+            isManager && (
+              <Button size="sm" variant="tonal" icon={PencilSimpleIcon} onClick={() => titleRef.current?.focus()}>
+                {t('announcements.writeFirst')}
+              </Button>
+            )
+          }
+        />
       )}
 
       {/* 3) Список: по карточке на каждое объявление */}
       <div className="flex flex-col gap-3">
         <AnimatePresence>
           {list.data?.map((a) => {
-            const isNew = !readIds.has(a.id);
+            // Your own post isn't news to you (same rule as the banner and the badge).
+            const own = a.author_id === user?.id;
+            const isNew = !own && !readIds.has(a.id);
             return (
               <motion.article
                 key={a.id}
@@ -244,7 +266,9 @@ function TeamAnnouncements() {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
                 transition={{ type: 'spring', stiffness: 500, damping: 40 }}
-                onClick={() => markRead.mutate(a.id)}
+                onClick={() => {
+                  if (!own) markRead.mutate(a.id);
+                }}
                 className="glass cursor-pointer rounded-2xl p-4"
               >
                 <div className="flex items-start justify-between gap-2">
@@ -295,14 +319,17 @@ function TeamAnnouncements() {
                   </div>
                   {isManager &&
                     (confirmDeleteId === a.id ? (
-                      <div className="text-micro flex shrink-0 items-center gap-3">
+                      <div className="text-micro flex shrink-0 items-center gap-1">
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
                             remove.mutate(a.id);
                             setConfirmDeleteId(null);
+                            // Deleting the notice that is open in the form: leave edit mode,
+                            // or "Save" would try to update a row that no longer exists.
+                            if (editingId === a.id) resetForm();
                           }}
-                          className="font-semibold text-red-500"
+                          className="-my-1.5 min-h-8 rounded-lg px-1.5 font-semibold text-red-500 hover:bg-red-500/10"
                         >
                           {t('common.delete')}?
                         </button>
@@ -311,22 +338,23 @@ function TeamAnnouncements() {
                             e.stopPropagation();
                             setConfirmDeleteId(null);
                           }}
-                          className="text-gray-400"
+                          className="-my-1.5 min-h-8 rounded-lg px-1.5 text-gray-400 hover:bg-ink/5 dark:hover:bg-white/5"
                         >
                           {t('common.cancel')}
                         </button>
                       </div>
                     ) : (
-                      <div className="flex shrink-0 items-center gap-3">
+                      <div className="-my-1 -mr-1.5 flex shrink-0 items-center gap-0.5">
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
                             startEdit(a);
                           }}
                           title={t('common.edit')}
-                          className="text-gray-400 transition-colors hover:text-emerald-500"
+                          aria-label={`${t('common.edit')}: ${a.title}`}
+                          className="flex size-8 items-center justify-center rounded-lg transition-colors text-gray-400 hover:bg-ink/5 hover:text-emerald-500 dark:hover:bg-white/5"
                         >
-                          <PencilSimpleIcon className="h-5 w-5" />
+                          <PencilSimpleIcon className="size-4.5" />
                         </button>
                         <button
                           onClick={(e) => {
@@ -334,9 +362,10 @@ function TeamAnnouncements() {
                             setConfirmDeleteId(a.id);
                           }}
                           title={t('common.delete')}
-                          className="text-gray-400 transition-colors hover:text-red-500"
+                          aria-label={`${t('common.delete')}: ${a.title}`}
+                          className="flex size-8 items-center justify-center rounded-lg transition-colors text-gray-400 hover:bg-ink/5 hover:text-red-500 dark:hover:bg-white/5"
                         >
-                          <TrashIcon className="h-5 w-5" />
+                          <TrashIcon className="size-4.5" />
                         </button>
                         <button
                           onClick={(e) => {
@@ -351,11 +380,13 @@ function TeamAnnouncements() {
                               ? t('announcements.unpin')
                               : t('announcements.pin')
                           }
-                          className={`transition-colors ${a.pinned ? 'text-amber-500' : 'text-gray-400 hover:text-amber-500'}`}
+                          aria-label={`${a.pinned ? t('announcements.unpin') : t('announcements.pin')}: ${a.title}`}
+                          aria-pressed={a.pinned}
+                          className={`flex size-8 items-center justify-center rounded-lg transition-colors hover:bg-ink/5 dark:hover:bg-white/5 ${a.pinned ? 'text-amber-500' : 'text-gray-400 hover:text-amber-500'}`}
                         >
                           <PushPinIcon
                             weight={a.pinned ? 'fill' : 'regular'}
-                            className="h-5 w-5"
+                            className="size-4.5"
                           />
                         </button>
                       </div>

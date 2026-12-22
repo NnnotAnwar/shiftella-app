@@ -16,6 +16,7 @@ import { agreementVacationHours, AGREEMENT_VACATION_MIN_WORKED_HOURS, AGREEMENT_
 import { leaveService, type LeaveBalance, type LeaveSettings } from './leaveService';
 import { agreementNotYetShort, isAgreementRow, vacationNotYet, vacationOnlyThreshold, vacationTotal } from './vacationText';
 import { currentYear, leaveKeys, useLeaveBalances, useLeaveSettings, useSaveLeaveSettings } from './useLeave';
+import { useUndoableRemove } from '@shared/hooks/useUndoableRemove';
 
 /**
  * --- LEAVE BALANCES ---
@@ -32,6 +33,9 @@ export function LeaveBalancesModal({ selfId, canDecide, onClose }: { selfId: str
     const [year, setYear] = useState(currentYear());
     const [editing, setEditing] = useState<LeaveBalance | null>(null);
     const balances = useLeaveBalances(year);
+    // The editor shows the live row: after a save / adjustment the balances refetch,
+    // and the row captured on click would keep the old numbers.
+    const editingRow = editing ? (balances.data?.find((b) => b.user_id === editing.user_id) ?? editing) : null;
 
     return (
         <Modal title={t('leave.title')} onClose={onClose} wide>
@@ -56,8 +60,8 @@ export function LeaveBalancesModal({ selfId, canDecide, onClose }: { selfId: str
 
                 {tab === 'settings' && canDecide ? (
                     <LeaveSettingsForm />
-                ) : editing ? (
-                    <MemberEditor row={editing} year={year} onBack={() => setEditing(null)} />
+                ) : editingRow ? (
+                    <MemberEditor row={editingRow} year={year} onBack={() => setEditing(null)} />
                 ) : (
                     <>
                         <div className="flex items-center justify-between gap-3">
@@ -203,6 +207,8 @@ function MemberEditor({ row, year, onBack }: { row: LeaveBalance; year: number; 
         onError: () => setError(t('common.actionFailed')),
     });
     const delM = useMutation({ mutationFn: (id: string) => leaveService.deleteAdjustment(id), onSuccess: refresh, onError: () => setError(t('common.actionFailed')) });
+    const undoDel = useUndoableRemove((id) => delM.mutateAsync(id));
+    const shownAdjustments = (adjustments.data ?? []).filter((a) => !undoDel.hidden.has(a.id));
 
     const agreement = isAgreementRow(row);
     const vacationWeeks = settings.data?.vacation_weeks ?? 4;
@@ -255,25 +261,40 @@ function MemberEditor({ row, year, onBack }: { row: LeaveBalance; year: number; 
                     })}
                 </p>
             )}
-            <div className="grid grid-cols-2 gap-3">
-                <label className="space-y-1">
-                    <span className="text-label text-gray-400">{t('leave.weeklyHours')}</span>
+            {/* Subgrid rows: a title that wraps (sk / uk) keeps both inputs on one line. */}
+            <div className="grid grid-cols-2 gap-x-3 gap-y-1">
+                <label className="row-span-3 grid grid-rows-subgrid">
+                    <span className="self-end text-label text-gray-400">{t('leave.weeklyHours')}</span>
                     <Input inputMode="decimal" value={weekly} onChange={(e) => setWeekly(e.target.value)} placeholder={String(orgWeekly)} />
                     <span className="block text-caption text-ink-soft dark:text-slate-400">
                         {agreement ? t('leave.agreementWeekDefault', { n: orgWeekly }) : t('leave.orgDefault', { n: orgWeekly })}
                     </span>
                 </label>
-                <label className="space-y-1">
-                    <span className="text-label text-gray-400">{t('leave.vacationHours')}</span>
+                <label className="row-span-3 grid grid-rows-subgrid">
+                    <span className="self-end text-label text-gray-400">{t('leave.vacationHours')}</span>
                     <Input inputMode="decimal" value={vacation} onChange={(e) => setVacation(e.target.value)} placeholder={String(defaultVacation)} />
                     <span className="block text-caption text-ink-soft dark:text-slate-400">
                         {agreement ? t('leave.agreementFromWorked', { n: defaultVacation }) : t('leave.orgDefault', { n: defaultVacation })}
                     </span>
                 </label>
             </div>
-            <Button size="sm" variant="secondary" loading={saveM.isPending} onClick={() => saveM.mutate()}>
-                {t('common.save')}
-            </Button>
+            {/* Until the saved values are in, untouched fields read empty — saving
+                then would reset them to the organization default. */}
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <Button size="sm" variant="secondary" loading={saveM.isPending} disabled={!member.isSuccess} onClick={() => saveM.mutate()}>
+                    {t('common.save')}
+                </Button>
+                {member.isError && (
+                    <>
+                        <span role="alert" className="min-w-0 flex-1 basis-40 text-caption break-words text-rose-700 dark:text-rose-300">
+                            {t('leave.memberLoadFailed')}
+                        </span>
+                        <Button size="sm" variant="ghost" onClick={() => void member.refetch()}>
+                            {t('common.retry')}
+                        </Button>
+                    </>
+                )}
+            </div>
 
             <div className="space-y-2 border-t border-ink/5 pt-3 dark:border-white/8">
                 <p className="text-meta font-semibold text-ink dark:text-white">{t('leave.adjust')}</p>
@@ -298,24 +319,24 @@ function MemberEditor({ row, year, onBack }: { row: LeaveBalance; year: number; 
                 </div>
                 <FormError message={error} />
                 <p className="text-label text-gray-400">{t('leave.adjustments')}</p>
-                {(adjustments.data ?? []).length === 0 ? (
+                {shownAdjustments.length === 0 ? (
                     <p className="text-caption text-ink-soft dark:text-slate-400">{t('leave.noAdjustments')}</p>
                 ) : (
                     <ul className="space-y-1">
-                        {adjustments.data!.map((a) => (
-                            <li key={a.id} className="flex items-center gap-2 text-meta">
+                        {shownAdjustments.map((a) => (
+                            <li key={a.id} className="flex items-start gap-2 text-meta">
                                 <span className={`w-16 shrink-0 font-semibold tabular-nums ${a.hours > 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-600 dark:text-rose-400'}`}>
                                     {a.hours > 0 ? '+' : '−'}
                                     {fmtLeaveHours(Math.abs(a.hours))}
                                 </span>
-                                <span className="min-w-0 flex-1 truncate text-ink dark:text-slate-200">
+                                <span className="min-w-0 flex-1 break-words text-ink dark:text-slate-200">
                                     {t(`leave.bucket.${a.bucket}` as TranslationKey)}
                                     {a.note ? <span className="text-ink-soft dark:text-slate-400"> · {a.note}</span> : null}
                                     <span className="text-ink-soft dark:text-slate-500"> · {formatDateShort(a.created_at)}</span>
                                 </span>
                                 <button
                                     type="button"
-                                    onClick={() => delM.mutate(a.id)}
+                                    onClick={() => undoDel.remove(a.id)}
                                     aria-label={t('timeoff.withdraw')}
                                     className="shrink-0 rounded-lg p-1.5 text-gray-300 transition-colors hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-900/20"
                                 >

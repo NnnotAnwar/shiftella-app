@@ -3,6 +3,8 @@ import { KIND_KEYS } from '@features/schedule/timeOffShared';
 import { DPC_MAX_AVG_WEEKLY_HOURS, DPP_MAX_HOURS_PER_YEAR, OVERTIME_MAX_PER_WEEK } from '@shared/labourLaw';
 import type { PayrollReport, PayrollRow } from './payrollAggregate';
 import { buildMoneyS3Xml } from './moneyS3Xml';
+import { csvFormat } from '@shared/utils/csv';
+import { safeFileStem } from '@shared/utils/files';
 
 /**
  * --- PAYROLL EXPORT FILES ---
@@ -167,19 +169,16 @@ export function absenceTable(report: PayrollReport, t: Translate): { header: str
 
 /** CSV text. `czech` picks `;` + decimal comma (what Czech Excel expects). */
 export function payrollCsv(report: PayrollReport, t: Translate, showWages: boolean, czech: boolean): string {
-    const sep = czech ? ';' : ',';
-    const cell = (v: Cell) => {
-        const s = typeof v === 'number' ? (czech ? String(v).replace('.', ',') : String(v)) : v;
-        return s.includes(sep) || /["\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-    };
+    // Separator, decimal comma, quoting and formula neutralising: src/shared/utils/csv.ts.
+    const { row } = csvFormat(czech);
     const { header, rows, total } = summaryTable(report, t, showWages, decimal(czech));
-    const lines = [header, ...rows, total].map((r) => r.map(cell).join(sep));
+    const lines = [header, ...rows, total].map(row);
     // UTF-8 BOM so Excel reads Czech names correctly.
     return '﻿' + lines.join('\r\n') + '\r\n';
 }
 
 function stem(t: Translate, month: string): string {
-    return `${t('payroll.fileStem')}_${month}`.replace(/[^\w-]+/g, '_');
+    return safeFileStem(`${t('payroll.fileStem')}_${month}`, 'Payroll');
 }
 
 async function payrollXlsx(report: PayrollReport, t: Translate, showWages: boolean, czech: boolean): Promise<string> {

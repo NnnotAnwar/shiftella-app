@@ -1,4 +1,5 @@
 import { supabase } from "@/shared/api/supabaseClient";
+import { appOrigin } from '@shared/utils/appOrigin';
 import { inActiveOrg } from '@shared/api/orgScope';
 import {
     type Organization,
@@ -92,6 +93,17 @@ export const adminService = {
             .is('ended_at', null);
         if (error) throw error;
         return (count ?? 0) > 0;
+    },
+
+    /** Planned (rota) shifts at this location that haven't ended yet. */
+    async upcomingPlannedShiftsAtLocation(locationId: string): Promise<number> {
+        const { count, error } = await supabase
+            .from('scheduled_shifts')
+            .select('id', { count: 'exact', head: true })
+            .eq('location_id', locationId)
+            .gt('ends_at', new Date().toISOString());
+        if (error) throw error;
+        return count ?? 0;
     },
 
     // ----------------------------------------------------------------
@@ -207,13 +219,22 @@ export const adminService = {
      * Resolves to the new user's id (the profile exists right away), when sent.
      */
     async inviteEmployee(payload: EmployeeInvite): Promise<string | null> {
-        const redirect_to = `${window.location.origin}/accept-invite`;
+        // Not window.location.origin: in the Android app that is https://localhost.
+        const redirect_to = `${appOrigin()}/accept-invite`;
         const { data, error } = await supabase.functions.invoke('invite-employee', {
             body: { ...payload, redirect_to },
         });
         if (error) throw await toFunctionError(error);
         const id = (data as { user_id?: unknown } | null)?.user_id;
         return typeof id === 'string' ? id : null;
+    },
+
+    /** Members of the active org invited but not accepted yet (id → when invited). Member managers only. */
+    async pendingInvites(): Promise<Map<string, string>> {
+        const { data, error } = await supabase.rpc('org_pending_invites');
+        if (error) throw new Error(error.message);
+        const rows = (Array.isArray(data) ? data : []) as Array<{ user_id: string; invited_at: string }>;
+        return new Map(rows.map((r) => [r.user_id, r.invited_at]));
     },
 
     /** One activity-log summary after a bulk (Excel / CSV) import. */

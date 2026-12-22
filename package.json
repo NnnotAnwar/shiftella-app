@@ -3,7 +3,7 @@
   "private": true,
   "license": "UNLICENSED",
   "author": "Anuar Kairulla",
-  "version": "1.17.4",
+  "version": "1.17.5",
   "type": "module",
   "scripts": {
     "dev": "vite --host",

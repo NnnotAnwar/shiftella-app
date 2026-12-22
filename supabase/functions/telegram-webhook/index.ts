@@ -45,6 +45,7 @@ import {
     type Lang,
 } from '../_shared/telegram.ts';
 import {
+    confirmFrom,
     copy,
     daysWindow,
     formatHours,
@@ -193,7 +194,9 @@ async function shiftsView(chatId: number, ctx: Ctx, week: number): Promise<View>
     }));
     const keyboard: InlineButton[][] = [];
     if (rows.some((r) => !r.confirmed) && SECRET) {
-        keyboard.push([{ text: `✓ ${c.confirmAll}`, callback_data: await nav(chatId, { type: 'confirm', from: win.from, to: win.to, week }) }]);
+        // From the earliest listed shift: an overnight shift that started before the window is listed too.
+        const from = confirmFrom(win.from, rows);
+        keyboard.push([{ text: `✓ ${c.confirmAll}`, callback_data: await nav(chatId, { type: 'confirm', from, to: win.to, week }) }]);
     }
     const pager = await arrows(
         chatId,
@@ -239,7 +242,15 @@ async function todayView(chatId: number, ctx: Ctx): Promise<View> {
             all_day: !!s.all_day,
         }));
 
-    const { data: open } = await admin.from('shifts').select('started_at').eq('user_id', ctx.user_id).is('ended_at', null).maybeSingle();
+    const { data: open } = await admin
+        .from('shifts')
+        .select('started_at')
+        .eq('user_id', ctx.user_id)
+        .eq('organization_id', ctx.organization_id)
+        .is('ended_at', null)
+        .order('started_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
     const text = formatToday(
         mine.map((s) => ({
             starts_at: s.starts_at as string,
@@ -276,6 +287,7 @@ async function hoursView(chatId: number, ctx: Ctx, month: number): Promise<View>
             .from('shifts')
             .select('started_at, ended_at')
             .eq('user_id', ctx.user_id)
+            .eq('organization_id', ctx.organization_id)
             .gte('started_at', win.from.toISOString())
             .lt('started_at', win.to.toISOString())
             .limit(500),
@@ -353,13 +365,9 @@ async function languagePicker(chatId: number, current: Lang) {
 }
 
 async function onNews(chatId: number, ctx: Ctx) {
-    const { data, error } = await admin
-        .from('announcements')
-        .select('title, body, pinned, created_at')
-        .eq('organization_id', ctx.organization_id)
-        .order('created_at', { ascending: false })
-        .limit(3);
-    if (error) throw new Error(`news: ${error.code}`);
+    // Acts as the linked user: only announcements for their location / role (or posters: all).
+    const { data, error } = await admin.rpc('telegram_news', { p_chat_id: chatId, p_limit: 3 });
+    if (error) throw new Error(`news: ${error.code ?? 'rpc'}`);
     return reply(chatId, formatNews((data ?? []) as { title: string; body: string; pinned: boolean; created_at: string }[], ctx.language), {
         reply_markup: openAppKeyboard(ctx.language, '/announcements'),
     });

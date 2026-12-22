@@ -67,9 +67,11 @@ export function ShiftNoteCard() {
                     <NotePencilIcon weight="duotone" className="size-4" />
                 </span>
                 <div className="min-w-0 flex-1">
-                    <p className="truncate text-eyebrow text-ink-soft dark:text-slate-400">{title}</p>
+                    {/* Wraps, never cut: "… · ended 14:30" carries the time, and uk / sk
+                        titles and hints run past a 320 px phone's line. */}
+                    <p className="break-words text-eyebrow leading-snug text-ink-soft dark:text-slate-400">{title}</p>
                     {!open && notes.length === 0 && (
-                        <p className="mt-0.5 truncate text-meta text-ink-soft dark:text-slate-400">{t('notes.hint')}</p>
+                        <p className="mt-0.5 break-words text-meta text-ink-soft dark:text-slate-400">{t('notes.hint')}</p>
                     )}
                 </div>
                 {!open && (

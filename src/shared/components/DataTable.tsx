@@ -183,7 +183,7 @@ export function DataTable<T>({
               {columns.map((col) => (
                 <td
                   key={col.key}
-                  className={`${cellPad} truncate ${ALIGN[col.align ?? 'left']} ${col.width ?? ''} ${hidden(col.hideOnMobile)
+                  className={`${cellPad} break-words ${ALIGN[col.align ?? 'left']} ${col.width ?? ''} ${hidden(col.hideOnMobile)
                     }`}
                 >
                   {col.footer}

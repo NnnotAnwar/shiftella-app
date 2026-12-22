@@ -58,10 +58,8 @@ export function useAvailability(user: User | null) {
 
   const remove = useMutation({
     mutationFn: (id: string) => availabilityService.remove(id),
-    onSuccess: () => {
-      invalidate();
-      toast(t('avail.removed'), 'success');
-    },
+    // The card's Undo toast already said "Removed." — no second success toast.
+    onSuccess: invalidate,
     onError: () => toast(t('avail.error'), 'error'),
   });
 

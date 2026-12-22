@@ -27,18 +27,21 @@ export function AudiencePicker({
     roles,
     locationId,
     roleId,
+    authorId,
     onChange,
 }: {
     locations: Option[];
     roles: Option[];
     locationId: string | null;
     roleId: string | null;
+    /** Editing someone else's notice: its author (left out of the count instead of you). */
+    authorId?: string | null;
     onChange: (next: { locationId: string | null; roleId: string | null }) => void;
 }) {
     const t = useTranslation();
     const size = useQuery({
-        queryKey: ['announcement-audience', locationId, roleId],
-        queryFn: () => announcementService.audienceSize(locationId, roleId),
+        queryKey: ['announcement-audience', locationId, roleId, authorId ?? null],
+        queryFn: () => announcementService.audienceSize(locationId, roleId, authorId),
         staleTime: 30_000,
     });
 

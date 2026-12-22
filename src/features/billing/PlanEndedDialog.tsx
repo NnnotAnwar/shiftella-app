@@ -81,7 +81,7 @@ export function PlanEndedDialog() {
                     </div>
                 </div>
 
-                <div className="flex gap-2 pt-1">
+                <div className="flex flex-col-reverse gap-2 min-[360px]:flex-row pt-1">
                     <Button variant="secondary" fullWidth onClick={close}>
                         {t('billing.trialEnded.stay')}
                     </Button>

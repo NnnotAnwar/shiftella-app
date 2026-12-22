@@ -1,4 +1,6 @@
 import { Component, type ReactNode, type ErrorInfo } from 'react';
+import { isLanguage, translate, type Language, type TranslationKey } from '@shared/i18n/translations';
+import { getUiLanguage } from '@shared/utils/date';
 
 /**
  * --- ERROR BOUNDARY ---
@@ -6,6 +8,21 @@ import { Component, type ReactNode, type ErrorInfo } from 'react';
  * makes a Zod parse throw) and shows a recoverable fallback instead of a blank
  * white screen. Without this, any thrown error unmounts the entire app.
  */
+
+/**
+ * The boundary sits outside PreferencesProvider (so it also catches the
+ * provider's own crashes): read the saved language straight from storage,
+ * else the one the provider last set, else English.
+ */
+function boundaryLanguage(): Language {
+  try {
+    const saved = localStorage.getItem('language');
+    if (isLanguage(saved)) return saved;
+  } catch {
+    /* storage blocked */
+  }
+  return getUiLanguage();
+}
 
 interface Props {
   children: ReactNode;
@@ -33,6 +50,8 @@ export class ErrorBoundary extends Component<Props, State> {
 
   render() {
     if (!this.state.hasError) return this.props.children;
+    const lang = boundaryLanguage();
+    const tr = (key: TranslationKey) => translate(lang, key);
 
     return (
       <div className="min-h-viewport flex items-center justify-center bg-white dark:bg-gray-950 p-6">
@@ -41,16 +60,14 @@ export class ErrorBoundary extends Component<Props, State> {
             !
           </div>
           <div className="space-y-1">
-            <h1 className="text-xl font-bold text-gray-900 dark:text-white">Something went wrong</h1>
-            <p className="text-sm text-gray-500">
-              An unexpected error occurred. Reloading usually fixes it.
-            </p>
+            <h1 className="text-xl font-bold text-gray-900 dark:text-white">{tr('state.error')}</h1>
+            <p className="text-sm text-gray-500">{tr('error.boundaryBody')}</p>
           </div>
           <button
             onClick={this.handleReload}
             className="px-5 py-2.5 rounded-xl font-bold text-sm text-white bg-emerald-500 hover:bg-emerald-600 transition-colors shadow-lg shadow-emerald-500/25"
           >
-            Reload app
+            {tr('error.reload')}
           </button>
         </div>
       </div>

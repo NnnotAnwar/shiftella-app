@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
     BuildingsIcon,
@@ -9,20 +10,26 @@ import {
     PaperPlaneTiltIcon,
     IdentificationBadgeIcon,
     FileArrowUpIcon,
+    UsersThreeIcon,
 } from '@phosphor-icons/react';
 import { SearchInput } from '@shared/components/SearchInput';
 import { Select } from '@shared/components/Select';
 import { Button } from '@shared/components/Button';
 import { PageHeader } from '@shared/components/PageHeader';
+import { EmptyState } from '@shared/components/EmptyState';
 import type { Organization, Profile } from '@/shared/types';
 
 import { useAuthContext } from '@/features/auth/AuthContext';
 import { AdminProvider, useAdminContext } from './AdminContext';
+import { adminService } from './adminService';
+import { inviteErrorMessage } from './inviteErrors';
+import { BASE_LANGUAGE } from '@shared/i18n/translations';
+import { toast } from '@shared/toast/toastStore';
 import { can, canManageEmployees, canManageLocations } from '@shared/auth/permissions';
 import { RolesPanel } from '@features/roles/RolesPanel';
 import { useEntitlements, useUpgradeNudge } from '@features/billing/useBilling';
 import { UpgradeGate } from '@features/billing/UpgradeGate';
-import { useTranslation } from '@shared/preferences/PreferencesContext';
+import { usePreferences, useTranslation } from '@shared/preferences/PreferencesContext';
 import { ConfirmDialog } from './components/Modal';
 import { OrganizationForm } from './components/OrganizationForm';
 import { LocationForm, type LocationEditTarget } from './components/LocationForm';
@@ -86,6 +93,31 @@ function AdminPanel() {
     const canManageRoles = can(user, 'roles.view');
     // DPP / DPČ badges in the member list.
     const contractTypes = useContractTypes();
+    // Invited, not accepted yet: a badge + "send again" (invite-employee re-sends).
+    const pendingQ = useQuery({
+        queryKey: ['pending-invites', user?.organization_id ?? 'anon'],
+        queryFn: () => adminService.pendingInvites(),
+        enabled: !!user && canManageEmp,
+    });
+    const { language } = usePreferences();
+    const resendInvite = async (emp: Profile) => {
+        try {
+            await adminService.inviteEmployee({
+                email: emp.email,
+                organization_id: emp.organization_id,
+                role: emp.role.name,
+                org_role_id: emp.org_role_id ?? undefined,
+                first_name: emp.first_name,
+                last_name: emp.last_name,
+                // E-mails exist in cs/en only (sk → cs, uk → en).
+                language: BASE_LANGUAGE[language],
+            });
+            toast(t('admin.inviteResent', { email: emp.email }), 'success');
+            void pendingQ.refetch();
+        } catch (err) {
+            toast(inviteErrorMessage(err, t, t('admin.inviteSendError')), 'error');
+        }
+    };
 
     // `?tab=locations` (e.g. from the Home setup checklist) opens that tab;
     // `&new=1` also opens the new-location form (first-location prompts).
@@ -96,6 +128,10 @@ function AdminPanel() {
     });
     const [searchQuery, setSearchQuery] = useState('');
     const [roleFilter, setRoleFilter] = useState('');
+    const clearSearch = () => {
+        setSearchQuery('');
+        setRoleFilter('');
+    };
     const [modal, setModal] = useState<ModalState>(() =>
         params.get('tab') === 'locations' && params.get('new') === '1' && canManageLoc ? { kind: 'loc-form' } : null,
     );
@@ -189,6 +225,16 @@ function AdminPanel() {
         if (ent.canAdd('members')) setModal({ kind: 'import-emp' });
         else nudge('members');
     };
+
+    // Archiving a location: say how many planned shifts there are still ahead —
+    // they stay on the rota (under the archived name) until someone moves them.
+    const archivingId = modal?.kind === 'delete' && modal.entity === 'locations' ? modal.id : null;
+    const upcomingAtLocation = useQuery({
+        queryKey: ['admin', 'location-upcoming', archivingId],
+        queryFn: () => adminService.upcomingPlannedShiftsAtLocation(archivingId!),
+        enabled: !!archivingId,
+    });
+    const upcomingCount = archivingId ? (upcomingAtLocation.data ?? 0) : 0;
 
     const confirmDelete = async () => {
         if (modal?.kind !== 'delete') return;
@@ -353,6 +399,7 @@ function AdminPanel() {
                                     canManage={canManageLoc}
                                     showOrganization={false}
                                     searching={!!query}
+                                    onClearSearch={clearSearch}
                                     onAdd={handleAdd}
                                     onEdit={(loc) => setModal({ kind: 'loc-form', loc })}
                                     onDelete={(loc) =>
@@ -382,6 +429,27 @@ function AdminPanel() {
                                             label: `${emp.first_name ?? ''} ${emp.last_name ?? ''}`.trim() || emp.username,
                                         })
                                     }
+                                    onClearSearch={clearSearch}
+                                    pendingInvites={pendingQ.data}
+                                    onResend={canManageEmp ? (emp) => void resendInvite(emp) : undefined}
+                                />
+                            )}
+                            {/* A brand-new organization: the owner is the only person — say what's next. */}
+                            {safeTab === 'employees' && canManageEmp && !isLoading && !query && !roleFilter && employees.length === 1 && employees[0].id === user?.id && (
+                                <EmptyState
+                                    icon={UsersThreeIcon}
+                                    title={t('admin.onlyYou')}
+                                    hint={t('admin.onlyYouHint')}
+                                    action={
+                                        <>
+                                            <Button size="sm" icon={PaperPlaneTiltIcon} onClick={handleAdd}>
+                                                {t('admin.inviteEmployee')}
+                                            </Button>
+                                            <Button size="sm" variant="secondary" icon={FileArrowUpIcon} onClick={handleImport}>
+                                                {t('import.button')}
+                                            </Button>
+                                        </>
+                                    }
                                 />
                             )}
                         </motion.div>
@@ -391,9 +459,9 @@ function AdminPanel() {
 
             {/* --- MODALS --- */}
             <AnimatePresence>
-                {modal?.kind === 'org-form' && <OrganizationForm org={modal.org} onClose={() => setModal(null)} />}
-                {modal?.kind === 'loc-form' && <LocationForm location={modal.loc} defaultOrgId={targetOrgId} onClose={() => setModal(null)} />}
-                {modal?.kind === 'emp-form' && <EmployeeForm employee={modal.emp} onClose={() => setModal(null)} />}
+                {modal?.kind === 'org-form' && <OrganizationForm key={modal.org?.id ?? 'new-org'} org={modal.org} onClose={() => setModal(null)} />}
+                {modal?.kind === 'loc-form' && <LocationForm key={modal.loc?.id ?? 'new-loc'} location={modal.loc} defaultOrgId={targetOrgId} onClose={() => setModal(null)} />}
+                {modal?.kind === 'emp-form' && <EmployeeForm key={modal.emp.id} employee={modal.emp} onClose={() => setModal(null)} />}
                 {modal?.kind === 'emp-profile' && (
                     <EmployeeProfileModal
                         employee={modal.emp}
@@ -409,6 +477,7 @@ function AdminPanel() {
                     <ConfirmDialog
                         title={t('admin.confirmDeletionTitle')}
                         message={t('admin.confirmDeletionMessage', { label: modal.label })}
+                        detail={upcomingCount > 0 ? t('admin.locationArchiveUpcoming', { n: upcomingCount }) : undefined}
                         onConfirm={confirmDelete}
                         onClose={() => setModal(null)}
                     />

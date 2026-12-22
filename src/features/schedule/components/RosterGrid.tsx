@@ -64,6 +64,8 @@ interface RosterGridProps {
     onRemoveRow?: (memberId: string) => void;
     /** Approved-leave marker for a member+day (localized short code, e.g. "V"). */
     leaveFor?: (memberId: string, date: string) => string | undefined;
+    /** Does that leave lock the day? Part-day leave and work elsewhere don't (default: locks). */
+    leaveLocks?: (memberId: string, date: string) => boolean;
     /** Tapping a member's name opens their profile. */
     onOpenProfile?: (memberId: string) => void;
     /** Localized public-holiday name for a day, or null. */
@@ -111,7 +113,7 @@ function WeekPreview({ days, tone }: { days: number[]; tone: 'sky' | 'emerald' }
     );
 }
 
-export function RosterGrid({ monthKey, rows, shifts, code, canManage, onCellTap, onQuickFill, onRemoveRow, leaveFor, onOpenProfile, holidayFor, requiredOn, availabilityFor, outsideHours, isLetter, restFor, cautionFor, labourFor, sumFor, overtimeFor }: RosterGridProps) {
+export function RosterGrid({ monthKey, rows, shifts, code, canManage, onCellTap, onQuickFill, onRemoveRow, leaveFor, leaveLocks, onOpenProfile, holidayFor, requiredOn, availabilityFor, outsideHours, isLetter, restFor, cautionFor, labourFor, sumFor, overtimeFor }: RosterGridProps) {
     const t = useTranslation();
     const [fillMenu, setFillMenu] = useState<{ id: string; name: string; left: number; top: number } | null>(null);
 
@@ -206,7 +208,7 @@ export function RosterGrid({ monthKey, rows, shifts, code, canManage, onCellTap,
                                         >
                                             <span className="block text-[9px] uppercase tracking-wide text-gray-400 leading-none">{d.label}</span>
                                             <span
-                                                className={`mt-0.5 inline-flex items-center justify-center text-[11px] tabular-nums font-bold leading-none ${
+                                                className={`mt-0.5 inline-flex items-center justify-center text-caption tabular-nums font-bold leading-none ${
                                                     d.key === todayKey
                                                         ? 'w-4.5 h-4.5 rounded-full bg-emerald-600 text-white'
                                                         : holiday
@@ -225,7 +227,7 @@ export function RosterGrid({ monthKey, rows, shifts, code, canManage, onCellTap,
                                     ))}
                                     {/* Month total per person — rendered on the second band only. */}
                                     <th className={`border-b border-l border-gray-100 dark:border-gray-800 px-0 pt-1.5 pb-1 ${SUM_W} ${bi === 0 ? 'opacity-0' : ''}`}>
-                                        <span className="text-[10px] font-bold text-gray-400">Σ</span>
+                                        <span className="text-micro text-gray-400">Σ</span>
                                     </th>
                                 </tr>
                             </thead>
@@ -280,10 +282,11 @@ export function RosterGrid({ monthKey, rows, shifts, code, canManage, onCellTap,
                                                             </span>
                                                         ) : null;
                                                     })()}
-                                                    {/* Row actions once, on the first band. Always visible on
-                                                        touch (no hover there); revealed on hover for mouse. Stacked on
-                                                        phones so the name keeps most of the narrow column. */}
-                                                    <span className="ml-auto flex shrink-0 flex-col sm:flex-row">
+                                                    {/* Row actions once, on the first band. Touch (phones, iPad —
+                                                        no hover): always visible, in the flow, stacked on phones
+                                                        (28×20 each). Mouse: an overlay shown on row hover / focus, so
+                                                        the hidden buttons don't take the name's room. */}
+                                                    <span className="ml-auto flex shrink-0 flex-col sm:flex-row sm:items-center pointer-fine:absolute pointer-fine:right-1 pointer-fine:top-1/2 pointer-fine:-translate-y-1/2 pointer-fine:rounded-lg pointer-fine:bg-gray-50 dark:pointer-fine:bg-gray-900 pointer-fine:opacity-0 pointer-fine:transition-opacity pointer-fine:group-hover:opacity-100 pointer-fine:focus-within:opacity-100">
                                                         {bi === 0 && canManage && row.editable && onQuickFill && (
                                                             <button
                                                                 onClick={(e) => {
@@ -293,8 +296,8 @@ export function RosterGrid({ monthKey, rows, shifts, code, canManage, onCellTap,
                                                                     );
                                                                 }}
                                                                 title={t('schedule.quickFill')}
-                                                                aria-label={t('schedule.quickFill')}
-                                                                className="p-0.5 sm:p-1 rounded text-gray-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition-colors sm:opacity-0 sm:group-hover:opacity-100"
+                                                                aria-label={`${t('schedule.quickFill')}: ${row.name}`}
+                                                                className="flex h-5 w-7 sm:size-8 items-center justify-center rounded-lg text-gray-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition-colors"
                                                             >
                                                                 <LightningIcon weight="fill" className="w-3.5 h-3.5" />
                                                             </button>
@@ -304,7 +307,7 @@ export function RosterGrid({ monthKey, rows, shifts, code, canManage, onCellTap,
                                                                 onClick={() => onRemoveRow(row.id)}
                                                                 title={t('schedule.removeTitle')}
                                                                 aria-label={`${t('schedule.removeTitle')}: ${row.name}`}
-                                                                className="p-0.5 sm:p-1 rounded text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors sm:opacity-0 sm:group-hover:opacity-100"
+                                                                className="flex h-5 w-7 sm:size-8 items-center justify-center rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
                                                             >
                                                                 <XIcon weight="bold" className="w-3.5 h-3.5" />
                                                             </button>
@@ -317,7 +320,7 @@ export function RosterGrid({ monthKey, rows, shifts, code, canManage, onCellTap,
                                                 const has = items.length > 0;
                                                 const allDay = has && items.every((s) => s.all_day || !!isLetter?.(s));
                                                 const leave = !has ? leaveFor?.(row.id, d.key) : undefined;
-                                                const tappable = canManage && row.editable && !!onCellTap && !leave;
+                                                const tappable = canManage && row.editable && !!onCellTap && (!leave || leaveLocks?.(row.id, d.key) === false);
                                                 const holiday = holidayFor?.(d.key) ?? null;
                                                 const avail = !leave ? availabilityFor?.(row.id, d.key) : undefined;
                                                 const conflict = has && avail?.kind === 'unavailable';
@@ -360,7 +363,7 @@ export function RosterGrid({ monthKey, rows, shifts, code, canManage, onCellTap,
                                                         )}
                                                         {has &&
                                                             (allDay ? (
-                                                                <span className={`inline-block w-5.5 h-5.5 rounded-lg bg-emerald-500 text-white text-[11px] font-bold leading-5.5 shadow-sm shadow-emerald-500/30 ${items.some((s) => !s.published) ? 'opacity-50 ring-1 ring-emerald-600 ring-dashed' : ''} ${rest.length > 0 ? 'ring-2! ring-rose-500!' : amber ? 'ring-2! ring-amber-400!' : ''}`}>
+                                                                <span className={`inline-block w-5.5 h-5.5 rounded-lg bg-emerald-500 text-white text-caption font-bold leading-5.5 shadow-sm shadow-emerald-500/30 ${items.some((s) => !s.published) ? 'opacity-50 ring-1 ring-emerald-600 ring-dashed' : ''} ${rest.length > 0 ? 'ring-2! ring-rose-500!' : amber ? 'ring-2! ring-amber-400!' : ''}`}>
                                                                     {code || '✓'}
                                                                 </span>
                                                             ) : (
@@ -391,7 +394,7 @@ export function RosterGrid({ monthKey, rows, shifts, code, canManage, onCellTap,
                                                                 </span>
                                                             )
                                                         ) : (
-                                                            <span className="text-[11px] font-bold tabular-nums text-gray-500 dark:text-gray-400">
+                                                            <span className="text-caption font-bold tabular-nums text-gray-500 dark:text-gray-400">
                                                                 {(memberDays ? [...memberDays.values()].flat().length : 0) || ''}
                                                             </span>
                                                         )}

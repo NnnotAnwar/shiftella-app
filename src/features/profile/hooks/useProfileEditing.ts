@@ -1,8 +1,12 @@
 import { useState, useEffect, useCallback, type SyntheticEvent } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useAuthContext } from '@features/auth/AuthContext';
+import { can } from '@shared/auth/permissions';
+import { userError } from '@shared/utils/userError';
 import { authService } from '@features/auth/authService';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
 import { haptics } from '@shared/utils/haptics';
+import { formatDateInText } from '@shared/utils/date';
 import type { NameChangeRequest } from '@shared/types';
 
 /**
@@ -11,18 +15,25 @@ import type { NameChangeRequest } from '@shared/types';
  * so the Settings screen and the inline editor on the Profile page share one
  * source of truth for the rules:
  *  - Username is self-service but limited to once every 7 days.
- *  - Staff (rank < 30) cannot edit their own name — they file a request an admin
- *    approves. Admins (rank >= 30) edit names directly.
+ *  - People without Members → change cannot edit their own name — they file a
+ *    request an admin approves. Members → change holders edit names directly
+ *    (the same rule as enforce_profile_self_edit in the database; custom roles
+ *    included — a fixed level used to disagree with it both ways).
  */
 
 const USERNAME_RE = /^[a-z0-9._-]{3,30}$/;
-const ADMIN_RANK = 30;
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
 export function useProfileEditing() {
     const { user, refreshUser } = useAuthContext();
     const t = useTranslation();
-    const isStaff = (user?.role.rank ?? 0) < ADMIN_RANK;
+    const qc = useQueryClient();
+    const isStaff = !can(user, 'members.manage');
+    // The Profile page reads ['profile', id] — refresh it with the signed-in user.
+    const refreshProfile = async () => {
+        await refreshUser();
+        if (user) await qc.invalidateQueries({ queryKey: ['profile', user.id] });
+    };
 
     // username (self-service, weekly limited)
     const [username, setUsername] = useState(user?.username ?? '');
@@ -81,7 +92,7 @@ export function useProfileEditing() {
     const nextAllowedAt = lastChanged ? lastChanged + WEEK_MS : null;
     const usernameLocked = nextAllowedAt ? nowTs < nextAllowedAt : false;
     const nextAllowedStr = nextAllowedAt
-        ? new Date(nextAllowedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+        ? formatDateInText(new Date(nextAllowedAt).toISOString())
         : '';
 
     const normalizedUsername = username.trim().toLowerCase();
@@ -102,12 +113,12 @@ export function useProfileEditing() {
             setUserErr(
                 error.code === '23505'
                     ? t('profile.editor.usernameTaken')
-                    : error.message || t('profile.editor.usernameError'),
+                    : userError(error, t, 'profile.editor.usernameError'),
             );
             setBusyUser(false);
             return;
         }
-        await refreshUser();
+        await refreshProfile();
         setUsername(normalizedUsername);
         setBusyUser(false);
         setUserSaved(true);
@@ -128,11 +139,11 @@ export function useProfileEditing() {
             last_name: lastName.trim() || null,
         });
         if (error) {
-            setNameErr(error.message || t('profile.editor.nameError'));
+            setNameErr(userError(error, t, 'profile.editor.nameError'));
             setBusyName(false);
             return;
         }
-        await refreshUser();
+        await refreshProfile();
         setBusyName(false);
         setNameSaved(true);
         haptics.success();
@@ -153,7 +164,13 @@ export function useProfileEditing() {
             setReqNote('');
             await loadRequest();
         } catch (err) {
-            setReqErr(err instanceof Error ? err.message : t('profile.editor.requestError'));
+            setReqErr(
+                /already have a pending/i.test(err instanceof Error ? err.message : '')
+                    ? t('profile.editor.requestPendingExists')
+                    : /matches your current name/i.test(err instanceof Error ? err.message : '')
+                      ? t('profile.editor.requestSameName')
+                      : userError(err, t, 'profile.editor.requestError'),
+            );
         } finally {
             setBusyReq(false);
         }
@@ -166,7 +183,7 @@ export function useProfileEditing() {
             await authService.cancelNameChange(latestRequest.id);
             await loadRequest();
         } catch (err) {
-            setReqErr(err instanceof Error ? err.message : t('profile.editor.cancelError'));
+            setReqErr(userError(err, t, 'profile.editor.cancelError'));
         } finally {
             setBusyReq(false);
         }

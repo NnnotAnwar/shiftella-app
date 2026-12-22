@@ -6,8 +6,13 @@ import { type Location, type Shift } from '@shared/types';
  * This custom hook handles the logic of selecting a location.
  * 
  * Logic:
- * 1. If a user clicks a location they are already at, show the popup.
- * 2. If they click a new location, show a confirmation popup (PendingLocation).
+ * 1. Tapping the location you're already at: "You're already here" on shift,
+ *    otherwise it clears the pick.
+ * 2. Off shift, a different location is simply picked — one tap, nothing is
+ *    recorded until Start (the popup used to say "Start your shift at" and
+ *    then only picked the place).
+ * 3. On shift, a different location asks first ("Move your shift to"): it
+ *    changes the running shift.
  */
 
 interface UseLocationManagementProps {
@@ -48,6 +53,11 @@ export function useLocationManagement({
     // 2. Different location clicked
     const selected = locations.find((loc) => loc.id === locationId);
     if (!selected) return;
+
+    if (!activeShift) {
+      setSelectedLocationId(selected.id);
+      return;
+    }
 
     setPendingLocation(selected); // Store it temporarily to show in the popup.
     setIsLocationPopupOpen(true); // Ask for confirmation.

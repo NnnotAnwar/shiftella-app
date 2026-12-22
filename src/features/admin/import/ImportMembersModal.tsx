@@ -17,6 +17,7 @@ import { Modal } from '../components/Modal';
 import { Field } from '../components/FormControls';
 import { useAdminContext } from '../AdminContext';
 import { adminService, FunctionError } from '../adminService';
+import { inviteErrorMessage } from '../inviteErrors';
 import {
     buildRows,
     detectMapping,
@@ -29,9 +30,12 @@ import {
     type ImportField,
     type ImportRow,
 } from './importLogic';
-import { MAX_IMPORT_ROWS, readSheet } from './readSheet';
+import { MAX_IMPORT_ROWS, readSheetAt } from './readSheet';
 import { contractService } from '@features/leave/contractTypes';
 import { leaveKeys } from '@features/leave/useLeave';
+
+/** Invitations one admin may send per 15 minutes (INVITE_LIMIT in supabase/functions/_shared/invite.ts). */
+const INVITES_PER_WINDOW = 60;
 
 type SendStatus = 'pending' | 'sending' | 'sent' | 'failed' | 'skipped' | 'overLimit';
 interface RowResult {
@@ -93,6 +97,7 @@ export function ImportMembersModal({ onClose, defaultOrgId }: { onClose: () => v
     const fileInput = useRef<HTMLInputElement>(null);
     const [fileName, setFileName] = useState('');
     const [sheet, setSheet] = useState<string[][] | null>(null);
+    const [firstLine, setFirstLine] = useState(1);
     const [mapping, setMapping] = useState<ColumnMapping>(EMPTY_MAPPING);
     const [hasHeader, setHasHeader] = useState(true);
     const [reading, setReading] = useState(false);
@@ -109,8 +114,8 @@ export function ImportMembersModal({ onClose, defaultOrgId }: { onClose: () => v
         [org],
     );
     const rows = useMemo(
-        () => (sheet ? buildRows(sheet, mapping, hasHeader, existingEmails, roleOptions) : []),
-        [sheet, mapping, hasHeader, existingEmails, roleOptions],
+        () => (sheet ? buildRows(sheet, mapping, hasHeader, existingEmails, roleOptions, firstLine) : []),
+        [sheet, mapping, hasHeader, existingEmails, roleOptions, firstLine],
     );
     const importable = rows.filter(isImportable);
     // Plan limit: your own org only (a Superadmin isn't limited, and doesn't see other orgs' usage).
@@ -134,9 +139,10 @@ export function ImportMembersModal({ onClose, defaultOrgId }: { onClose: () => v
         setReading(true);
         setError(null);
         try {
-            const grid = await readSheet(file);
+            const { rows: grid, firstLine: start } = await readSheetAt(file);
             const detected = detectMapping(grid);
             setSheet(grid);
+            setFirstLine(start);
             setMapping(detected.mapping);
             setHasHeader(detected.hasHeader);
             setFileName(file.name);
@@ -214,8 +220,16 @@ export function ImportMembersModal({ onClose, defaultOrgId }: { onClose: () => v
                     nudge('members');
                     break;
                 }
+                // The invite rate limit: every later row would fail the same way —
+                // stop here; "Retry failed" sends them once the 15 minutes are over.
+                if (e instanceof FunctionError && e.code === 'TOO_MANY') {
+                    const error = inviteErrorMessage(e, t, t('admin.inviteSendError'));
+                    for (const rest of list.slice(i)) setStatus(rest.line, { status: 'failed', error });
+                    failed += list.length - i;
+                    break;
+                }
                 failed++;
-                setStatus(row.line, { status: 'failed', error: e instanceof Error ? e.message : t('admin.inviteSendError') });
+                setStatus(row.line, { status: 'failed', error: inviteErrorMessage(e, t, t('admin.inviteSendError')) });
             }
         }
         setRunning(false);
@@ -267,7 +281,7 @@ export function ImportMembersModal({ onClose, defaultOrgId }: { onClose: () => v
                         <input
                             ref={fileInput}
                             type="file"
-                            accept=".csv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
+                            accept=".csv,.txt,.tsv,.xlsx,.xls,text/csv,text/plain,text/tab-separated-values,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
                             className="hidden"
                             onChange={(e) => onFile(e.target.files?.[0])}
                         />
@@ -334,6 +348,9 @@ export function ImportMembersModal({ onClose, defaultOrgId }: { onClose: () => v
                                 )}
                                 {rows.some((r) => r.roleNotFound && !r.issue) && (
                                     <span className="text-ink-soft dark:text-slate-400">{t('import.defaultRoleHint')}</span>
+                                )}
+                                {!isSuperAdmin && sendable.length > INVITES_PER_WINDOW && (
+                                    <span className="text-amber-700 dark:text-amber-400">{t('import.rateLimitHint', { n: INVITES_PER_WINDOW })}</span>
                                 )}
                                 {rows.some((r) => r.contractUnknown && !r.issue) && (
                                     <span className="text-amber-700 dark:text-amber-400">{t('import.contractUnknownHint')}</span>

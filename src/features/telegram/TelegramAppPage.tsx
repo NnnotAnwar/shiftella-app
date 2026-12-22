@@ -93,16 +93,49 @@ export function TelegramAppPage() {
 
     if (!initData) return <Message t={t} code="no_launch" />;
     if (home.isPending) return <Loading />;
-    if (home.isError) {
-        const code = home.error instanceof TgAppError ? home.error.code : 'server';
-        return <Message t={t} code={code} onRetry={code === 'offline' || code === 'server' ? () => void home.refetch() : undefined} />;
+    const errorCode = home.isError ? (home.error instanceof TgAppError ? home.error.code : 'server') : null;
+    const transient = errorCode === 'offline' || errorCode === 'server';
+    // A failed BACKGROUND refresh (focus / ↻ with a weak signal) keeps what is
+    // already on screen — it used to swap the whole app for an error card. Only
+    // a first load, or an answer that makes the data unusable (expired launch,
+    // unlinked chat, plan), replaces it.
+    if (errorCode && (!home.data || !transient)) {
+        return <Message t={t} code={errorCode} onRetry={transient ? () => void home.refetch() : undefined} />;
     }
-    return <MiniApp data={home.data} t={t} lang={lang} initData={initData} onRefresh={refresh} refreshing={home.isFetching} />;
+    if (!home.data) return <Loading />;
+    return (
+        <MiniApp
+            data={home.data}
+            t={t}
+            lang={lang}
+            initData={initData}
+            onRefresh={refresh}
+            refreshing={home.isFetching}
+            stale={transient ? t(`tgApp.err.${errorCode}` as TranslationKey) : null}
+        />
+    );
 }
 
 // --- Shell ------------------------------------------------------------------------------
 
-function MiniApp({ data, t, lang, initData, onRefresh, refreshing }: { data: TgHome; t: T; lang: Language; initData: string; onRefresh: () => void; refreshing: boolean }) {
+function MiniApp({
+    data,
+    t,
+    lang,
+    initData,
+    onRefresh,
+    refreshing,
+    stale,
+}: {
+    data: TgHome;
+    t: T;
+    lang: Language;
+    initData: string;
+    onRefresh: () => void;
+    refreshing: boolean;
+    /** Why the last refresh failed, while the earlier data stays on screen. */
+    stale: string | null;
+}) {
     const manager = data.brief !== null;
     const [tab, setTab] = useState<Tab>('shifts');
     const tabs: { id: Tab; label: string; icon: Icon; badge?: number }[] = [
@@ -127,6 +160,11 @@ function MiniApp({ data, t, lang, initData, onRefresh, refreshing }: { data: TgH
                     <ArrowClockwiseIcon weight="bold" className={`size-4 ${refreshing ? 'animate-spin' : ''}`} />
                 </button>
             </header>
+            {stale && !refreshing && (
+                <div className="-mt-2 mb-2">
+                    <Status tone="warn">{stale}</Status>
+                </div>
+            )}
 
             <nav role="tablist" className="glass sticky top-2 z-10 mb-3 grid gap-1 rounded-2xl p-1" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
                 {tabs.map(({ id, label, icon: TabIcon, badge }) => (
@@ -161,8 +199,8 @@ function MiniApp({ data, t, lang, initData, onRefresh, refreshing }: { data: TgH
             <main className="flex-1 space-y-3">
                 {tab === 'shifts' && <ShiftsTab data={data} t={t} lang={lang} initData={initData} onDone={onRefresh} />}
                 {tab === 'today' && <TodayTab data={data} t={t} lang={lang} onRequests={data.me.can_review ? () => setTab('requests') : undefined} />}
-                {tab === 'open' && <OpenTab items={data.open} manager={manager} t={t} lang={lang} initData={initData} />}
-                {tab === 'requests' && <RequestsTab items={data.requests} t={t} lang={lang} initData={initData} />}
+                {tab === 'open' && <OpenTab items={data.open} manager={manager} t={t} lang={lang} initData={initData} onDone={onRefresh} />}
+                {tab === 'requests' && <RequestsTab items={data.requests} t={t} lang={lang} initData={initData} onDone={onRefresh} />}
             </main>
 
             <button
@@ -417,11 +455,16 @@ function kindLabel(t: T, kind: string | null | undefined): string {
 
 const CLAIM_OK = new Set(['ok']);
 
-function OpenTab({ items, manager, t, lang, initData }: { items: TgOpenShift[]; manager: boolean; t: T; lang: Language; initData: string }) {
+function OpenTab({ items, manager, t, lang, initData, onDone }: { items: TgOpenShift[]; manager: boolean; t: T; lang: Language; initData: string; onDone: () => void }) {
     const [pending, setPending] = useState<string | null>(null);
     const [results, setResults] = useState<Record<string, string>>({});
+    // A taken shift stays listed with its result after the refresh drops it, so
+    // the answer doesn't vanish while the tabs' badges and "My shifts" update.
+    const [kept, setKept] = useState<Record<string, TgOpenShift>>({});
+    const shown = [...items, ...Object.values(kept).filter((k) => !items.some((i) => i.id === k.id))].sort((a, b) => a.starts_at.localeCompare(b.starts_at));
 
-    const take = async (id: string) => {
+    const take = async (o: TgOpenShift) => {
+        const id = o.id;
         setPending(id);
         let code = 'error';
         try {
@@ -432,17 +475,21 @@ function OpenTab({ items, manager, t, lang, initData }: { items: TgOpenShift[]; 
         tg.haptic(CLAIM_OK.has(code) ? 'success' : 'error');
         setResults((r) => ({ ...r, [id]: code }));
         setPending(null);
+        if (CLAIM_OK.has(code)) {
+            setKept((k) => ({ ...k, [id]: o }));
+            onDone();
+        }
     };
 
     return (
         <Card>
             <SectionTitle>{t('tgApp.open.title')}</SectionTitle>
             {manager && items.length > 0 && <p className="mb-2 text-meta text-ink-soft dark:text-slate-400">{t('tgApp.open.managers')}</p>}
-            {items.length === 0 ? (
+            {shown.length === 0 ? (
                 <Empty>{t('tgApp.open.empty')}</Empty>
             ) : (
                 <ul className="divide-y divide-ink/5 dark:divide-white/5">
-                    {items.map((o) => {
+                    {shown.map((o) => {
                         const code = results[o.id];
                         const done = code !== undefined && code !== 'error' && code !== 'busy';
                         return (
@@ -462,7 +509,7 @@ function OpenTab({ items, manager, t, lang, initData }: { items: TgOpenShift[]; 
                                         {o.busy && !code && <p className="mt-0.5 text-meta text-amber-700 dark:text-amber-300">{t('tgApp.open.busy')}</p>}
                                     </div>
                                     {!manager && !o.busy && !done && (
-                                        <Button size="sm" icon={HandIcon} loading={pending === o.id} disabled={pending !== null && pending !== o.id} onClick={() => take(o.id)}>
+                                        <Button size="sm" icon={HandIcon} loading={pending === o.id} disabled={pending !== null && pending !== o.id} onClick={() => take(o)}>
                                             {t('tgApp.open.take')}
                                         </Button>
                                     )}
@@ -505,9 +552,12 @@ function requestText(r: TgRequest, t: T, lang: Language): { title: string; detai
     }
 }
 
-function RequestsTab({ items, t, lang, initData }: { items: TgRequest[]; t: T; lang: Language; initData: string }) {
+function RequestsTab({ items, t, lang, initData, onDone }: { items: TgRequest[]; t: T; lang: Language; initData: string; onDone: () => void }) {
     const [pending, setPending] = useState<string | null>(null);
     const [results, setResults] = useState<Record<string, { tone: 'ok' | 'warn'; text: string; final: boolean }>>({});
+    // A decided request stays listed with its result after the refresh drops it.
+    const [kept, setKept] = useState<TgRequest[]>([]);
+    const shown = [...items, ...kept.filter((k) => !items.some((i) => i.kind === k.kind && i.id === k.id))];
 
     const decide = async (r: TgRequest, approve: boolean) => {
         setPending(`${r.id}:${approve}`);
@@ -526,16 +576,20 @@ function RequestsTab({ items, t, lang, initData }: { items: TgRequest[]; t: T; l
                   : { tone: 'warn' as const, text: t('tgApp.actionError'), final: false };
         setResults((x) => ({ ...x, [r.id]: res }));
         setPending(null);
+        if (res.final) {
+            setKept((k) => [...k, r]);
+            onDone();
+        }
     };
 
     return (
         <Card>
             <SectionTitle>{t('tgApp.req.title')}</SectionTitle>
-            {items.length === 0 ? (
+            {shown.length === 0 ? (
                 <Empty>{t('tgApp.req.empty')}</Empty>
             ) : (
                 <ul className="divide-y divide-ink/5 dark:divide-white/5">
-                    {items.map((r) => {
+                    {shown.map((r) => {
                         const { title, detail } = requestText(r, t, lang);
                         const res = results[r.id];
                         return (

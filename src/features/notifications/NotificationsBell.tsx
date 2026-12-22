@@ -31,6 +31,8 @@ import type { TranslationKey } from '@shared/i18n/translations';
 import { useNotifications } from './useNotifications';
 import { subscribeOpenNotifications } from './notificationsPanel';
 import { KIND_LABEL as FEEDBACK_KIND_KEYS, type FeedbackKind } from '@features/feedback/feedbackLogic';
+import { EmptyState } from '@shared/components/EmptyState';
+import { useBackHandler } from '@shared/hooks/useBackHandler';
 
 
 function fmtClock(iso?: string | null): string {
@@ -296,6 +298,8 @@ export function NotificationsBell({ variant = 'header' }: { variant?: 'header' |
         setOpen(false);
         markSeen();
     };
+    // Android Back closes the panel instead of navigating the page behind it.
+    useBackHandler(open, close);
 
     useEffect(() => {
         if (!open) return;
@@ -370,13 +374,7 @@ export function NotificationsBell({ variant = 'header' }: { variant?: 'header' |
                             {isLoading ? (
                                 <p className="p-6 text-center text-caption text-gray-400">{t('common.loading')}</p>
                             ) : notifications.length === 0 ? (
-                                <div className="p-6 flex flex-col items-center text-center gap-2">
-                                    <div className="w-12 h-12 rounded-full bg-gray-50 dark:bg-gray-800 flex items-center justify-center text-gray-300 dark:text-gray-600">
-                                        <BellIcon weight="bold" className="w-6 h-6" />
-                                    </div>
-                                    <p className="text-small-strong text-gray-500 dark:text-gray-400">{t('notif.empty')}</p>
-                                    <p className="text-caption text-gray-400">{t('notif.emptyHint')}</p>
-                                </div>
+                                <EmptyState variant="inline" icon={BellIcon} title={t('notif.empty')} hint={t('notif.emptyHint')} className="py-6" />
                             ) : (
                                 notifications.map((n) => {
                                     const { Icon, tint, title, detail } = describe(n, t);
@@ -393,18 +391,18 @@ export function NotificationsBell({ variant = 'header' }: { variant?: 'header' |
                                             </div>
                                             <div className="min-w-0 flex-1">
                                                 <div className="flex items-center gap-1.5">
-                                                    {fresh && <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" aria-label="Unread" />}
-                                                    <p className={`text-small-strong ${fresh ? 'text-gray-900 dark:text-white' : 'text-gray-600 dark:text-gray-300'}`}>
+                                                    {fresh && <span role="img" className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" aria-label={t('notif.unread')} />}
+                                                    <p className={`min-w-0 break-words text-small-strong ${fresh ? 'text-gray-900 dark:text-white' : 'text-gray-600 dark:text-gray-300'}`}>
                                                         {title}
                                                     </p>
                                                 </div>
-                                                {detail && <p className="text-caption text-gray-500 dark:text-gray-400 truncate">{detail}</p>}
+                                                {detail && <p className="text-caption text-gray-500 dark:text-gray-400 line-clamp-2 break-words">{detail}</p>}
                                                 <p className="text-micro text-gray-400 mt-0.5">{fmtWhen(n.created_at)}</p>
                                             </div>
                                             <button
                                                 onClick={() => dismiss(n.id)}
-                                                aria-label={t('notif.dismiss')}
-                                                className="shrink-0 self-start -mr-1 -mt-0.5 p-1 rounded-lg text-gray-300 hover:text-gray-500 hover:bg-gray-100 dark:text-gray-600 dark:hover:text-gray-300 dark:hover:bg-white/5 transition-colors"
+                                                aria-label={`${t('notif.dismiss')}: ${title}`}
+                                                className="shrink-0 self-start -mr-2 -mt-1.5 flex size-8 items-center justify-center rounded-lg text-gray-300 hover:text-gray-500 hover:bg-gray-100 dark:text-gray-600 dark:hover:text-gray-300 dark:hover:bg-white/5 transition-colors"
                                             >
                                                 <XIcon weight="bold" className="w-3.5 h-3.5" />
                                             </button>

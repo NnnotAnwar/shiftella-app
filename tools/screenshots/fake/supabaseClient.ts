@@ -274,6 +274,7 @@ class Query implements PromiseLike<Result> {
     private payload: Row[] = [];
     private patch: Row = {};
     private conflict = 'id';
+    private ignoreDuplicates = false;
     private table: string;
 
     constructor(table: string) {
@@ -292,10 +293,12 @@ class Query implements PromiseLike<Result> {
         this.payload = Array.isArray(rows) ? rows : [rows];
         return this;
     }
-    upsert(rows: Row | Row[], opts?: { onConflict?: string }) {
+    upsert(rows: Row | Row[], opts?: { onConflict?: string; ignoreDuplicates?: boolean }) {
         this.op = 'upsert';
         this.payload = Array.isArray(rows) ? rows : [rows];
         if (opts?.onConflict) this.conflict = opts.onConflict;
+        // ON CONFLICT DO NOTHING: an existing row stays as it is.
+        this.ignoreDuplicates = !!opts?.ignoreDuplicates;
         return this;
     }
     update(patch: Row) {
@@ -341,9 +344,22 @@ class Query implements PromiseLike<Result> {
         let affected: Row[] = [];
         const now = new Date().toISOString();
         if (this.op === 'insert' || this.op === 'upsert') {
+            // shifts_one_open_per_user (20261222010001): one running shift per person.
+            if (this.table === 'shifts' && this.op === 'insert') {
+                const clash = this.payload.some((p) => p.ended_at == null && rows.some((r) => r.user_id === p.user_id && r.ended_at == null));
+                if (clash) {
+                    return {
+                        data: null,
+                        error: { code: '23505', message: 'duplicate key value violates unique constraint "shifts_one_open_per_user"', details: '', hint: '' },
+                        status: 409,
+                        statusText: 'Conflict',
+                    };
+                }
+            }
             const keys = this.conflict.split(',').map((k) => k.trim());
             for (const p of this.payload) {
                 const existing = this.op === 'upsert' ? rows.find((r) => keys.every((k) => p[k] !== undefined && r[k] === p[k])) : undefined;
+                if (existing && this.ignoreDuplicates) continue;
                 if (existing) {
                     Object.assign(existing, p, { updated_at: now });
                     affected.push(existing);
@@ -352,11 +368,14 @@ class Query implements PromiseLike<Result> {
                     const defaults: Row = this.table === 'shifts' ? { ended_at: null, previous_location_id: null } : {};
                     // shift_confirmations: confirmed_at defaults to now() (the app's schema requires it).
                     if (this.table === 'shift_confirmations') Object.assign(defaults, { confirmed_at: now });
+                    if (this.table === 'location_settings') Object.assign(defaults, { open_time: null, close_time: null, timezone: 'Europe/Prague', break_minutes: 0, network_check: false });
                     // shift_notes: the DB trigger copies the location from the shift.
                     if (this.table === 'shift_notes') {
                         const shift = (db.shifts ?? []).find((x) => x.id === p.shift_id);
                         Object.assign(defaults, { location_id: shift?.location_id ?? null, handover: false, demo_batch: null });
                     }
+                    // time_off: a request that sets its own hours is part-day (hours_auto = false), like the DB trigger.
+                    if (this.table === 'time_off') Object.assign(defaults, { hours_auto: p.hours == null });
                     // app_feedback: the database fills sender, organization and status (BEFORE INSERT trigger).
                     let forced: Row = {};
                     if (this.table === 'app_feedback') {
@@ -455,6 +474,12 @@ function done<T>(v: T): T {
     persist();
     return v;
 }
+/** admin_create_shift / admin_update_shift (20261222010000): no end more than 5 min ahead. */
+function assertEndNotInFuture(endedAt: unknown) {
+    if (endedAt && Date.parse(String(endedAt)) > Date.now() + 5 * 60_000) {
+        throw new Error("SHIFT_END_IN_FUTURE: The end time can't be in the future.");
+    }
+}
 
 /** Rota read status of a local month (YYYY-MM), mirroring rota_read_status(). */
 function rotaStatus(month: string): Row[] {
@@ -536,6 +561,22 @@ const kioskRows = (orgId: unknown) => kioskTable().filter((d) => d.organization_
 const fakeFiles = new Map<string, Blob>();
 
 const rpcs: Record<string, (args: Row) => unknown> = {
+    // Team list "Invited" badge (20261222240000): the newest Employee plays the invitee.
+    org_pending_invites: () => {
+        const p = (db.profiles as Row[]).filter((r) => r.role === 'Employee').slice(-1)[0];
+        return p ? [{ user_id: p.id, invited_at: nowIso() }] : [];
+    },
+    // Undo of a removed rota shift (20261222220000): the fake never deletes the
+    // confirmation, so there is nothing to bring back.
+    restore_shift_confirmations: () => 0,
+    // Push token (migration 20261222040002): moves the token to the signed-in user.
+    register_device_token: ({ p_token, p_platform }) => {
+        const list = db.device_tokens as Row[];
+        const kept = list.filter((r) => r.token !== p_token);
+        list.length = 0;
+        list.push(...kept, { id: uuid(), user_id: meId(), token: p_token, platform: p_platform, created_at: nowIso(), updated_at: nowIso() });
+        return null;
+    },
     // GDPR export (migration 20261220120000): the caller's own rows, one key per section.
     export_my_data: () => {
         const me = currentProfile();
@@ -722,6 +763,7 @@ const rpcs: Record<string, (args: Row) => unknown> = {
     remind_rota_ack: (args) => rotaStatus(String(args.p_month).slice(0, 7)).filter((r) => r.user_id !== meId() && (!r.acknowledged_at || r.stale)).length,
     // Timesheets: manager edits of clock records.
     admin_create_shift: (args) => {
+        assertEndNotInFuture(args.p_ended_at);
         const p = db.profiles.find((x) => x.id === args.p_user_id);
         db.shifts.unshift({
             id: crypto.randomUUID(), user_id: args.p_user_id, organization_id: p?.organization_id, location_id: args.p_location_id,
@@ -730,6 +772,7 @@ const rpcs: Record<string, (args: Row) => unknown> = {
         return done(null);
     },
     admin_update_shift: (args) => {
+        assertEndNotInFuture(args.p_ended_at);
         const sh = mustFind('shifts', args.p_shift_id);
         Object.assign(sh, { started_at: args.p_started_at, ended_at: args.p_ended_at, location_id: args.p_location_id });
         return done(null);
@@ -1015,6 +1058,9 @@ const rpcs: Record<string, (args: Row) => unknown> = {
         if (open && Date.parse(String(open.started_at)) > Date.now() - 60_000) {
             return { ok: false, error: 'too_soon', started_at: open.started_at, name: first };
         }
+        // A tap right after clocking out (lost answer) doesn't start a new shift (20261222160000).
+        const justOut = !open && db.shifts.find((s) => s.user_id === p.id && s.ended_at && Date.parse(String(s.ended_at)) > Date.parse(now) - 60_000);
+        if (justOut) return { ok: false, error: 'just_out', ended_at: justOut.ended_at, name: first };
         if (open) {
             open.ended_at = now;
             const worked = Math.floor((Date.parse(now) - Date.parse(String(open.started_at))) / 60_000);
@@ -1033,6 +1079,7 @@ const rpcs: Record<string, (args: Row) => unknown> = {
     // Announcements: audience size while composing, reach per card, who read it.
     announcement_audience_size: (args: Row) => {
         const loc = args.p_location as string | null;
+        // Everyone but the author (p_author when editing someone else's notice, else the caller).
         return loc ? new Set(db.location_roster.filter((r) => r.location_id === loc).map((r) => r.user_id)).size : db.profiles.length - 1;
     },
     // Leave balances: entitlement from weekly hours, used = approved vacation (+ a demo history), náhradní volno for holiday work.

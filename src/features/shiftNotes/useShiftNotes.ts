@@ -1,9 +1,10 @@
 import { useMemo } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from '@shared/toast/toastStore';
+import { userError } from '@shared/utils/userError';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
 import type { User } from '@shared/types';
-import { shiftNoteService } from './shiftNoteService';
+import { NOTE_DELETE_CLOSED, shiftNoteService } from './shiftNoteService';
 import type { ShiftNote, ShiftNoteInput } from './types';
 
 /** How long a "Note deleted" / "Marked as read" toast can be undone. */
@@ -57,7 +58,13 @@ export function useShiftNoteMutations(user: User | null | undefined) {
     const edit = useMutation({
         mutationFn: ({ id, input }: { id: string; input: ShiftNoteInput }) => shiftNoteService.update(id, input),
         onSuccess: () => void refresh(),
-        onError: () => toast(t('notes.editClosed'), 'error'),
+        // No row came back (PGRST116) = RLS refused it: the 15-minute window has
+        // closed. Anything else (offline, …) says what really happened.
+        onError: (e: unknown) => {
+            const closed = (e as { code?: string } | null)?.code === 'PGRST116';
+            toast(closed ? t('notes.editClosed') : userError(e, t, 'notes.error'), 'error');
+            if (closed) void refresh();
+        },
     });
 
     /** Hide now (every cached list), delete when the Undo window closes. */
@@ -76,10 +83,14 @@ export function useShiftNoteMutations(user: User | null | undefined) {
                     for (const [key, data] of snapshot) qc.setQueryData(key, data);
                 },
             },
+            // The delete can land after the author's 15-minute window: then
+            // nothing is deleted — say so (the refresh brings the note back).
             onExpire: () =>
                 void shiftNoteService
                     .remove(note.id)
-                    .catch(() => toast(t('notes.error'), 'error'))
+                    .catch((err: unknown) =>
+                        toast(err instanceof Error && err.message === NOTE_DELETE_CLOSED ? t('notes.deleteClosed') : t('notes.error'), 'error'),
+                    )
                     .finally(refresh),
         });
     };

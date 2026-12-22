@@ -11,6 +11,8 @@ import { KioskDevicesPanel } from '@features/kiosk/KioskDevicesPanel';
 import { VenueNetworkSettings } from '@features/locations/venueNetwork/VenueNetworkSettings';
 import { useEntitlements } from '@features/billing/useBilling';
 import { can } from '@shared/auth/permissions';
+import { userError } from '@shared/utils/userError';
+import { locationFormError } from '../locationRules';
 
 export interface LocationEditTarget {
     id: string;
@@ -67,6 +69,15 @@ export function LocationForm({ location, onClose, defaultOrgId }: { location?: L
         const trimmedName = name.trim();
         if (!trimmedName) return setError(t('admin.locationNameRequired'));
         if (!organizationId) return setError(t('admin.locationOrgRequired'));
+        // Before anything is written: half-set hours / a letter another location uses.
+        const invalid = locationFormError({
+            openTime: isEdit ? openTime : '',
+            closeTime: isEdit ? closeTime : '',
+            code,
+            locationId: location?.id,
+            siblings: adminData?.find((o) => o.id === organizationId)?.locations ?? [],
+        });
+        if (invalid) return setError(t(invalid));
 
         setIsBusy(true);
         setError(null);
@@ -92,6 +103,8 @@ export function LocationForm({ location, onClose, defaultOrgId }: { location?: L
                 if (changed) {
                     await settings.save.mutateAsync({
                         location_id: location.id,
+                        // The location's own org (a Superadmin may have just moved it).
+                        organization_id: organizationId,
                         open_time: openTime || null,
                         close_time: closeTime || null,
                     });
@@ -101,7 +114,7 @@ export function LocationForm({ location, onClose, defaultOrgId }: { location?: L
             }
             onClose();
         } catch (err) {
-            setError(err instanceof Error ? err.message : t('admin.locationSaveError'));
+            setError(userError(err, t, 'admin.locationSaveError'));
             setIsBusy(false);
         }
     };
@@ -113,7 +126,7 @@ export function LocationForm({ location, onClose, defaultOrgId }: { location?: L
                     <TextInput
                         value={name}
                         onChange={(e) => setName(e.target.value)}
-                        placeholder="Prague — Main Office"
+                        placeholder={t('admin.ph.locationName')}
                         autoFocus
                     />
                 </Field>

@@ -6,6 +6,7 @@ import { shiftKeys } from '../shiftKeys';
 import type { ActiveShiftStatus } from '../shiftService';
 import type { TranslationKey } from '@shared/i18n/translations';
 import { venueNetworkErrorKey } from '@features/locations/venueNetwork/venueNetworkErrors';
+import { AlreadyClockedInError } from '../clockErrors';
 
 type Translate = (key: TranslationKey) => string;
 
@@ -24,6 +25,9 @@ export function useShiftMutations(user: User | null, t?: Translate) {
     const errorText = (err: unknown, fallback: string) => {
         const key = venueNetworkErrorKey(err);
         if (key && t) return t(key);
+        const msg = (err as { message?: unknown } | null)?.message;
+        // The location was archived / isn't yours (database guard, 20261222130000).
+        if (t && typeof msg === 'string' && msg.includes('LOCATION_UNAVAILABLE')) return t('shifts.locationUnavailable');
         return err instanceof Error ? err.message : fallback;
     };
     // Clocked in/out off the venue network but let through (an exception, or a
@@ -95,6 +99,12 @@ export function useShiftMutations(user: User | null, t?: Translate) {
             if (ctx && user) {
                 qc.setQueryData(['shift-status', user.id], ctx.prevStatus ?? null);
             }
+            // Clocked in from another device a moment ago: not a failure — say so;
+            // onSettled refetches the running shift so the screen shows it.
+            if (err instanceof AlreadyClockedInError) {
+                toast(t ? t('shifts.alreadyIn') : "You're already clocked in.", 'info');
+                return;
+            }
             toast(errorText(err, 'Could not start your shift. Please try again.'));
         },
         onSuccess: (shift) => {
@@ -121,6 +131,11 @@ export function useShiftMutations(user: User | null, t?: Translate) {
             return { prevBoard, prevActive, prevStatus };
         },
         onError: (err, _vars, ctx) => {
+            // Clocked out already (kiosk / another device): keep it ended, just say so.
+            if (err instanceof Error && err.message === 'ALREADY_ENDED') {
+                toast(t ? t('shifts.alreadyEnded') : 'You were already clocked out.', 'info');
+                return;
+            }
             if (ctx?.prevBoard) qc.setQueryData(boardKey, ctx.prevBoard);
             if (ctx?.prevActive !== undefined) qc.setQueryData(activeKey, ctx.prevActive);
             if (ctx?.prevStatus !== undefined && user) {
@@ -177,12 +192,21 @@ export function useShiftMutations(user: User | null, t?: Translate) {
             return { prevActive, prevBoard, prevStatus };
         },
         onError: (err, _vars, ctx) => {
+            // Clocked out meanwhile (kiosk / another device): nothing to move — say so.
+            if (err instanceof Error && err.message === 'ALREADY_ENDED') {
+                qc.setQueryData(activeKey, null);
+                if (user) qc.setQueryData(['shift-status', user.id], null);
+                if (user) qc.invalidateQueries({ queryKey: ['shift-status', user.id] });
+                toast(t ? t('shifts.alreadyEnded') : 'You were already clocked out.', 'info');
+                return;
+            }
             if (ctx?.prevActive !== undefined) qc.setQueryData(activeKey, ctx.prevActive);
             if (ctx?.prevBoard) qc.setQueryData(boardKey, ctx.prevBoard);
             if (ctx?.prevStatus !== undefined && user) {
                 qc.setQueryData(['shift-status', user.id], ctx.prevStatus);
             }
-            toast(err instanceof Error ? err.message : 'Could not change location. Please try again.');
+            // e.g. VENUE_NETWORK_REQUIRED: moving to a location that needs its Wi-Fi.
+            toast(errorText(err, 'Could not change location. Please try again.'));
         },
         onSettled: reconcileActiveBoard,
     });

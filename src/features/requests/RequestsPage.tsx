@@ -1,16 +1,18 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
-import { PlusIcon, CheckCircleIcon, ChatTextIcon } from '@phosphor-icons/react';
+import { PlusIcon, CheckCircleIcon, ChatTextIcon, TrayIcon } from '@phosphor-icons/react';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
 import { can } from '@shared/auth/permissions';
 import { PageHeader } from '@shared/components/PageHeader';
 import { Button } from '@shared/components/Button';
 import { Skeleton } from '@shared/components/Skeleton';
+import { EmptyState } from '@shared/components/EmptyState';
 import { TimeOffRequestModal } from '@features/schedule/components/TimeOffCard';
 import { RequestCard } from './RequestCard';
 import { MemberRequestModal } from './MemberRequestModal';
 import { useRequests, canDecideOn, markRequestsSeen, isMine } from './useRequests';
 import { HelpLink } from '@features/help/HelpLink';
+import { useUndoableRemove } from '@shared/hooks/useUndoableRemove';
 
 /**
  * --- REQUESTS (the shared inbox) ---
@@ -31,6 +33,10 @@ export function RequestsPage() {
     const [tab, setTab] = useState<Tab>(canObserve ? 'review' : 'mine');
     const [requesting, setRequesting] = useState(false);
     const [asking, setAsking] = useState(false);
+    const undo = useUndoableRemove(async (key) => {
+        const item = mine.find((i) => i.key === key);
+        if (item) await withdraw.mutateAsync(item);
+    });
 
     // Looking at your own requests clears the "new decision" badge.
     useEffect(() => {
@@ -49,15 +55,15 @@ export function RequestsPage() {
           ]
         : [];
 
+    // Withdrawing is one tap + Undo (as on the Schedule's time-off card): the card
+    // hides at once and the request is withdrawn only when the toast expires.
+    const withdrawWithUndo = (item: (typeof mine)[number]) => {
+        undo.remove(item.key, t(item.type === 'timeoff' ? 'timeoff.removedToast' : 'requests.withdrawnToast'));
+    };
+    const shownMine = mine.filter((i) => !undo.hidden.has(i.key));
+
     const busyKey = decide.isPending ? decide.variables?.item.key : withdraw.isPending ? withdraw.variables?.key : null;
-    const empty = (text: string) => (
-        <div className="glass flex flex-col items-center rounded-2xl px-6 py-8 text-center">
-            <div className="mb-2.5 flex size-11 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-300">
-                <CheckCircleIcon weight="duotone" className="size-6" />
-            </div>
-            <p className="max-w-xs text-meta text-ink-soft dark:text-slate-400">{text}</p>
-        </div>
-    );
+    const empty = (text: string, hint?: string, icon = CheckCircleIcon) => <EmptyState icon={icon} title={text} hint={hint} />;
 
     return (
         <div className="space-y-4 px-1 pb-10">
@@ -130,17 +136,17 @@ export function RequestsPage() {
                             {t('mreq.new')}
                         </Button>
                     </div>
-                    {mine.length === 0 ? (
-                        empty(t('requests.mineEmpty'))
+                    {shownMine.length === 0 ? (
+                        empty(t('requests.mineEmpty'), t('requests.mineEmptyHint'), TrayIcon)
                     ) : (
                         <ul className="space-y-2">
-                            {mine.map((item) => (
+                            {shownMine.map((item) => (
                                 <RequestCard
                                     key={item.key}
                                     item={item}
                                     showPerson={false}
                                     busy={busyKey === item.key}
-                                    onWithdraw={item.type !== 'name' ? () => withdraw.mutate(item) : undefined}
+                                    onWithdraw={item.type !== 'name' ? () => withdrawWithUndo(item) : undefined}
                                 />
                             ))}
                         </ul>

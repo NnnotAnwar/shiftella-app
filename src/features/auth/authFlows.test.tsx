@@ -22,6 +22,9 @@ import {
     useCooldown,
     cooldownLeft,
     forgetCooldownsInMemory,
+    markRedeemed,
+    redeemedHere,
+    linkSessionFresh,
 } from './authFlows';
 import { authService } from './authService';
 import { ResendButton } from './ResendButton';
@@ -205,5 +208,39 @@ describe('resend cooldown', () => {
         // The handler is async (await onSend → setState): wait for the message.
         expect(await screen.findByText('auth.rateLimited')).toBeInTheDocument();
         expect(screen.getByRole('button')).toBeDisabled();
+    });
+});
+
+describe('one-time link redeemed in this tab', () => {
+    beforeEach(() => sessionStorage.clear());
+
+    it('reuses only the session this tab redeemed itself', () => {
+        expect(redeemedHere('invite', 'u1')).toBe(false);
+        markRedeemed('invite', 'u1');
+        expect(redeemedHere('invite', 'u1')).toBe(true);
+        // Someone else signed in on the same PC: not the invitee's link.
+        expect(redeemedHere('invite', 'admin')).toBe(false);
+        // Kinds are separate; no session never matches.
+        expect(redeemedHere('recovery', 'u1')).toBe(false);
+        expect(redeemedHere('invite', null)).toBe(false);
+    });
+});
+
+describe('a session without a link token', () => {
+    beforeEach(() => sessionStorage.clear());
+    const now = Date.parse('2026-12-22T10:00:00Z');
+
+    it('counts only when that link created it just now', () => {
+        // The invitee who just opened the (implicit) link.
+        expect(linkSessionFresh('invite', { id: 'u1', invited_at: '2026-12-22T09:00:00Z', last_sign_in_at: '2026-12-22T09:58:00Z' }, now)).toBe(true);
+        // An admin signed in since this morning, or a member invited long ago.
+        expect(linkSessionFresh('invite', { id: 'admin', invited_at: null, last_sign_in_at: '2026-12-22T09:59:00Z' }, now)).toBe(false);
+        expect(linkSessionFresh('invite', { id: 'u2', invited_at: '2026-01-01T09:00:00Z', last_sign_in_at: '2026-12-22T07:00:00Z' }, now)).toBe(false);
+        // Recovery: a reset requested within the hour.
+        expect(linkSessionFresh('recovery', { id: 'u1', recovery_sent_at: '2026-12-22T09:30:00Z' }, now)).toBe(true);
+        expect(linkSessionFresh('recovery', { id: 'u1', recovery_sent_at: null }, now)).toBe(false);
+        // Redeemed in this tab always counts.
+        markRedeemed('recovery', 'u3');
+        expect(linkSessionFresh('recovery', { id: 'u3' }, now)).toBe(true);
     });
 });

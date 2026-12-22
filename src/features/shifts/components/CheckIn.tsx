@@ -79,7 +79,7 @@ export function CheckIn({ onPickLocation }: { onPickLocation?: (locationId: stri
                     </span>
                     <span className="min-w-0">
                         <span className="block text-eyebrow text-ink-soft dark:text-slate-400">{t('shifts.noActive')}</span>
-                        <span className="mt-1 block truncate text-card-title text-ink dark:text-white">
+                        <span className="mt-1 block break-words text-pretty text-card-title text-ink dark:text-white">
                             {selectedName ?? t('location.select')}
                         </span>
                         <span

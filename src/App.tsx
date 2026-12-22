@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Route, Routes, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { App as CapacitorApp } from '@capacitor/app';
@@ -8,8 +8,8 @@ import { popBackHandler } from './shared/hooks/useBackHandler';
 // Providers (Global State)
 import { AuthProvider } from './features/auth/AuthContext';
 import { ThemeProvider } from './app/providers/ThemeContext';
-import { PreferencesProvider, usePreferences } from './shared/preferences/PreferencesContext';
-import { languageFromSearch } from './shared/preferences/detectLanguage';
+import { PreferencesProvider } from './shared/preferences/PreferencesContext';
+import { LanguageFromUrl } from './shared/preferences/LanguageFromUrl';
 
 // Single shared React Query client (caching, dedupe, retries for server state).
 const queryClient = new QueryClient({
@@ -94,11 +94,29 @@ const UpdatesPage = lazy(() => import('./features/updates/UpdatesPage').then((m)
 const FeedbackInboxPage = lazy(() => import('./features/feedback/FeedbackInboxPage').then((m) => ({ default: m.FeedbackInboxPage })));
 
 /**
+ * useNavigate() returns a new function on every route change (BrowserRouter).
+ * Native listeners below are set up ONCE and read it through this ref — as an
+ * effect dependency they were torn down and re-run on every tap (the launch URL
+ * was replayed, back listeners could pile up).
+ */
+function useNavigateRef() {
+  const navigate = useNavigate();
+  const ref = useRef(navigate);
+  useEffect(() => {
+    ref.current = navigate;
+  }, [navigate]);
+  return ref;
+}
+
+/** The cold-start launch URL is fixed for the whole process: route it once. */
+let launchUrlHandled = false;
+
+/**
  * A paired kiosk tablet running the native app opens straight into the kiosk
  * (the web build is opened at /kiosk directly, e.g. from a home-screen shortcut).
  */
 function KioskBoot() {
-  const navigate = useNavigate();
+  const navRef = useNavigateRef();
   const { pathname } = useLocation();
   const [start] = useState(pathname);
   useEffect(() => {
@@ -106,12 +124,12 @@ function KioskBoot() {
     let alive = true;
     kioskToken.get().then((token) => {
       // Still on "/" — an App Link may have opened the app somewhere else meanwhile.
-      if (alive && token && window.location.pathname === '/') navigate('/kiosk', { replace: true });
+      if (alive && token && window.location.pathname === '/') navRef.current('/kiosk', { replace: true });
     });
     return () => {
       alive = false;
     };
-  }, [navigate, start]);
+  }, [navRef, start]);
   return null;
 }
 
@@ -123,23 +141,27 @@ function KioskBoot() {
  * kiosk links are routed; the code is filled in, not auto-paired (see KioskPage).
  */
 function AppLinkHandler() {
-  const navigate = useNavigate();
+  const navRef = useNavigateRef();
 
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
     const host = new URL(APP_URL).hostname;
     const open = (url: string | undefined) => {
       const route = url ? kioskRouteFromLink(url, host) : null;
-      if (route) navigate(route, { state: { fromAppLink: true } });
+      if (route) navRef.current(route, { state: { fromAppLink: true } });
     };
 
     let alive = true;
     let listener: PluginListenerHandle | undefined;
-    CapacitorApp.getLaunchUrl()
-      .then((launch) => {
-        if (alive) open(launch?.url);
-      })
-      .catch(() => {});
+    if (!launchUrlHandled) {
+      CapacitorApp.getLaunchUrl()
+        .then((launch) => {
+          if (!alive || launchUrlHandled) return;
+          launchUrlHandled = true;
+          open(launch?.url);
+        })
+        .catch(() => {});
+    }
     CapacitorApp.addListener('appUrlOpen', ({ url }) => open(url)).then((l) => {
       if (alive) listener = l;
       else void l.remove();
@@ -149,7 +171,7 @@ function AppLinkHandler() {
       alive = false;
       void listener?.remove();
     };
-  }, [navigate]);
+  }, [navRef]);
 
   return null;
 }
@@ -159,37 +181,34 @@ function AppLinkHandler() {
  * A link inside the app to "?lang=xx" (the address of a page in that language)
  * switches to it, like a fresh load does (readLanguage). Without a param: no change.
  */
-function LanguageFromUrl() {
-    const { search } = useLocation();
-    const { language, setLanguage } = usePreferences();
-    const wanted = languageFromSearch(search);
-    useEffect(() => {
-        if (wanted && wanted !== language) setLanguage(wanted);
-    }, [wanted, language, setLanguage]);
-    return null;
-}
-
 function BackButtonHandler() {
-  const navigate = useNavigate();
+  const navRef = useNavigateRef();
 
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
 
+    let alive = true;
     let listener: PluginListenerHandle | undefined;
-    CapacitorApp.addListener('backButton', () => {
+    CapacitorApp.addListener('backButton', ({ canGoBack }) => {
       // Dismiss any open overlay (sheet / palette / modal) before navigating.
       if (popBackHandler()) return;
-      if (window.history.length > 1) {
-        navigate(-1);
+      // history.length never shrinks: back from the first page did nothing, so the
+      // app couldn't be left with Back. The WebView knows whether there is a page behind.
+      if (canGoBack) {
+        navRef.current(-1);
       } else {
         CapacitorApp.exitApp();
       }
-    }).then((l) => { listener = l; });
+    }).then((l) => {
+      if (alive) listener = l;
+      else void l.remove();
+    });
 
     return () => {
-      if (listener?.remove) listener.remove();
+      alive = false;
+      void listener?.remove();
     };
-  }, [navigate]);
+  }, [navRef]);
 
   return null;
 }

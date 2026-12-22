@@ -14,6 +14,7 @@ import { billingService } from './billingService';
 import { buildEntitlements, type Entitlements, type LimitKind } from './entitlements';
 import { requiredPlan, type Feature } from './plans';
 import { planFeatureFromError } from './planErrors';
+import { checkoutLanded, checkoutStartSubscription } from './checkoutLanding';
 
 export const billingKeys = {
     all: ['billing'] as const,
@@ -55,11 +56,9 @@ export function useSubscription(opts: { poll?: boolean } = {}) {
         queryFn: () => billingService.getSubscription(orgId),
         enabled: !!orgId,
         staleTime: 60_000,
-        // `poll`: just back from Checkout — refetch until the webhook has written the Stripe row.
-        refetchInterval: (q) => {
-            const d = q.state.data;
-            return opts.poll && !(d?.source === 'stripe' && d.status !== 'incomplete') ? 2500 : false;
-        },
+        // `poll`: just back from Checkout — refetch until the webhook has written the
+        // NEW subscription (an old cancelled Stripe row doesn't count; see checkoutLanding).
+        refetchInterval: (q) => (opts.poll && !checkoutLanded(q.state.data, checkoutStartSubscription()) ? 2500 : false),
     });
 }
 

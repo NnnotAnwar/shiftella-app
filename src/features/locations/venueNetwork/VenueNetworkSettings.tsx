@@ -7,6 +7,7 @@ import { formatDateShort } from '@shared/utils/date';
 import { MAX_VENUE_NETWORKS, type VenueMember } from './venueNetworkService';
 import { useVenueNetwork } from './useVenueNetwork';
 import { pickableMembers, memberLabel } from './exemptionPicker';
+import { useUndoableRemove } from '@shared/hooks/useUndoableRemove';
 
 /**
  * --- LOCATION → VENUE NETWORK ---
@@ -21,16 +22,31 @@ export function VenueNetworkSettings({ locationId, organizationId, checkOn }: { 
     const t = useTranslation();
     const { networks, exemptions, members, addCurrent, remove, setCheck, setExemptions } = useVenueNetwork(locationId, organizationId);
     const [label, setLabel] = useState('');
-    const list = networks.data ?? [];
+    // Removing a network is one tap + Undo: it can only be saved again on site.
+    const undo = useUndoableRemove((id) => remove.mutateAsync(id));
+    const list = (networks.data ?? []).filter((n) => !undo.hidden.has(n.id));
     const full = list.length >= MAX_VENUE_NETWORKS;
     const none = !networks.isLoading && list.length === 0;
     // The server switches the check off with the last network; mirror that here.
     const on = checkOn && list.length > 0;
 
-    const save = () =>
+    // A network removed a moment ago is only hidden until its Undo toast ends:
+    // finish those deletes first, or re-adding the same network would return the
+    // hidden row and the delete would then remove it (and the 3-network limit
+    // would still count it).
+    const [flushing, setFlushing] = useState(false);
+    const save = async () => {
+        if (flushing || addCurrent.isPending) return; // a double tap
+        setFlushing(true);
+        try {
+            await undo.flush();
+        } finally {
+            setFlushing(false);
+        }
         addCurrent.mutate(label.trim() || null, {
             onSuccess: () => setLabel(''),
         });
+    };
 
     return (
         <div className="space-y-2.5 rounded-xl bg-white/55 p-3 ring-1 ring-ink/5 dark:bg-white/4 dark:ring-white/6">
@@ -50,8 +66,7 @@ export function VenueNetworkSettings({ locationId, organizationId, checkOn }: { 
                             </div>
                             <button
                                 type="button"
-                                onClick={() => remove.mutate(n.id)}
-                                disabled={remove.isPending}
+                                onClick={() => undo.remove(n.id)}
                                 aria-label={t('venueNet.remove')}
                                 title={t('venueNet.remove')}
                                 className="grid size-9 shrink-0 place-items-center rounded-lg text-ink-soft transition-colors hover:bg-rose-500/10 hover:text-rose-600 disabled:opacity-40 dark:text-slate-400 md:size-8"
@@ -75,7 +90,7 @@ export function VenueNetworkSettings({ locationId, organizationId, checkOn }: { 
                         maxLength={40}
                         className="min-w-0"
                     />
-                    <Button type="button" variant="tonal" size="sm" icon={WifiHighIcon} loading={addCurrent.isPending} onClick={save} className="shrink-0 whitespace-normal text-left">
+                    <Button type="button" variant="tonal" size="sm" icon={WifiHighIcon} loading={addCurrent.isPending || flushing} onClick={save} className="shrink-0 whitespace-normal text-left">
                         {t('venueNet.useCurrent')}
                     </Button>
                 </div>

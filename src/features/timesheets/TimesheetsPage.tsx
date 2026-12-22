@@ -20,22 +20,25 @@ import {
     HandshakeIcon,
     DeviceTabletIcon,
     WifiSlashIcon,
+    XIcon,
     type Icon,
 } from '@phosphor-icons/react';
 
 import { useAuthContext } from '@features/auth/AuthContext';
 import { can, canEditTimesheetOf } from '@shared/auth/permissions';
 import { DataTable, type Column } from '@shared/components/DataTable';
+import { EmptyState } from '@shared/components/EmptyState';
+import { Button } from '@shared/components/Button';
 import { MonthPicker } from '@shared/components/MonthPicker';
 import { ActionButtons } from '@features/admin/components/ActionButtons';
 import { ConfirmDialog } from '@features/admin/components/Modal';
 import { UserProfileModal } from '@features/profile/components/UserProfileModal';
 import { getFullInitials } from '@shared/utils/getInitials';
 import { AvatarPhoto } from '@shared/avatars/AvatarPhoto';
-import { useTranslation } from '@shared/preferences/PreferencesContext';
+import { usePreferences, useTranslation } from '@shared/preferences/PreferencesContext';
 import { type Shift, type Profile } from '@shared/types';
 import { shiftHours, fmtHours, fmtDuration, shiftGrossHours, shiftBreakHours } from '@features/shifts/shiftStats';
-import { formatClock, monthShort, monthKey, weekdayShort } from '@shared/utils/date';
+import { formatClock, formatDateShort, monthShort, monthKey, weekdayShort } from '@shared/utils/date';
 
 import { timesheetService } from './timesheetService';
 import { type ExportFormat, makeExportLabels } from './exportShifts';
@@ -180,6 +183,7 @@ export function TimesheetsPage() {
 function TimesheetsInner() {
     const { user } = useAuthContext();
     const t = useTranslation();
+    const { language } = usePreferences();
     const qc = useQueryClient();
     useTimesheetRealtime();
 
@@ -192,7 +196,10 @@ function TimesheetsInner() {
         const now = new Date();
         return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
     });
-    const [editing, setEditing] = useState<{ shift: Shift | null } | null>(null);
+    // `seq` keys the editor: every open is a fresh form, even reopening the same
+    // shift (or "new") while the previous one is still animating out.
+    const [editing, setEditing] = useState<{ shift: Shift | null; seq: number } | null>(null);
+    const openSeq = useRef(0);
     const [deleting, setDeleting] = useState<Shift | null>(null);
     const [exportOpen, setExportOpen] = useState(false);
     const [exporting, setExporting] = useState(false);
@@ -308,7 +315,7 @@ function TimesheetsInner() {
         setExportOpen(false);
         setExporting(true);
         try {
-            await shareOrExport({ employeeName: memberName(selected), periodLabel, shifts, locationName, labels: makeExportLabels(t) }, fmt);
+            await shareOrExport({ employeeName: memberName(selected), periodLabel, shifts, locationName, labels: makeExportLabels(t, language) }, fmt);
         } finally {
             setExporting(false);
         }
@@ -339,7 +346,7 @@ function TimesheetsInner() {
                 periodLabel,
                 locationName: (id) => locMap.get(id) ?? t('common.unknown'),
                 groups,
-                labels: makeExportLabels(t),
+                labels: makeExportLabels(t, language),
             }, fmt);
         } finally {
             setExportingAll(false);
@@ -422,7 +429,7 @@ function TimesheetsInner() {
             key: 'gross',
             header: t('overview.colGross'),
             align: 'right',
-            width: 'w-20',
+            width: 'w-28', // "7 год 50 хв" (uk) must fit
             hideOnMobile: true,
             className: 'text-xs font-bold tabular-nums whitespace-nowrap text-gray-600 dark:text-gray-300',
             footer: <span className="text-xs font-bold tabular-nums dark:text-white">{fmtHours(totals.gross)}</span>,
@@ -432,7 +439,7 @@ function TimesheetsInner() {
             key: 'break',
             header: t('overview.colBreak'),
             align: 'right',
-            width: 'w-20',
+            width: 'w-24',
             hideOnMobile: true,
             className: 'text-xs font-bold tabular-nums text-amber-500',
             footer: <span className="text-xs font-bold tabular-nums text-amber-500">-{fmtHours(totals.brk)}</span>,
@@ -445,13 +452,14 @@ function TimesheetsInner() {
             key: 'net',
             header: t('overview.colNet'),
             align: 'right',
-            width: canEdit ? 'w-16 sm:w-20' : 'w-20 sm:w-24',
-            footer: <span className="text-xs font-bold tabular-nums whitespace-nowrap text-emerald-600 dark:text-emerald-400">{fmtHours(totals.net)}</span>,
+            // Narrow on phones (the duration wraps "8 h / 15 min") so the location column keeps room.
+            width: canEdit ? 'w-16 sm:w-28' : 'w-20 sm:w-28',
+            footer: <span className="text-xs font-bold tabular-nums sm:whitespace-nowrap text-emerald-600 dark:text-emerald-400">{fmtHours(totals.net)}</span>,
             render: (s) => {
                 const ongoing = !s.ended_at;
                 return (
                     <>
-                        <span className={`block text-xs font-bold tabular-nums whitespace-nowrap ${ongoing ? 'text-amber-500' : 'text-emerald-600 dark:text-emerald-400'}`}>
+                        <span className={`block text-xs font-bold tabular-nums sm:whitespace-nowrap ${ongoing ? 'text-amber-500' : 'text-emerald-600 dark:text-emerald-400'}`}>
                             {fmtDuration(shiftHours(s))}
                         </span>
                         {ongoing && <span className="block text-micro text-amber-500">{t('overview.live')}</span>}
@@ -468,7 +476,7 @@ function TimesheetsInner() {
                     width: 'w-16 sm:w-24',
                     render: (s: Shift) => (
                         <div className="flex justify-end">
-                            <ActionButtons onEdit={() => setEditing({ shift: s })} onDelete={() => setDeleting(s)} />
+                            <ActionButtons name={`${formatDateShort(s.started_at)} ${fmtTimeRange(s)}`} onEdit={() => setEditing({ shift: s, seq: ++openSeq.current })} onDelete={() => setDeleting(s)} />
                         </div>
                     ),
                 },
@@ -572,7 +580,20 @@ function TimesheetsInner() {
                         rows={filteredMembers}
                         rowKey={(m) => m.id}
                         isLoading={membersQ.isLoading}
-                        emptyState={<div className="py-20 text-center text-label text-gray-400">{t('state.empty', { label: t('admin.nounEmployees') })}</div>}
+                        emptyState={
+                            <EmptyState
+                                icon={MagnifyingGlassIcon}
+                                title={t('state.empty', { label: t('admin.nounEmployees') })}
+                                hint={search.trim() || roleFilter ? t('empty.noMatchHint') : undefined}
+                                action={
+                                    (search.trim() || roleFilter) && (
+                                        <Button size="sm" variant="tonal" icon={XIcon} onClick={() => { setSearch(''); setRoleFilter(''); }}>
+                                            {t('empty.clearFilters')}
+                                        </Button>
+                                    )
+                                }
+                            />
+                        }
                         onRowClick={(m) => { setSelectedId(m.id); setSearch(''); }}
                         columns={[
                             {
@@ -626,7 +647,7 @@ function TimesheetsInner() {
                         <button
                             onClick={() => setProfileOpen(true)}
                             className="flex items-center gap-3 min-w-0 flex-1 text-left rounded-xl -m-1 p-1 hover:bg-gray-50 dark:hover:bg-white/5 transition-colors"
-                            aria-label={`View ${memberName(selected)}'s profile`}
+                            aria-label={t('ts.viewProfile', { name: memberName(selected) })}
                         >
                             <div className="w-10 h-10 rounded-full bg-emerald-100 dark:bg-emerald-900/40 border-2 border-white dark:border-white/10 flex items-center justify-center text-emerald-700 dark:text-emerald-400 text-xs font-bold shrink-0 overflow-hidden">
                                 <AvatarPhoto userId={selected.id}>{getFullInitials(selected.first_name, selected.last_name)}</AvatarPhoto>
@@ -660,7 +681,7 @@ function TimesheetsInner() {
                         </p>
                         {canEdit && (
                             <button
-                                onClick={() => setEditing({ shift: null })}
+                                onClick={() => setEditing({ shift: null, seq: ++openSeq.current })}
                                 className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500 text-white text-label shadow-lg shadow-emerald-500/20 hover:bg-emerald-600 active:scale-95 transition-all"
                             >
                                 <PlusIcon weight="bold" className="w-4 h-4" /> {t('ts.addShift')}
@@ -676,17 +697,11 @@ function TimesheetsInner() {
                         columns={columns}
                         isLoading={shiftsQ.isLoading}
                         emptyState={
-                            <div className="flex flex-col items-center justify-center text-center py-16 gap-3">
-                                <div className="w-14 h-14 rounded-2xl bg-emerald-50 dark:bg-emerald-900/20 flex items-center justify-center text-emerald-500">
-                                    <ClockUserIcon weight="bold" className="w-7 h-7" />
-                                </div>
-                                <div>
-                                    <h2 className="text-heading text-gray-900 dark:text-white">{month ? t('ts.noShiftsMonth') : t('ts.noShiftsYet')}</h2>
-                                    <p className="text-body text-gray-400 mt-1">
-                                        {canEdit ? t('ts.emptyHintAdd') : t('ts.emptyHintMonth')}
-                                    </p>
-                                </div>
-                            </div>
+                            <EmptyState
+                                icon={ClockUserIcon}
+                                title={month ? t('ts.noShiftsMonth') : t('ts.noShiftsYet')}
+                                hint={canEdit ? t('ts.emptyHintAdd') : t('ts.emptyHintMonth')}
+                            />
                         }
                     />
                 </div>
@@ -696,6 +711,8 @@ function TimesheetsInner() {
             <AnimatePresence>
                 {editing && selected && (
                     <ShiftEditorModal
+                        // Keyed: reopening during the exit animation must not reuse the last form's state.
+                        key={editing.seq}
                         member={selected}
                         shift={editing.shift}
                         locations={locations}

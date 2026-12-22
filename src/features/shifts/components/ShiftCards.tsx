@@ -64,7 +64,7 @@ export function ShiftCards({ locationName, shifts, userShift, onSelectUser }: Sh
     >
       {/* Dark slate header — the location, and how many people are on shift there. */}
       <h3 className="flex items-center justify-between gap-3 rounded-xl bg-slate-ink px-3 py-2 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.08)] dark:bg-white/8">
-        <span className="truncate font-display text-sm font-bold tracking-[-0.01em]">{locationName}</span>
+        <span className="min-w-0 break-words text-pretty font-display text-sm font-bold tracking-[-0.01em]">{locationName}</span>
         <span className="flex shrink-0 items-center gap-1.5 text-caption font-medium text-white/60">
           <UsersIcon weight="bold" className="size-3.5" />
           {t('home.onShiftCount', { n: count })}
@@ -167,29 +167,35 @@ function PersonRow({
 }) {
   const t = useTranslation();
   const clickable = !!(onSelectUser && shift.userId);
+  // A real <button> when it opens the profile (keyboard + screen readers); a plain row otherwise.
+  const Row = clickable ? 'button' : 'div';
   return (
-    <div
-      onClick={clickable ? () => onSelectUser!(shift.userId!) : undefined}
-      className={`flex items-center gap-2.5 rounded-xl px-2 py-1.5 ring-1 transition-all ${
+    <Row
+      {...(clickable ? { type: 'button' as const, onClick: () => onSelectUser!(shift.userId!) } : {})}
+      className={`flex w-full items-center gap-2.5 rounded-xl px-2 py-1.5 text-left ring-1 transition-all ${
         own
           ? 'bg-emerald-500/8 ring-emerald-500/25 dark:bg-emerald-400/10 dark:ring-emerald-400/25'
           : 'bg-white/55 ring-ink/5 dark:bg-white/4 dark:ring-white/6'
-      } ${moved ? MOVED_STRIPE : ''} ${clickable ? 'cursor-pointer hover:bg-white/80 active:scale-[0.99] dark:hover:bg-white/8' : ''}`}
+      } ${moved ? MOVED_STRIPE : ''} ${
+        clickable
+          ? 'cursor-pointer hover:bg-white/80 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 dark:hover:bg-white/8'
+          : ''
+      }`}
     >
       <BoardAvatar shift={shift} own={own} />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <p className="truncate text-sm font-semibold leading-snug text-ink dark:text-white">
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="block break-words text-pretty text-sm font-semibold leading-snug text-ink dark:text-white">
           {shift.name}
           {own && <span className="ml-1.5 text-caption font-medium text-emerald-600 dark:text-emerald-300">· {t('shifts.you')}</span>}
-        </p>
+        </span>
         {/* Role, then "↪ from X" — wraps to its own line on a narrow phone instead of cutting. */}
-        <p className="flex min-w-0 flex-wrap items-center gap-x-2 text-caption leading-snug">
+        <span className="flex min-w-0 flex-wrap items-center gap-x-2 text-caption leading-snug">
           <RoleText shift={shift} />
           {moved && <MovedFrom from={shift.previousLocationName} />}
-        </p>
-      </div>
+        </span>
+      </span>
       <TimeChip time={shift.start} own={own} />
-    </div>
+    </Row>
   );
 }
 
@@ -208,7 +214,7 @@ function UnassignedShiftCard({ shift }: { shift: ShiftDisplayData }) {
         <ClockCountdownIcon weight="bold" className="size-4" />
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <p className="truncate text-sm font-semibold leading-tight text-ink dark:text-white">{shift.name}</p>
+        <p className="break-words text-pretty text-sm font-semibold leading-tight text-ink dark:text-white">{shift.name}</p>
         <p className="flex min-w-0 text-caption">
           <RoleText shift={shift} />
         </p>

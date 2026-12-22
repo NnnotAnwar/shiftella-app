@@ -439,6 +439,16 @@ export async function syncFromStripe(admin: SupabaseClient, subscriptionId: stri
         console.warn('[billing] no organization for subscription', subscriptionId);
         return null;
     }
+    // The organization may be gone ("last person out" deletes it after cancelling
+    // the subscription): the final customer.subscription.* events have nothing
+    // left to update. Acknowledge them (null → the webhook answers 200) instead
+    // of failing — a 500 would make Stripe retry for days.
+    const { data: orgRow, error: orgErr } = await admin.from('organizations').select('id').eq('id', orgId).maybeSingle();
+    if (orgErr) throw new Error(`Could not load the organization: ${orgErr.message}`);
+    if (!orgRow) {
+        console.warn('[billing] organization no longer exists, subscription event ignored', orgId, subscriptionId);
+        return null;
+    }
 
     const current = await loadSubscription(admin, orgId);
     const status = mapStatus(sub.status);
@@ -448,8 +458,13 @@ export async function syncFromStripe(admin: SupabaseClient, subscriptionId: stri
     }
 
     const item = sub.items.data[0];
-    const mapped = planForPrice(item?.price?.id) ?? {
-        plan: (item?.price?.metadata?.plan === 'team' ? 'team' : 'business') as PaidPlan,
+    // A price not in the configured secrets (rotated / removed): keep the plan we
+    // know rather than defaulting to Business (a Team customer got every feature).
+    const known = planForPrice(item?.price?.id);
+    if (!known) console.error('[billing] unknown Stripe price — check STRIPE_PRICE_* secrets', item?.price?.id, sub.id);
+    const metaPlan = item?.price?.metadata?.plan;
+    const mapped = known ?? {
+        plan: (metaPlan === 'team' || metaPlan === 'business' ? metaPlan : (current?.plan === 'team' ? 'team' : 'business')) as PaidPlan,
         interval: (item?.price?.recurring?.interval === 'year' ? 'year' : 'month') as Interval,
     };
 
@@ -467,8 +482,20 @@ export async function syncFromStripe(admin: SupabaseClient, subscriptionId: stri
         source: 'stripe' as const,
     };
     const { error } = await admin.from('subscriptions').upsert(row, { onConflict: 'organization_id' });
-    if (error) throw new Error(`Could not save the subscription: ${error.message}`);
+    if (error) {
+        // Deleted between the check above and the write (same as not found).
+        if (isForeignKeyViolation(error)) {
+            console.warn('[billing] organization deleted meanwhile, subscription event ignored', orgId, subscriptionId);
+            return null;
+        }
+        throw new Error(`Could not save the subscription: ${error.message}`);
+    }
     return orgId;
+}
+
+/** Postgres foreign_key_violation (23503) — e.g. the organization row is gone. */
+export function isForeignKeyViolation(error: { code?: string | null } | null | undefined): boolean {
+    return error?.code === '23503';
 }
 
 /**

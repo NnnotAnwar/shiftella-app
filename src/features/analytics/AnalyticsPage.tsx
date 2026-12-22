@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { ClockIcon, CoinsIcon, TimerIcon, UmbrellaIcon, type Icon } from '@phosphor-icons/react';
+import { CalendarPlusIcon, ChartBarIcon, ClockIcon, CoinsIcon, TimerIcon, UmbrellaIcon, type Icon } from '@phosphor-icons/react';
 import { useAuthContext } from '@features/auth/AuthContext';
 import { can } from '@shared/auth/permissions';
 import { usePreferences } from '@shared/preferences/PreferencesContext';
@@ -11,6 +11,8 @@ import { MonthPicker } from '@shared/components/MonthPicker';
 import { Select } from '@shared/components/Select';
 import { Skeleton } from '@shared/components/Skeleton';
 import { Button } from '@shared/components/Button';
+import { buttonClass } from '@shared/components/buttonStyles';
+import { EmptyState } from '@shared/components/EmptyState';
 import { DataTable, type Column } from '@shared/components/DataTable';
 import { weekdayShortLabels } from '@shared/utils/date';
 import { fmtHours } from '@features/shifts/shiftStats';
@@ -101,7 +103,13 @@ export function AnalyticsPage() {
     if (!allowed) return <Navigate to="/" replace />;
 
     const locations = locationsQ.data ?? [];
-    const rangeLabel = `${fmtDay(from, language)} – ${fmtDay(to, language)}${to.slice(0, 4) !== String(new Date().getFullYear()) ? ` ${to.slice(0, 4)}` : ''}`;
+    // A range across New Year names both years ("1. 2. 2025 – 31. 1. 2026"); else the year only when it isn't this one.
+    const fromYear = from.slice(0, 4);
+    const toYear = to.slice(0, 4);
+    const rangeLabel =
+        fromYear !== toYear
+            ? `${fmtDay(from, language)} ${fromYear} – ${fmtDay(to, language)} ${toYear}`
+            : `${fmtDay(from, language)} – ${fmtDay(to, language)}${toYear !== String(new Date().getFullYear()) ? ` ${toYear}` : ''}`;
 
     return (
         <div className="space-y-3 px-1 pb-10">
@@ -197,15 +205,30 @@ function AnalyticsBody({ data, lang }: { data: Analytics; lang: string }) {
     const punct = punctuality(data.lateness);
     // A running period compares against the plan up to today, not the whole month.
     const today = localToday();
-    const running = data.to >= today;
+    // A period that hasn't started yet (next month) shows its whole plan and no
+    // variance — "of 0 h planned so far · −100 %" said nothing useful.
+    const started = data.from <= today;
+    const running = started && data.to >= today;
     const plannedToDate = running ? data.days.filter((d) => d.day <= today).reduce((sum, d) => sum + d.planned, 0) : totals.planned;
-    const varPct = variance(totals.worked, plannedToDate);
+    const varPct = started ? variance(totals.worked, plannedToDate) : null;
     const bucketLabel = (b: HoursBucket) => fmtDay(b.key, lang);
     const locName = (name: string | null) => name ?? t('analytics.noLocation');
 
     const empty = totals.worked === 0 && totals.planned === 0 && data.absences.length === 0;
     if (empty) {
-        return <p className="glass rounded-2xl p-4 text-small text-ink-soft dark:text-slate-400">{t('analytics.empty')}</p>;
+        return (
+            <EmptyState
+                icon={ChartBarIcon}
+                title={t('analytics.empty')}
+                hint={t('analytics.emptyHint')}
+                action={
+                    <Link to="/schedule" className={buttonClass({ size: 'sm', variant: 'tonal' })}>
+                        <CalendarPlusIcon weight="bold" className="size-3.5" aria-hidden />
+                        {t('analytics.openRota')}
+                    </Link>
+                }
+            />
+        );
     }
 
     const memberCols: Column<AnalyticsMember>[] = [

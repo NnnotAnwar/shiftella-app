@@ -3,7 +3,7 @@
 //   cp -R supabase/functions /tmp/fn && cd /tmp/fn && deno test _shared/documents_test.ts
 import { deepStrictEqual, strictEqual } from 'node:assert';
 import { docDate, documentExpiringCopy, messagesFromWebhook, render } from './notify.ts';
-import { memberDocumentPaths, removeDocumentFiles } from './documents.ts';
+import { avatarPaths, memberDocumentPaths, removeDocumentFiles } from './documents.ts';
 
 Deno.test('docDate: Czech and English day formats', () => {
     strictEqual(docDate('2027-02-03', 'cs'), '3. 2. 2027');
@@ -78,4 +78,30 @@ Deno.test('GDPR: nothing stored → nothing removed', async () => {
     deepStrictEqual(paths, []);
     await removeDocumentFiles(client, paths);
     deepStrictEqual(removed, []);
+});
+
+/** profiles.avatar_path lookup + an avatars folder listing. */
+function fakeAvatars(avatarPath: string | null, files: string[]) {
+    const listed: string[] = [];
+    const client = {
+        from: () => ({ select: () => ({ eq: () => ({ maybeSingle: () => Promise.resolve({ data: { avatar_path: avatarPath }, error: null }) }) }) }),
+        storage: {
+            from: () => ({
+                list: (folder: string) => {
+                    listed.push(folder);
+                    return Promise.resolve({ data: files.map((name) => ({ name })), error: null });
+                },
+            }),
+        },
+    };
+    return { client: client as never, listed };
+}
+
+Deno.test('GDPR: profile photos — the folder plus the photo left in an old organization', async () => {
+    const moved = fakeAvatars('o0/u1/old.webp', ['new.webp']);
+    deepStrictEqual((await avatarPaths(moved.client, 'u1', 'o1')).sort(), ['o0/u1/old.webp', 'o1/u1/new.webp']);
+    deepStrictEqual(moved.listed, ['o1/u1']);
+    // A ready-made picture is no file; no organization → only the stored photo.
+    deepStrictEqual(await avatarPaths(fakeAvatars('preset:fox', []).client, 'u1', 'o1'), []);
+    deepStrictEqual(await avatarPaths(fakeAvatars('o0/u1/a.webp', []).client, 'u1', null), ['o0/u1/a.webp']);
 });

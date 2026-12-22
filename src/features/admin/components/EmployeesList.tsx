@@ -6,7 +6,7 @@ import type { Profile, User } from '@/shared/types';
 import { getFullInitials } from '@/shared/utils/getInitials';
 import { AvatarPhoto } from '@shared/avatars/AvatarPhoto';
 import { DataTable, type Column } from '@/shared/components/DataTable';
-import { canManageMember, RANK } from '@shared/auth/permissions';
+import { can, canManageMember, RANK } from '@shared/auth/permissions';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
 import { ActionButtons } from './ActionButtons';
 import { EmptyState } from './AdminStateViews';
@@ -34,7 +34,8 @@ function AdminBadgeWithTooltip() {
                     e.stopPropagation();
                     setIsVisible(!isVisible);
                 }}
-                className="shrink-0 w-4 h-4 rounded bg-amber-400/10 border border-amber-500/20 flex items-center justify-center cursor-help transition-colors hover:bg-amber-500/20"
+                aria-label={t('admin.administrator')}
+                className="relative shrink-0 w-4 h-4 rounded bg-amber-400/10 border border-amber-500/20 flex items-center justify-center cursor-help transition-colors hover:bg-amber-500/20 after:absolute after:-inset-2 after:content-['']"
             >
                 <span className="text-micro text-amber-600 dark:text-amber-400">A</span>
             </button>
@@ -94,6 +95,16 @@ function EmployeeIdentity({ employee, isSelf, contract }: { employee: Profile; i
     );
 }
 
+/** "Invited, not accepted yet" — the invite can be sent again; unaccepted for 14 days it lapses. */
+function PendingPill() {
+    const t = useTranslation();
+    return (
+        <span className="shrink-0 whitespace-nowrap rounded-full bg-amber-100 px-1.5 py-px text-caption font-semibold text-amber-700 dark:bg-amber-900/40 dark:text-amber-300" title={t('admin.invitePendingHint')}>
+            {t('admin.invitePending')}
+        </span>
+    );
+}
+
 export function EmployeesList({
     items,
     isLoading,
@@ -103,6 +114,9 @@ export function EmployeesList({
     onView,
     onEdit,
     onDelete,
+    onClearSearch,
+    pendingInvites,
+    onResend,
 }: {
     items: EmployeeRow[];
     isLoading: boolean;
@@ -113,6 +127,11 @@ export function EmployeesList({
     onView: (emp: EmployeeRow) => void;
     onEdit: (emp: Profile) => void;
     onDelete: (emp: Profile) => void;
+    /** Clears the search + role filter (offered in the "nothing found" state). */
+    onClearSearch?: () => void;
+    /** Invited, not accepted yet (id → invited at): a badge + "send again". */
+    pendingInvites?: ReadonlyMap<string, string>;
+    onResend?: (emp: Profile) => void;
 }) {
     const t = useTranslation();
     const manageable = (emp: Profile) => (currentUser ? canManageMember(currentUser, emp) : false);
@@ -120,6 +139,8 @@ export function EmployeesList({
     // column entirely so the Role badge sits flush right instead of leaving an
     // empty gutter.
     const anyManageable = items.some(manageable);
+    // Removing someone is its own permission (delete-employee checks members:delete).
+    const mayDelete = can(currentUser, 'members.delete');
 
     const columns: Column<EmployeeRow>[] = [
         { key: 'employee', header: t('admin.colEmployee'), render: (emp) => <EmployeeIdentity employee={emp} isSelf={emp.id === currentUser?.id} contract={contractTypes?.get(emp.id)} /> },
@@ -128,14 +149,20 @@ export function EmployeesList({
             header: t('profile.field.email'),
             hideOnMobile: 'lg',
             className: 'truncate',
-            render: (emp) => <span className="text-body text-gray-500 dark:text-gray-400">{visibleEmail(emp.email) ?? '—'}</span>,
+            render: (emp) => (
+                <span className="flex min-w-0 items-center gap-1.5">
+                    <span className="truncate text-body text-gray-500 dark:text-gray-400">{visibleEmail(emp.email) ?? '—'}</span>
+                    {pendingInvites?.has(emp.id) && <PendingPill />}
+                </span>
+            ),
             // Demo people have no real address: their card simply skips the line.
             cardRender: (emp) => {
                 const email = visibleEmail(emp.email);
                 return email ? (
-                    <span className="inline-flex items-baseline gap-1.5">
+                    <span className="inline-flex flex-wrap items-baseline gap-1.5">
                         <EnvelopeSimpleIcon weight="bold" className="size-3.5 shrink-0 translate-y-0.5" aria-label={t('profile.field.email')} />
                         <span className="[overflow-wrap:anywhere]">{email}</span>
+                        {pendingInvites?.has(emp.id) && <PendingPill />}
                     </span>
                 ) : null;
             },
@@ -163,11 +190,17 @@ export function EmployeesList({
                     key: 'actions',
                     header: '',
                     align: 'right' as const,
-                    width: 'w-20 sm:w-28',
+                    // A third button ("send again") needs the room when anyone is pending.
+                    width: items.some((e) => pendingInvites?.has(e.id)) ? 'w-28 sm:w-36' : 'w-20 sm:w-28',
                     render: (emp: Profile) =>
                         manageable(emp) ? (
                             <div className="flex justify-end">
-                                <ActionButtons onEdit={() => onEdit(emp)} onDelete={() => onDelete(emp)} />
+                                <ActionButtons
+                                    name={[emp.first_name, emp.last_name].filter(Boolean).join(' ') || emp.username}
+                                    onEdit={() => onEdit(emp)}
+                                    onDelete={mayDelete ? () => onDelete(emp) : undefined}
+                                    onResend={onResend && pendingInvites?.has(emp.id) ? () => onResend(emp) : undefined}
+                                />
                             </div>
                         ) : null,
                 },
@@ -181,7 +214,7 @@ export function EmployeesList({
             rowKey={(emp) => emp.id}
             columns={columns}
             isLoading={isLoading}
-            emptyState={<EmptyState label={t('admin.nounEmployees')} />}
+            emptyState={<EmptyState label={t('admin.nounEmployees')} onClear={onClearSearch} />}
             mobileCards="lg"
             cardInset="pl-[2.625rem] sm:pl-[2.875rem]"
             onRowClick={onView}

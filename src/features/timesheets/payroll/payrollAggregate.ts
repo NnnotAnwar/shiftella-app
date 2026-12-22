@@ -319,6 +319,26 @@ export function payrollDataFrom(month: string): { weeksFrom: string; yearFrom: s
     return { weeksFrom: overtimeWeeksOf(month).from, yearFrom: `${month.slice(0, 4)}-01-01` };
 }
 
+/**
+ * The public-holiday dates the report needs: from `weeksFrom` (the first
+ * overtime week) to the latest of the day after the month (a night shift on its
+ * last day runs into the next month — 31 Dec → 1 Jan, 30 Apr → 1 May), the end
+ * day of any loaded shift, and the end of any absence (cross-month leave is
+ * split by working days over its whole range).
+ */
+export function holidayRangeOf(month: string, timeOff: PayrollTimeOff[], shifts: PayrollShift[]): { from: string; to: string } {
+    const { last } = monthRange(month);
+    const from = timeOff.reduce((a, x) => (x.starts_on < a ? x.starts_on : a), payrollDataFrom(month).weeksFrom);
+    let to = addDaysStr(last, 1);
+    for (const x of timeOff) if (x.ends_on > to) to = x.ends_on;
+    for (const s of shifts) {
+        if (!s.ended_at) continue;
+        const end = localDate(new Date(s.ended_at));
+        if (end > to) to = end;
+    }
+    return { from, to };
+}
+
 function addDaysStr(day: string, n: number): string {
     const d = parseDay(day);
     return localDate(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n));
@@ -332,6 +352,24 @@ function netHoursBetween(shifts: PayrollShift[], from: string, to: string): numb
         const day = localDate(new Date(s.started_at));
         if (day < from || day > to) continue;
         sum += calculateNetHours(shiftGrossHours(s));
+    }
+    return sum;
+}
+
+/**
+ * Kinds where the person is working, just not on site: they stay on the rota
+ * (clear_shifts_for_time_off leaves them). A day of these that is also clocked
+ * is already in `worked` — it must not lower the limit too.
+ */
+const WORKING_ABSENCES: ReadonlySet<LeaveKind> = new Set<LeaveKind>(['home_office', 'business_trip']);
+
+/** How much one approved absence lowers the week's overtime limit. */
+function limitShare(t: PayrollTimeOff, monday: string, sunday: string, shifts: PayrollShift[], holidays: ReadonlySet<string>): number {
+    if (!WORKING_ABSENCES.has(t.kind)) return absenceShare(t, monday, sunday, holidays)?.hours ?? 0;
+    const clocked = new Set(shifts.filter((s) => s.ended_at).map((s) => localDate(new Date(s.started_at))));
+    let sum = 0;
+    for (let d = monday; d <= sunday; d = addDaysStr(d, 1)) {
+        if (!clocked.has(d)) sum += absenceShare(t, d, d, holidays)?.hours ?? 0;
     }
     return sum;
 }
@@ -353,7 +391,7 @@ export function overtimeFor(
     for (const monday of overtimeWeeksOf(month).mondays) {
         const sunday = addDaysStr(monday, 6);
         const worked = netHoursBetween(shifts, monday, sunday);
-        const absent = timeOff.reduce((a, t) => a + (absenceShare(t, monday, sunday, holidays)?.hours ?? 0), 0);
+        const absent = timeOff.reduce((a, t) => a + limitShare(t, monday, sunday, shifts, holidays), 0);
         const limit = Math.max(0, weeklyHours - absent);
         const over = worked - limit;
         if (over > 0.005) out.push({ monday, worked: round2(worked), limit: round2(limit), over: round2(over) });

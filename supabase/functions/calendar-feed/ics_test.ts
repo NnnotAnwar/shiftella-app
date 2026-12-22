@@ -7,6 +7,7 @@ import {
     allDayRange,
     buildCalendar,
     escapeText,
+    etagMatches,
     feedWindow,
     foldLine,
     isValidToken,
@@ -39,6 +40,23 @@ Deno.test('summary is localized and includes the location', () => {
 
 Deno.test('escapeText escapes backslash, separators and newlines', () => {
     strictEqual(escapeText('a\\b;c,d\ne'), 'a\\\\b\\;c\\,d\\ne');
+});
+
+Deno.test('escapeText turns control characters (Word line breaks) into valid TEXT', () => {
+    strictEqual(escapeText('Klíče\u000Bu baru'), 'Klíče\\nu baru');
+    strictEqual(escapeText('a\u0000b\u001Fc\u007Fd\te'), 'a b c d\te');
+    strictEqual(escapeText('x\r\ny\rz\u2028w'), 'x\\ny\\nz\\nw');
+});
+
+Deno.test('etagMatches: weak tags from a CDN, lists and *', () => {
+    const tag = '"abc123"';
+    ok(etagMatches('"abc123"', tag));
+    ok(etagMatches('W/"abc123"', tag));
+    ok(etagMatches('"zzz", W/"abc123"', tag));
+    ok(etagMatches('*', tag));
+    ok(!etagMatches('"abc124"', tag));
+    ok(!etagMatches(null, tag));
+    ok(!etagMatches('', tag));
 });
 
 Deno.test('foldLine keeps every line within 75 octets and never splits a UTF-8 char', () => {

@@ -160,12 +160,24 @@ export function KioskPage() {
         setTab('names');
     }, []);
 
-    // Result / error / "no PIN" screens go back by themselves; the PIN pad after a longer idle.
+    // Result / error / "no PIN" screens go back by themselves; the PIN pad after a longer
+    // idle — every tap or key press restarts its wait, so a slow typist isn't thrown out.
     useEffect(() => {
         if (view.kind === 'grid') return;
-        const secs = view.kind === 'pin' ? PIN_IDLE_SECONDS : KIOSK_RESET_SECONDS;
-        const id = window.setTimeout(backToGrid, secs * 1000);
-        return () => window.clearTimeout(id);
+        const ms = (view.kind === 'pin' ? PIN_IDLE_SECONDS : KIOSK_RESET_SECONDS) * 1000;
+        let id = window.setTimeout(backToGrid, ms);
+        if (view.kind !== 'pin') return () => window.clearTimeout(id);
+        const restart = () => {
+            window.clearTimeout(id);
+            id = window.setTimeout(backToGrid, ms);
+        };
+        window.addEventListener('pointerdown', restart, true);
+        window.addEventListener('keydown', restart, true);
+        return () => {
+            window.clearTimeout(id);
+            window.removeEventListener('pointerdown', restart, true);
+            window.removeEventListener('keydown', restart, true);
+        };
     }, [view, backToGrid]);
 
     // Idle dimming on the name grid; any touch wakes it.
@@ -221,8 +233,11 @@ export function KioskPage() {
             } else {
                 const until = res.locked_until ? clockFmt(res.locked_until) : null;
                 const started = res.started_at ? clockFmt(res.started_at) : null;
-                setView({ kind: 'error', text: kioskErrorText(res.error, t, { until, started }), member });
+                const ended = res.ended_at ? clockFmt(res.ended_at) : null;
+                setView({ kind: 'error', text: kioskErrorText(res.error, t, { until, started, ended }), member });
                 if (res.error === 'unpaired' || res.error === 'plan' || res.error === 'network_required') void info.refetch();
+                // Clocked in on the phone at the same moment: show who is in now.
+                if (res.error === 'already_in' && showBoard) void board.refetch();
             }
         } catch (e) {
             setView({ kind: 'error', text: kioskErrorText(e instanceof KioskOfflineError ? 'offline' : 'generic', t), member });

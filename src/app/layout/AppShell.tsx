@@ -148,7 +148,7 @@ export function AppShell() {
       <div className="min-h-viewport flex items-center justify-center bg-(--grad-from) transition-colors duration-500">
         <div className="flex flex-col items-center gap-4">
           <div className="w-16 h-16 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin shadow-lg shadow-emerald-500/20"></div>
-          <p className="text-emerald-600 dark:text-emerald-400 font-bold text-sm animate-pulse">Loading experience...</p>
+          <p className="text-emerald-600 dark:text-emerald-400 text-meta font-bold animate-pulse">{t('common.loading')}</p>
         </div>
       </div>
     );
@@ -249,7 +249,7 @@ export function AppShell() {
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.15, ease: 'easeIn' } }}
                 transition={{ duration: 0.22, ease: [0.2, 0.7, 0.2, 1] }}
-                role="alert"
+                role={toastItem.type === 'error' ? 'alert' : 'status'}
                 className="w-full"
               >
                 <div className={`flex items-center gap-2.5 text-white rounded-2xl px-3.5 py-2.5 shadow-2xl ${tone}`}>
@@ -268,7 +268,7 @@ export function AppShell() {
                       {toastItem.action.label}
                     </button>
                   )}
-                  <button onClick={() => toastStore.dismiss(toastItem.id)} aria-label="Dismiss" className="shrink-0 -m-1 p-1 hover:bg-white/20 rounded-lg transition-colors">
+                  <button onClick={() => toastStore.dismiss(toastItem.id)} aria-label={t('common.close')} className="shrink-0 -my-1.5 -mr-1.5 flex size-8 items-center justify-center hover:bg-white/20 rounded-lg transition-colors">
                     <XIcon weight="bold" className="w-4 h-4" />
                   </button>
                 </div>

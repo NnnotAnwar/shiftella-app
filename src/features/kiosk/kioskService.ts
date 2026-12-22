@@ -83,12 +83,13 @@ const KioskClockSchema = z.union([
         error: z.string(),
         locked_until: z.string().nullable().optional(),
         started_at: z.string().nullable().optional(),
+        ended_at: z.string().nullable().optional(),
         name: z.string().nullable().optional(),
     }),
 ]);
 export type KioskClockResult = z.infer<typeof KioskClockSchema>;
 /** Server answers plus `offline` when the request never got through. */
-export type KioskError = 'invalid' | 'unpaired' | 'plan' | 'rate_limited' | 'device_locked' | 'locked' | 'wrong_pin' | 'not_member' | 'too_soon' | 'offline' | 'network_required';
+export type KioskError = 'invalid' | 'unpaired' | 'plan' | 'rate_limited' | 'device_locked' | 'locked' | 'wrong_pin' | 'not_member' | 'too_soon' | 'just_out' | 'offline' | 'network_required' | 'already_in';
 
 const KioskPairSchema = z.union([
     z.object({ ok: z.literal(true), token: z.string(), label: z.string(), location: z.string().nullable().optional() }),
@@ -127,9 +128,20 @@ export class KioskOfflineError extends Error {
     }
 }
 
+/**
+ * kiosk_clock hit the one-open-shift-per-person index (23505): the member
+ * clocked in on their phone at the same moment. Answered as `already_in`.
+ */
+export class KioskAlreadyInError extends Error {
+    constructor() {
+        super('already_in');
+        this.name = 'KioskAlreadyInError';
+    }
+}
+
 async function kioskRpc<T>(fn: string, args: Record<string, unknown>, schema: z.ZodType<T>): Promise<T> {
     if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new KioskOfflineError();
-    let res: { data: unknown; error: { message?: string } | null };
+    let res: { data: unknown; error: { message?: string; code?: string } | null };
     try {
         res = await kioskClient().rpc(fn, args);
     } catch {
@@ -138,9 +150,20 @@ async function kioskRpc<T>(fn: string, args: Record<string, unknown>, schema: z.
     if (res.error) {
         // supabase-js reports a failed fetch as an error object, not a throw.
         if (/fetch|network|load failed/i.test(res.error.message ?? '')) throw new KioskOfflineError();
+        if (res.error.code === '23505') throw new KioskAlreadyInError();
         throw new Error(res.error.message ?? 'Kiosk request failed.');
     }
     return schema.parse(res.data);
+}
+
+/** kiosk_clock, with a clock-in race (see KioskAlreadyInError) as a normal refusal. */
+async function kioskClock(token: string, userId: string, pin: string): Promise<KioskClockResult> {
+    try {
+        return await kioskRpc('kiosk_clock', { p_token: token, p_user: userId, p_pin: pin }, KioskClockSchema);
+    } catch (e) {
+        if (e instanceof KioskAlreadyInError) return { ok: false, error: 'already_in' };
+        throw e;
+    }
 }
 
 export const kioskService = {
@@ -148,8 +171,7 @@ export const kioskService = {
     /** Trade the one-time code for the device token (returned once). */
     pair: (code: string) => kioskRpc('kiosk_pair', { p_code: code }, KioskPairSchema),
     info: (token: string) => kioskRpc('kiosk_info', { p_token: token }, KioskInfoSchema),
-    clock: (token: string, userId: string, pin: string) =>
-        kioskRpc('kiosk_clock', { p_token: token, p_user: userId, p_pin: pin }, KioskClockSchema),
+    clock: kioskClock,
     /** Who is at work here + today's published rota (unless the device hides it). */
     board: (token: string) => kioskRpc('kiosk_board', { p_token: token }, KioskBoardSchema),
     /** Short-lived links to members' photos (the tablet can't read the private bucket). */

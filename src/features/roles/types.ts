@@ -71,6 +71,23 @@ export function toggleGrant(g: Grants, area: PermissionArea, action: PermissionA
 }
 
 /**
+ * Whether you may flip this cell: the flip — with the cells it switches along
+ * (see toggleGrant) — may only change rights you hold yourself, as the DB
+ * guard requires. E.g. without Delete on an area you can't turn its Read off
+ * while the role has Delete there: that would remove Delete too, and saving
+ * would fail.
+ */
+export function canToggleGrant(
+    g: Grants,
+    area: PermissionArea,
+    action: PermissionAction,
+    mayGrant: (area: PermissionArea, action: PermissionAction) => boolean,
+): boolean {
+    const next = toggleGrant(g, area, action);
+    return ACTIONS.every((x) => next[area][x] === g[area][x] || mayGrant(area, x));
+}
+
+/**
  * Plural key for a head-count, by the language's CLDR plural rules:
  * one → _one ("1 člověk", uk also 21, 31 …), few → _few ("2–4 lidé", uk 22–24 …),
  * anything else → the base ("5 lidí" / "people").

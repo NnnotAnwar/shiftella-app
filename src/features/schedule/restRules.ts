@@ -80,6 +80,34 @@ export function restIssues(shifts: RestShift[]): Map<string, RestIssue[]> {
 }
 
 /**
+ * Rest problems over a wider window of shifts (so a short rest or a streak
+ * across a month boundary is seen), reported only for the shifts in `visible`.
+ * A short rest whose later shift falls outside `visible` is also put on the
+ * earlier shift when that one is visible — the breach touches this month too.
+ */
+export function restIssuesWithin(all: RestShift[], visible: ReadonlySet<string>): Map<string, RestIssue[]> {
+    const wide = restIssues(all);
+    const out = new Map<string, RestIssue[]>();
+    for (const [id, list] of wide) if (visible.has(id)) out.set(id, list);
+
+    const byId = new Map(all.map((s) => [s.id, s]));
+    for (const [id, list] of wide) {
+        if (visible.has(id)) continue;
+        const later = byId.get(id);
+        if (!later || later.all_day) continue;
+        for (const issue of list) {
+            if (issue.kind !== 'short-rest') continue;
+            // The timed shift right before it (same member) — the other half of the pair.
+            const prev = all
+                .filter((s) => s.user_id === later.user_id && !s.all_day && s.id !== later.id && Date.parse(s.starts_at) <= Date.parse(later.starts_at))
+                .sort((a, b) => Date.parse(b.starts_at) - Date.parse(a.starts_at))[0];
+            if (prev && visible.has(prev.id)) out.set(prev.id, [...(out.get(prev.id) ?? []), issue]);
+        }
+    }
+    return out;
+}
+
+/**
  * Rest problems a not-yet-saved shift would have, against the member's other
  * planned shifts (used by the day editor before saving).
  */

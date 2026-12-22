@@ -4,6 +4,29 @@ What changed in Shiftella for its users, newest first. The same notes, in Czech,
 
 <!-- Generated from the published What’s new posts (npx jiti tools/update-changelog.ts) — do not edit by hand. -->
 
+## 1.17.5 — 2026-12-22
+
+**Send an invitation again.** Send an unaccepted invitation again with one tap, and dozens of things in the rota, attendance and requests now work more reliably.
+
+### New
+
+- Anyone who hasn't accepted their invitation yet has an “Invited” label in Team and a button to send it again. A fresh link goes out and the old one stops working. An unaccepted invitation lapses on its own after 14 days if that person has no shift on the rota.
+
+### Improved
+
+- Withdrawing a request or availability, removing a venue Wi-Fi network or a leave adjustment, and deleting a role are one tap with Undo instead of a confirmation window.
+- Undo after removing a shift from the rota also brings back the employee's confirmation that they saw it.
+- Night shifts are no longer ended at midnight. A forgotten shift is closed after 13 hours, ending at the planned end (or after 12 hours of work).
+- Vacation over New Year is split between both years in the balances. Half days, home office and business trips no longer remove shifts from the rota.
+- CSV exports in Czech, Slovak and Ukrainian use a semicolon and a decimal comma, so Excel opens them correctly. Hours read as “7.5 h”.
+
+### Fixed
+
+- Late arrival alerts also come for back-to-back shifts, and the Activity log lists them per person.
+- Large teams see all confirmations, availability and worked hours, not just the first thousand rows.
+- A short network outage no longer signs you out, and switching accounts no longer shows the previous account's data.
+- Invitations sent from the Android app work, opening hours are right on clock-change days, and Copy month skips archived locations.
+
 ## 1.17.4 — 2026-12-22
 
 **Every language at its own address.** Search engines find Shiftella more easily, and you can share a link in the right language.

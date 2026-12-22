@@ -160,6 +160,53 @@ export function useCooldown(key?: string, seconds = RESEND_COOLDOWN_S) {
     return { left, start };
 }
 
+/**
+ * One-time links (/accept-invite, /reset-password) redeem their token in THIS
+ * tab and remember whose session that made. When the token later fails (already
+ * used — a reload, StrictMode's double mount), only that session may be picked
+ * up again; any other signed-in account (a shared café PC) means "invalid link",
+ * never someone else's profile. sessionStorage: per tab, gone with it.
+ */
+export type RedeemKind = 'invite' | 'recovery';
+const redeemKey = (kind: RedeemKind) => `auth-redeemed:${kind}`;
+
+/** Remember that this tab redeemed a `kind` link for `userId`. */
+export function markRedeemed(kind: RedeemKind, userId: string): void {
+    try {
+        sessionStorage.setItem(redeemKey(kind), userId);
+    } catch {
+        // Storage blocked: a failed re-check then shows "invalid" — the safe side.
+    }
+}
+
+/** Whether this tab redeemed a `kind` link for exactly `userId`. */
+export function redeemedHere(kind: RedeemKind, userId: string | null | undefined): boolean {
+    if (!userId) return false;
+    try {
+        return sessionStorage.getItem(redeemKey(kind)) === userId;
+    } catch {
+        return false;
+    }
+}
+
+/**
+ * A session with no token in the URL (the implicit #access_token link, already
+ * adopted by supabase-js) counts only if it came from such a link just now:
+ * otherwise whoever is signed in on this device (an admin on a shared PC) would
+ * be offered "set your password" without the old one.
+ */
+export function linkSessionFresh(
+    kind: RedeemKind,
+    user: { id: string; invited_at?: string | null; recovery_sent_at?: string | null; last_sign_in_at?: string | null },
+    now = Date.now(),
+): boolean {
+    if (redeemedHere(kind, user.id)) return true;
+    const within = (at: string | null | undefined, ms: number) => !!at && now - Date.parse(at) >= 0 && now - Date.parse(at) < ms;
+    return kind === 'invite'
+        ? !!user.invited_at && within(user.last_sign_in_at, 15 * 60_000)
+        : within(user.recovery_sent_at, 60 * 60_000);
+}
+
 /** Caps Lock state from a keyboard event (false where the browser can't tell). */
 export function capsLockFrom(e: { getModifierState?: (key: 'CapsLock') => boolean }): boolean {
     return typeof e.getModifierState === 'function' ? e.getModifierState('CapsLock') : false;

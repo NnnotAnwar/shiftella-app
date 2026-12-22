@@ -40,9 +40,10 @@ export function RotaAckBanner({ className = 'mb-3' }: { className?: string }) {
             className={`glass flex flex-wrap items-center gap-x-2.5 gap-y-2 rounded-xl px-3 py-2 ring-1 ${changed ? 'ring-amber-500/30' : 'ring-emerald-500/25'} ${className}`}
         >
             <Icon weight="fill" className={`size-4 shrink-0 ${changed ? 'text-amber-500' : 'text-emerald-600 dark:text-emerald-300'}`} aria-hidden />
-            <p className="min-w-0 flex-1 text-meta text-ink dark:text-white">
+            {/* basis-48: on a phone the button wraps under the text instead of squeezing it into a narrow column */}
+            <p className="min-w-0 flex-1 basis-48 text-meta text-ink dark:text-white">
                 <span className="font-semibold">{t(changed ? 'rotaAck.changed' : 'rotaAck.published', { month })}</span>
-                <span className="text-ink-soft dark:text-slate-400"> · {t(changed ? 'rotaAck.changedSub' : 'rotaAck.publishedSub')}</span>
+                <span className="text-ink-soft dark:text-slate-400">{'\u00a0· '}{t(changed ? 'rotaAck.changedSub' : 'rotaAck.publishedSub')}</span>
             </p>
             <Button
                 size="sm"
@@ -50,7 +51,7 @@ export function RotaAckBanner({ className = 'mb-3' }: { className?: string }) {
                 icon={CheckIcon}
                 loading={ack.isPending}
                 onClick={() => ack.mutate(pending.month)}
-                className="shrink-0"
+                className="ml-auto shrink-0"
             >
                 {t('rotaAck.confirm')}
             </Button>

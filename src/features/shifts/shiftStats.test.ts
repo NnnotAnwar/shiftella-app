@@ -1,5 +1,7 @@
-import { describe, it, expect } from 'vitest';
-import { shiftGrossHours, shiftHours, shiftBreakHours, calculateNetHours, fmtHours, fmtDuration, prevMonthKey, hoursByDay, monthHours } from './shiftStats';
+import { afterEach, describe, it, expect } from 'vitest';
+import { shiftGrossHours, shiftHours, shiftBreakHours, calculateNetHours, fmtHours, fmtDuration, fmtHoursPlain, fmtDurationPlain, prevMonthKey, hoursByDay, monthHours } from './shiftStats';
+import { setLocalePreference } from '@shared/utils/date';
+import { loadLanguage } from '@shared/i18n/translations';
 
 describe('shiftGrossHours', () => {
     it('computes raw hours for a completed shift', () => {
@@ -51,21 +53,52 @@ describe('shiftBreakHours (gross − net)', () => {
 });
 
 describe('fmtHours', () => {
-    it('formats integers and one-decimal values', () => {
-        expect(fmtHours(124)).toBe('124h');
-        expect(fmtHours(7.5)).toBe('7.5h');
-        expect(fmtHours(7.46)).toBe('7.5h');
+    afterEach(() => setLocalePreference('en'));
+
+    it('formats integers and one-decimal values (English)', () => {
+        setLocalePreference('en');
+        expect(fmtHours(124)).toBe('124\u00a0h');
+        expect(fmtHours(7.5)).toBe('7.5\u00a0h');
+        expect(fmtHours(7.46)).toBe('7.5\u00a0h');
+    });
+
+    it('uses the decimal comma and the unit word of the UI language', async () => {
+        await loadLanguage('uk');
+        setLocalePreference('cs');
+        expect(fmtHours(7.5)).toBe('7,5\u00a0h');
+        setLocalePreference('sk');
+        expect(fmtHours(7.5)).toBe('7,5\u00a0h');
+        setLocalePreference('uk');
+        expect(fmtHours(7.5)).toBe('7,5\u00a0год');
     });
 });
 
 describe('fmtDuration', () => {
+    afterEach(() => setLocalePreference('en'));
+
     it('formats hours and minutes', () => {
-        expect(fmtDuration(8.25)).toBe('8h 15m');
-        expect(fmtDuration(1)).toBe('1h 0m');
+        expect(fmtDuration(8.25)).toBe('8\u00a0h 15\u00a0min');
+        expect(fmtDuration(1)).toBe('1\u00a0h'); // whole hours: no "0 min"
     });
 
     it('drops the hour part under an hour', () => {
-        expect(fmtDuration(0.5)).toBe('30m');
+        expect(fmtDuration(0.5)).toBe('30\u00a0min');
+    });
+
+    it('speaks Ukrainian', async () => {
+        await loadLanguage('uk');
+        setLocalePreference('uk');
+        expect(fmtDuration(8.25)).toBe('8\u00a0год 15\u00a0хв');
+    });
+});
+
+describe('fmtHoursPlain / fmtDurationPlain (exports)', () => {
+    it('stay language-neutral', () => {
+        setLocalePreference('cs');
+        expect(fmtHoursPlain(7.5)).toBe('7.5h');
+        expect(fmtDurationPlain(8.25)).toBe('8h 15m');
+        expect(fmtDurationPlain(0.5)).toBe('30m');
+        setLocalePreference('en');
     });
 });
 

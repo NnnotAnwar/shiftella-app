@@ -4,7 +4,10 @@ import { useAuthContext } from '@features/auth/AuthContext';
 import { useShiftContext } from '@features/shifts/ShiftContext';
 import { Button } from '@shared/components/Button';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
-import { formatTime } from '@shared/utils/date';
+import { formatDateTime, formatTime } from '@shared/utils/date';
+
+/** Today's notes show the time only; older ones (last night's shift) also the date. */
+const noteWhen = (iso: string) => (new Date(iso).toDateString() === new Date().toDateString() ? formatTime(iso) : formatDateTime(iso));
 import { noteAuthorName } from './types';
 import { useHandover } from './useShiftNotes';
 
@@ -36,7 +39,7 @@ export function HandoverCard() {
                 <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-amber-500/12 text-amber-600 dark:text-amber-300">
                     <HandshakeIcon weight="duotone" className="size-4" />
                 </span>
-                <p className="min-w-0 flex-1 truncate text-eyebrow text-ink-soft dark:text-slate-400">
+                <p className="min-w-0 flex-1 break-words text-eyebrow leading-snug text-ink-soft dark:text-slate-400">
                     {t('notes.handoverTitle')}
                     {/* Phones already show the location right above the card. */}
                     {locationName && <span className="hidden md:inline"> · {locationName}</span>}
@@ -59,7 +62,7 @@ export function HandoverCard() {
                     <li key={n.id} className="min-w-0">
                         <p className="whitespace-pre-line break-words text-meta text-ink dark:text-white">{n.body}</p>
                         <p className="mt-0.5 text-caption text-ink-soft dark:text-slate-400">
-                            {noteAuthorName(n)} · {formatTime(n.created_at)}
+                            {noteAuthorName(n)} · {noteWhen(n.created_at)}
                         </p>
                     </li>
                 ))}

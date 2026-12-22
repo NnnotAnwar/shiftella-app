@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, useLayoutEffect, useCallback } from 'react
 import { createPortal } from 'react-dom';
 import { motion } from 'framer-motion';
 import { ClockIcon, CaretDownIcon } from '@phosphor-icons/react';
+import { useTranslation } from '@shared/preferences/PreferencesContext';
 
 /**
  * --- TIME PICKER ---
@@ -11,6 +12,8 @@ import { ClockIcon, CaretDownIcon } from '@phosphor-icons/react';
  * its header on phones.
  *
  * `value` is a `"HH:mm"` string (24-hour). Every minute (0–59) is selectable.
+ * An empty `value` shows `placeholder` instead (e.g. "still running"); picking an
+ * hour or minute then fills in a time.
  */
 
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
@@ -24,10 +27,13 @@ interface TimePickerProps {
     value: string; // "HH:mm"
     onChange: (value: string) => void;
     disabled?: boolean;
+    /** Shown instead of a time while `value` is empty. */
+    placeholder?: string;
     'aria-label'?: string;
 }
 
-export function TimePicker({ value, onChange, disabled, ...rest }: TimePickerProps) {
+export function TimePicker({ value, onChange, disabled, placeholder, ...rest }: TimePickerProps) {
+    const t = useTranslation();
     const [isOpen, setIsOpen] = useState(false);
     const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
     const triggerRef = useRef<HTMLButtonElement>(null);
@@ -35,6 +41,7 @@ export function TimePicker({ value, onChange, disabled, ...rest }: TimePickerPro
     const hoursRef = useRef<HTMLDivElement>(null);
     const minutesRef = useRef<HTMLDivElement>(null);
 
+    const empty = value === '';
     const [h, m] = value.split(':');
     const selHour = Number.isNaN(parseInt(h)) ? 0 : parseInt(h);
     const selMinute = Number.isNaN(parseInt(m)) ? 0 : parseInt(m);
@@ -109,9 +116,13 @@ export function TimePicker({ value, onChange, disabled, ...rest }: TimePickerPro
             >
                 <span className="flex items-center gap-2">
                     <ClockIcon weight="bold" className="size-4 text-emerald-500" />
-                    <span className="text-sm font-semibold tabular-nums text-ink dark:text-white">
-                        {pad(selHour)}:{pad(selMinute)}
-                    </span>
+                    {empty ? (
+                        <span className="text-sm font-medium text-gray-400">{placeholder ?? '--:--'}</span>
+                    ) : (
+                        <span className="text-sm font-semibold tabular-nums text-ink dark:text-white">
+                            {pad(selHour)}:{pad(selMinute)}
+                        </span>
+                    )}
                 </span>
                 <CaretDownIcon
                     weight="bold"
@@ -136,15 +147,15 @@ export function TimePicker({ value, onChange, disabled, ...rest }: TimePickerPro
                     >
                         <div className="grid grid-cols-2 gap-2">
                             <div>
-                                <p className="text-micro text-gray-400 mb-1.5 px-1">Hour</p>
+                                <p className="text-micro text-gray-400 mb-1.5 px-1">{t('time.hour')}</p>
                                 <div ref={hoursRef} className="max-h-44 overflow-y-auto overscroll-contain pr-1 space-y-0.5 scrollbar-hide">
                                     {HOURS.map((hour) => (
                                         <button
                                             key={hour}
                                             type="button"
-                                            data-selected={hour === selHour}
+                                            data-selected={!empty && hour === selHour}
                                             onClick={() => setHour(hour)}
-                                            className={cellClass(hour === selHour)}
+                                            className={cellClass(!empty && hour === selHour)}
                                         >
                                             {pad(hour)}
                                         </button>
@@ -152,15 +163,15 @@ export function TimePicker({ value, onChange, disabled, ...rest }: TimePickerPro
                                 </div>
                             </div>
                             <div>
-                                <p className="text-micro text-gray-400 mb-1.5 px-1">Min</p>
+                                <p className="text-micro text-gray-400 mb-1.5 px-1">{t('time.minute')}</p>
                                 <div ref={minutesRef} className="max-h-44 overflow-y-auto overscroll-contain pr-1 space-y-0.5 scrollbar-hide">
                                     {MINUTES.map((minute) => (
                                         <button
                                             key={minute}
                                             type="button"
-                                            data-selected={minute === selMinute}
+                                            data-selected={!empty && minute === selMinute}
                                             onClick={() => setMinute(minute)}
-                                            className={cellClass(minute === selMinute)}
+                                            className={cellClass(!empty && minute === selMinute)}
                                         >
                                             {pad(minute)}
                                         </button>

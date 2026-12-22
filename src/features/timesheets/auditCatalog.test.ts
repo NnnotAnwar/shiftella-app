@@ -38,4 +38,13 @@ describe('activity log catalog', () => {
         const out = dedupeFanout([row('a', 'm1', 'd1'), row('b', 'm1', 'd1'), row('c', 'm1', 'd2'), row('d', 'm2', 'd3')]);
         expect(out.map((r) => r.id)).toEqual(['a', 'c', 'd']);
     });
+
+    it('a late alert shows once per late person; old rows without a subject stay apart', () => {
+        const row = (id: string, subject: string | null, target: string) => ({
+            id, action: 'late_15', created_at: '2026-12-22T06:15:00Z', actor_id: null, subject_id: subject, target_user_id: target,
+        });
+        // Anna (+ her manager's copy) and Petr in the same cron run; two old rows from before subjects.
+        const out = dedupeFanout([row('a', 'anna', 'anna'), row('b', 'anna', 'boss'), row('c', 'petr', 'petr'), row('d', null, 'x'), row('e', null, 'y')]);
+        expect(out.map((r) => r.id)).toEqual(['a', 'c', 'd', 'e']);
+    });
 });

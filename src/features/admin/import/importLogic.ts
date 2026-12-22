@@ -28,13 +28,20 @@ const HEADER_ALIASES: Record<ImportField, readonly string[]> = {
     email: ['email', 'mail', 'emailovaadresa', 'emailadresa', 'emailaddress', 'adresa', 'kontaktniemail', 'pracovniemail', 'workemail'],
     firstName: ['jmeno', 'krestnijmeno', 'firstname', 'first', 'givenname', 'forename', 'kjmeno'],
     lastName: ['prijmeni', 'lastname', 'last', 'surname', 'familyname'],
-    fullName: ['jmenoaprijmeni', 'celejmeno', 'fullname', 'name', 'nazev', 'zamestnanec', 'employee', 'osoba', 'clen', 'member'],
+    fullName: [
+        'jmenoaprijmeni', 'jmenoprijmeni', 'celejmeno', 'fullname', 'name', 'nazev', 'zamestnanec', 'employee', 'osoba', 'clen', 'member',
+        // Surname first — the usual order in Czech HR / payroll exports (see LAST_FIRST_HEADERS).
+        'prijmeniajmeno', 'prijmenijmeno', 'lastnamefirstname', 'surnamefirstname', 'surnamename',
+    ],
     role: ['role', 'pozice', 'funkce', 'position', 'jobtitle', 'title', 'pracovnipozice', 'uroven', 'level'],
     contractType: [
         'typsmlouvy', 'druhsmlouvy', 'smlouva', 'pracovnipomer', 'typpracovnihopomeru', 'druhpracovnihopomeru', 'pomer',
         'typpomeru', 'druhpomeru', 'typuvazku', 'contract', 'contracttype', 'typeofcontract', 'employmenttype', 'employment',
     ],
 };
+
+/** Full-name headers whose cells read "Nováková Jana" (surname first). */
+const LAST_FIRST_HEADERS: readonly string[] = ['prijmeniajmeno', 'prijmenijmeno', 'lastnamefirstname', 'surnamefirstname', 'surnamename'];
 
 /**
  * The contract type written in a cell: HPP / pracovní smlouva / plný úvazek →
@@ -73,11 +80,22 @@ export function detectMapping(rows: string[][]): { mapping: ColumnMapping; hasHe
     const normalized = first.map((c) => normalizeHeader(String(c ?? '')));
     let matched = 0;
     for (const field of IMPORT_FIELDS) {
-        const idx = normalized.findIndex((h, i) => h !== '' && HEADER_ALIASES[field].includes(h) && !Object.values(mapping).includes(i));
+        // Best alias first, not the left-most column: "Adresa" (a street) left of
+        // "E-mail" must not win the e-mail column.
+        let idx = -1;
+        for (const alias of HEADER_ALIASES[field]) {
+            idx = normalized.findIndex((h, i) => h === alias && !Object.values(mapping).includes(i));
+            if (idx >= 0) break;
+        }
         if (idx >= 0) {
             mapping[field] = idx;
             matched++;
         }
+    }
+    // "Name" + "Surname": the name column holds the first name.
+    if (mapping.fullName >= 0 && mapping.lastName >= 0 && mapping.firstName < 0) {
+        mapping.firstName = mapping.fullName;
+        mapping.fullName = -1;
     }
     // A full-name column is only useful when there are no separate name columns.
     if (mapping.firstName >= 0 && mapping.lastName >= 0) mapping.fullName = -1;
@@ -99,16 +117,66 @@ export function detectMapping(rows: string[][]): { mapping: ColumnMapping; hasHe
 // CSV
 // ---------------------------------------------------------------------------
 
-/** The delimiter used in the first line: `;` (Czech Excel), `,` or tab. */
+/**
+ * The delimiter used in the first line: tab (Excel "Unicode text" / a pasted
+ * sheet), `;` (Czech Excel) or `,`. Characters inside quotes don't count, and
+ * a tie goes to the rarer-in-text delimiter (tab, then `;`): a header like
+ * `Příjmení, jméno<TAB>E-mail` used to be split on the comma.
+ */
 export function detectDelimiter(text: string): string {
-    const firstLine = text.split(/\r?\n/, 1)[0] ?? '';
-    const count = (ch: string) => firstLine.split(ch).length - 1;
-    const candidates = [';', ',', '\t'].map((d) => [d, count(d)] as const).sort((a, b) => b[1] - a[1]);
-    return candidates[0][1] > 0 ? candidates[0][0] : ',';
+    const counts = new Map<string, number>([['\t', 0], [';', 0], [',', 0]]);
+    let quoted = false;
+    let started = false; // blank lines before the header don't end the first line
+    for (const ch of text) {
+        if (!quoted && (ch === '\n' || ch === '\r')) {
+            if (started) break;
+            continue;
+        }
+        started = true;
+        if (ch === '"') quoted = !quoted;
+        else if (!quoted && counts.has(ch)) counts.set(ch, counts.get(ch)! + 1);
+    }
+    let best = ',';
+    let bestCount = 0;
+    for (const [d, n] of counts) {
+        if (n > bestCount) {
+            best = d;
+            bestCount = n;
+        }
+    }
+    return best;
 }
 
-/** RFC 4180-ish parser: quoted fields, doubled quotes, CRLF/LF, BOM. Drops blank lines. */
+const isBlankRow = (r: readonly string[]) => !r.some((c) => String(c ?? '').trim() !== '');
+
+/** How many blank rows the grid starts with (trimBlankRows drops them; line numbers add them back). */
+export function leadingBlankRows(rows: readonly string[][]): number {
+    let n = 0;
+    while (n < rows.length && isBlankRow(rows[n])) n++;
+    return n;
+}
+
+/** Drops blank rows at the start and the end; blank rows in between stay, so row numbers match the file. */
+export function trimBlankRows(rows: string[][]): string[][] {
+    let start = 0;
+    let end = rows.length;
+    while (start < end && isBlankRow(rows[start])) start++;
+    while (end > start && isBlankRow(rows[end - 1])) end--;
+    return rows.slice(start, end);
+}
+
+/**
+ * RFC 4180-ish parser: quoted fields, doubled quotes, CRLF/LF, BOM. Blank
+ * lines at the start / end are dropped; those in between stay (as rows of
+ * empty cells — buildRows skips them) so the preview's line numbers are the
+ * rows the user sees in Excel.
+ */
 export function parseCsv(input: string, delimiter = detectDelimiter(input.replace(/^\uFEFF/, ''))): string[][] {
+    return trimBlankRows(parseCsvRaw(input, delimiter));
+}
+
+/** parseCsv without trimming the blank rows at the start / end. */
+export function parseCsvRaw(input: string, delimiter = detectDelimiter(input.replace(/^\uFEFF/, ''))): string[][] {
     const text = input.replace(/^\uFEFF/, '');
     const rows: string[][] = [];
     let row: string[] = [];
@@ -140,14 +208,18 @@ export function parseCsv(input: string, delimiter = detectDelimiter(input.replac
         row.push(field);
         rows.push(row);
     }
-    return rows.filter((r) => r.some((c) => c.trim() !== ''));
+    return rows;
 }
 
 /**
- * Decodes an uploaded CSV: UTF-8 when valid, otherwise Windows-1250 (what
- * Czech Excel writes by default with "CSV (oddělený středníkem)").
+ * Decodes an uploaded CSV: UTF-16 when it starts with a UTF-16 BOM (Excel's
+ * "Unicode text"), else UTF-8 when valid, otherwise Windows-1250 (what Czech
+ * Excel writes by default with "CSV (oddělený středníkem)").
  */
 export function decodeCsv(bytes: ArrayBuffer | Uint8Array): string {
+    const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+    if (b[0] === 0xff && b[1] === 0xfe) return new TextDecoder('utf-16le').decode(b);
+    if (b[0] === 0xfe && b[1] === 0xff) return new TextDecoder('utf-16be').decode(b);
     try {
         return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
     } catch {
@@ -196,15 +268,25 @@ export interface ImportRow {
     issue: RowIssue;
 }
 
-const cell = (row: string[], idx: number) => (idx >= 0 ? String(row[idx] ?? '').trim() : '');
+// Zero-width characters (U+200B–U+200D, U+2060, BOM) ride along when a list is
+// copied from a web page or chat; trim() keeps them, and "jana@firma.cz\u200B"
+// passed the email check and got invited as a different, undeliverable address.
+const cell = (row: string[], idx: number) => (idx >= 0 ? String(row[idx] ?? '').replace(/[\u200B-\u200D\u2060\uFEFF]/g, '').trim() : '');
 
-/** "Jana Nováková" → ["Jana", "Nováková"]; "Nováková, Jana" → ["Jana", "Nováková"]. */
-export function splitFullName(full: string): [string | null, string | null] {
+/**
+ * "Jana Nováková" → ["Jana", "Nováková"]; "Nováková, Jana" → ["Jana", "Nováková"].
+ * `lastFirst` (a "Příjmení a jméno" column): "Nováková Jana" → ["Jana", "Nováková"].
+ */
+export function splitFullName(full: string, lastFirst = false): [string | null, string | null] {
     const value = full.trim().replace(/\s+/g, ' ');
     if (!value) return [null, null];
     if (value.includes(',')) {
         const [last, first] = value.split(',').map((s) => s.trim());
         return [first || null, last || null];
+    }
+    if (lastFirst) {
+        const j = value.lastIndexOf(' ');
+        return j < 0 ? [null, value] : [value.slice(j + 1), value.slice(0, j)];
     }
     const i = value.indexOf(' ');
     return i < 0 ? [value, null] : [value.slice(0, i), value.slice(i + 1)];
@@ -220,12 +302,16 @@ export function buildRows(
     hasHeader: boolean,
     existingEmails: ReadonlySet<string>,
     roles: readonly RoleOption[],
+    /** The file row the grid starts on (1-based) — data that begins lower in the sheet keeps Excel's numbers. */
+    firstLine = 1,
 ): ImportRow[] {
     const byName = new Map<string, RoleOption>();
     for (const r of roles) {
         byName.set(normalizeHeader(r.name), r);
         byName.set(normalizeHeader(r.base_role), byName.get(normalizeHeader(r.base_role)) ?? r);
     }
+    // A "Příjmení a jméno" header: the full-name cells start with the surname.
+    const lastFirst = hasHeader && mapping.fullName >= 0 && LAST_FIRST_HEADERS.includes(normalizeHeader(String(rows[0]?.[mapping.fullName] ?? '')));
     const seen = new Set<string>();
     const out: ImportRow[] = [];
     rows.forEach((row, i) => {
@@ -234,7 +320,7 @@ export function buildRows(
         const email = cell(row, mapping.email).toLowerCase();
         let firstName = cell(row, mapping.firstName) || null;
         let lastName = cell(row, mapping.lastName) || null;
-        if (!firstName && !lastName && mapping.fullName >= 0) [firstName, lastName] = splitFullName(cell(row, mapping.fullName));
+        if (!firstName && !lastName && mapping.fullName >= 0) [firstName, lastName] = splitFullName(cell(row, mapping.fullName), lastFirst);
         // Only a "Jméno" column, holding the whole name → split it.
         else if (firstName && !lastName && mapping.lastName < 0 && firstName.includes(' ')) [firstName, lastName] = splitFullName(firstName);
         const roleText = cell(row, mapping.role) || null;
@@ -249,7 +335,7 @@ export function buildRows(
         if (looksLikeEmail(email)) seen.add(email);
 
         out.push({
-            line: i + 1,
+            line: i + firstLine,
             email,
             firstName,
             lastName,

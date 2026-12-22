@@ -133,7 +133,7 @@ export function BottomNav() {
                             <h2 className="text-title text-gray-900 dark:text-white">{t('nav.menu')}</h2>
                             <button
                                 onClick={() => setMenuOpen(false)}
-                                aria-label="Close menu"
+                                aria-label={t('nav.closeMenu')}
                                 className="-mr-2 p-2 rounded-xl text-gray-500 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/5 active:scale-90 transition-all"
                             >
                                 <XIcon weight="bold" className="w-6 h-6" />
@@ -261,7 +261,7 @@ export function BottomNav() {
 
             {/* BOTTOM BAR */}
             <nav
-                aria-label="Primary"
+                aria-label={t('nav.primary')}
                 className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-white/70 bg-white/75 backdrop-blur-xl dark:border-white/5 dark:bg-slate-950/75 pb-[env(safe-area-inset-bottom)]"
             >
                 <div className="flex items-stretch justify-around h-14">
@@ -283,7 +283,7 @@ export function BottomNav() {
                                 <span className={`flex h-7 w-12 items-center justify-center rounded-full transition-colors ${active ? 'bg-emerald-500/15' : ''}`}>
                                     <item.icon weight={active ? 'fill' : 'regular'} className="size-5" />
                                 </span>
-                                <span className={`text-caption ${active ? 'font-semibold' : ''}`}>{item.shortLabel}</span>
+                                <span className={`max-w-full px-0.5 text-center text-caption leading-tight break-words ${active ? 'font-semibold' : ''}`}>{item.shortLabel}</span>
                             </Link>
                         );
                     })}

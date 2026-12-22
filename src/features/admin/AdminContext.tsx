@@ -3,9 +3,11 @@ import { useTranslation } from '@shared/preferences/PreferencesContext';
 import { createContext, useContext, useCallback, type ReactNode } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { adminService, type EmployeeUpdate, type EmployeeInvite } from './adminService';
+import { deleteErrorMessage } from './deleteErrors';
 import { useAuthContext } from '@/features/auth/AuthContext';
 import { isSuperAdmin as checkSuperAdmin } from '@shared/auth/permissions';
 import type { Organization, Role } from '@/shared/types';
+import { userError } from '@shared/utils/userError';
 
 /**
  * --- ADMIN CONTEXT ---
@@ -125,8 +127,14 @@ export function AdminProvider({ children }: { children: ReactNode }) {
         [run],
     );
     const deleteLocation = useCallback(
-        (id: string) => run(() => adminService.deleteLocation(id)),
-        [run],
+        (id: string) =>
+            run(async () => {
+                // Someone clocked in there would be stranded: the place leaves every
+                // picker and the kiosk tablets there stop answering (clock-out too).
+                if (await adminService.hasActiveShiftsAtLocation(id)) throw new Error(t('admin.locationArchiveActiveShift'));
+                await adminService.deleteLocation(id);
+            }),
+        [run, t],
     );
 
     // Employees -----------------------------------------------------
@@ -142,24 +150,26 @@ export function AdminProvider({ children }: { children: ReactNode }) {
         },
         [run, queryClient],
     );
+    const myId = user?.id;
     const deleteEmployee = useCallback(
         (id: string) =>
             run(async () => {
-                if (id === user?.id) throw new Error('You cannot delete your own account.');
-                await adminService.deleteEmployee(id);
+                try {
+                    if (id === myId) throw Object.assign(new Error('You cannot delete your own account.'), { code: 'CANNOT_DELETE_SELF' });
+                    await adminService.deleteEmployee(id);
+                } catch (e) {
+                    // delete-employee answers with a `code` — show it in the UI language.
+                    throw new Error(deleteErrorMessage(e, t));
+                }
             }),
-        [user?.id, run],
+        [myId, run, t],
     );
 
     const value: AdminContextType = {
         adminData: treeQuery.data ?? null,
         roles: rolesQuery.data ?? [],
         isLoading: treeQuery.isLoading,
-        error: treeQuery.error
-            ? treeQuery.error instanceof Error
-                ? treeQuery.error.message
-                : 'Failed to load admin data.'
-            : null,
+        error: treeQuery.error ? userError(treeQuery.error, t, 'admin.loadError') : null,
         isSuperAdmin,
         refreshData: async () => {
             await invalidateTree();

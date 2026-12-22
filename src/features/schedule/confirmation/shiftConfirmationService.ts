@@ -1,4 +1,5 @@
 import { supabase } from '@shared/api/supabaseClient';
+import { fetchAllPages } from '@shared/api/paging';
 import { z } from 'zod';
 import { type User } from '@shared/types';
 import { ShiftConfirmationSchema, type ShiftConfirmation } from './types';
@@ -11,23 +12,34 @@ import { ShiftConfirmationSchema, type ShiftConfirmation } from './types';
  */
 export const shiftConfirmationService = {
   /** The scheduled shifts the current member has confirmed. */
+  // Both lists grow with every confirmed shift and pass PostgREST's 1000-row
+  // cap within months — read them page by page (one shift + user is unique).
   async getMine(userId: string): Promise<ShiftConfirmation[]> {
-    const { data, error } = await supabase
-      .from('shift_confirmations')
-      .select('*')
-      .eq('user_id', userId);
-    if (error) throw error;
-    return z.array(ShiftConfirmationSchema).parse(data ?? []);
+    return fetchAllPages(
+      (from, to) =>
+        supabase
+          .from('shift_confirmations')
+          .select('*')
+          .eq('user_id', userId)
+          .order('scheduled_shift_id')
+          .range(from, to),
+      (data) => z.array(ShiftConfirmationSchema).parse(data),
+    );
   },
 
   /** Every confirmation in an org (manager view: who has acknowledged). */
   async getForOrg(organizationId: string): Promise<ShiftConfirmation[]> {
-    const { data, error } = await supabase
-      .from('shift_confirmations')
-      .select('*')
-      .eq('organization_id', organizationId);
-    if (error) throw error;
-    return z.array(ShiftConfirmationSchema).parse(data ?? []);
+    return fetchAllPages(
+      (from, to) =>
+        supabase
+          .from('shift_confirmations')
+          .select('*')
+          .eq('organization_id', organizationId)
+          .order('scheduled_shift_id')
+          .order('user_id')
+          .range(from, to),
+      (data) => z.array(ShiftConfirmationSchema).parse(data),
+    );
   },
 
   /**
@@ -47,5 +59,17 @@ export const shiftConfirmationService = {
       { onConflict: 'scheduled_shift_id', ignoreDuplicates: true },
     );
     if (error) throw error;
+  },
+
+  /**
+   * After Undo of a removed shift (same id, same person and times): bring back
+   * the employee's confirmation the removal deleted (20261222220000). Planners
+   * only; anything else is skipped server-side. Returns how many came back.
+   */
+  async restoreAfterUndo(scheduledShiftIds: string[]): Promise<number> {
+    if (scheduledShiftIds.length === 0) return 0;
+    const { data, error } = await supabase.rpc('restore_shift_confirmations', { p_ids: scheduledShiftIds });
+    if (error) throw error;
+    return typeof data === 'number' ? data : 0;
   },
 };

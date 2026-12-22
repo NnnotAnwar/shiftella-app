@@ -40,7 +40,7 @@ export function FormActions({
 }) {
     const t = useTranslation();
     return (
-        <div className="flex gap-2 pt-1">
+        <div className="flex flex-col-reverse gap-2 min-[360px]:flex-row pt-1">
             <Button type="button" variant="secondary" fullWidth onClick={onCancel} disabled={isBusy}>
                 {t('common.cancel')}
             </Button>

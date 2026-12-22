@@ -98,7 +98,7 @@ export function LocationPicker({
                     results.length > 0 ? (
                         <div className="space-y-0.5">{results.map(renderRow)}</div>
                     ) : (
-                        <div className="text-xs text-gray-500 dark:text-slate-500 px-3 py-3">{t('sidebar.noMatching')}</div>
+                        <div className="px-3 py-3 text-caption text-ink-soft dark:text-slate-400">{t('sidebar.noMatching')}</div>
                     )
                 ) : (
                     <>

@@ -7,6 +7,7 @@ import { Button } from '@shared/components/Button';
 import { Select } from '@shared/components/Select';
 import { toast } from '@shared/toast/toastStore';
 import { scheduleService } from '../scheduleService';
+import { userError } from '@shared/utils/userError';
 
 /**
  * --- MY TEAM ---
@@ -25,7 +26,7 @@ export function MyTeam({ members, userId, userRank }: { members: Profile[]; user
     const claimM = useMutation({
         mutationFn: ({ id, claim }: { id: string; claim: boolean }) => scheduleService.claimMember(id, claim),
         onSuccess: () => qc.invalidateQueries({ queryKey: ['schedule-members'] }),
-        onError: (err) => toast(err instanceof Error ? err.message : t('common.actionFailed'), 'error'),
+        onError: (err) => toast(userError(err, t), 'error'),
     });
 
     const name = (m: Profile) => [m.first_name, m.last_name].filter(Boolean).join(' ') || m.username;
@@ -51,7 +52,7 @@ export function MyTeam({ members, userId, userRank }: { members: Profile[]; user
                             {name(m)}
                             <button
                                 onClick={() => claimM.mutate({ id: m.id, claim: false })}
-                                aria-label={t('schedule.release')}
+                                aria-label={`${t('schedule.release')}: ${name(m)}`}
                                 title={t('schedule.release')}
                                 className="p-0.5 rounded-full hover:bg-emerald-200/70 dark:hover:bg-emerald-800/50 transition-colors"
                             >

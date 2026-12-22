@@ -60,7 +60,7 @@ Apply `20261124150000_telegram_bot.sql`. It creates:
 - `telegram_links` — one Telegram chat per user. Users can read, update (only `muted`, `shifts`, `account`, `requests`, `announcements`) and delete their own row; only the bot inserts.
 - `telegram_link_codes` — single-use codes that expire after 10 minutes. Only a SHA-256 hash is stored. Users have no access.
 - `create_telegram_link_code()` — for the signed-in user. It refuses on the Free plan (`plan_required`).
-- Bot RPCs, executable by **service_role only**: `telegram_link_consume`, `telegram_unlink_chat`, `telegram_context`, `telegram_pending_requests`, `telegram_decide`, `telegram_confirm_shifts`.
+- Bot RPCs, executable by **service_role only**: `telegram_link_consume`, `telegram_unlink_chat`, `telegram_context`, `telegram_pending_requests`, `telegram_decide`, `telegram_confirm_shifts`, `telegram_news`.
   - They resolve the user from the linked `chat_id`.
   - They switch `auth.uid()` to that user for the transaction, so the app's own checks apply unchanged: `can_review_request`, `_may_review_member_request`, `review_member_request`, `review_shift_swap`, `review_name_change_request`, the time-off update policy and the shift-confirmation insert policy.
 - Activity log: `telegram_linked` and `telegram_unlinked`, in the Team group.
@@ -166,8 +166,8 @@ Commands are **English in every language** (the replies, the menu and Telegram n
 | `/shifts`, **📅 Shifts** | Published shifts for the next 7 days (✓ confirmed, ○ not yet), with **Confirm shifts**, **◀ / Next week ▶** (up to 8 weeks ahead, the message is redrawn in place) and **Open app**. Confirming redraws the list with ✓. |
 | `/today`, **📍 Today** | Today's shift, whether you are clocked in (read only), and who else is on at the same place; **🔄 Refresh** redraws it. |
 | `/hours`, **⏱ Hours** | This month's net hours, with the same mandatory-break rule as My hours (−30 min per started 6 h), against planned shifts; **◀ Previous month / Next month ▶** (up to 12 months back). |
-| `/news`, **📣 News** | The latest 3 announcements. |
-| `/brief` (`/prehled`) | Managers (rank ≥ 20): today's team brief — who is on (times, place), who is away (leave kind, until), open shifts nobody took, clock-ins left open since before today, and requests waiting (deciders only), with **🙋 Open shifts** / **📥 Requests** buttons. Anyone else gets a short "for managers" reply. |
+| `/news`, **📣 News** | The latest 3 announcements you may see in the app: those for your location / role (or everyone), and all of them if you may post announcements or wrote one (`telegram_news`). |
+| `/brief` (`/prehled`) | Managers (rank ≥ 20): today's team brief — who is on (times, place), who is away (leave kind, until), open shifts nobody took, clock-ins left open since before today, and requests waiting (only for people who may decide requests, counted like `/requests`: not their own, not swaps they take), with **🙋 Open shifts** / **📥 Requests** buttons. Anyone else gets a short "for managers" reply. |
 | `/open`, **🙋 Open shifts** | Upcoming open shifts nobody has taken yet (up to 5 cards, soonest first), each with **🙋 Take it** — the same first-come rule as the app, members only, and not while you are already on a published shift then (the card says so instead). Taking it tells the person who posted it; they add it to the rota in the app. `/shifts` shows a **🙋 Open shifts (N)** button when there are any. |
 | `/requests`, **📥 Requests** | People who can decide get up to 5 cards with **Approve / Decline** (the rest stay in the app). Others get "you don't decide requests". The menu button is shown to reviewers only. |
 

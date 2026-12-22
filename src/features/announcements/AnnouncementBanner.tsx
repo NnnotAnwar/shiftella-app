@@ -10,7 +10,8 @@ export function AnnouncementBanner() {
     const { readIds, markRead } = useAnnouncementReads(user);
 
     // Последнее НЕпрочитанное (список уже отсортирован: pinned/свежие сверху).
-    const latest = list.data?.find((a) => !readIds.has(a.id));
+    // Your own post isn't news to you (same rule as the unread badge).
+    const latest = list.data?.find((a) => a.author_id !== user?.id && !readIds.has(a.id));
     if (!latest) return null; // всё прочитано — баннера нет
 
     return (
@@ -21,10 +22,10 @@ export function AnnouncementBanner() {
         >
             <MegaphoneIcon weight="fill" className="mt-0.5 h-5 w-5 shrink-0 text-amber-500" />
             <div className="min-w-0">
-                <p className="text-body-strong truncate text-gray-900 dark:text-white">
+                <p className="text-body-strong break-words text-pretty text-gray-900 dark:text-white">
                     {latest.title}
                 </p>
-                <p className="text-small truncate text-gray-500 dark:text-gray-400">
+                <p className="text-small line-clamp-2 break-words text-gray-500 dark:text-gray-400">
                     {latest.body}
                 </p>
             </div>

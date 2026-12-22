@@ -56,6 +56,12 @@ export function useShiftTemplates(user: User | null) {
     },
     onError: () => toast(t('tpl.error'), 'error'),
   });
+  /** No "removed" toast: the caller already showed one with Undo before committing. */
+  const removeQuiet = useMutation({
+    mutationFn: (id: string) => shiftTemplateService.remove(id),
+    onSettled: invalidate,
+    onError: () => toast(t('tpl.error'), 'error'),
+  });
 
-  return { list, create, update, remove };
+  return { list, create, update, remove, removeQuiet };
 }

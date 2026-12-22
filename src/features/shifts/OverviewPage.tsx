@@ -18,11 +18,13 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { useShiftContext } from './ShiftContext';
 import { useAuthContext } from '@features/auth/AuthContext';
-import { useTranslation } from '@shared/preferences/PreferencesContext';
+import { usePreferences, useTranslation } from '@shared/preferences/PreferencesContext';
+import { INTL_LOCALE } from '@shared/i18n/translations';
 import { type Shift } from '@shared/types';
 import { DataTable, type Column } from '@shared/components/DataTable';
 import { MonthPicker } from '@shared/components/MonthPicker';
 import { Skeleton } from '@shared/components/Skeleton';
+import { EmptyState } from '@shared/components/EmptyState';
 import { shiftHours, fmtHours, fmtDuration, shiftGrossHours, shiftBreakHours, hoursByDay, monthHours, prevMonthKey } from './shiftStats';
 import { scheduleService } from '@features/schedule/scheduleService';
 import { MonthPlanCard } from './components/MonthPlanCard';
@@ -54,6 +56,7 @@ export default function OverviewPage() {
   const { userShifts, locations, isLoading } = useShiftContext();
   const { user } = useAuthContext();
   const t = useTranslation();
+  const { language } = usePreferences();
 
   const [selectedMonth, setSelectedMonth] = useState<string | null>(() => {
     const now = new Date();
@@ -219,7 +222,7 @@ export default function OverviewPage() {
       key: 'gross',
       header: t('overview.colGross'),
       align: 'right',
-      width: 'w-24',
+      width: 'w-28', // "41 год 37 хв" (uk) must fit
       hideOnMobile: true,
       className: 'text-xs font-bold tabular-nums whitespace-nowrap text-gray-600 dark:text-gray-300',
       footer: <span className="text-xs font-bold tabular-nums whitespace-nowrap dark:text-white">{fmtDuration(stats.totalGross)}</span>,
@@ -229,7 +232,7 @@ export default function OverviewPage() {
       key: 'break',
       header: t('overview.colBreak'),
       align: 'right',
-      width: 'w-24', // the monthly total ("−1h 30m") must fit
+      width: 'w-28', // the monthly total ("−2 год 30 хв") must fit
       hideOnMobile: true,
       className: 'text-xs font-bold tabular-nums whitespace-nowrap text-amber-600 dark:text-amber-400',
       footer: <span className="text-xs font-bold tabular-nums whitespace-nowrap text-amber-600 dark:text-amber-400">−{fmtDuration(stats.totalBreak)}</span>,
@@ -242,7 +245,7 @@ export default function OverviewPage() {
       key: 'net',
       header: t('overview.colNet'),
       align: 'right',
-      width: 'w-20 sm:w-24',
+      width: 'w-24 sm:w-28',
       footer: <span className="text-xs font-bold tabular-nums whitespace-nowrap text-emerald-700 dark:text-emerald-300">{fmtDuration(stats.totalHours)}</span>,
       render: (shift) => {
         const ongoing = !shift.ended_at;
@@ -271,7 +274,7 @@ export default function OverviewPage() {
       periodLabel,
       shifts: stats.shifts,
       locationName,
-      labels: makeExportLabels(t),
+      labels: makeExportLabels(t, language),
     }, fmt);
     setExportOpen(false);
   };
@@ -284,13 +287,13 @@ export default function OverviewPage() {
     const full = d === 0 ? t('overview.vsPrevSame') : t('overview.vsPrev', { delta: signed });
     return (
       <span
-        className={`mt-1 flex items-center gap-0.5 truncate text-caption font-semibold ${tone}`}
+        className={`mt-1 flex items-start gap-0.5 text-caption font-semibold ${tone}`}
         title={[full, comparison.samePeriod && t('overview.vsPrevSameDays')].filter(Boolean).join(' — ')}
       >
-        {d !== 0 && <Arrow weight="bold" className="size-3 shrink-0" />}
-        {/* Phones: just the number (the card is narrow); full sentence from sm. */}
-        <span className="truncate sm:hidden">{d === 0 ? '±0h' : signed}</span>
-        <span className="hidden truncate sm:inline">{full}</span>
+        {d !== 0 && <Arrow weight="bold" className="mt-px size-3 shrink-0" />}
+        {/* Phones: just the number (the card is narrow); full sentence from sm — wraps, never cut. */}
+        <span className="whitespace-nowrap sm:hidden">{d === 0 ? `±${fmtHours(0)}` : signed}</span>
+        <span className="hidden min-w-0 break-words sm:inline">{full}</span>
       </span>
     );
   })();
@@ -305,7 +308,7 @@ export default function OverviewPage() {
     const pay = estimatePay(stats.totalHours, myRate.hourly_rate);
     statCards.push({
       label: t('wage.estPay'),
-      value: new Intl.NumberFormat(undefined, { style: 'currency', currency: myRate.currency, maximumFractionDigits: 0 }).format(pay),
+      value: new Intl.NumberFormat(INTL_LOCALE[language], { style: 'currency', currency: myRate.currency, maximumFractionDigits: 0 }).format(pay),
       icon: CoinsIcon,
     });
   }
@@ -418,19 +421,24 @@ export default function OverviewPage() {
           </div>
         </div>
       ) : !stats.hasData ? (
-        <div className="glass flex flex-col items-center rounded-2xl px-6 py-8 text-center">
-          <div className="mb-2.5 flex size-11 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-300">
-            <CalendarBlankIcon weight="duotone" className="size-6" />
-          </div>
-          <p className="text-body-strong text-ink dark:text-white">{t('overview.noData')}</p>
-          <p className="mt-1 max-w-xs text-caption text-ink-soft dark:text-slate-400">{t('overview.noDataHint')}</p>
-          {/* A filtered month with nothing in it — offer the one-tap way out. */}
-          {selectedMonth && userShifts.length > 0 && (
-            <Button size="sm" variant="tonal" className="mt-3" onClick={() => setSelectedMonth(null)}>
-              {t('overview.showAllTime')}
-            </Button>
-          )}
-        </div>
+        // No shifts at all (a new member) vs. a month with nothing in it — the
+        // second gets the one-tap way out.
+        userShifts.length === 0 ? (
+          <EmptyState icon={CalendarBlankIcon} title={t('overview.noShiftsYet')} hint={t('overview.noShiftsYetHint')} />
+        ) : (
+          <EmptyState
+            icon={CalendarBlankIcon}
+            title={t('overview.noData')}
+            hint={t('overview.noDataHint')}
+            action={
+              selectedMonth && (
+                <Button size="sm" variant="tonal" onClick={() => setSelectedMonth(null)}>
+                  {t('overview.showAllTime')}
+                </Button>
+              )
+            }
+          />
+        )
       ) : (
         <>
           {/* TOP STATS */}
@@ -451,7 +459,7 @@ export default function OverviewPage() {
           {/* MONTH INSIGHTS — the rota plan (+ locations when there's more than one), then hours by day. */}
           {selectedMonth && (
             <div className={`grid gap-3 ${stats.locationBreakdown.length > 1 ? 'sm:grid-cols-2' : ''}`}>
-              <MonthPlanCard planned={myPlanned} worked={stats.count} now={now} />
+              <MonthPlanCard planned={myPlanned} worked={stats.count} now={now} clockedInAt={stats.shifts.find((s) => !s.ended_at)?.started_at ?? null} />
               {stats.locationBreakdown.length > 1 && locationCard}
             </div>
           )}

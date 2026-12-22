@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@shared/api/supabaseClient';
+import { uniqueChannelName } from '@shared/api/realtimeChannels';
 import { shiftService } from '@features/shifts/shiftService';
 
 /**
@@ -28,7 +29,7 @@ export function useUserStatus(userId: string | undefined) {
         // Separate lightweight channel just for this user's status.
         // Filtered at DB level, very cheap.
         const channel = supabase
-            .channel(`user-status-${userId}`)
+            .channel(uniqueChannelName(`user-status-${userId}`))
             .on(
                 'postgres_changes',
                 {

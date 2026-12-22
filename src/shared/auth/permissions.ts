@@ -31,11 +31,13 @@ export type Capability =
     | 'team.view' // any observer view of the team (rota, timesheets, team, requests)
     | 'rota.view'
     | 'rota.edit' // plan / publish the rota, templates, coverage, open shifts, teams
+    | 'rota.delete' // e.g. remove an open shift (mirrors the open_shifts delete policy)
     | 'timesheets.view'
     | 'timesheets.edit'
     | 'timesheets.delete' // e.g. remove anyone's shift note (mirrors the shift_notes delete policy)
     | 'requests.view'
     | 'requests.decide' // approve or decline time off, name changes, swaps
+    | 'requests.delete' // e.g. remove anyone's time off (mirrors the time_off delete policy)
     | 'announcements.post' // post, edit, pin and delete announcements
     | 'members.view'
     | 'members.manage' // invite and edit members below your level
@@ -45,16 +47,19 @@ export type Capability =
     | 'activity.view'
     | 'roles.view'
     | 'roles.manage' // create, edit, reorder roles below your own
+    | 'roles.delete' // delete roles below your own (mirrors the org_roles delete policy)
     | 'analytics.view'; // owner analytics: needs both rota.view and timesheets.view (mirrors org_analytics)
 
 const CAP: Record<Exclude<Capability, 'team.view' | 'analytics.view'>, [PermissionArea, PermissionAction, number]> = {
     'rota.view': ['rota', 'read', RANK.MANAGER],
     'rota.edit': ['rota', 'write', RANK.ADMIN],
+    'rota.delete': ['rota', 'delete', RANK.ADMIN],
     'timesheets.view': ['timesheets', 'read', RANK.MANAGER],
     'timesheets.edit': ['timesheets', 'write', RANK.ADMIN],
     'timesheets.delete': ['timesheets', 'delete', RANK.ADMIN],
     'requests.view': ['requests', 'read', RANK.MANAGER],
     'requests.decide': ['requests', 'write', RANK.ADMIN],
+    'requests.delete': ['requests', 'delete', RANK.ADMIN],
     'announcements.post': ['announcements', 'write', RANK.ADMIN],
     'members.view': ['members', 'read', RANK.MANAGER],
     'members.manage': ['members', 'write', RANK.ADMIN],
@@ -64,6 +69,7 @@ const CAP: Record<Exclude<Capability, 'team.view' | 'analytics.view'>, [Permissi
     'activity.view': ['activity', 'read', RANK.ADMIN],
     'roles.view': ['roles', 'read', RANK.OWNER],
     'roles.manage': ['roles', 'write', RANK.OWNER],
+    'roles.delete': ['roles', 'delete', RANK.OWNER],
 };
 
 /**

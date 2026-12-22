@@ -2,6 +2,11 @@ import { Capacitor } from '@capacitor/core';
 import { Share } from '@capacitor/share';
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
 import { supabase } from '@shared/api/supabaseClient';
+import type { TranslationKey } from '@shared/i18n/translations';
+import { deleteErrorMessage } from '@features/admin/deleteErrors';
+import { downloadBlob } from '@shared/utils/files';
+
+type Translate = (key: TranslationKey, vars?: Record<string, string | number>) => string;
 
 /**
  * --- ACCOUNT SERVICE (GDPR self-service) ---
@@ -26,7 +31,10 @@ export async function buildMyDataExport(): Promise<string> {
 /** Export the caller's data as a JSON file (native share sheet or web download). */
 export async function exportMyData(): Promise<void> {
     const json = await buildMyDataExport();
-    const fileName = `shiftella-data-${new Date().toISOString().slice(0, 10)}.json`;
+    // Named by the LOCAL day (toISOString() is UTC: just after midnight in Prague it said yesterday).
+    const now = new Date();
+    const day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const fileName = `shiftella-data-${day}.json`;
 
     if (Capacitor.isNativePlatform()) {
         const res = await Filesystem.writeFile({
@@ -35,36 +43,36 @@ export async function exportMyData(): Promise<void> {
             directory: Directory.Cache,
             encoding: Encoding.UTF8,
         });
-        await Share.share({ title: fileName, url: res.uri, dialogTitle: fileName });
+        // Closing the share sheet rejects with "Share canceled": not an error (the file is saved).
+        await Share.share({ title: fileName, url: res.uri, dialogTitle: fileName }).catch((e: unknown) => {
+            if (!/cancel/i.test(String((e as { message?: unknown })?.message ?? e))) throw e;
+        });
         return;
     }
 
-    const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = fileName;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
+    downloadBlob(new Blob([json], { type: 'application/json' }), fileName);
 }
 
-/** Permanently delete the caller's own account (Edge Function; cascades data). */
-export async function deleteMyAccount(): Promise<void> {
+/**
+ * Permanently delete the caller's own account (Edge Function; cascades data).
+ * Errors come back in the UI language: the function answers with a `code`
+ * (e.g. LAST_OWNER, LAST_ADMIN) that `deleteErrorMessage` translates; anything
+ * unknown becomes the translated generic message, never the server's English.
+ */
+export async function deleteMyAccount(t: Translate): Promise<void> {
     const { data, error } = await supabase.functions.invoke('delete-account', { body: {} });
     if (error) {
         // On a non-2xx, supabase-js puts the raw Response on `error.context`;
-        // read the function's `{ error }` body so the guard messages (e.g. "last
-        // admin", "Superadmins cannot…") reach the user instead of a generic one.
-        let message = error.message;
+        // read the function's `{ error, code }` body.
+        let code: unknown;
         const resp = (error as { context?: Response }).context;
         if (resp && typeof resp.json === 'function') {
             try {
-                const body = await resp.json();
-                if (body?.error) message = body.error;
-            } catch { /* keep the default message */ }
+                code = (await resp.json())?.code;
+            } catch { /* no body: the generic message */ }
         }
-        throw new Error(message);
+        throw new Error(deleteErrorMessage({ code }, t));
     }
-    if ((data as { error?: string })?.error) throw new Error((data as { error: string }).error);
+    const body = data as { error?: string; code?: string } | null;
+    if (body?.error) throw new Error(deleteErrorMessage(body, t));
 }

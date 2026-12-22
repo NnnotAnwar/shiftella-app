@@ -9,7 +9,7 @@ import { supabase } from '@shared/api/supabaseClient';
 import { authService } from './authService';
 import { AuthShell } from './AuthShell';
 import { PasswordField } from './PasswordField';
-import { MIN_PASSWORD } from './authFlows';
+import { MIN_PASSWORD, linkSessionFresh, markRedeemed, redeemedHere } from './authFlows';
 
 /**
  * --- RESET PASSWORD ---
@@ -39,17 +39,30 @@ export function ResetPasswordPage() {
                 const { data, error: otpError } = await authService.verifyRecoveryToken(tokenHash);
                 if (!otpError && data.session) {
                     // Burn-once: drop the token so a reload can't re-submit it.
+                    markRedeemed('recovery', data.session.user.id);
                     window.history.replaceState({}, '', '/reset-password');
                     setStatus('ready');
                     return;
                 }
-                // Already redeemed by an earlier load (e.g. StrictMode double
-                // mount) — the session check below picks that session up.
+                // Already redeemed by an earlier load in THIS tab (a reload,
+                // StrictMode's double mount)? Only that session may set a new
+                // password — not whoever else is signed in on this device.
+                for (const wait of [0, 1200]) {
+                    if (wait) await new Promise<void>((r) => setTimeout(r, wait));
+                    const { data: { session } } = await supabase.auth.getSession();
+                    if (session && redeemedHere('recovery', session.user.id)) {
+                        setStatus('ready');
+                        return;
+                    }
+                }
+                setStatus('invalid');
+                return;
             }
             // Also covers the implicit #access_token=…&type=recovery link of the
             // default Supabase template (detectSessionInUrl adopts it).
+            // Only a session that link just created — not whoever is signed in here.
             const { data: { session } } = await supabase.auth.getSession();
-            setStatus(session ? 'ready' : 'invalid');
+            setStatus(session && linkSessionFresh('recovery', session.user) ? 'ready' : 'invalid');
         }
 
         void bootstrap();

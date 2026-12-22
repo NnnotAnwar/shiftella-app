@@ -21,7 +21,8 @@ import { MIN, ORG, SIM, at, clock, fill, iso, locName, stepLabel } from './atten
  *     for 15 min (even the right PIN is refused until then); the right PIN
  *     clears the counter;
  *   • a PIN within 1 minute after clocking in is a double tap ("too soon"),
- *     nothing is recorded;
+ *     nothing is recorded; the same within 1 minute after clocking out
+ *     ("just out", migration 20261222160000) starts no new shift;
  *   • otherwise an open shift is closed (out), or a new one starts here (in);
  *     "worked" is the whole clocked time, in whole minutes.
  * The real kiosk returns to the names by itself after a few seconds; here
@@ -80,6 +81,7 @@ interface Copy {
     wrongWhy: string;
     lockedWhy: string;
     tooSoonWhy: string;
+    justOutWhy: string;
     noPinWhy: string;
     tick: string;
     tickWhy: string;
@@ -100,6 +102,7 @@ const COPY: Record<Language, Copy> = {
         wrongWhy: 'Chybný pokus {n} z 5. Kiosk schválně neříká, kolik pokusů zbývá. Pět chyb během 15 minut zamkne toto jméno na tomto zařízení na 15 minut.',
         lockedWhy: 'Teď neprojde ani správný PIN. Posuňte čas na {time} a zkuste to znovu — správný PIN pak počítadlo vynuluje.',
         tooSoonWhy: 'Druhý PIN do 1 minuty po příchodu se bere jako omylem dvojí klepnutí, takže se nic nezapíše. Posuňte čas o 1 min.',
+        justOutWhy: 'Stejně tak PIN do 1 minuty po odchodu: když se odpověď na odchod ztratí a člověk klepne znovu, nezačne mu nová směna.',
         noPinWhy: 'Každý si PIN nastaví sám v aplikaci ({path}). Do té doby kiosk u jména jen připomíná, ať si ho nastaví.',
         tick: 'Je {time}',
         tickWhy: 'Podle tohoto času běží zámek po chybných PINech i minutová pojistka proti dvojímu klepnutí.',
@@ -118,6 +121,7 @@ const COPY: Record<Language, Copy> = {
         wrongWhy: 'Wrong try {n} of 5. The kiosk deliberately doesn’t say how many are left. Five wrong PINs within 15 minutes lock this name on this device for 15 minutes.',
         lockedWhy: 'Even the right PIN won’t work now. Move the clock to {time} and try again — a right PIN then resets the counter.',
         tooSoonWhy: 'A second PIN within 1 minute of clocking in counts as an accidental double tap, so nothing is recorded. Move the clock by 1 min.',
+        justOutWhy: 'The same goes for a PIN within 1 minute of clocking out: if the answer to the clock-out got lost and they tap again, no new shift starts.',
         noPinWhy: 'Everyone sets their own PIN in the app ({path}). Until then the kiosk only reminds them by their name.',
         tick: 'It’s {time}',
         tickWhy: 'The lock after wrong PINs and the 1-minute double-tap guard both run on this clock.',
@@ -136,6 +140,7 @@ const COPY: Record<Language, Copy> = {
         wrongWhy: 'Chybný pokus {n} z 5. Kiosk schválne nehovorí, koľko pokusov zostáva. Päť chýb počas 15 minút zamkne toto meno na tomto zariadení na 15 minút.',
         lockedWhy: 'Teraz neprejde ani správny PIN. Posuňte čas na {time} a skúste to znova — správny PIN potom počítadlo vynuluje.',
         tooSoonWhy: 'Druhý PIN do 1 minúty po príchode sa berie ako omylom dvojité ťuknutie, takže sa nič nezapíše. Posuňte čas o 1 min.',
+        justOutWhy: 'Rovnako PIN do 1 minúty po odchode: keď sa odpoveď na odchod stratí a človek ťukne znova, nezačne mu nová zmena.',
         noPinWhy: 'Každý si PIN nastaví sám v aplikácii ({path}). Dovtedy kiosk pri mene len pripomína, aby si ho nastavil.',
         tick: 'Je {time}',
         tickWhy: 'Podľa tohto času beží zámok po chybných PINoch aj minútová poistka proti dvojitému ťuknutiu.',
@@ -154,6 +159,7 @@ const COPY: Record<Language, Copy> = {
         wrongWhy: 'Неправильна спроба {n} з 5. Кіоск навмисно не каже, скільки спроб лишилося. П’ять помилок за 15 хвилин блокують це ім’я на цьому пристрої на 15 хвилин.',
         lockedWhy: 'Зараз не пройде навіть правильний PIN. Переведіть годинник на {time} і спробуйте знову — правильний PIN тоді обнулить лічильник.',
         tooSoonWhy: 'Другий PIN протягом 1 хвилини після приходу вважається випадковим подвійним натисканням, тож нічого не записується. Переведіть годинник на 1 хв.',
+        justOutWhy: 'Так само PIN протягом 1 хвилини після відходу: якщо відповідь на відхід загубилася й людина натиснула ще раз, нова зміна не почнеться.',
         noPinWhy: 'Кожен задає PIN сам у застосунку ({path}). Доти кіоск біля імені лише нагадує його задати.',
         tick: 'Зараз {time}',
         tickWhy: 'За цим часом рахуються і блокування після неправильних PIN, і хвилинний захист від подвійного натискання.',
@@ -162,7 +168,7 @@ const COPY: Record<Language, Copy> = {
 
 type Clocked =
     | { ok: true; action: 'in' | 'out'; at: number; startedAt: number; worked?: number }
-    | { ok: false; error: 'wrong_pin' | 'locked' | 'too_soon'; lockedUntil?: number; startedAt?: number; fails?: number };
+    | { ok: false; error: 'wrong_pin' | 'locked' | 'too_soon' | 'just_out'; lockedUntil?: number; startedAt?: number; endedAt?: number; fails?: number };
 
 /** Mirror of SQL kiosk_clock for one PIN entry (see the header). Pure: returns the answer and the new state. */
 function clockAt(now: number, who: PersonId, pin: string, shifts: Shift[], attempts: Partial<Record<PersonId, Attempts>>) {
@@ -182,6 +188,8 @@ function clockAt(now: number, who: PersonId, pin: string, shifts: Shift[], attem
     delete cleared[who];
     const open = shifts.find((s) => s.who === who && s.out === null);
     if (open && open.in > now - MIN) return { res: { ok: false, error: 'too_soon', startedAt: open.in } as Clocked, shifts, attempts: cleared };
+    const lastOut = open ? null : shifts.filter((s) => s.who === who && s.out !== null && s.out > now - MIN).at(-1);
+    if (lastOut) return { res: { ok: false, error: 'just_out', endedAt: lastOut.out! } as Clocked, shifts, attempts: cleared };
     if (open) {
         return {
             res: { ok: true, action: 'out', at: now, startedAt: open.in, worked: Math.floor((now - open.in) / MIN) } as Clocked,
@@ -256,11 +264,17 @@ export default function KioskPlayground() {
             return;
         }
         const until = res.lockedUntil ? clock(res.lockedUntil) : null;
-        const text = kioskErrorText(res.error, t, { until, started: res.startedAt ? clock(res.startedAt) : null });
+        const text = kioskErrorText(res.error, t, { until, started: res.startedAt ? clock(res.startedAt) : null, ended: res.endedAt ? clock(res.endedAt) : null });
         setView({ kind: 'error', who, text });
         const why =
-            res.error === 'wrong_pin' ? fill(c.wrongWhy, { n: res.fails ?? 1 }) : res.error === 'locked' ? fill(c.lockedWhy, { time: until ?? '' }) : c.tooSoonWhy;
-        setResult({ tone: res.error === 'too_soon' ? 'warn' : 'error', title: `${p.name}: ${text}`, why });
+            res.error === 'wrong_pin'
+                ? fill(c.wrongWhy, { n: res.fails ?? 1 })
+                : res.error === 'locked'
+                  ? fill(c.lockedWhy, { time: until ?? '' })
+                  : res.error === 'just_out'
+                    ? c.justOutWhy
+                    : c.tooSoonWhy;
+        setResult({ tone: res.error === 'too_soon' || res.error === 'just_out' ? 'warn' : 'error', title: `${p.name}: ${text}`, why });
     };
 
     const advance = (minutes: number) => {

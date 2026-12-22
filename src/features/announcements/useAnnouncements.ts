@@ -1,7 +1,11 @@
-import { useEffect, useId } from 'react';
+import { useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@shared/api/supabaseClient';
+import { uniqueChannelName } from '@shared/api/realtimeChannels';
 import { toast } from '@shared/toast/toastStore';
+import { useTranslation } from '@shared/preferences/PreferencesContext';
+import type { TranslationKey } from '@shared/i18n/translations';
+import { planFeatureMessage } from '@features/billing/planErrors';
 import { type User } from '@shared/types';
 import { announcementService } from './announcementService';
 import { announcementKeys } from './announcementKeys';
@@ -19,13 +23,10 @@ import { type AnnouncementInput } from './types';
  */
 export function useAnnouncements(user: User | null) {
   const qc = useQueryClient();
+  const t = useTranslation();
   const enabled = !!user;
   const orgId = user?.organization_id ?? 'anon';
   const listKey = announcementKeys.list(orgId);
-  // Per-instance channel name: supabase.channel(name) hands back an existing,
-  // already-subscribed channel for a repeated name, and adding listeners to it
-  // throws — so two mounted users of this hook must not share one.
-  const instanceId = useId();
 
   const list = useQuery({
     queryKey: listKey,
@@ -34,17 +35,22 @@ export function useAnnouncements(user: User | null) {
   });
 
   const refresh = () => qc.invalidateQueries({ queryKey: listKey });
+  // A plan limit explains itself; anything else gets a plain, translated sentence.
+  const failed = (e: unknown, fallback: TranslationKey) => {
+    const plan = planFeatureMessage(e, t);
+    toast(plan ?? t(fallback), plan ? 'info' : 'error');
+  };
 
   const create = useMutation({
     mutationFn: (input: AnnouncementInput) => {
-      if (!user) throw new Error('You must be signed in to post an announcement.');
+      if (!user) throw new Error('Not signed in.');
       return announcementService.createAnnouncement(user, input);
     },
     onSuccess: () => {
       refresh();
-      toast('Announcement posted.', 'success');
+      toast(t('announcements.posted'), 'success');
     },
-    onError: (e: unknown) => toast(e instanceof Error ? e.message : 'Could not post the announcement.', 'error'),
+    onError: (e: unknown) => failed(e, 'announcements.postFailed'),
   });
 
   const update = useMutation({
@@ -52,25 +58,31 @@ export function useAnnouncements(user: User | null) {
       announcementService.updateAnnouncement(id, patch),
     onSuccess: () => {
       refresh();
-      toast('Announcement updated.', 'success');
+      // A new location / role changes who the notice is for: the "read 3 / 8"
+      // counts and the readers list must follow at once, not after a minute.
+      void qc.invalidateQueries({ queryKey: ['announcement-reach'] });
+      void qc.invalidateQueries({ queryKey: ['announcement-readers'] });
+      toast(t('announcements.updated'), 'success');
     },
-    onError: (e: unknown) => toast(e instanceof Error ? e.message : 'Could not update the announcement.', 'error'),
+    onError: (e: unknown) => failed(e, 'announcements.updateFailed'),
   });
 
   const remove = useMutation({
     mutationFn: (id: string) => announcementService.deleteAnnouncement(id),
     onSuccess: () => {
       refresh();
-      toast('Announcement removed.', 'success');
+      toast(t('announcements.removed'), 'success');
     },
-    onError: (e: unknown) => toast(e instanceof Error ? e.message : 'Could not remove the announcement.', 'error'),
+    onError: (e: unknown) => failed(e, 'announcements.removeFailed'),
   });
 
   // Live updates: any insert/update/delete in this org refreshes the list.
+  // Own channel name per subscription (see realtimeChannels.ts): two mounted users
+  // of this hook, or a quick re-mount, must not share a (leaving) channel.
   useEffect(() => {
     if (!user?.organization_id) return;
     const channel = supabase
-      .channel(`announcements:${user.organization_id}:${instanceId}`)
+      .channel(uniqueChannelName(`announcements:${user.organization_id}`))
       .on(
         'postgres_changes',
         {
@@ -88,7 +100,7 @@ export function useAnnouncements(user: User | null) {
     };
     // listKey is derived from orgId; re-subscribe only when the org changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.organization_id, instanceId]);
+  }, [user?.organization_id]);
 
   return { list, create, update, remove };
 }

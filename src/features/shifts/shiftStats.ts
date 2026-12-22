@@ -1,9 +1,11 @@
 import { type Shift } from '@shared/types';
+import { fmtDecimal, NBSP, unit } from '@shared/utils/numberFormat';
 
 /**
  * --- SHIFT STATS HELPERS ---
- * Pure, dependency-free functions used by the Overview page. Extracted so they
- * can be unit-tested without rendering the page.
+ * Pure functions used by the Overview page. Extracted so they can be
+ * unit-tested without rendering the page. The on-screen formatters follow the
+ * UI language (see numberFormat.ts); exports use the *Plain variants.
  */
 
 const MS_PER_HOUR = 1000 * 60 * 60;
@@ -36,13 +38,30 @@ export function shiftBreakHours(s: Pick<Shift, 'started_at' | 'ended_at'>, now: 
     return shiftGrossHours(s, now) - shiftHours(s, now);
 }
 
-/** Compact hours label, e.g. 7.5 -> "7.5h", 124 -> "124h". */
+/** Hours label in the UI language: 7.5 -> "7.5 h" (en), "7,5 h" (cs / sk), "7,5 год" (uk). */
 export function fmtHours(h: number): string {
+    return `${fmtDecimal(h, 1)}${NBSP}${unit('unit.h')}`;
+}
+
+/** Duration in the UI language: 8.25 -> "8 h 15 min" (uk "8 год 15 хв"), 0.5 -> "30 min". */
+export function fmtDuration(h: number): string {
+    const totalMin = Math.round(h * 60);
+    const hrs = Math.floor(totalMin / 60);
+    const min = totalMin % 60;
+    const m = `${min}${NBSP}${unit('unit.min')}`;
+    if (hrs === 0) return m;
+    const hPart = `${hrs}${NBSP}${unit('unit.h')}`;
+    // Whole hours read "8 h", not "8 h 0 min".
+    return min === 0 ? hPart : `${hPart} ${m}`;
+}
+
+/** Fixed, language-neutral hours for exports (PDF / CSV): 7.5 -> "7.5h". */
+export function fmtHoursPlain(h: number): string {
     return `${Math.round(h * 10) / 10}h`;
 }
 
-/** Human duration, e.g. 8.25 -> "8h 15m", 0.5 -> "30m". */
-export function fmtDuration(h: number): string {
+/** Fixed, language-neutral duration for exports: 8.25 -> "8h 15m", 0.5 -> "30m". */
+export function fmtDurationPlain(h: number): string {
     const totalMin = Math.round(h * 60);
     const hrs = Math.floor(totalMin / 60);
     const min = totalMin % 60;

@@ -72,6 +72,9 @@ import { userError } from '@shared/utils/userError';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const monthKeyOf = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+/** "Plan" opens on today in the current month (not the 1st, which is past), else on the 1st. */
+const planStartDay = (month: string, now = new Date()) =>
+    monthKeyOf(now) === month ? `${month}-${pad(now.getDate())}` : `${month}-01`;
 const sameLocalDay = (iso: string, date: string) =>
     new Date(iso).toDateString() === new Date(`${date}T00:00`).toDateString();
 
@@ -924,7 +927,7 @@ export default function SchedulePage() {
                             <Button
                                 size="sm"
                                 icon={PlusIcon}
-                                onClick={() => openDay(`${selectedMonth}-01`, sections[0]?.id ?? null)}
+                                onClick={() => openDay(planStartDay(selectedMonth), sections[0]?.id ?? null)}
                             >
                                 {t('schedule.add')}
                             </Button>

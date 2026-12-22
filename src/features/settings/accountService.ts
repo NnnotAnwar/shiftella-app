@@ -43,7 +43,10 @@ export async function exportMyData(): Promise<void> {
             directory: Directory.Cache,
             encoding: Encoding.UTF8,
         });
-        await Share.share({ title: fileName, url: res.uri, dialogTitle: fileName });
+        // Closing the share sheet rejects with "Share canceled": not an error (the file is saved).
+        await Share.share({ title: fileName, url: res.uri, dialogTitle: fileName }).catch((e: unknown) => {
+            if (!/cancel/i.test(String((e as { message?: unknown })?.message ?? e))) throw e;
+        });
         return;
     }
 

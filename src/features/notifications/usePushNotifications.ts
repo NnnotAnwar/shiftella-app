@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Capacitor, type PluginListenerHandle } from '@capacitor/core';
 import { useQueryClient } from '@tanstack/react-query';
@@ -14,6 +14,13 @@ import { saveDeviceToken } from './pushService';
 export function usePushNotifications(userId: string | undefined): void {
     const navigate = useNavigate();
     const qc = useQueryClient();
+    // useNavigate() is a new function on every route change (BrowserRouter): as an
+    // effect dependency it re-registered the token and re-asked for permission on
+    // every tap. Read it through a ref instead.
+    const navRef = useRef(navigate);
+    useEffect(() => {
+        navRef.current = navigate;
+    }, [navigate]);
 
     useEffect(() => {
         if (!userId || !Capacitor.isNativePlatform()) return;
@@ -25,7 +32,8 @@ export function usePushNotifications(userId: string | undefined): void {
             const { PushNotifications } = await import('@capacitor/push-notifications');
 
             let perm = await PushNotifications.checkPermissions();
-            if (perm.receive === 'prompt' || perm.receive === 'prompt-with-rationale') {
+            // Ask once; after a "no" ('prompt-with-rationale') don't pop the dialog again.
+            if (perm.receive === 'prompt') {
                 perm = await PushNotifications.requestPermissions();
             }
             if (perm.receive !== 'granted' || !active) return;
@@ -35,6 +43,7 @@ export function usePushNotifications(userId: string | undefined): void {
             const listeners: Array<() => Promise<PluginListenerHandle>> = [
                 () =>
                     PushNotifications.addListener('registration', (token) => {
+                        if (!active) return; // signed out meanwhile: don't bind the token to them again
                         localStorage.setItem('push-token', token.value); // so logout can unregister it
                         saveDeviceToken(token.value, Capacitor.getPlatform()).catch((err) => {
                             console.warn('[push] could not register the device token', err);
@@ -53,7 +62,8 @@ export function usePushNotifications(userId: string | undefined): void {
                 () =>
                     PushNotifications.addListener('pushNotificationActionPerformed', (action) => {
                         const route = action.notification?.data?.route;
-                        if (typeof route === 'string' && route.startsWith('/')) navigate(route);
+                        void qc.invalidateQueries({ queryKey: ['notifications'] }); // the tapped one may not be loaded yet
+                        if (typeof route === 'string' && route.startsWith('/')) navRef.current(route);
                     }),
             ];
             for (const add of listeners) {
@@ -73,5 +83,5 @@ export function usePushNotifications(userId: string | undefined): void {
             active = false;
             handles.forEach((h) => h.remove());
         };
-    }, [userId, navigate, qc]);
+    }, [userId, qc]);
 }

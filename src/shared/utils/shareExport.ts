@@ -5,6 +5,9 @@ import type { ExportContext, ExportAllContext, ExportFormat } from '@features/ti
 import { exportShifts, exportAllShifts } from '@features/timesheets/exportShifts';
 import { downloadBlob, safeFileStem } from './files';
 
+/** Closing the share sheet rejects with "Share canceled" — that's the user's choice, not a failure. */
+export const isShareCancel = (err: unknown) => /cancel/i.test(String((err as { message?: unknown } | null)?.message ?? err));
+
 /**
  * Native-friendly export + share.
  *   - Web: the export functions download the file directly (browser).
@@ -35,6 +38,7 @@ export async function shareNative(
         await Share.share({ title, url: res.uri, dialogTitle: title });
         return true;
     } catch (err) {
+        if (isShareCancel(err)) return true; // the user closed the sheet: done, no fallback
         console.error('Native share failed', err);
         return false;
     }
@@ -78,6 +82,7 @@ export async function saveOrShareFile(file: { fileName: string; mime: string; te
             await Share.share({ title, url: res.uri, dialogTitle: title });
             return;
         } catch (err) {
+            if (isShareCancel(err)) return;
             console.error('Native share failed', err);
         }
     }

@@ -261,16 +261,17 @@ function MemberEditor({ row, year, onBack }: { row: LeaveBalance; year: number; 
                     })}
                 </p>
             )}
-            <div className="grid grid-cols-2 gap-3">
-                <label className="space-y-1">
-                    <span className="text-label text-gray-400">{t('leave.weeklyHours')}</span>
+            {/* Subgrid rows: a title that wraps (sk / uk) keeps both inputs on one line. */}
+            <div className="grid grid-cols-2 gap-x-3 gap-y-1">
+                <label className="row-span-3 grid grid-rows-subgrid">
+                    <span className="self-end text-label text-gray-400">{t('leave.weeklyHours')}</span>
                     <Input inputMode="decimal" value={weekly} onChange={(e) => setWeekly(e.target.value)} placeholder={String(orgWeekly)} />
                     <span className="block text-caption text-ink-soft dark:text-slate-400">
                         {agreement ? t('leave.agreementWeekDefault', { n: orgWeekly }) : t('leave.orgDefault', { n: orgWeekly })}
                     </span>
                 </label>
-                <label className="space-y-1">
-                    <span className="text-label text-gray-400">{t('leave.vacationHours')}</span>
+                <label className="row-span-3 grid grid-rows-subgrid">
+                    <span className="self-end text-label text-gray-400">{t('leave.vacationHours')}</span>
                     <Input inputMode="decimal" value={vacation} onChange={(e) => setVacation(e.target.value)} placeholder={String(defaultVacation)} />
                     <span className="block text-caption text-ink-soft dark:text-slate-400">
                         {agreement ? t('leave.agreementFromWorked', { n: defaultVacation }) : t('leave.orgDefault', { n: defaultVacation })}

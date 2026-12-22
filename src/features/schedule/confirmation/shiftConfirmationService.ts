@@ -60,4 +60,16 @@ export const shiftConfirmationService = {
     );
     if (error) throw error;
   },
+
+  /**
+   * After Undo of a removed shift (same id, same person and times): bring back
+   * the employee's confirmation the removal deleted (20261222220000). Planners
+   * only; anything else is skipped server-side. Returns how many came back.
+   */
+  async restoreAfterUndo(scheduledShiftIds: string[]): Promise<number> {
+    if (scheduledShiftIds.length === 0) return 0;
+    const { data, error } = await supabase.rpc('restore_shift_confirmations', { p_ids: scheduledShiftIds });
+    if (error) throw error;
+    return typeof data === 'number' ? data : 0;
+  },
 };

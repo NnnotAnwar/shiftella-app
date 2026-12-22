@@ -459,7 +459,7 @@ export default function OverviewPage() {
           {/* MONTH INSIGHTS — the rota plan (+ locations when there's more than one), then hours by day. */}
           {selectedMonth && (
             <div className={`grid gap-3 ${stats.locationBreakdown.length > 1 ? 'sm:grid-cols-2' : ''}`}>
-              <MonthPlanCard planned={myPlanned} worked={stats.count} now={now} />
+              <MonthPlanCard planned={myPlanned} worked={stats.count} now={now} clockedInAt={stats.shifts.find((s) => !s.ended_at)?.started_at ?? null} />
               {stats.locationBreakdown.length > 1 && locationCard}
             </div>
           )}

@@ -35,7 +35,7 @@ export function NextShiftCard() {
                 horizon.toISOString(),
             );
             return all
-                .filter((s) => s.user_id === user!.id && new Date(s.ends_at).getTime() > Date.now())
+                .filter((s) => s.user_id === user!.id && s.published && new Date(s.ends_at).getTime() > Date.now()) // planners also read drafts
                 .sort((a, b) => a.starts_at.localeCompare(b.starts_at));
         },
     });

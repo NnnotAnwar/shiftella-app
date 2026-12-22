@@ -877,6 +877,7 @@ export const sk: PartialDictionary = {
     'shifts.swipeToEnd': 'Potiahnite na ukončenie zmeny',
     'shifts.alreadyIn': 'Príchod už máte zapísaný — tu je vaša bežiaca zmena.',
     'shifts.locationUnavailable': 'Toto miesto už nie je k dispozícii. Vyberte iné.',
+    'shifts.alreadyEnded': 'Odchod už máte zapísaný — na kiosku alebo inom zariadení.',
     'offline.banner': 'Ste offline — zmeny sa nemusia uložiť.',
     'offline.cantStart': 'Ste offline — zmenu nemožno začať.',
     'lock.title': 'Zamknuté',

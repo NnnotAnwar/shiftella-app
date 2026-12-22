@@ -111,6 +111,7 @@ function TeamAnnouncements() {
   const titleRef = useRef<HTMLInputElement>(null);
   const [body, setBody] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
+  const editingAuthor = editingId ? ((list.data ?? []).find((a) => a.id === editingId)?.author_id ?? null) : null;
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   // Audience: a location's roster and / or a role; both empty = whole organization.
   const [audience, setAudience] = useState<{ locationId: string | null; roleId: string | null }>({ locationId: null, roleId: null });
@@ -185,6 +186,7 @@ function TeamAnnouncements() {
             roles={roles.map((r) => ({ id: r.id, name: r.name }))}
             locationId={audience.locationId}
             roleId={audience.roleId}
+            authorId={editingAuthor !== user?.id ? editingAuthor : null}
             onChange={setAudience}
           />
           <div className="flex justify-end gap-2">

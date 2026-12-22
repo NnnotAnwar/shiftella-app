@@ -281,7 +281,8 @@ function SwipeToEnd({
                 // Starts right of the knob so a long label (uk, sk) isn't hidden under it on 360 px phones.
                 className="pointer-events-none absolute inset-y-0 left-12 right-2 flex items-center justify-center gap-2 text-body-strong text-rose-600 dark:text-rose-400"
             >
-                <span className="truncate">{busy ? busyLabel : label}</span>
+                {/* Two balanced lines rather than cut on 320 px phones (uk: "Проведіть, щоб завершити зміну"). */}
+                <span className="line-clamp-2 text-center leading-tight text-balance">{busy ? busyLabel : label}</span>
                 {!busy && <CaretDoubleRightIcon weight="bold" className="size-4 shrink-0" />}
             </motion.span>
             {/* draggable thumb (hidden while the end request is in flight) */}

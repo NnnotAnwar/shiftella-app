@@ -180,7 +180,7 @@ export function TimeOffRequestModal({
                     <Textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} placeholder={t('schedule.notePlaceholder')} />
                 </div>
                 <FormError message={error} />
-                <div className="flex gap-2 pt-1">
+                <div className="flex flex-col-reverse gap-2 min-[400px]:flex-row pt-1">
                     <Button variant="secondary" fullWidth onClick={onClose} disabled={busy}>
                         {t('common.cancel')}
                     </Button>

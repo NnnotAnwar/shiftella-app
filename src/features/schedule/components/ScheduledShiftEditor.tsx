@@ -517,7 +517,7 @@ export function ScheduledShiftEditor({
                     <HolidayWarningBody date={date} name={holiday} dontShow={dontShowHoliday} onDontShowChange={setDontShowHoliday} />
                 )}
 
-                <div className="flex gap-2 pt-1">
+                <div className="flex flex-col-reverse gap-2 min-[400px]:flex-row pt-1">
                     <Button variant="secondary" fullWidth onClick={onClose} disabled={busyState}>
                         {t('common.cancel')}
                     </Button>

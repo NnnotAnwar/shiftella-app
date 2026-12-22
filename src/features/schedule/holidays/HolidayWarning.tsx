@@ -75,7 +75,7 @@ export function HolidayWarningDialog({
         <Modal title={t('holiday.label')} onClose={onClose}>
             <div className="space-y-4">
                 <HolidayWarningBody date={date} name={name} dontShow={dontShow} onDontShowChange={setDontShow} />
-                <div className="flex gap-2">
+                <div className="flex flex-col-reverse gap-2 min-[400px]:flex-row">
                     <Button variant="secondary" fullWidth onClick={onClose}>
                         {t('common.cancel')}
                     </Button>

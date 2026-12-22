@@ -869,6 +869,7 @@ export const uk: PartialDictionary = {
     'shifts.confirmEnd': 'Натисніть ще раз, щоб завершити',
     'shifts.swipeToEnd': 'Проведіть, щоб завершити зміну',
     'shifts.alreadyIn': 'Прихід уже відмічено — ось ваша поточна зміна.',
+    'shifts.locationUnavailable': 'Ця локація більше недоступна. Оберіть іншу.',
     'offline.banner': 'Ви офлайн — зміни можуть не зберегтися.',
     'offline.cantStart': 'Ви офлайн — неможливо почати зміну.',
     'lock.title': 'Заблоковано',

@@ -75,9 +75,16 @@ export const announcementService = {
     return AnnouncementSchema.parse(data);
   },
 
-  /** "N people will see it" while composing (posters only). */
-  async audienceSize(locationId: string | null, roleId: string | null): Promise<number> {
-    const { data, error } = await supabase.rpc('announcement_audience_size', { p_location: locationId, p_role: roleId });
+  /**
+   * "N people will see it" while composing (posters only). `authorId`: when
+   * editing someone else's notice, its author (who doesn't get it) — the editor does.
+   */
+  async audienceSize(locationId: string | null, roleId: string | null, authorId?: string | null): Promise<number> {
+    const { data, error } = await supabase.rpc('announcement_audience_size', {
+      p_location: locationId,
+      p_role: roleId,
+      ...(authorId ? { p_author: authorId } : {}),
+    });
     if (error) throw error;
     return Number(data ?? 0);
   },

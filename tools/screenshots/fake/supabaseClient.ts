@@ -1067,6 +1067,7 @@ const rpcs: Record<string, (args: Row) => unknown> = {
     // Announcements: audience size while composing, reach per card, who read it.
     announcement_audience_size: (args: Row) => {
         const loc = args.p_location as string | null;
+        // Everyone but the author (p_author when editing someone else's notice, else the caller).
         return loc ? new Set(db.location_roster.filter((r) => r.location_id === loc).map((r) => r.user_id)).size : db.profiles.length - 1;
     },
     // Leave balances: entitlement from weekly hours, used = approved vacation (+ a demo history), náhradní volno for holiday work.

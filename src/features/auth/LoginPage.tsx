@@ -79,6 +79,7 @@ export function LoginPage() {
   return (
     <AuthShell
       title={t('auth.welcomeBack')}
+      tabTitle={t('auth.signIn')}
       eyebrow={t('auth.portal')}
       below={
         <div className="mt-4 space-y-1.5 text-center text-meta text-ink-soft dark:text-slate-400">

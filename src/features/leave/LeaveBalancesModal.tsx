@@ -16,6 +16,7 @@ import { agreementVacationHours, AGREEMENT_VACATION_MIN_WORKED_HOURS, AGREEMENT_
 import { leaveService, type LeaveBalance, type LeaveSettings } from './leaveService';
 import { agreementNotYetShort, isAgreementRow, vacationNotYet, vacationOnlyThreshold, vacationTotal } from './vacationText';
 import { currentYear, leaveKeys, useLeaveBalances, useLeaveSettings, useSaveLeaveSettings } from './useLeave';
+import { useUndoableRemove } from '@shared/hooks/useUndoableRemove';
 
 /**
  * --- LEAVE BALANCES ---
@@ -206,6 +207,8 @@ function MemberEditor({ row, year, onBack }: { row: LeaveBalance; year: number; 
         onError: () => setError(t('common.actionFailed')),
     });
     const delM = useMutation({ mutationFn: (id: string) => leaveService.deleteAdjustment(id), onSuccess: refresh, onError: () => setError(t('common.actionFailed')) });
+    const undoDel = useUndoableRemove((id, restore) => delM.mutate(id, { onError: restore }));
+    const shownAdjustments = (adjustments.data ?? []).filter((a) => !undoDel.hidden.has(a.id));
 
     const agreement = isAgreementRow(row);
     const vacationWeeks = settings.data?.vacation_weeks ?? 4;
@@ -301,24 +304,24 @@ function MemberEditor({ row, year, onBack }: { row: LeaveBalance; year: number; 
                 </div>
                 <FormError message={error} />
                 <p className="text-label text-gray-400">{t('leave.adjustments')}</p>
-                {(adjustments.data ?? []).length === 0 ? (
+                {shownAdjustments.length === 0 ? (
                     <p className="text-caption text-ink-soft dark:text-slate-400">{t('leave.noAdjustments')}</p>
                 ) : (
                     <ul className="space-y-1">
-                        {adjustments.data!.map((a) => (
-                            <li key={a.id} className="flex items-center gap-2 text-meta">
+                        {shownAdjustments.map((a) => (
+                            <li key={a.id} className="flex items-start gap-2 text-meta">
                                 <span className={`w-16 shrink-0 font-semibold tabular-nums ${a.hours > 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-600 dark:text-rose-400'}`}>
                                     {a.hours > 0 ? '+' : '−'}
                                     {fmtLeaveHours(Math.abs(a.hours))}
                                 </span>
-                                <span className="min-w-0 flex-1 truncate text-ink dark:text-slate-200">
+                                <span className="min-w-0 flex-1 break-words text-ink dark:text-slate-200">
                                     {t(`leave.bucket.${a.bucket}` as TranslationKey)}
                                     {a.note ? <span className="text-ink-soft dark:text-slate-400"> · {a.note}</span> : null}
                                     <span className="text-ink-soft dark:text-slate-500"> · {formatDateShort(a.created_at)}</span>
                                 </span>
                                 <button
                                     type="button"
-                                    onClick={() => delM.mutate(a.id)}
+                                    onClick={() => undoDel.remove(a.id)}
                                     aria-label={t('timeoff.withdraw')}
                                     className="shrink-0 rounded-lg p-1.5 text-gray-300 transition-colors hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-900/20"
                                 >

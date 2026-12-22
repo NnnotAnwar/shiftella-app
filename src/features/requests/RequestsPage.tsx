@@ -12,7 +12,7 @@ import { RequestCard } from './RequestCard';
 import { MemberRequestModal } from './MemberRequestModal';
 import { useRequests, canDecideOn, markRequestsSeen, isMine } from './useRequests';
 import { HelpLink } from '@features/help/HelpLink';
-import { toast } from '@shared/toast/toastStore';
+import { useUndoableRemove } from '@shared/hooks/useUndoableRemove';
 
 /**
  * --- REQUESTS (the shared inbox) ---
@@ -33,9 +33,10 @@ export function RequestsPage() {
     const [tab, setTab] = useState<Tab>(canObserve ? 'review' : 'mine');
     const [requesting, setRequesting] = useState(false);
     const [asking, setAsking] = useState(false);
-    // Withdrawing is one tap + Undo (as on the Schedule's time-off card): the card
-    // hides at once and the request is withdrawn only when the toast expires.
-    const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set());
+    const undo = useUndoableRemove((key, restore) => {
+        const item = mine.find((i) => i.key === key);
+        if (item) withdraw.mutate(item, { onError: restore });
+    });
 
     // Looking at your own requests clears the "new decision" badge.
     useEffect(() => {
@@ -54,20 +55,12 @@ export function RequestsPage() {
           ]
         : [];
 
-    const unhide = (key: string) =>
-        setHidden((prev) => {
-            const next = new Set(prev);
-            next.delete(key);
-            return next;
-        });
+    // Withdrawing is one tap + Undo (as on the Schedule's time-off card): the card
+    // hides at once and the request is withdrawn only when the toast expires.
     const withdrawWithUndo = (item: (typeof mine)[number]) => {
-        setHidden((prev) => new Set(prev).add(item.key));
-        toast(t(item.type === 'timeoff' ? 'timeoff.removedToast' : 'requests.withdrawnToast'), 'success', {
-            action: { label: t('common.undo'), onClick: () => unhide(item.key) },
-            onExpire: () => withdraw.mutate(item, { onSettled: () => unhide(item.key) }),
-        });
+        undo.remove(item.key, t(item.type === 'timeoff' ? 'timeoff.removedToast' : 'requests.withdrawnToast'));
     };
-    const shownMine = mine.filter((i) => !hidden.has(i.key));
+    const shownMine = mine.filter((i) => !undo.hidden.has(i.key));
 
     const busyKey = decide.isPending ? decide.variables?.item.key : withdraw.isPending ? withdraw.variables?.key : null;
     const empty = (text: string, hint?: string, icon = CheckCircleIcon) => <EmptyState icon={icon} title={text} hint={hint} />;

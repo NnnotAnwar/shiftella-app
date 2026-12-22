@@ -7,6 +7,7 @@ import { formatDateShort } from '@shared/utils/date';
 import { MAX_VENUE_NETWORKS, type VenueMember } from './venueNetworkService';
 import { useVenueNetwork } from './useVenueNetwork';
 import { pickableMembers, memberLabel } from './exemptionPicker';
+import { useUndoableRemove } from '@shared/hooks/useUndoableRemove';
 
 /**
  * --- LOCATION → VENUE NETWORK ---
@@ -21,7 +22,9 @@ export function VenueNetworkSettings({ locationId, organizationId, checkOn }: { 
     const t = useTranslation();
     const { networks, exemptions, members, addCurrent, remove, setCheck, setExemptions } = useVenueNetwork(locationId, organizationId);
     const [label, setLabel] = useState('');
-    const list = networks.data ?? [];
+    // Removing a network is one tap + Undo: it can only be saved again on site.
+    const undo = useUndoableRemove((id, restore) => remove.mutate(id, { onError: restore }));
+    const list = (networks.data ?? []).filter((n) => !undo.hidden.has(n.id));
     const full = list.length >= MAX_VENUE_NETWORKS;
     const none = !networks.isLoading && list.length === 0;
     // The server switches the check off with the last network; mirror that here.
@@ -50,8 +53,7 @@ export function VenueNetworkSettings({ locationId, organizationId, checkOn }: { 
                             </div>
                             <button
                                 type="button"
-                                onClick={() => remove.mutate(n.id)}
-                                disabled={remove.isPending}
+                                onClick={() => undo.remove(n.id)}
                                 aria-label={t('venueNet.remove')}
                                 title={t('venueNet.remove')}
                                 className="grid size-9 shrink-0 place-items-center rounded-lg text-ink-soft transition-colors hover:bg-rose-500/10 hover:text-rose-600 disabled:opacity-40 dark:text-slate-400 md:size-8"

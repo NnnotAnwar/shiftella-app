@@ -127,8 +127,14 @@ export function AdminProvider({ children }: { children: ReactNode }) {
         [run],
     );
     const deleteLocation = useCallback(
-        (id: string) => run(() => adminService.deleteLocation(id)),
-        [run],
+        (id: string) =>
+            run(async () => {
+                // Someone clocked in there would be stranded: the place leaves every
+                // picker and the kiosk tablets there stop answering (clock-out too).
+                if (await adminService.hasActiveShiftsAtLocation(id)) throw new Error(t('admin.locationArchiveActiveShift'));
+                await adminService.deleteLocation(id);
+            }),
+        [run, t],
     );
 
     // Employees -----------------------------------------------------

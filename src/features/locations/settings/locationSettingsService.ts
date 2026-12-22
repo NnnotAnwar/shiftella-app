@@ -21,7 +21,7 @@ export const locationSettingsService = {
       .upsert(
         {
           location_id: input.location_id,
-          organization_id: manager.organization_id,
+          organization_id: input.organization_id ?? manager.organization_id,
           open_time: input.open_time ?? null,
           close_time: input.close_time ?? null,
           timezone: input.timezone ?? 'Europe/Prague',

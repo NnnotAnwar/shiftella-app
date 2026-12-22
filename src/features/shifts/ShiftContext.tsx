@@ -7,6 +7,7 @@ import { useShiftQueries } from './hooks/useShiftQueries';
 import { useShiftMutations } from './hooks/useShiftMutations';
 import { useShiftRealtime } from './hooks/useRealtime';
 import { useTodayPlannedLocation } from '@features/schedule/useTodayPlannedLocation';
+import { liveLocationId } from '@features/locations/liveLocation';
 
 /**
  * --- SHIFT CONTEXT ---
@@ -55,8 +56,13 @@ export function ShiftProvider({ children }: { children: React.ReactNode }) {
     // the configured default. Derived (no effect) so it stays in sync with the
     // active-shift query without cascading renders.
     const [pickedLocationId, setPickedLocationId] = useState<string | null>(null);
+    // A pick, rostered place or saved default only counts while it's a live
+    // location of this organization: an archived one (or a default saved in
+    // another org, for a Superadmin) would start a shift where nobody can
+    // pick it — so it falls through to the next source.
+    const usable = (id: string | null | undefined) => liveLocationId(id, locations.data ?? []);
     const selectedLocationId =
-        activeShiftData?.location_id ?? pickedLocationId ?? plannedLocationId ?? defaultLocationId;
+        activeShiftData?.location_id ?? usable(pickedLocationId) ?? usable(plannedLocationId) ?? usable(defaultLocationId);
 
     const handleStartShift = () => {
         if (!user || !selectedLocationId || mutations.startShift.isPending) return;

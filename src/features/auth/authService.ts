@@ -190,7 +190,17 @@ export const authService = {
    * Signs out the user and clears the local session.
    */
   async signOut() {
-    return await supabase.auth.signOut();
+    // This device only: logging out on a shared PC must not sign the person out
+    // of their phone (the default scope is 'global').
+    const res = await supabase.auth.signOut({ scope: 'local' });
+    if (res.error) {
+      // Offline: supabase-js keeps the session when the revoke request fails, so
+      // "Log out" did nothing. Drop it on this device anyway (emits SIGNED_OUT);
+      // the server-side session simply expires.
+      const local = (supabase.auth as unknown as { _removeSession?: () => Promise<void> })._removeSession;
+      if (typeof local === 'function') await local.call(supabase.auth).catch(() => undefined);
+    }
+    return res;
   },
 
   /**

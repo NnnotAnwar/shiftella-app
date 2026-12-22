@@ -62,10 +62,8 @@ export function useOrgRoles(organizationId: string | null | undefined) {
 
     const remove = useMutation({
         mutationFn: (id: string) => rolesService.remove(id),
-        onSuccess: () => {
-            refresh();
-            toast(t('roles.deleted'), 'success');
-        },
+        // The panel's Undo toast already said "Role deleted."
+        onSuccess: refresh,
         onError: fail,
     });
 

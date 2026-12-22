@@ -58,6 +58,10 @@ export function useAnnouncements(user: User | null) {
       announcementService.updateAnnouncement(id, patch),
     onSuccess: () => {
       refresh();
+      // A new location / role changes who the notice is for: the "read 3 / 8"
+      // counts and the readers list must follow at once, not after a minute.
+      void qc.invalidateQueries({ queryKey: ['announcement-reach'] });
+      void qc.invalidateQueries({ queryKey: ['announcement-readers'] });
       toast(t('announcements.updated'), 'success');
     },
     onError: (e: unknown) => failed(e, 'announcements.updateFailed'),

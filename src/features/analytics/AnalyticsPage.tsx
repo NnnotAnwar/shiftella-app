@@ -103,7 +103,13 @@ export function AnalyticsPage() {
     if (!allowed) return <Navigate to="/" replace />;
 
     const locations = locationsQ.data ?? [];
-    const rangeLabel = `${fmtDay(from, language)} – ${fmtDay(to, language)}${to.slice(0, 4) !== String(new Date().getFullYear()) ? ` ${to.slice(0, 4)}` : ''}`;
+    // A range across New Year names both years ("1. 2. 2025 – 31. 1. 2026"); else the year only when it isn't this one.
+    const fromYear = from.slice(0, 4);
+    const toYear = to.slice(0, 4);
+    const rangeLabel =
+        fromYear !== toYear
+            ? `${fmtDay(from, language)} ${fromYear} – ${fmtDay(to, language)} ${toYear}`
+            : `${fmtDay(from, language)} – ${fmtDay(to, language)}${toYear !== String(new Date().getFullYear()) ? ` ${toYear}` : ''}`;
 
     return (
         <div className="space-y-3 px-1 pb-10">

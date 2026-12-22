@@ -25,6 +25,9 @@ describe('userError', () => {
         expect(userError(new Error('PLAN_LIMIT_MEMBERS: Your plan allows up to 5 members. Upgrade to add more.'), t)).toBe(
             en['billing.err.PLAN_LIMIT_MEMBERS'].replace('{max}', '5'),
         );
+        expect(userError({ code: '23514', message: 'PLAN_FEATURE:customRoles: Your plan does not include this feature. Upgrade to use it.' }, t)).toBe(
+            en['billing.err.PLAN_FEATURE'],
+        );
         expect(userError(new Error('This member already has a manager.'), t)).toBe(en['schedule.claimTaken']);
         expect(userError(new Error('This member is not on your team.'), t)).toBe(en['schedule.notYourTeam']);
         expect(userError({ code: 'same_password', message: 'New password should be different from the old password.' }, t)).toBe(

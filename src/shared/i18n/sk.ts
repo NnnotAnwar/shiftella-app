@@ -1362,6 +1362,7 @@ export const sk: PartialDictionary = {
     'billing.err.NO_CUSTOMER': 'Zatiaľ nemáte fakturačný účet. Najprv si vyberte tarif.',
     'billing.err.PLAN_LIMIT_MEMBERS': 'Váš tarif umožňuje najviac {max} ľudí. Pre ďalších prejdite na vyšší tarif.',
     'billing.err.PLAN_LIMIT_LOCATIONS': 'Váš tarif umožňuje najviac {max} aktívnych pobočiek. Pre ďalšie prejdite na vyšší tarif.',
+    'billing.err.PLAN_FEATURE': 'Toto váš tarif nezahŕňa. Vyšší tarif zapnete v Predplatnom.',
     'billing.err.NOT_CONFIGURED': 'Platby zatiaľ nie sú nastavené. Skúste to, prosím, neskôr.',
     'billing.err.PAYMENT_REQUIRED': 'Platba neprešla, tarif sa zatiaľ nezmenil. Na dokončenie zmeny zaplaťte faktúru.',
     'admin.inviteErr.NOT_ALLOWED': 'Nemáte oprávnenie pozývať ľudí.',

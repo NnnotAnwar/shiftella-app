@@ -133,6 +133,7 @@ sharing; Telegram is sent only when the user links it (user-initiated, exempt).
 | --- | --- | --- | --- |
 | Personal info → Name | Yes | No | App functionality, Account management |
 | Personal info → Email address | Yes | No | App functionality, Account management, Developer communications (service emails) |
+| Personal info → Phone number (optional contact in the profile) | Yes | Yes | App functionality |
 | Personal info → User IDs | Yes | No | App functionality, Account management |
 | Financial info → Other financial info (hourly rate, pay data) | Yes | Yes | App functionality |
 | Health and fitness → Health info (sick-day type absences, health certificates) | Yes | Yes | App functionality |
@@ -146,6 +147,8 @@ sharing; Telegram is sent only when the user links it (user-initiated, exempt).
 
 The app-open count (`log_app_open`, from v1.16) is the one row added after the first
 submission: update the Data safety form in Play Console with the release that ships it.
+The phone number row came with the profile contacts (after 1.17.9): add it with the next
+Android build.
 
 None of it is used for advertising or sold. Processing is not ephemeral (it is
 stored until deleted). Keep this table in step with the Privacy Policy

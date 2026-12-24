@@ -28,7 +28,7 @@ export const authService = {
     const { data, error } = await supabase
       .from('profiles')
       .select(
-        'id, username, first_name, last_name, role(name, is_admin, rank), email, organization_id, username_changed_at, ' +
+        'id, username, first_name, last_name, role(name, is_admin, rank), email, organization_id, username_changed_at, phone, telegram_username, ' +
           'org_role_id, org_role:org_roles!profiles_org_role_id_fkey(id, name, color, base_role, preset_key, sort, permissions:org_role_permissions(area, can_read, can_write, can_delete))',
       )
       .eq('id', userId)
@@ -78,6 +78,8 @@ export const authService = {
       organization_id: organizationId,
       home_organization_id: validated.organization_id,
       username_changed_at: validated.username_changed_at ?? null,
+      phone: validated.phone ?? null,
+      telegram_username: validated.telegram_username ?? null,
       org_role_id: validated.org_role_id ?? null,
       org_role: validated.org_role ?? null,
       permissions,
@@ -210,7 +212,13 @@ export const authService = {
    */
   async updateProfile(
     userId: string,
-    fields: { username?: string; first_name?: string | null; last_name?: string | null }
+    fields: {
+      username?: string;
+      first_name?: string | null;
+      last_name?: string | null;
+      phone?: string | null;
+      telegram_username?: string | null;
+    }
   ) {
     return await supabase.from('profiles').update(fields).eq('id', userId);
   },

@@ -7,6 +7,7 @@ import { authService } from '@features/auth/authService';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
 import { haptics } from '@shared/utils/haptics';
 import { formatDateInText } from '@shared/utils/date';
+import { formatPhone, normalizePhone, normalizeTelegram } from '@shared/utils/contacts';
 import type { NameChangeRequest } from '@shared/types';
 
 /**
@@ -19,6 +20,8 @@ import type { NameChangeRequest } from '@shared/types';
  *    request an admin approves. Members → change holders edit names directly
  *    (the same rule as enforce_profile_self_edit in the database; custom roles
  *    included — a fixed level used to disagree with it both ways).
+ *  - Phone and Telegram are optional and always self-service; the whole
+ *    organization sees them. Clearing a field removes it.
  */
 
 const USERNAME_RE = /^[a-z0-9._-]{3,30}$/;
@@ -33,6 +36,7 @@ export function useProfileEditing() {
     const refreshProfile = async () => {
         await refreshUser();
         if (user) await qc.invalidateQueries({ queryKey: ['profile', user.id] });
+        void qc.invalidateQueries({ queryKey: ['colleagues'] });
     };
 
     // username (self-service, weekly limited)
@@ -47,6 +51,13 @@ export function useProfileEditing() {
     const [busyName, setBusyName] = useState(false);
     const [nameErr, setNameErr] = useState<string | null>(null);
     const [nameSaved, setNameSaved] = useState(false);
+
+    // contacts (self-service, visible to the organization)
+    const [phone, setPhone] = useState(user?.phone ? formatPhone(user.phone) : '');
+    const [telegram, setTelegram] = useState(user?.telegram_username ?? '');
+    const [busyContacts, setBusyContacts] = useState(false);
+    const [contactsErr, setContactsErr] = useState<{ field: 'phone' | 'telegram' | null; message: string } | null>(null);
+    const [contactsSaved, setContactsSaved] = useState(false);
 
     // name change request (staff)
     const [latestRequest, setLatestRequest] = useState<NameChangeRequest | null>(null);
@@ -149,6 +160,41 @@ export function useProfileEditing() {
         haptics.success();
     };
 
+    // --- contacts ---
+    const nextPhone = phone.trim() ? normalizePhone(phone) : null;
+    const nextTelegram = telegram.trim() ? normalizeTelegram(telegram) : null;
+    const contactsDirty =
+        (phone.trim() ? nextPhone !== (user?.phone ?? null) : !!user?.phone) ||
+        (telegram.trim() ? nextTelegram !== (user?.telegram_username ?? null) : !!user?.telegram_username);
+
+    const saveContacts = async (e: SyntheticEvent) => {
+        e.preventDefault();
+        if (!user) return;
+        setContactsErr(null);
+        setContactsSaved(false);
+        if (phone.trim() && !nextPhone) {
+            setContactsErr({ field: 'phone', message: t('profile.editor.phoneInvalid') });
+            return;
+        }
+        if (telegram.trim() && !nextTelegram) {
+            setContactsErr({ field: 'telegram', message: t('profile.editor.telegramInvalid') });
+            return;
+        }
+        setBusyContacts(true);
+        const { error } = await authService.updateProfile(user.id, { phone: nextPhone, telegram_username: nextTelegram });
+        if (error) {
+            setContactsErr({ field: null, message: userError(error, t, 'profile.editor.contactsError') });
+            setBusyContacts(false);
+            return;
+        }
+        await refreshProfile();
+        setPhone(nextPhone ? formatPhone(nextPhone) : '');
+        setTelegram(nextTelegram ?? '');
+        setBusyContacts(false);
+        setContactsSaved(true);
+        haptics.success();
+    };
+
     // --- name change request (staff) ---
     const submitRequest = async (e: SyntheticEvent) => {
         e.preventDefault();
@@ -212,6 +258,9 @@ export function useProfileEditing() {
         // name (admins)
         firstName, setFirstName, lastName, setLastName,
         busyName, nameErr, nameSaved, nameDirty, saveName,
+        // contacts
+        phone, setPhone, telegram, setTelegram,
+        busyContacts, contactsErr, contactsSaved, contactsDirty, saveContacts,
         // name request (staff)
         latestRequest, pending, showRequest, setShowRequest,
         reqFirst, setReqFirst, reqLast, setReqLast, reqNote, setReqNote,

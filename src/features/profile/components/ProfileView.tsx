@@ -6,6 +6,8 @@ import {
   BuildingsIcon,
   EnvelopeSimpleIcon,
   IdentificationBadgeIcon,
+  PhoneIcon,
+  TelegramLogoIcon,
   UserIcon,
 } from '@phosphor-icons/react';
 import type { Profile } from '@shared/types';
@@ -13,6 +15,7 @@ import { getFullInitials, getFullName } from '@shared/utils/getInitials';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
 import { ShiftStatusBadge } from './ShiftStatusBadge';
 import { visibleEmail } from '@shared/utils/demoEmail';
+import { formatPhone, phoneUrl, telegramUrl } from '@shared/utils/contacts';
 import { AvatarEditor, AvatarPicker, AvatarRemoveButton } from '@shared/avatars/AvatarEditor';
 import { useAuthContext } from '@features/auth/AuthContext';
 
@@ -23,19 +26,33 @@ interface ProfileFieldProps {
   icon: ReactNode;
   label: string;
   value: string;
+  /** Makes the whole row a link (call, open the chat). */
+  href?: string;
 }
 
-function ProfileField({ icon, label, value }: ProfileFieldProps) {
-  return (
-    <div className="flex items-center gap-3 p-4 border-b border-gray-50 dark:border-white/5 last:border-b-0">
+const rowClass = 'flex items-center gap-3 p-4 border-b border-gray-50 dark:border-white/5 last:border-b-0';
+
+function ProfileField({ icon, label, value, href }: ProfileFieldProps) {
+  const content = (
+    <>
       <div className="w-9 h-9 rounded-xl bg-gray-50 dark:bg-gray-900/50 flex items-center justify-center text-gray-500 dark:text-gray-400 shrink-0">
         {icon}
       </div>
       <div className="min-w-0">
         <p className="text-micro text-gray-400">{label}</p>
-        <p className="text-body-strong text-gray-900 dark:text-white break-words [overflow-wrap:anywhere]">{value}</p>
+        <p className={`text-body-strong break-words [overflow-wrap:anywhere] ${href ? 'text-emerald-700 dark:text-emerald-400' : 'text-gray-900 dark:text-white'}`}>{value}</p>
       </div>
-    </div>
+    </>
+  );
+  if (!href) return <div className={rowClass}>{content}</div>;
+  return (
+    <a
+      href={href}
+      {...(href.startsWith('https:') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+      className={`${rowClass} transition-colors hover:bg-gray-50 dark:hover:bg-white/5`}
+    >
+      {content}
+    </a>
   );
 }
 
@@ -104,6 +121,23 @@ export function ProfileView({
           label={t('profile.field.email')}
           value={visibleEmail(profile.email) ?? '—'}
         />
+        {/* Optional: a colleague's empty contact is left out, your own shows what you can add. */}
+        {(profile.phone || isSelf) && (
+          <ProfileField
+            icon={<PhoneIcon weight="bold" className="w-4 h-4" />}
+            label={t('profile.field.phone')}
+            value={profile.phone ? formatPhone(profile.phone) : '—'}
+            href={profile.phone ? phoneUrl(profile.phone) : undefined}
+          />
+        )}
+        {(profile.telegram_username || isSelf) && (
+          <ProfileField
+            icon={<TelegramLogoIcon weight="bold" className="w-4 h-4" />}
+            label={t('profile.field.telegram')}
+            value={profile.telegram_username ? `@${profile.telegram_username}` : '—'}
+            href={profile.telegram_username ? telegramUrl(profile.telegram_username) : undefined}
+          />
+        )}
         <ProfileField
           icon={<AtIcon weight="bold" className="w-4 h-4" />}
           label={t('profile.field.username')}

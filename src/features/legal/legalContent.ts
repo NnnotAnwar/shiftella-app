@@ -99,7 +99,7 @@ const PRIVACY_UPDATED: Record<LegalLang, string> = {
 /** Personal data processed for an organization (privacy §3, DPA "types of personal data"). */
 const ORG_DATA: Record<LegalLang, string[]> = {
     cs: [
-        'Profil: jméno a příjmení, e-mail, uživatelské jméno, role, nadřízený, přiřazené pobočky.',
+        'Profil: jméno a příjmení, e-mail, uživatelské jméno, telefon a uživatelské jméno na Telegramu (nepovinné, vidí je všichni v organizaci), role, nadřízený, přiřazené pobočky.',
         'Docházka: čas příchodu a odchodu, zvolená pobočka a přesuny mezi pobočkami, poznámky ke směně a k předávce a kdo je četl.',
         'Rozpis: plánované směny, jejich potvrzení, dostupnost, výměny a volné směny.',
         'Nepřítomnost: žádosti o volno a jejich druh (např. dovolená, nemoc, lékař, OČR, náhradní volno, rodičovská dovolená), hodiny, zůstatky dovolené a náhradního volna a jejich úpravy.',
@@ -111,7 +111,7 @@ const ORG_DATA: Record<LegalLang, string[]> = {
         'Přehledy pro majitele: odpracované a plánované hodiny, náklady, absence, pozdní příchody a přesčasy, vypočtené z údajů výše.',
     ],
     en: [
-        'Profile: first and last name, email, username, role, manager, assigned locations.',
+        'Profile: first and last name, email, username, phone number and Telegram username (optional, visible to everyone in the organization), role, manager, assigned locations.',
         'Attendance: clock-in and clock-out times, the chosen location and moves between locations, shift and handover notes and who has read them.',
         'Rota: planned shifts, shift confirmations, availability, swaps and open shifts.',
         'Absence: time-off requests and their type (e.g. vacation, sick day, doctor, child-care leave (OČR), time off in lieu (náhradní volno), parental leave), hours, vacation and time-in-lieu balances and adjustments.',
@@ -123,7 +123,7 @@ const ORG_DATA: Record<LegalLang, string[]> = {
         'Owner analytics: worked vs. planned hours, costs, absences, late arrivals and overtime, calculated from the data above.',
     ],
     sk: [
-        'Profil: meno a priezvisko, e-mail, používateľské meno, rola, nadriadený, priradené pobočky.',
+        'Profil: meno a priezvisko, e-mail, používateľské meno, telefón a používateľské meno na Telegrame (nepovinné, vidia ich všetci v organizácii), rola, nadriadený, priradené pobočky.',
         'Dochádzka: čas príchodu a odchodu, zvolená pobočka a presuny medzi pobočkami, poznámky k zmene a k odovzdávke a kto ich čítal.',
         'Rozpis: plánované zmeny, ich potvrdenie, dostupnosť, výmeny a voľné zmeny.',
         'Neprítomnosť: žiadosti o voľno a ich druh (napr. dovolenka, choroba, lekár, OČR, náhradné voľno, rodičovská dovolenka), hodiny, zostatky dovolenky a náhradného voľna a ich úpravy.',
@@ -135,7 +135,7 @@ const ORG_DATA: Record<LegalLang, string[]> = {
         'Prehľady pre majiteľa: odpracované a plánované hodiny, náklady, absencie, neskoré príchody a nadčasy, vypočítané z údajov vyššie.',
     ],
     uk: [
-        'Профіль: ім’я та прізвище, e-mail, ім’я користувача, роль, керівник, призначені філії.',
+        'Профіль: ім’я та прізвище, e-mail, ім’я користувача, телефон та ім’я користувача в Telegram (необов’язково, їх бачать усі в організації), роль, керівник, призначені філії.',
         'Облік часу: час приходу та відходу, обрана філія і переходи між філіями, нотатки до зміни та передачі зміни і хто їх прочитав.',
         'Графік: заплановані зміни, їх підтвердження, доступність, обміни та вільні зміни.',
         'Відсутність: запити на відгул і їх тип (напр. відпустка, хвороба, лікар, догляд за дитиною (OČR), náhradní volno — відгул за роботу у свято, відпустка по догляду за дитиною), години, залишки відпустки та відгулів і їх коригування.',
@@ -308,7 +308,7 @@ const PRIVACY_CS: LegalContent = {
             p: 'Podle GDPR máte právo:',
             items: [
                 'na přístup a přenositelnost: v Nastavení si stáhnete své údaje ve formátu JSON (profil, docházka, rozpis, volno, oznámení a zpětná vazba). Ostatní údaje vidíte v aplikaci, nebo vám je na požádání pošleme;',
-                'na opravu: uživatelské jméno změníte v profilu, změnu jména si vyžádáte v aplikaci, ostatní opraví vaše organizace nebo my;',
+                'na opravu: uživatelské jméno, telefon a Telegram změníte v profilu, změnu jména si vyžádáte v aplikaci, ostatní opraví vaše organizace nebo my;',
                 'na výmaz: účet smažete sami v Nastavení. Poslední správce organizace, ve které jsou další členové, musí správu nejdřív předat;',
                 'na omezení zpracování a vznést námitku proti zpracování na základě oprávněného zájmu;',
                 'kdykoli vypnout volitelnou funkci nebo odvolat souhlas, aniž by to ovlivnilo dřívější zpracování;',
@@ -439,7 +439,7 @@ const PRIVACY_EN: LegalContent = {
             p: 'Under the GDPR you have the right to:',
             items: [
                 'access and portability: download your data as JSON in Settings (profile, attendance, rota, time off, notifications and feedback). Other data you can see in the app, or we send it on request;',
-                'rectification: change your username in your profile and request a name change in the app; anything else your organization or we correct;',
+                'rectification: change your username, phone and Telegram in your profile and request a name change in the app; anything else your organization or we correct;',
                 'erasure: delete your account yourself in Settings. The last admin of an organization that still has other members must hand over admin rights first;',
                 'restriction of processing, and to object to processing based on legitimate interest;',
                 'turn off an optional feature or withdraw consent at any time, without affecting earlier processing;',
@@ -572,7 +572,7 @@ const PRIVACY_SK: LegalContent = {
             p: 'Podľa GDPR máte právo:',
             items: [
                 'na prístup a prenosnosť: v Nastaveniach si stiahnete svoje údaje vo formáte JSON (profil, dochádzka, rozpis, voľno, oznámenia a spätná väzba). Ostatné údaje vidíte v aplikácii, alebo vám ich na požiadanie pošleme;',
-                'na opravu: používateľské meno zmeníte v profile, zmenu mena si vyžiadate v aplikácii, ostatné opraví vaša organizácia alebo my;',
+                'na opravu: používateľské meno, telefón a Telegram zmeníte v profile, zmenu mena si vyžiadate v aplikácii, ostatné opraví vaša organizácia alebo my;',
                 'na vymazanie: účet zmažete sami v Nastaveniach. Posledný správca organizácie, v ktorej sú ďalší členovia, musí správu najprv odovzdať;',
                 'na obmedzenie spracúvania a namietať spracúvanie na základe oprávneného záujmu;',
                 'kedykoľvek vypnúť voliteľnú funkciu alebo odvolať súhlas bez vplyvu na skoršie spracúvanie;',
@@ -703,7 +703,7 @@ const PRIVACY_UK: LegalContent = {
             p: 'Згідно з GDPR ви маєте право:',
             items: [
                 'на доступ і перенесення: у Налаштуваннях можна завантажити свої дані у форматі JSON (профіль, облік часу, графік, відгули, сповіщення та відгуки). Інші дані ви бачите в застосунку, або ми надішлемо їх на запит;',
-                'на виправлення: ім’я користувача змінюється в профілі, зміну імені можна запросити в застосунку, решту виправить ваша організація або ми;',
+                'на виправлення: ім’я користувача, телефон і Telegram змінюються в профілі, зміну імені можна запросити в застосунку, решту виправить ваша організація або ми;',
                 'на видалення: обліковий запис можна видалити самостійно в Налаштуваннях. Останній адміністратор організації, де є інші учасники, має спершу передати адміністрування;',
                 'на обмеження обробки та заперечення проти обробки на підставі законного інтересу;',
                 'будь-коли вимкнути додаткову функцію або відкликати згоду без впливу на попередню обробку;',
@@ -757,7 +757,7 @@ const DELETE_CS: LegalContent = {
             h: 'Co se smaže',
             p: 'Se smazáním účtu odstraníme:',
             items: [
-                'profil (jméno, e-mail, uživatelské jméno, role),',
+                'profil (jméno, e-mail, uživatelské jméno, telefon, Telegram, role),',
                 'docházku, rozpis směn, dovolené a absence, žádosti a mzdové údaje,',
                 'dokumenty včetně souborů, poznámky a zpětnou vazbu,',
                 'tokeny pro notifikace, propojení s Telegramem a odkaz na kalendář.',
@@ -794,7 +794,7 @@ const DELETE_EN: LegalContent = {
             h: 'What is deleted',
             p: 'Deleting the account removes:',
             items: [
-                'your profile (name, email, username, role),',
+                'your profile (name, email, username, phone, Telegram, role),',
                 'attendance, rota, time off and absences, requests and pay data,',
                 'documents including the files, notes and feedback,',
                 'push notification tokens, the Telegram link and the calendar link.',
@@ -831,7 +831,7 @@ const DELETE_SK: LegalContent = {
             h: 'Čo sa zmaže',
             p: 'So zmazaním účtu odstránime:',
             items: [
-                'profil (meno, e-mail, používateľské meno, rola),',
+                'profil (meno, e-mail, používateľské meno, telefón, Telegram, rola),',
                 'dochádzku, rozpis zmien, dovolenky a absencie, žiadosti a mzdové údaje,',
                 'dokumenty vrátane súborov, poznámky a spätnú väzbu,',
                 'tokeny pre notifikácie, prepojenie s Telegramom a odkaz na kalendár.',
@@ -868,7 +868,7 @@ const DELETE_UK: LegalContent = {
             h: 'Що видаляється',
             p: 'Разом з обліковим записом ми видаляємо:',
             items: [
-                'профіль (ім’я, e-mail, ім’я користувача, роль),',
+                'профіль (ім’я, e-mail, ім’я користувача, телефон, Telegram, роль),',
                 'облік робочого часу, графік змін, відпустки й відсутності, запити та дані про оплату,',
                 'документи разом із файлами, нотатки та відгуки,',
                 'токени сповіщень, прив’язку Telegram і посилання на календар.',

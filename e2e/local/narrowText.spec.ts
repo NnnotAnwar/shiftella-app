@@ -11,7 +11,7 @@ import { test, expect, signIn } from './fixtures';
  * fake's demo data (it includes the long cases: claimed open shifts, notes…).
  */
 const WIDTHS = [360, 390, 412, 430];
-const SCREENS = ['/', '/overview', '/schedule', '/admin', '/timesheets', '/requests', '/announcements', '/notes', '/analytics', '/activity', '/profile', '/settings', '/billing'];
+const SCREENS = ['/', '/overview', '/schedule', '/admin', '/timesheets', '/requests', '/announcements', '/notes', '/analytics', '/activity', '/profile', '/colleagues', '/settings', '/billing'];
 
 /** Visible elements whose own text (≥ 6 letters) is laid out narrower than 40 px and taller than 3 lines. */
 function squeezedText(page: Page) {

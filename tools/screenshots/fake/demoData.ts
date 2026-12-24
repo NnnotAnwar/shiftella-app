@@ -294,6 +294,19 @@ export function buildDemoData(): Tables {
         person(P.veronika, 'veronika.pokorna', 'Veronika', 'Pokorná', 'Employee', R.employee, P.tomas),
         person(P.david, 'david.benes', 'David', 'Beneš', 'Supervisor', R.supervisor, P.martin),
     ];
+    // Contacts are optional, so not everybody has them. The numbers can't exist (+420 000 …):
+    // the public demo's rows really start a call.
+    const CONTACTS: Record<string, { phone?: string; telegram_username?: string }> = {
+        [P.petra]: { phone: '+420000000101', telegram_username: 'petra_umostu' },
+        [P.tomas]: { phone: '+420000000102', telegram_username: 'tomas_umostu' },
+        [P.jana]: { phone: '+420000000103' },
+        [P.martin]: { phone: '+420000000104' },
+        [P.eva]: { phone: '+420000000105', telegram_username: 'eva_umostu' },
+        [P.klara]: { telegram_username: 'klara_umostu' },
+        [P.ondrej]: { phone: '+420000000108' },
+        [P.veronika]: { phone: '+420000000111', telegram_username: 'veronika_umostu' },
+    };
+    for (const p of profiles) Object.assign(p, { phone: null, telegram_username: null }, CONTACTS[p.id as string]);
     // Everyone in the demo has a ready-made profile picture (preset:<key>, src/shared/avatars/presets.ts).
     const DEMO_AVATARS: Record<string, string> = {
         [P.petra]: 'f05', [P.tomas]: 'f03', [P.jana]: 'f10', [P.martin]: 'f13', [P.eva]: 'f04', [P.lukas]: 'f01',

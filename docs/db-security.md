@@ -9,7 +9,7 @@ creates a function must set its grants explicitly**.
 | --- | --- | --- |
 | Trigger function | nobody but `service_role` (`REVOKE ALL … FROM PUBLIC, anon, authenticated`). Postgres checks `EXECUTE` only at `CREATE TRIGGER`, never when the trigger fires. | `audit_clock()` |
 | Client RPC (called with `supabase.rpc()` from `src/`) | `authenticated, service_role`. Never `anon` unless the landing page needs it. | `publish_schedule()` |
-| Public on purpose | `anon, authenticated, service_role` | `billing_free_beta()`, `log_app_open()`, the four kiosk RPCs (below) |
+| Public on purpose | `anon, authenticated, service_role` | `billing_free_beta()`, `log_app_open()`, `log_client_error()`, the four kiosk RPCs (below) |
 | Helper used inside an RLS policy, or by a `SECURITY INVOKER` function / trigger | `authenticated, service_role`. A policy runs as the querying role, so revoking it breaks every query on that table. | `get_my_org_id()`, `has_permission()` |
 | Internal helper (only called from `SECURITY DEFINER` functions, cron, or Edge Functions through the service-role client) | `service_role` only | `role_rank()`, `profile_has_permission()`, `org_plan()` |
 
@@ -22,11 +22,24 @@ REVOKE ALL ON FUNCTION public.my_fn(uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.my_fn(uuid) TO authenticated, service_role;
 ```
 
-Check before merging: run the Supabase security advisor on preprod. The
+Since `20261224010000_anon_least_privilege.sql` new tables and functions get no
+`anon` / `PUBLIC` access by default, and signed-out callers hold no table grants
+except `SELECT` on `app_updates`. Grant on purpose, and add anything new that is
+public to the list in `ops_security_check()` as well as to this page.
+
+Check before merging: run the Supabase security advisor on preprod, and on
+preprod **and production** this query (issue #368), which must return `ok: true`
+(it lists whatever a signed-out caller reaches beyond the lists here):
+
+```sql
+SELECT public.ops_security_check();
+```
+
+The advisor's
 "Signed-In Users Can Execute SECURITY DEFINER Function" warnings that remain are
 the client RPCs and RLS helpers above. They are expected. Every
-"Public Can Execute" warning except `billing_free_beta`, `log_app_open` and the
-kiosk RPCs below is a bug.
+"Public Can Execute" warning except `billing_free_beta`, `log_app_open`,
+`log_client_error` and the kiosk RPCs below is a bug.
 
 ## Kiosk RPCs (public on purpose)
 

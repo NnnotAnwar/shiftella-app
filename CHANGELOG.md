@@ -4,6 +4,18 @@ What changed in Shiftella for its users, newest first. The same notes, in Czech,
 
 <!-- Generated from the published What’s new posts (npx jiti tools/update-changelog.ts) — do not edit by hand. -->
 
+## 1.17.7 — 2026-12-24
+
+**Errors now reach us on their own.** When the app crashes, we find out without you having to write, and we check that Shiftella is up every five minutes.
+
+### New
+
+- When the app crashes or hits an unexpected error, it sends us an anonymous record so we can fix it. It doesn't include who you are, your organization or your IP address. Details are in the Privacy Policy.
+
+### Improved
+
+- We check the website and the server automatically every five minutes, so we know about an outage sooner.
+
 ## 1.17.6 — 2026-12-23
 
 **A note when you're in another time zone.** Two small improvements for travel and new colleagues.

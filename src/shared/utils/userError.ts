@@ -1,3 +1,4 @@
+import { reportUnexpected } from '@shared/errors/errorSink';
 import { translations, type TranslationKey } from '@shared/i18n/translations';
 
 /**
@@ -78,7 +79,8 @@ export function isTranslatedMessage(message: string): boolean {
 
 /**
  * A readable, translated message for `err`. `fallback` (default "Action
- * failed.") is what an unknown error shows; the raw error is logged.
+ * failed.") is what an unknown error shows; the raw error is logged and
+ * reported (errorSink).
  */
 export function userError(err: unknown, t: T, fallback: TranslationKey = 'common.actionFailed'): string {
     const { message, code } = parts(err);
@@ -94,6 +96,7 @@ export function userError(err: unknown, t: T, fallback: TranslationKey = 'common
     }
     for (const [re, key] of PATTERNS) if (re.test(message)) return logged(err, t(key));
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return logged(err, t('error.network'));
+    reportUnexpected(err, 'action');
     return logged(err, t(fallback));
 }
 

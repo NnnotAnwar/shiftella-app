@@ -10,7 +10,7 @@
 
 [![CI](https://github.com/NnnotAnwar/shiftella-app/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/NnnotAnwar/shiftella-app/actions/workflows/ci.yml)
 [![Deploy](https://github.com/NnnotAnwar/shiftella-app/actions/workflows/deploy-hetzner.yml/badge.svg)](https://github.com/NnnotAnwar/shiftella-app/actions/workflows/deploy-hetzner.yml)
-![Version](https://img.shields.io/badge/version-1.17.6%20Chomutov-4f46e5)
+![Version](https://img.shields.io/badge/version-1.17.7%20Chomutov-4f46e5)
 ![React](https://img.shields.io/badge/React-19-149eca?logo=react&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178c6?logo=typescript&logoColor=white)
 ![Supabase](https://img.shields.io/badge/Supabase-Postgres%20%2B%20RLS-3ecf8e?logo=supabase&logoColor=white)
@@ -160,7 +160,7 @@ and the right people get a reminder 30, 7 and 0 days ahead.
 
 | | |
 | --- | --- |
-| ⏱ **Clock in / out** | By location, live board of who's on shift (Realtime), auto-end at midnight; optionally only on the venue Wi-Fi, or on a shared tablet kiosk with a personal PIN |
+| ⏱ **Clock in / out** | By location, live board of who's on shift (Realtime), forgotten shifts closed after 13 h; optionally only on the venue Wi-Fi, or on a shared tablet kiosk with a personal PIN |
 | 📝 **Shift notes** | Notes on your shift, a handover card for the next person, a manager list per day and location |
 | 🗓 **Rota** | Roster grid + month calendar, templates, copy month, draft → publish, open shifts, swaps, rota cost |
 | 🇨🇿 **Czech rules** | 11 h rest, max 6 days in a row, mandatory breaks, public holidays, vacation counted in hours; HPP / DPP / DPČ with DPP 300 h and DPČ 20 h/week limits, overtime, 12 h shifts and rota notice — warnings only; a rota read log as proof for § 84 |
@@ -171,10 +171,10 @@ and the right people get a reminder 30, 7 and 0 days ahead.
 | 📈 **Analytics** | Labour-cost share, absences, lateness and busy days for owners (Business plan) |
 | 📁 **Documents** | Contracts, DPP / DPČ, health and food-handling cards, BOZP — private storage, expiry reminders |
 | 🛡 **Roles** | Discord-style custom roles: view / change / delete per area, hierarchy enforced in Postgres RLS |
-| 📣 **Communication** | Announcements per location or role with read receipts, in-app bell, push (FCM), a Telegram bot |
+| 📣 **Communication** | Announcements per location or role with read receipts, in-app bell, push (FCM), a Telegram bot with a Mini App |
 | ⏰ **Reminders** | An hour before a shift, late-for-shift alerts, a 07:00 digest for managers |
 | 📅 **Calendar sync** | A private ICS feed of your shifts for Google / Apple / Outlook calendars |
-| 💳 **Subscriptions** | **Free beta now** (Business for everyone). After it: Free · Team (449 Kč flat) · Business (45 Kč / person), 30-day trial, Stripe Checkout & Portal, in-app plan changes |
+| 💳 **Subscriptions** | **Free beta now** (Business for everyone). After it: Free · Team (449 Kč for up to 15 people, +35 Kč each above) · Business (45 Kč / person), 30-day trial, Stripe Checkout & Portal, in-app plan changes |
 | 📜 **Activity log** | An append-only record of every action, filterable by person and group |
 | 📖 **Docs you can try** | [shiftella.app/docs](https://shiftella.app/docs): a how-to for every feature with a hands-on playground on sample data, the plans that include it, free Czech tools (DPP calculator, holidays & working-time fund, Excel rota) and guides |
 | 🔐 **Your data** | Export my data downloads everything held about you as one JSON file (built on the server, no tokens or PIN hashes); self-service account deletion |
@@ -185,13 +185,14 @@ and the right people get a reminder 30, 7 and 0 days ahead.
 
 
 ### Shift tracking
-- **Clock in / out by location**, with mid-shift location switching and a
-  confirm/switch popup.
+- **Clock in / out by location** — picking a location takes one tap; switching
+  to another one in the middle of a shift asks first.
 - **Live board** — see who's on shift right now, updating instantly via Supabase
   Realtime (with automatic reconnect). The board shows only locations with
   activity, so it scales with the team, not the location count.
-- **Auto-end at midnight** — shifts left open overnight are closed automatically
-  at Europe/Prague midnight by a scheduled job.
+- **Forgotten shifts close themselves** — a shift left open for 13 hours is ended
+  by a scheduled job at its planned end (or after 12 hours when nothing was
+  planned), so night shifts run over midnight untouched.
 - **Shift notes & handover** — jot down what happened during your shift (or
   after it ended); notes marked for handover greet the next person on that
   location until they tick them read. Managers read every note per day and
@@ -214,7 +215,8 @@ and the right people get a reminder 30, 7 and 0 days ahead.
   doctor, sick day, business trip, home office, parental leave, employer-side
   obstacle and other; each organization picks which kinds its people may
   request. Admins approve or decline in Requests (or enter pre-approved leave);
-  approved leave **clears the rota** for those days and blocks planning, and
+  approved leave **clears the rota** for those days and blocks planning (half
+  days, home office and business trips leave the shifts in place), and
   overlapping leave per person is rejected.
 - **Leave balances** — vacation is counted in **hours** (Czech law since 2021):
   a yearly entitlement per person, what's taken and what's left, plus a
@@ -277,7 +279,8 @@ and the right people get a reminder 30, 7 and 0 days ahead.
   removals. Filter by person or by group (Shifts, Rota, Requests, Team, Roles,
   Announcements, Locations).
 - Months are bucketed by the viewer's **local** calendar month (no UTC-boundary
-  surprises).
+  surprises); when the device is in another time zone than the team (Prague), a
+  note at the top says so.
 
 ### Sign-up & admin
 - **Owner sign-up** — anyone can create an account (email + password) together
@@ -289,8 +292,11 @@ and the right people get a reminder 30, 7 and 0 days ahead.
   them, never themselves) and feed a pay estimate.
 - **Invite by email, with a role** — new members are provisioned into the right
   organization and role atomically, finishing onboarding on a branded
-  `/accept-invite` page.
+  `/accept-invite` page in the email's language. An unaccepted invitation can be
+  sent again with one tap and lapses after 14 days.
 - **Import a team** from Excel or CSV in one go.
+- **Profile pictures** — everyone starts with a hand-drawn face; pick another one
+  or upload a photo (private storage). Shown on the live board and the kiosk.
 - **Getting started checklist** for a new owner (locations, people, first rota),
   with a link to the browser demo; it can be hidden for the session or for good.
 - **Employee documents** — contracts, DPP / DPČ, health and food-handling cards,
@@ -350,7 +356,9 @@ and the right people get a reminder 30, 7 and 0 days ahead.
   or the notifications panel when there's no dedicated one.
 - **Telegram bot** — link your account from Settings with a one-time code and
   get the same notifications in Telegram, plus announcements and a few quick
-  commands; managers can approve or decline requests right in the chat. See
+  commands; managers can approve or decline requests right in the chat and get a
+  morning brief. A **Mini App** inside Telegram shows your shifts, open shifts
+  and requests (clock-in stays in the app on purpose). See
   [docs/telegram.md](docs/telegram.md).
 - Everything also lands in the **Activity Log** for people with that right.
 
@@ -392,14 +400,14 @@ and the right people get a reminder 30, 7 and 0 days ahead.
   refuses on the server), the app shows "Free beta" instead of prices. Ending it
   is a fresh trial for everyone plus one flag — see
   [docs/free-beta.md](docs/free-beta.md).
-- **Plans** (after the beta) — Free (up to 5 people, 1 location), **Team** (flat 449 Kč / month,
-  up to 15 people and 3 locations), **Business** (45 Kč per person / month,
-  from 10, unlimited). Yearly billing saves 20 %. Prices are final (no VAT added).
+- **Plans** (after the beta) — Free (up to 5 people, 1 location), **Team** (449 Kč / month
+  for up to 15 people, +35 Kč for each person above, 3 locations), **Business**
+  (45 Kč per person / month, billed for at least 10, unlimited). Yearly billing saves 20 %. Prices are final (no VAT added).
 - **30-day Business trial** for every new organization, no card. When it (or a
   paid subscription) ends, the owner gets a one-time prompt to pick a plan; the
   organization falls back to Free and nothing is deleted.
 - **Stripe** Checkout for new subscriptions; plan and interval changes happen in
-  the app with the right seat count (Team 1, Business = people, min 10); the
+  the app with the right seat count (Team = people, Business = people, min 10); the
   Customer Portal handles cards, invoices and cancelling. Switch to Free cancels
   at the period end, with a one-tap resume. Before an upgrade the dialog shows
   **what the card is charged today** — Stripe's invoice preview, with the credit
@@ -429,8 +437,8 @@ and the right people get a reminder 30, 7 and 0 days ahead.
   and the bell, with reconnect handling and React Query cache updates instead of
   refetch storms.
 - **Billing that can't drift.** Stripe is the source of truth; a signed webhook
-  mirrors subscriptions, seat counts follow the team automatically (prorated
-  monthly, invoiced at once on yearly plans) and plan changes go through the app
+  mirrors subscriptions, seat counts follow the team automatically (prorated;
+  yearly plans get one invoice a month for added people) and plan changes go through the app
   so a portal switch can never carry the wrong quantity.
 - **Audit everything.** Every action — clock-ins, rota edits, decisions, role and
   wage changes (never the amounts), invites, plan changes — writes to an
@@ -446,9 +454,9 @@ and the right people get a reminder 30, 7 and 0 days ahead.
   violation.
 - **Boring, safe operations.** Static SPA on a Hetzner server behind a shared edge
   Caddy; CI builds, ships a tarball over a forced-command SSH key and switches an
-  atomic symlink — rollback in seconds. 480+ unit tests, Playwright E2E, lint,
-  type-check and Caddy validation on every PR; an uptime check pings
-  shiftella.app every 5 minutes.
+  atomic symlink — rollback in seconds. 900+ unit tests, Playwright E2E, lint,
+  type-check and Caddy validation on every PR; a scheduled
+  uptime check watches shiftella.app and alerts on Telegram.
 
 ---
 
@@ -507,7 +515,7 @@ src/
 │  ├─ shifts/      # clock in/out, realtime, Overview + export
 │  ├─ shiftNotes/  # shift notes, handover card, manager notes list
 │  ├─ schedule/    # rota: roster grid + calendar, day editor, time off, exports
-│  ├─ locations/   # location picker (recent + search), confirm/switch popup
+│  ├─ locations/   # location picker (recent + search), switch popup
 │  ├─ timesheets/  # admin shift management, exports, Activity Log
 │  ├─ admin/       # Admin Panel: orgs / locations / team
 │  ├─ roles/       # custom roles: list + hierarchy, editor, permission matrix
@@ -585,6 +593,14 @@ same way.
   SECURITY DEFINER triggers / the publish RPC).
 - **`telegram-webhook`** — the Telegram bot: account linking, quick commands
   and approve / decline buttons for requests.
+- **`telegram-app`** — backend of the Telegram Mini App; the caller is proven by
+  Telegram's signed launch data.
+- **`kiosk-avatars`** — short-lived links to profile pictures for a paired kiosk
+  tablet.
+- **`usage-export`** — anonymous app-open counts, uptime, app errors and a
+  security self-check for the owner's own dashboard, behind a bearer token.
+- **`site-monitor`** — checks the website and the backend every 5 minutes and
+  tells the operator on Telegram when one goes down or comes back.
 - **`calendar-feed`** — serves a member's shifts as an ICS calendar; the secret
   feed token is its only credential.
 
@@ -674,23 +690,25 @@ run it against **preprod** (SQL editor, or `psql -f`).
   [deploy/hetzner/README.md](deploy/hetzner/README.md). Both are started by hand
   (`gh workflow run deploy-hetzner.yml --ref dev -f target=preprod`, or
   `--ref master -f target=production`); merging alone deploys nothing. Each deploy also ships the browser demo under `/demo/`.
-  The old Vercel URL stays up for a transition period.
 - **Database:** two Supabase projects — **prod** and **preprod** — kept in sync
   via the migrations in `supabase/migrations/`. CI (`verify`) runs lint, tests
   and the build on every PR.
 - **Versioning:** semver tags (`vX.Y.Z`) + GitHub Releases per release.
   - **1.x minors** carry a Czech-town **codename** in alphabet order
-    (v1.9.0 = _Adamov_ … v1.15.0 = _Gruna_, v1.16.0 = _Hradec_), skipping letters
-    with diacritics and Q/W/X/Y but keeping _Ch_: 1.17 Ch → I → J → K → L → M → N
+    (v1.9.0 = _Adamov_ … v1.15.0 = _Gruna_, v1.16.0 = _Hradec_, v1.17.0 = _Chomutov_), skipping letters
+    with diacritics and Q/W/X/Y but keeping _Ch_: next are I → J → K → L → M → N
     → O → P → R → S → T → U → V → 1.31 Z closes the 1.x line.
   - **2.0.0** gets a marketing title; **2.x.0** minors a short title of what
     changed (e.g. “Check-in Update”).
   - **Patch releases** (x.y.Z, from 1.16.1 on) have no title — just the version.
-- **Scheduled jobs (pg_cron):** auto-end open shifts at Europe/Prague midnight;
+- **Scheduled jobs (pg_cron):** close forgotten shifts (hourly); drop invitations not
+  accepted in 14 days;
   shift reminders and late-for-shift alerts every 5 minutes; the managers'
   morning digest; document-expiry reminders.
-- **Uptime:** `.github/workflows/uptime.yml` checks shiftella.app every 5 minutes
-  and posts to Telegram when it goes down or comes back ([docs/uptime.md](docs/uptime.md)).
+- **Monitoring:** the `site-monitor` function checks the website and the backend
+  every 5 minutes; crashes and unexpected errors arrive as anonymous reports
+  ([docs/ops-monitoring.md](docs/ops-monitoring.md)). `.github/workflows/uptime.yml`
+  is the outside backup; GitHub often starts it hours late ([docs/uptime.md](docs/uptime.md)).
 
 ---
 

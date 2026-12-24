@@ -5,6 +5,71 @@
 export const DEMO_APP_UPDATES = [
     {
         "id": "00000000-0000-4000-8000-000000000001",
+        "version": "1.17.9",
+        "released_on": "2026-12-24",
+        "codename": null,
+        "published": true,
+        "texts": {
+            "cs": {
+                "title": "Menu na iPhonu už nezamrzá",
+                "summary": "Oprava pro Shiftellu přidanou na plochu iPhonu.",
+                "items": [
+                    {
+                        "kind": "fixed",
+                        "text": "Když máte Shiftellu na iPhonu přidanou na plochu, menu Více se otevře hned. Dřív po klepnutí mohla obrazovka na několik sekund zamrznout."
+                    },
+                    {
+                        "kind": "fixed",
+                        "text": "Odpracovaný čas u probíhající směny zůstává na jednom řádku."
+                    }
+                ]
+            },
+            "en": {
+                "title": "The menu on iPhone no longer freezes",
+                "summary": "A fix for Shiftella added to the iPhone Home Screen.",
+                "items": [
+                    {
+                        "kind": "fixed",
+                        "text": "With Shiftella added to your iPhone’s Home Screen, the More menu opens right away. Before, the screen could freeze for a few seconds after the tap."
+                    },
+                    {
+                        "kind": "fixed",
+                        "text": "The time worked on your current shift stays on one line."
+                    }
+                ]
+            },
+            "sk": {
+                "title": "Menu na iPhone už nezamŕza",
+                "summary": "Oprava pre Shiftellu pridanú na plochu iPhonu.",
+                "items": [
+                    {
+                        "kind": "fixed",
+                        "text": "Keď máte Shiftellu na iPhone pridanú na plochu, menu Viac sa otvorí hneď. Predtým mohla obrazovka po ťuknutí na niekoľko sekúnd zamrznúť."
+                    },
+                    {
+                        "kind": "fixed",
+                        "text": "Odpracovaný čas pri prebiehajúcej zmene zostáva na jednom riadku."
+                    }
+                ]
+            },
+            "uk": {
+                "title": "Меню на iPhone більше не зависає",
+                "summary": "Виправлення для Shiftella, доданої на початковий екран iPhone.",
+                "items": [
+                    {
+                        "kind": "fixed",
+                        "text": "Якщо Shiftella додана на початковий екран iPhone, меню «Більше» відкривається одразу. Раніше після дотику екран міг зависнути на кілька секунд."
+                    },
+                    {
+                        "kind": "fixed",
+                        "text": "Відпрацьований час поточної зміни залишається в одному рядку."
+                    }
+                ]
+            }
+        }
+    },
+    {
+        "id": "00000000-0000-4000-8000-000000000002",
         "version": "1.17.8",
         "released_on": "2026-12-24",
         "codename": null,
@@ -133,7 +198,7 @@ export const DEMO_APP_UPDATES = [
         }
     },
     {
-        "id": "00000000-0000-4000-8000-000000000002",
+        "id": "00000000-0000-4000-8000-000000000003",
         "version": "1.17.7",
         "released_on": "2026-12-24",
         "codename": null,
@@ -198,7 +263,7 @@ export const DEMO_APP_UPDATES = [
         }
     },
     {
-        "id": "00000000-0000-4000-8000-000000000003",
+        "id": "00000000-0000-4000-8000-000000000004",
         "version": "1.17.6",
         "released_on": "2026-12-23",
         "codename": null,
@@ -263,7 +328,7 @@ export const DEMO_APP_UPDATES = [
         }
     },
     {
-        "id": "00000000-0000-4000-8000-000000000004",
+        "id": "00000000-0000-4000-8000-000000000005",
         "version": "1.17.5",
         "released_on": "2026-12-22",
         "codename": null,
@@ -456,7 +521,7 @@ export const DEMO_APP_UPDATES = [
         }
     },
     {
-        "id": "00000000-0000-4000-8000-000000000005",
+        "id": "00000000-0000-4000-8000-000000000006",
         "version": "1.17.4",
         "released_on": "2026-12-22",
         "codename": null,
@@ -537,7 +602,7 @@ export const DEMO_APP_UPDATES = [
         }
     },
     {
-        "id": "00000000-0000-4000-8000-000000000006",
+        "id": "00000000-0000-4000-8000-000000000007",
         "version": "1.17.3",
         "released_on": "2026-12-21",
         "codename": null,
@@ -602,7 +667,7 @@ export const DEMO_APP_UPDATES = [
         }
     },
     {
-        "id": "00000000-0000-4000-8000-000000000007",
+        "id": "00000000-0000-4000-8000-000000000008",
         "version": "1.17.2",
         "released_on": "2026-12-20",
         "codename": null,
@@ -741,71 +806,6 @@ export const DEMO_APP_UPDATES = [
                     {
                         "kind": "fixed",
                         "text": "Підказка в налаштуваннях Telegram називала команди, яких бот не знає. Тепер там /shifts, /today і /hours."
-                    }
-                ]
-            }
-        }
-    },
-    {
-        "id": "00000000-0000-4000-8000-000000000008",
-        "version": "1.17.1",
-        "released_on": "2026-12-19",
-        "codename": null,
-        "published": true,
-        "texts": {
-            "cs": {
-                "title": "Shiftella přímo v Telegramu",
-                "summary": "Tlačítko Shiftella v našem botu otevře vaše směny, hodiny a dnešní tým přímo v Telegramu.",
-                "items": [
-                    {
-                        "kind": "new",
-                        "text": "Tlačítko Shiftella vedle pole pro zprávu v botu otevře aplikaci přímo v Telegramu: vaše směny na 14 dní s potvrzením všech najednou, odpracované hodiny za měsíc a kdo je dnes na směně."
-                    },
-                    {
-                        "kind": "new",
-                        "text": "Volné směny převezmete jedním klepnutím. Kdo schvaluje žádosti, je tam může schválit nebo zamítnout, vedoucí uvidí i dnešní přehled."
-                    }
-                ]
-            },
-            "en": {
-                "title": "Shiftella right inside Telegram",
-                "summary": "The Shiftella button in our bot opens your shifts, hours and today's team right inside Telegram.",
-                "items": [
-                    {
-                        "kind": "new",
-                        "text": "The Shiftella button next to the message box in the bot opens the app right inside Telegram: your shifts for the next 14 days with Confirm all, your hours this month and who is on shift today."
-                    },
-                    {
-                        "kind": "new",
-                        "text": "Take an open shift with one tap. Those who decide requests can approve or decline them there, and managers also see today's brief."
-                    }
-                ]
-            },
-            "sk": {
-                "title": "Shiftella priamo v Telegrame",
-                "summary": "Tlačidlo Shiftella v našom bote otvorí vaše zmeny, hodiny a dnešný tím priamo v Telegrame.",
-                "items": [
-                    {
-                        "kind": "new",
-                        "text": "Tlačidlo Shiftella vedľa poľa na správu v bote otvorí aplikáciu priamo v Telegrame: vaše zmeny na 14 dní s potvrdením všetkých naraz, odpracované hodiny za mesiac a kto je dnes v zmene."
-                    },
-                    {
-                        "kind": "new",
-                        "text": "Voľné zmeny prevezmete jedným ťuknutím. Kto schvaľuje žiadosti, ich tam môže schváliť alebo zamietnuť, vedúci uvidia aj dnešný prehľad."
-                    }
-                ]
-            },
-            "uk": {
-                "title": "Shiftella просто в Telegram",
-                "summary": "Кнопка Shiftella в нашому боті відкриває ваші зміни, години й сьогоднішню команду просто в Telegram.",
-                "items": [
-                    {
-                        "kind": "new",
-                        "text": "Кнопка Shiftella біля поля повідомлення в боті відкриває застосунок просто в Telegram: ваші зміни на 14 днів із підтвердженням усіх одразу, відпрацьовані години за місяць і хто сьогодні на зміні."
-                    },
-                    {
-                        "kind": "new",
-                        "text": "Вільну зміну можна взяти одним дотиком. Ті, хто вирішує запити, можуть схвалити або відхилити їх там, а керівники бачать ще й сьогоднішній огляд."
                     }
                 ]
             }

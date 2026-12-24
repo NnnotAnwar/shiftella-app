@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { motion, AnimatePresence, type Variants } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion, type Variants } from 'framer-motion';
 import {
     DotsThreeOutlineIcon,
     XIcon,
@@ -27,21 +27,14 @@ import { APP_NAME } from '@shared/brand';
  * from the shared `useNavItems` config, so they can't drift from the sidebar.
  */
 
-// Burger-style slide-in (mirrors the old fullscreen menu): the panel springs in
-// from the right and staggers its items.
+// The sheet slides in from the right as one opaque layer. `transform`, not `x`:
+// framer hands the whole string to the browser, which moves the sheet on its own.
+// With `x`, a fade and five staggered blocks, an iPhone stopped half-way for seconds.
 const sheetVariants: Variants = {
-    closed: { opacity: 0, x: '100%' },
-    open: {
-        opacity: 1,
-        x: 0,
-        transition: { type: 'spring', stiffness: 320, damping: 32, staggerChildren: 0.06, delayChildren: 0.08 },
-    },
+    closed: { transform: 'translateX(100%)', transition: { duration: 0.2, ease: [0.4, 0, 0.6, 1] } },
+    open: { transform: 'translateX(0%)', transition: { duration: 0.32, ease: [0.32, 0.72, 0, 1] }, transitionEnd: { transform: 'none' } },
 };
-
-const itemVariants: Variants = {
-    closed: { opacity: 0, x: 24 },
-    open: { opacity: 1, x: 0 },
-};
+const STILL: Variants = { closed: { opacity: 0, transition: { duration: 0 } }, open: { opacity: 1, transition: { duration: 0 } } };
 
 /** Compact iOS-style segmented control for the More sheet's quick preferences. */
 function MiniSegmented<T extends string>({
@@ -81,6 +74,7 @@ export function BottomNav() {
     const { theme, setTheme } = useTheme();
     const { pathname } = useLocation();
     const [menuOpen, setMenuOpen] = useState(false);
+    const still = useReducedMotion();
 
     const fullName =
         user && (user.first_name || user.last_name)
@@ -120,7 +114,7 @@ export function BottomNav() {
             <AnimatePresence>
                 {menuOpen && (
                     <motion.div
-                        variants={sheetVariants}
+                        variants={still ? STILL : sheetVariants}
                         initial="closed"
                         animate="open"
                         exit="closed"
@@ -141,7 +135,7 @@ export function BottomNav() {
                         <div className="flex-1 overflow-y-auto p-4 space-y-4">
                             {/* Profile */}
                             {user && (
-                                <motion.div variants={itemVariants}>
+                                <div>
                                     <Link
                                         to="/profile"
                                         onClick={() => setMenuOpen(false)}
@@ -156,7 +150,7 @@ export function BottomNav() {
                                             <p className="text-micro text-emerald-600 dark:text-emerald-400 truncate normal-case">@{user.username}</p>
                                         </div>
                                     </Link>
-                                </motion.div>
+                                </div>
                             )}
 
                             {/* NAVIGATION — grouped into Manage / System (matches the sidebar) */}
@@ -164,7 +158,7 @@ export function BottomNav() {
                                 const sectionItems = moreItems.filter((i) => i.section === section);
                                 if (sectionItems.length === 0) return null;
                                 return (
-                                    <motion.div key={section} variants={itemVariants} className="space-y-1.5">
+                                    <div key={section} className="space-y-1.5">
                                         <p className="px-1 text-micro text-gray-400 dark:text-gray-500">{t(SECTION_LABEL_KEYS[section])}</p>
                                         <div className="rounded-2xl bg-white/70 dark:bg-white/5 border border-gray-100 dark:border-white/5 overflow-hidden">
                                             {sectionItems.map((item, i) => (
@@ -190,12 +184,12 @@ export function BottomNav() {
                                                 </Link>
                                             ))}
                                         </div>
-                                    </motion.div>
+                                    </div>
                                 );
                             })}
 
                             {/* APPEARANCE — quick theme + language (full options live in Settings) */}
-                            <motion.div variants={itemVariants} className="space-y-1.5">
+                            <div className="space-y-1.5">
                                 <p className="px-1 text-micro text-gray-400 dark:text-gray-500">{t('settings.appearance')}</p>
                                 <div className="rounded-2xl bg-white/70 dark:bg-white/5 border border-gray-100 dark:border-white/5 p-4 space-y-3">
                                     <div>
@@ -215,11 +209,11 @@ export function BottomNav() {
                                         <LanguagePicker />
                                     </div>
                                 </div>
-                            </motion.div>
+                            </div>
                         </div>
 
                         {/* Pinned logout */}
-                        <motion.div variants={itemVariants} className="shrink-0 p-4 border-t border-gray-200/70 dark:border-white/5">
+                        <div className="shrink-0 p-4 border-t border-gray-200/70 dark:border-white/5">
                             <button
                                 onClick={logout}
                                 className="flex w-full items-center justify-center gap-2 py-3.5 rounded-2xl text-body-strong text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/10 border border-red-100 dark:border-red-900/20 hover:bg-red-100 dark:hover:bg-red-900/20 active:scale-[0.99] transition-all"
@@ -247,7 +241,7 @@ export function BottomNav() {
                                     {t('feedback.open')}
                                 </button>
                             </p>
-                        </motion.div>
+                        </div>
                     </motion.div>
                 )}
             </AnimatePresence>

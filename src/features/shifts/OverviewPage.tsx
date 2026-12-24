@@ -37,6 +37,8 @@ import { Button } from '@shared/components/Button';
 import { useWages } from '@features/wages/useWages';
 import { useEntitlements, useUpgradeNudge } from '@features/billing/useBilling';
 import { estimatePay } from '@features/wages/types';
+import { MeterFill } from '@shared/motion/pieces';
+import { Rolling } from '@shared/motion/Rolling';
 
 /**
  * --- CONSTANTS ---
@@ -333,11 +335,7 @@ export default function OverviewPage() {
               <span className="text-metric-sm text-emerald-700 dark:text-emerald-300">{l.percent}%</span>
             </div>
             <div className="h-2 rounded-full bg-ink/6 dark:bg-white/8 overflow-hidden">
-              <motion.div
-                initial={{ width: 0 }}
-                animate={{ width: `${l.share}%` }}
-                className="h-full bg-linear-to-r from-emerald-500 to-emerald-400 rounded-full"
-              />
+              <MeterFill percent={l.share} className="bg-linear-to-r from-emerald-500 to-emerald-400" />
             </div>
           </div>
         ))}
@@ -450,7 +448,7 @@ export default function OverviewPage() {
                   <stat.icon weight="bold" className="hidden size-3.5 shrink-0 text-emerald-600 sm:block dark:text-emerald-300" />
                   <span className="min-w-0 break-words leading-tight">{stat.label}</span>
                 </p>
-                <p className="mt-1.5 truncate text-metric text-emerald-700 dark:text-emerald-300">{stat.value}</p>
+                <p className="mt-1.5 truncate text-metric text-emerald-700 dark:text-emerald-300"><Rolling value={stat.value} /></p>
                 {stat.sub}
               </div>
             ))}

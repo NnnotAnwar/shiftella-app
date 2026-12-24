@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef, type CSSProperties } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { pendingDeletes } from '@features/documents/pendingDeletes';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -28,6 +28,7 @@ import { PlanEndedDialog } from '@features/billing/PlanEndedDialog';
 import { TimeZoneNotice } from './TimeZoneNotice';
 import { LocationPopup, type LocationPopupVariant } from '@features/locations/components/LocationPopup';
 import { type User, type Shift, type Location } from '@shared/types';
+import { usePageArrival } from '@shared/motion/hooks';
 
 /**
  * --- APP SHELL (Main Layout) ---
@@ -90,6 +91,8 @@ export function AppShell() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [pathname]);
+  const pageRef = useRef<HTMLDivElement>(null);
+  usePageArrival(pageRef, pathname);
 
   // Failed shift actions (start/end/move) are surfaced via the toast store; the
   // store auto-dismisses each entry.
@@ -217,7 +220,9 @@ export function AppShell() {
           <TimeZoneNotice />
           {/* One-time "trial ended" dialog for the owner (portalled). */}
           <PlanEndedDialog />
-          <Outlet context={contextValue} />
+          <div ref={pageRef}>
+            <Outlet context={contextValue} />
+          </div>
         </div>
       </main>
 
@@ -254,8 +259,16 @@ export function AppShell() {
                 role={toastItem.type === 'error' ? 'alert' : 'status'}
                 className="w-full"
               >
-                <div className={`flex items-center gap-2.5 text-white rounded-2xl px-3.5 py-2.5 shadow-2xl ${tone}`}>
-                  <ToastIcon weight="fill" className="w-5 h-5 shrink-0" />
+                <div className={`relative flex items-center gap-2.5 overflow-hidden text-white rounded-2xl px-3.5 py-2.5 shadow-2xl ${tone}`}>
+                  {/* Undo: how long it is still there. */}
+                  {toastItem.action && (
+                    <span
+                      aria-hidden
+                      className="toast-drain absolute inset-x-0 bottom-0 h-0.5 bg-white/50"
+                      style={{ '--drain': `${toastItem.duration}ms` } as CSSProperties}
+                    />
+                  )}
+                  <ToastIcon weight="fill" className="motion-pop w-5 h-5 shrink-0" />
                   <p className="flex-1 text-body-strong leading-snug">{toastItem.message}</p>
                   {/* Inline action (e.g. Undo) — dismisses via the action path so
                       the toast's onExpire (the deferred commit) is cancelled. */}

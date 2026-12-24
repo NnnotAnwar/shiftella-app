@@ -324,7 +324,7 @@ function ShiftsTab({ data, t, lang, initData, onDone }: { data: TgHome; t: T; la
                 {data.shifts.length === 0 ? (
                     <Empty>{t('tgApp.shifts.empty')}</Empty>
                 ) : (
-                    <ul className="divide-y divide-ink/5 dark:divide-white/5">
+                    <ul className="motion-list divide-y divide-ink/5 dark:divide-white/5">
                         {data.shifts.map((s) => (
                             <Row
                                 key={s.id}
@@ -381,7 +381,7 @@ function TodayTab({ data, t, lang, onRequests }: { data: TgHome; t: T; lang: Lan
                     {brief.shifts.length === 0 ? (
                         <Empty>{t('tgApp.brief.empty')}</Empty>
                     ) : (
-                        <ul className="divide-y divide-ink/5 dark:divide-white/5">
+                        <ul className="motion-list divide-y divide-ink/5 dark:divide-white/5">
                             {brief.shifts.map((s, i) => (
                                 <Row key={i} title={s.name} detail={where(tgRange(s, lang, allDay), s.location)} />
                             ))}
@@ -433,7 +433,7 @@ function TodayTab({ data, t, lang, onRequests }: { data: TgHome; t: T; lang: Lan
                     {data.today.team.length === 0 ? (
                         <Empty>{t('tgApp.today.teamEmpty')}</Empty>
                     ) : (
-                        <ul className="divide-y divide-ink/5 dark:divide-white/5">
+                        <ul className="motion-list divide-y divide-ink/5 dark:divide-white/5">
                             {data.today.team.map((s, i) => (
                                 <Row key={i} title={s.name} detail={where(tgRange(s, lang, allDay), s.location)} />
                             ))}
@@ -488,7 +488,7 @@ function OpenTab({ items, manager, t, lang, initData, onDone }: { items: TgOpenS
             {shown.length === 0 ? (
                 <Empty>{t('tgApp.open.empty')}</Empty>
             ) : (
-                <ul className="divide-y divide-ink/5 dark:divide-white/5">
+                <ul className="motion-list divide-y divide-ink/5 dark:divide-white/5">
                     {shown.map((o) => {
                         const code = results[o.id];
                         const done = code !== undefined && code !== 'error' && code !== 'busy';
@@ -588,7 +588,7 @@ function RequestsTab({ items, t, lang, initData, onDone }: { items: TgRequest[];
             {shown.length === 0 ? (
                 <Empty>{t('tgApp.req.empty')}</Empty>
             ) : (
-                <ul className="divide-y divide-ink/5 dark:divide-white/5">
+                <ul className="motion-list divide-y divide-ink/5 dark:divide-white/5">
                     {shown.map((r) => {
                         const { title, detail } = requestText(r, t, lang);
                         const res = results[r.id];
@@ -621,10 +621,10 @@ function RequestsTab({ items, t, lang, initData, onDone }: { items: TgRequest[];
 function Loading() {
     return (
         <div className="mx-auto w-full max-w-lg space-y-3 px-3 pt-3" aria-busy="true">
-            <div className="h-7 w-40 animate-pulse rounded-lg bg-ink/5 dark:bg-white/5" />
-            <div className="h-14 animate-pulse rounded-2xl bg-ink/5 dark:bg-white/5" />
-            <div className="h-28 animate-pulse rounded-2xl bg-ink/5 dark:bg-white/5" />
-            <div className="h-40 animate-pulse rounded-2xl bg-ink/5 dark:bg-white/5" />
+            <div className="h-7 w-40 skeleton rounded-lg bg-ink/5 dark:bg-white/5" />
+            <div className="h-14 skeleton rounded-2xl bg-ink/5 dark:bg-white/5" />
+            <div className="h-28 skeleton rounded-2xl bg-ink/5 dark:bg-white/5" />
+            <div className="h-40 skeleton rounded-2xl bg-ink/5 dark:bg-white/5" />
         </div>
     );
 }

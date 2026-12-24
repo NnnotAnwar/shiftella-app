@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, Fragment } from 'react';
 import { TrendUpIcon } from '@phosphor-icons/react';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
 import { monthLong } from '@shared/utils/date';
@@ -186,16 +186,16 @@ export function MonthPaceChart({
 
                         {/* Last month: the grey reference line. */}
                         {prev && (
-                            <path d={line(prev)} fill="none" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="stroke-gray-400 dark:stroke-gray-500" />
+                            <path key={`prev-${monthKey}`} d={line(prev)} pathLength={1} fill="none" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="chart-line stroke-gray-400 dark:stroke-gray-500" />
                         )}
 
                         {/* This month: wash + line + end-dot. */}
                         {cur.length > 0 && (
-                            <>
-                                <path d={area(cur)} fill="url(#pace-wash)" />
-                                <path d={line(cur)} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
-                                <circle cx={curEnd.x} cy={curEnd.y} r={4} fill="currentColor" strokeWidth={2} className="stroke-white dark:stroke-gray-900" />
-                            </>
+                            <Fragment key={`cur-${monthKey}`}>
+                                <path className="chart-late" d={area(cur)} fill="url(#pace-wash)" />
+                                <path className="chart-line" pathLength={1} d={line(cur)} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+                                <circle cx={curEnd.x} cy={curEnd.y} r={4} fill="currentColor" strokeWidth={2} className="chart-late stroke-white dark:stroke-gray-900" />
+                            </Fragment>
                         )}
 
                         {/* Direct end labels (values in ink, never the series colour). */}

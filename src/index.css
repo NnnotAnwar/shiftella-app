@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./motion.css";
 
 @theme {
   --color-emerald-50: #ecfdf5;
@@ -98,6 +99,16 @@
      racing a separate shadow-* utility for the same property. */
   box-shadow: var(--glass-shadow, var(--shadow-glass));
 
+  /* Phones: a plain tint. Every blurred card is a layer the phone re-filters on
+     each frame (scrolling and motion stuttered), and behind a card there is only
+     the soft canvas. The fixed bars keep their blur. isolation keeps the
+     stacking the filter gave. */
+  @media (width < 48rem) {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    isolation: isolate;
+  }
+
   &::before {
     content: "";
     position: absolute;
@@ -140,6 +151,12 @@
   --glass-bg: rgb(255 255 255 / 0.94);
   --glass-bg-dark: color-mix(in srgb, var(--grad-to) 96%, transparent);
   --glass-shadow: var(--shadow-glass-lg);
+
+  /* No blur on phones (see `glass`), so nothing may show through a sheet or a menu. */
+  @media (width < 48rem) {
+    --glass-bg: white;
+    --glass-bg-dark: var(--grad-to);
+  }
 }
 
 /*

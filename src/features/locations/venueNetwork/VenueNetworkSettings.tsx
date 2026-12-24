@@ -54,7 +54,7 @@ export function VenueNetworkSettings({ locationId, organizationId, checkOn }: { 
             <p className="text-caption text-pretty text-ink-soft dark:text-slate-400">{t('venueNet.hint')}</p>
 
             {list.length > 0 && (
-                <ul className="space-y-1.5">
+                <ul className="motion-list space-y-1.5">
                     {list.map((n, i) => (
                         <li key={n.id} className="flex items-center gap-2 rounded-lg bg-white/70 py-1.5 pl-2.5 pr-1 ring-1 ring-ink/5 dark:bg-white/5 dark:ring-white/6">
                             <WifiHighIcon weight="bold" className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden />
@@ -113,7 +113,7 @@ export function VenueNetworkSettings({ locationId, organizationId, checkOn }: { 
                     onClick={() => setCheck.mutate(!on)}
                     className={`relative mt-0.5 h-5 w-9 shrink-0 rounded-full transition-colors disabled:opacity-40 ${on ? 'bg-emerald-500' : 'bg-gray-300 dark:bg-gray-600'}`}
                 >
-                    <span className={`absolute left-0.5 top-0.5 size-4 rounded-full bg-white shadow-sm transition-transform ${on ? 'translate-x-4' : ''}`} />
+                    <span className={`absolute left-0.5 top-0.5 size-4 rounded-full bg-white shadow-sm transition-transform duration-300 ease-(--ease-spring) ${on ? 'translate-x-4' : ''}`} />
                 </button>
             </div>
             {on && (

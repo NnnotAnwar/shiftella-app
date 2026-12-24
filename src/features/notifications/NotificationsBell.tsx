@@ -33,6 +33,7 @@ import { subscribeOpenNotifications } from './notificationsPanel';
 import { KIND_LABEL as FEEDBACK_KIND_KEYS, type FeedbackKind } from '@features/feedback/feedbackLogic';
 import { EmptyState } from '@shared/components/EmptyState';
 import { useBackHandler } from '@shared/hooks/useBackHandler';
+import { useJustGrew } from '@shared/motion/hooks';
 
 
 function fmtClock(iso?: string | null): string {
@@ -260,6 +261,7 @@ export function NotificationsBell({ variant = 'header' }: { variant?: 'header' |
     const [pos, setPos] = useState<{ top?: number; bottom?: number; left?: number; right?: number } | null>(null);
     const { notifications, unread, isUnread, markSeen, dismiss, clearAll, isLoading } = useNotifications();
     const t = useTranslation();
+    const rings = useJustGrew(unread, !isLoading);
 
     const place = useCallback(() => {
         const r = ref.current?.getBoundingClientRect();
@@ -333,9 +335,9 @@ export function NotificationsBell({ variant = 'header' }: { variant?: 'header' |
                         : 'relative -mr-2 p-2 rounded-xl text-gray-600 dark:text-gray-300 hover:bg-emerald-500/5 dark:hover:bg-white/5 transition-all cursor-pointer active:scale-90'
                 }
             >
-                <BellIcon weight="bold" className={variant === 'rail' ? 'size-4.5' : 'w-7 h-7 md:w-5 md:h-5'} />
+                <BellIcon weight="bold" className={`${variant === 'rail' ? 'size-4.5' : 'w-7 h-7 md:w-5 md:h-5'} ${rings ? 'bell-ring' : ''}`} />
                 {!open && unread > 0 && (
-                    <span className="absolute top-0.5 right-0.5 min-w-4 h-4 px-1 rounded-full bg-red-500 text-white text-micro font-bold flex items-center justify-center leading-none">
+                    <span key={unread} className={`${rings ? 'motion-pop' : ''} absolute top-0.5 right-0.5 min-w-4 h-4 px-1 rounded-full bg-red-500 text-white text-micro font-bold flex items-center justify-center leading-none`}>
                         {unread > 9 ? '9+' : unread}
                     </span>
                 )}
@@ -370,7 +372,7 @@ export function NotificationsBell({ variant = 'header' }: { variant?: 'header' |
                             )}
                         </div>
 
-                        <div className="max-h-96 overflow-y-auto">
+                        <div className="motion-list relative max-h-96 overflow-y-auto">
                             {isLoading ? (
                                 <p className="p-6 text-center text-caption text-gray-400">{t('common.loading')}</p>
                             ) : notifications.length === 0 ? (

@@ -2,6 +2,8 @@ import { ListChecksIcon } from '@phosphor-icons/react';
 import type { ScheduledShift } from '@shared/types';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
 import { formatDateLong } from '@shared/utils/date';
+import { MeterFill } from '@shared/motion/pieces';
+import { Rolling } from '@shared/motion/Rolling';
 
 /**
  * --- THIS MONTH'S PLAN (Overview) ---
@@ -49,10 +51,10 @@ export function MonthPlanCard({
             ) : (
                 <>
                     <p className="mt-2.5 text-metric text-ink dark:text-white">
-                        {t('overview.planWorked', { worked, planned: planned.length })}
+                        <Rolling value={t('overview.planWorked', { worked, planned: planned.length })} />
                     </p>
                     <div className="mt-2 h-2 overflow-hidden rounded-full bg-ink/6 dark:bg-white/8">
-                        <div className="h-full rounded-full bg-linear-to-r from-emerald-500 to-emerald-400 transition-[width] duration-500" style={{ width: `${pct}%` }} />
+                        <MeterFill percent={pct} className="bg-linear-to-r from-emerald-500 to-emerald-400" />
                     </div>
                     <p className="mt-2 text-caption text-ink-soft dark:text-slate-400">
                         {upcoming.length > 0

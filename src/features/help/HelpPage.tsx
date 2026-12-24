@@ -13,6 +13,7 @@ import { HelpArticleBody } from './HelpArticleBody';
 import { arrange, isFor, searchArticles, type ArrangedArticle } from './helpLogic';
 import { HELP_TOPICS } from './topics';
 import type { HelpArticle, HelpArticleId } from './types';
+import { Collapse } from '@shared/motion/pieces';
 
 /**
  * --- HELP CENTRE (/help) ---
@@ -122,7 +123,7 @@ function ArticleList({
     topicLabel?: (a: HelpArticle) => string;
 }) {
     return (
-        <ul className="glass divide-y divide-ink/5 overflow-hidden rounded-2xl dark:divide-white/6">
+        <ul className="motion-list glass divide-y divide-ink/5 overflow-hidden rounded-2xl dark:divide-white/6">
             {items.map((item) => (
                 <ArticleRow key={item.article.id} item={item} open={openId === item.article.id} onToggle={onToggle} topic={topicLabel?.(item.article)} />
             ))}
@@ -163,11 +164,11 @@ function ArticleRow({ item, open, onToggle, topic }: { item: ArrangedArticle; op
                     className={`mt-1 size-3.5 shrink-0 text-ink-soft/70 transition-transform dark:text-slate-500 ${open ? 'rotate-180' : ''}`}
                 />
             </button>
-            {open && (
+            <Collapse open={open}>
                 <div id={bodyId} className="px-3.5 pb-3.5 pt-0.5">
                     <HelpArticleBody article={article} forYou={forYou} />
                 </div>
-            )}
+            </Collapse>
         </li>
     );
 }

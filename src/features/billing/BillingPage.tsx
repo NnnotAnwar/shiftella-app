@@ -48,6 +48,7 @@ import {
     type PaidPlan,
     type Plan,
 } from './plans';
+import { Rolling } from '@shared/motion/Rolling';
 
 /** Feature bullets per plan card (Business lists only what it adds). Kiosk + venue Wi-Fi come as highlights. */
 const CARD_FEATURES: Record<Plan, Feature[]> = {
@@ -539,7 +540,7 @@ function BillingInner() {
                                             {t(`billing.tagline.${p}`, { locations: LIMITS.team.locations ?? 0, from: (LIMITS.team.locations ?? 0) + 1 })}
                                         </p>
                                         <p className="flex flex-wrap items-baseline gap-x-1.5">
-                                            <span className="text-metric text-ink dark:text-white">{paid ? czk(paid[interval].czk) : czk(0)}</span>
+                                            <span className="text-metric text-ink dark:text-white"><Rolling value={paid ? czk(paid[interval].czk) : czk(0)} /></span>
                                             <span className="text-caption text-ink-soft dark:text-slate-400">
                                                 {p === 'business'
                                                     ? t('billing.perMemberMonth')

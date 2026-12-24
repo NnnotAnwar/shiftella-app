@@ -15,7 +15,7 @@ import { getFullInitials } from '@shared/utils/getInitials';
 import { AvatarPhoto } from '@shared/avatars/AvatarPhoto';
 import { useBackHandler } from '@shared/hooks/useBackHandler';
 import { useNavItems, NAV_SECTIONS, SECTION_LABEL_KEYS } from '../navigation';
-import { LANGUAGES } from '@shared/i18n/translations';
+import { LanguagePicker } from '@shared/components/LanguagePicker';
 import { NAV_PILL_CLASS, NAV_PILL_DOT } from '@features/billing/navPill';
 import { APP_NAME } from '@shared/brand';
 
@@ -48,16 +48,13 @@ function MiniSegmented<T extends string>({
     value,
     onChange,
     options,
-    wrapOnPhone = false,
 }: {
     value: T;
     onChange: (value: T) => void;
     options: { value: T; label: string }[];
-    /** Two per row on phones, so long labels (language names) show in full. */
-    wrapOnPhone?: boolean;
 }) {
     return (
-        <div className={`${wrapOnPhone ? 'grid grid-cols-2 sm:flex' : 'flex'} gap-1 rounded-xl bg-gray-100 dark:bg-gray-800 p-1`}>
+        <div className="segmented flex w-full">
             {options.map((o) => {
                 const active = o.value === value;
                 return (
@@ -65,9 +62,9 @@ function MiniSegmented<T extends string>({
                         key={o.value}
                         onClick={() => onChange(o.value)}
                         aria-pressed={active}
-                        className={`flex-1 px-2 py-1.5 rounded-lg text-small-strong transition-colors ${
+                        className={`flex-1 px-2 py-1.5 rounded-[9px] text-small-strong transition-colors ${
                             active
-                                ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm'
+                                ? 'segment-active text-ink dark:text-white'
                                 : 'text-gray-500 dark:text-gray-400'
                         }`}
                     >
@@ -90,7 +87,7 @@ export function BottomNav() {
             ? `${user.first_name ?? ''} ${user.last_name ?? ''}`.trim()
             : user?.username ?? '';
 
-    const { language, setLanguage, t } = usePreferences();
+    const { t } = usePreferences();
     const navItems = useNavItems();
 
     // Primary bar destinations vs. those tucked into the "More" sheet — both
@@ -118,7 +115,8 @@ export function BottomNav() {
 
     return (
         <>
-            {/* FULL-SCREEN "MORE" SHEET — slides in above the bar (never over it). */}
+            {/* FULL-SCREEN "MORE" SHEET — slides in above the bar (never over it). It has the page's own
+                canvas, not frost: nothing may show through it, blur or no blur. */}
             <AnimatePresence>
                 {menuOpen && (
                     <motion.div
@@ -126,7 +124,7 @@ export function BottomNav() {
                         initial="closed"
                         animate="open"
                         exit="closed"
-                        className="md:hidden fixed inset-x-0 top-0 z-60 bottom-[calc(3.5rem+env(safe-area-inset-bottom,0px))] flex flex-col bg-white/80 dark:bg-gray-900/80 backdrop-blur-2xl pt-[env(safe-area-inset-top,0px)]"
+                        className="md:hidden fixed inset-x-0 top-0 z-60 bottom-[calc(3.5rem+env(safe-area-inset-bottom,0px))] flex flex-col bg-linear-to-br from-(--grad-from) via-(--grad-via) to-(--grad-to) pt-[env(safe-area-inset-top,0px)]"
                     >
                         {/* Header — just "Menu", no logo */}
                         <div className="flex justify-between items-center px-5 h-14 shrink-0 border-b border-gray-200/70 dark:border-white/5">
@@ -214,12 +212,7 @@ export function BottomNav() {
                                     </div>
                                     <div>
                                         <p className="text-small-strong text-gray-600 dark:text-gray-300 mb-1.5">{t('settings.language')}</p>
-                                        <MiniSegmented
-                                            value={language}
-                                            onChange={setLanguage}
-                                            options={LANGUAGES.map((l) => ({ value: l.code, label: l.label }))}
-                                            wrapOnPhone
-                                        />
+                                        <LanguagePicker />
                                     </div>
                                 </div>
                             </motion.div>
@@ -262,9 +255,11 @@ export function BottomNav() {
             {/* BOTTOM BAR */}
             <nav
                 aria-label={t('nav.primary')}
+                data-frosted-bar
                 className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-white/70 bg-white/75 backdrop-blur-xl dark:border-white/5 dark:bg-slate-950/75 pb-[env(safe-area-inset-bottom)]"
             >
-                <div className="flex items-stretch justify-around h-14">
+                {/* On narrow phones a tab is as wide as its label needs, so no word breaks. */}
+                <div className="glide flex items-stretch justify-around h-14 [--chip:color-mix(in_srgb,var(--color-emerald-500)_15%,transparent)] [--chip-radius:999px] [--chip-shadow:none]">
                     {items.map((item) => {
                         // While the sheet is open, the bar shows nothing as active
                         // (only "More" is lit) — fixes the double-highlight.
@@ -275,15 +270,15 @@ export function BottomNav() {
                                 to={item.route}
                                 onClick={() => setMenuOpen(false)}
                                 aria-current={active ? 'page' : undefined}
-                                className={`flex flex-col items-center justify-center gap-0.5 flex-1 min-w-0 active:scale-95 transition-transform ${
+                                className={`flex flex-col items-center justify-center gap-0.5 flex-auto min-[400px]:flex-1 active:scale-95 transition-transform ${
                                     active ? 'text-emerald-600 dark:text-emerald-300' : 'text-ink-soft dark:text-slate-500'
                                 }`}
                             >
                                 {/* Active capsule echoes the desktop sidebar's selected row. */}
-                                <span className={`flex h-7 w-12 items-center justify-center rounded-full transition-colors ${active ? 'bg-emerald-500/15' : ''}`}>
+                                <span className={`flex h-7 w-12 items-center justify-center rounded-full transition-colors ${active ? 'glide-active bg-emerald-500/15' : ''}`}>
                                     <item.icon weight={active ? 'fill' : 'regular'} className="size-5" />
                                 </span>
-                                <span className={`max-w-full px-0.5 text-center text-caption leading-tight break-words ${active ? 'font-semibold' : ''}`}>{item.shortLabel}</span>
+                                <span className={`px-0.5 text-caption leading-tight whitespace-nowrap ${active ? 'font-semibold' : ''}`}>{item.shortLabel}</span>
                             </Link>
                         );
                     })}
@@ -293,13 +288,13 @@ export function BottomNav() {
                         onClick={() => setMenuOpen((v) => !v)}
                         aria-expanded={menuOpen}
                         aria-label={t('nav.more')}
-                        className={`relative flex flex-col items-center justify-center gap-0.5 flex-1 min-w-0 active:scale-95 transition-transform ${
+                        className={`relative flex flex-col items-center justify-center gap-0.5 flex-auto min-[400px]:flex-1 active:scale-95 transition-transform ${
                             moreActive ? 'text-emerald-600 dark:text-emerald-300' : 'text-ink-soft dark:text-slate-500'
                         }`}
                     >
                         {/* Icon + badge share a relative wrapper, so the badge pins to
                             the icon's corner instead of a fragile 50%-based offset. */}
-                        <span className={`relative flex h-7 w-12 items-center justify-center rounded-full transition-colors ${moreActive ? 'bg-emerald-500/15' : ''}`}>
+                        <span className={`relative flex h-7 w-12 items-center justify-center rounded-full transition-colors ${moreActive ? 'glide-active bg-emerald-500/15' : ''}`}>
                             <DotsThreeOutlineIcon weight={moreActive ? 'fill' : 'regular'} className="size-5" />
                             {!menuOpen && moreBadge > 0 && (
                                 // Starts just right of the icon's centre and sits above it, so it

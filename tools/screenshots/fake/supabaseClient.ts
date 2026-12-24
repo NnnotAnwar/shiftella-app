@@ -688,7 +688,8 @@ const rpcs: Record<string, (args: Row) => unknown> = {
             const p = db.profiles.find((x) => x.id === r.user_id);
             if (p) Object.assign(p, { first_name: r.requested_first_name, last_name: r.requested_last_name });
         }
-        Object.assign(r, { status: args.p_approve ? 'approved' : 'declined', review_note: args.p_review_note ?? null, reviewed_at: nowIso() });
+        // 'rejected' here, 'declined' for every other request — as in the real tables.
+        Object.assign(r, { status: args.p_approve ? 'approved' : 'rejected', review_note: args.p_review_note ?? null, reviewed_at: nowIso() });
         return done(null);
     },
     request_name_change: (args) => {
@@ -738,6 +739,8 @@ const rpcs: Record<string, (args: Row) => unknown> = {
         const to = Date.parse(String(args.p_to));
         for (const s of db.scheduled_shifts) {
             const t = Date.parse(String(s.starts_at));
+            if (args.p_location_id && s.location_id !== args.p_location_id) continue;
+            if (args.p_unassigned && s.location_id) continue;
             if (!s.published && t >= from && t < to) Object.assign(s, { published: true, published_at: nowIso() });
         }
         return done(null);
@@ -1443,7 +1446,7 @@ function tgApp(body: Row): unknown {
             const row = table ? (db[table] ?? []).find((r) => r.id === body.id) : null;
             if (!row) return { result: 'not_found' };
             if (row.status !== 'pending' && row.status !== 'taken') return { result: 'already' };
-            Object.assign(row, { status: body.approve ? 'approved' : 'declined', reviewed_at: nowIso() });
+            Object.assign(row, { status: body.approve ? 'approved' : body.kind === 'name' ? 'rejected' : 'declined', reviewed_at: nowIso() });
             return done({ result: 'ok' });
         }
         default:

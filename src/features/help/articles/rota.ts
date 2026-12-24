@@ -131,7 +131,7 @@ export const rotaArticles: HelpArticle[] = [
                 summary: 'Drafts stay private until you publish; then everyone is notified.',
                 steps: [
                     'Everything you plan starts as a draft that only planners see.',
-                    'When the month looks right, tap {{schedule.publish}} above the grid — the button shows how many drafts are waiting.',
+                    'When the month looks right, tap {{schedule.publishOne}} under a location’s grid to publish just that one, or {{schedule.publishAll}} above the grids for every location at once.',
                     'Your team now sees the shifts in {{schedule.tabMine}} and gets “{{notif.schedulePublished}}”.',
                     'Changing or removing a published shift notifies the person again. Under each location you see how many upcoming shifts people have confirmed.',
                 ],
@@ -142,7 +142,7 @@ export const rotaArticles: HelpArticle[] = [
                 summary: 'Koncepty vidíte jen vy, dokud je nezveřejníte; pak dostanou upozornění všichni.',
                 steps: [
                     'Vše, co naplánujete, začíná jako koncept, který vidí jen plánující.',
-                    'Až měsíc sedí, klepněte nad tabulkou na {{schedule.publish}} — tlačítko ukazuje, kolik konceptů čeká.',
+                    'Až měsíc sedí, klepněte pod tabulkou místa na {{schedule.publishOne}} a zveřejníte jen to jedno, nebo nahoře nad tabulkami na {{schedule.publishAll}} pro všechna místa najednou.',
                     'Tým teď směny vidí v záložce {{schedule.tabMine}} a dostane upozornění „{{notif.schedulePublished}}“.',
                     'Změna nebo odebrání zveřejněné směny daného člověka znovu upozorní. U každého místa vidíte, kolik nadcházejících směn lidé potvrdili.',
                 ],
@@ -153,7 +153,7 @@ export const rotaArticles: HelpArticle[] = [
                 summary: 'Koncepty vidíte len vy, kým ich nezverejníte; potom dostanú upozornenie všetci.',
                 steps: [
                     'Všetko, čo naplánujete, začína ako koncept, ktorý vidia len plánujúci.',
-                    'Keď mesiac sedí, ťuknite nad tabuľkou na {{schedule.publish}} — tlačidlo ukazuje, koľko konceptov čaká.',
+                    'Keď mesiac sedí, ťuknite pod tabuľkou miesta na {{schedule.publishOne}} a zverejníte len to jedno, alebo hore nad tabuľkami na {{schedule.publishAll}} pre všetky miesta naraz.',
                     'Tím teraz zmeny vidí v záložke {{schedule.tabMine}} a dostane upozornenie „{{notif.schedulePublished}}“.',
                     'Zmena alebo odobratie zverejnenej zmeny daného človeka znova upozorní. Pri každom mieste vidíte, koľko nadchádzajúcich zmien ľudia potvrdili.',
                 ],
@@ -164,7 +164,7 @@ export const rotaArticles: HelpArticle[] = [
                 summary: 'Чернетки бачите лише ви, доки не опублікуєте; тоді всі отримають сповіщення.',
                 steps: [
                     'Усе, що ви плануєте, спочатку є чернеткою, яку бачать лише ті, хто планує.',
-                    'Коли місяць готовий, натисніть над таблицею {{schedule.publish}} — на кнопці видно, скільки чернеток чекає.',
+                    'Коли місяць готовий, натисніть під таблицею локації {{schedule.publishOne}}, щоб опублікувати лише її, або {{schedule.publishAll}} угорі, щоб опублікувати всі локації одразу.',
                     'Тепер команда бачить зміни у вкладці {{schedule.tabMine}} та отримує «{{notif.schedulePublished}}».',
                     'Зміна або видалення опублікованої зміни знову сповіщає людину. Біля кожної локації видно, скільки майбутніх змін люди підтвердили.',
                 ],

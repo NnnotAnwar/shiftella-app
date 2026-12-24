@@ -130,7 +130,8 @@ export function HomePage() {
         </div>
       )}
 
-      <div className="mx-auto w-full max-w-5xl">
+      {/* motion-list: a banner that is dismissed, or a shift card that changes, makes the rest glide. */}
+      <div className="motion-list mx-auto w-full max-w-5xl">
       {/* 1. GREETING + DATE (+ live clock on desktop) */}
       <DashboardHeader firstName={user.first_name || user.username} />
 

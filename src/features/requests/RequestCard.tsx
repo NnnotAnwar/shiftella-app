@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { AvatarPhoto } from '@shared/avatars/AvatarPhoto';
 import { CheckIcon, WarningIcon, XIcon, ArrowRightIcon, EyeSlashIcon } from '@phosphor-icons/react';
 import { Button } from '@shared/components/Button';
@@ -65,6 +65,13 @@ export function RequestCard({
     const t = useTranslation();
     const [declining, setDeclining] = useState(false);
     const [reason, setReason] = useState('');
+    // Approved leaves to the right, declined to the left (ListMotion reads it).
+    // Set on the element, not in state: an optimistic decision takes the row out in the same render.
+    const card = useRef<HTMLLIElement>(null);
+    const decide = (approve: boolean, note: string | null) => {
+        if (card.current) card.current.dataset.leave = approve ? 'right' : 'left';
+        onDecide?.(approve, note);
+    };
 
     const isMember = item.type === 'role' || item.type === 'other' || item.type === 'complaint';
     const freeText = item.type === 'other' || item.type === 'complaint';
@@ -93,7 +100,7 @@ export function RequestCard({
     const days = item.type === 'timeoff' && item.startsOn && item.endsOn ? dayCount(item.startsOn, item.endsOn) : 0;
 
     return (
-        <li className="glass rounded-2xl p-3">
+        <li ref={card} className="glass rounded-2xl p-3">
             <div className="flex items-start gap-2.5">
                 {showPerson && (
                     <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-emerald-500/12 text-caption font-bold text-emerald-700 dark:text-emerald-300">
@@ -191,13 +198,13 @@ export function RequestCard({
                     {/* Decide. */}
                     {item.status === 'pending' && canDecide && onDecide && (
                         declining ? (
-                            <div className="mt-2.5 space-y-2">
+                            <div className="motion-rise mt-2.5 space-y-2">
                                 <Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t('requests.reasonPh')} maxLength={240} />
                                 <div className="flex flex-wrap justify-end gap-2">
                                     <Button size="sm" variant="ghost" onClick={() => setDeclining(false)} disabled={busy}>
                                         {t('common.cancel')}
                                     </Button>
-                                    <Button size="sm" variant="danger" icon={XIcon} loading={busy} onClick={() => onDecide(false, reason.trim() || null)}>
+                                    <Button size="sm" variant="danger" icon={XIcon} loading={busy} onClick={() => decide(false, reason.trim() || null)}>
                                         {t('requests.decline')}
                                     </Button>
                                 </div>
@@ -207,7 +214,7 @@ export function RequestCard({
                                 <Button size="sm" variant="secondary" icon={XIcon} onClick={() => setDeclining(true)} disabled={busy}>
                                     {t('requests.decline')}
                                 </Button>
-                                <Button size="sm" wrap icon={CheckIcon} loading={busy} onClick={() => onDecide(true, null)}>
+                                <Button size="sm" wrap icon={CheckIcon} loading={busy} onClick={() => decide(true, null)}>
                                     {conflicts > 0
                                         ? t('requests.approveRemoving', { n: conflicts })
                                         : item.type === 'role'

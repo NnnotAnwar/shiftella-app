@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
 /**
  * Horizontal bars for one measure across categories (absence types, weekdays,
@@ -19,7 +19,7 @@ export function BarList({ rows, ariaLabel, highlightMax = false }: { rows: BarRo
     const max = Math.max(0, ...rows.map((r) => r.value));
     return (
         <ul aria-label={ariaLabel} className="space-y-1.5">
-            {rows.map((r) => {
+            {rows.map((r, i) => {
                 const pct = max > 0 ? (r.value / max) * 100 : 0;
                 const top = highlightMax && r.value === max && max > 0;
                 return (
@@ -30,8 +30,8 @@ export function BarList({ rows, ariaLabel, highlightMax = false }: { rows: BarRo
                         </span>
                         <span className="h-2.5 rounded-full bg-ink/5 dark:bg-white/6">
                             <span
-                                className={`block h-full rounded-full ${top ? 'bg-emerald-700 dark:bg-emerald-500' : 'bg-emerald-700/75 dark:bg-emerald-600'}`}
-                                style={{ width: `${Math.max(pct, r.value > 0 ? 2 : 0)}%` }}
+                                className={`chart-row block h-full rounded-full transition-[width] duration-500 ${top ? 'bg-emerald-700 dark:bg-emerald-500' : 'bg-emerald-700/75 dark:bg-emerald-600'}`}
+                                style={{ width: `${Math.max(pct, r.value > 0 ? 2 : 0)}%`, '--i': i } as CSSProperties}
                             />
                         </span>
                         <span className="text-small-strong tabular-nums text-ink dark:text-white">{r.display}</span>

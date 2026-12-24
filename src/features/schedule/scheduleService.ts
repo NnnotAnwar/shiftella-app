@@ -26,6 +26,11 @@ const SELECT = '*, profiles:user_id(username, first_name, last_name)';
 /** Ids per delete request (each uuid is ~37 characters of URL). */
 const REMOVE_CHUNK = 150;
 
+/** Publish one location only; null = the shifts without a location. */
+export interface PublishScope {
+    locationId: string | null;
+}
+
 export const scheduleService = {
     /** Planned shifts starting in [startISO, endISO). Paged: a big team's month
      *  passes PostgREST's 1000-row cap, which cut the rota, its export and
@@ -135,8 +140,12 @@ export const scheduleService = {
 
     /** Publish every draft in [startISO, endISO) — members can then see them.
      *  The RPC also notifies every member whose shifts went live. */
-    async publishMonth(startISO: string, endISO: string): Promise<void> {
-        const { error } = await supabase.rpc('publish_schedule', { p_from: startISO, p_to: endISO });
+    async publishMonth(startISO: string, endISO: string, only?: PublishScope): Promise<void> {
+        const { error } = await supabase.rpc('publish_schedule', {
+            p_from: startISO,
+            p_to: endISO,
+            ...(only && (only.locationId ? { p_location_id: only.locationId } : { p_unassigned: true })),
+        });
         if (error) throw new Error(error.message);
     },
 

@@ -4,6 +4,25 @@ What changed in Shiftella for its users, newest first. The same notes, in Czech,
 
 <!-- Generated from the published What’s new posts (npx jiti tools/update-changelog.ts) — do not edit by hand. -->
 
+## 1.17.8 — 2026-12-24
+
+**Publish each location’s rota on its own.** The button is now right under the rota, and the whole app moves more smoothly.
+
+### New
+
+- Every location with drafts now has a Publish button under its rota. It publishes only that location’s drafts and stays at the bottom of the screen, so you don’t have to scroll up. The button above the rotas still publishes every location at once.
+- The app now uses motion to show what changed: lists rearrange smoothly, published shifts are marked one after another in the rota, and a new look opens from where you tap. If your device is set to reduce motion, only gentle fades remain.
+
+### Improved
+
+- On a phone, pull a dialog down to close it.
+- Choose the language with one tap in Settings and in the More menu.
+- On the web, the Refresh button also loads a new version of the app if one has come out.
+
+### Fixed
+
+- Labels in the bottom bar no longer break on narrow phones.
+
 ## 1.17.7 — 2026-12-24
 
 **Errors now reach us on their own.** When the app crashes, we find out without you having to write, and we check that Shiftella is up every five minutes.

@@ -26,6 +26,7 @@ import { type Shift } from '@shared/types';
 type TranslateFn = ReturnType<typeof useTranslation>;
 import { NotificationsBell } from '@features/notifications/NotificationsBell';
 import { RefreshButton } from './RefreshButton';
+import { Swap } from '@shared/motion/pieces';
 
 /**
  * Sidebar
@@ -138,7 +139,7 @@ function SidebarNavSection({
               aria-current={active ? 'page' : undefined}
               className={`group flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-meta transition-all ${
                 active
-                  ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/30'
+                  ? 'glide-active bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/30'
                   : 'text-ink-soft dark:text-slate-400 hover:bg-white/60 dark:hover:bg-white/5 hover:text-ink dark:hover:text-white'
               }`}
             >
@@ -159,7 +160,7 @@ function SidebarNavSection({
                     active ? 'bg-white/25 text-white' : 'bg-emerald-500 text-white'
                   }`}
                 >
-                  {item.badgeCount}
+                  <Swap value={item.badgeCount} />
                 </span>
               )}
             </Link>
@@ -403,7 +404,7 @@ function CollapsedRail({
 
       {divider}
 
-      <nav className="flex-1 min-h-0 w-full overflow-y-auto scrollbar-hide flex flex-col items-center gap-0.5" aria-label={t('nav.menu')}>
+      <nav className="glide [--chip:var(--color-emerald-600)] [--chip-radius:0.75rem] [--chip-shadow:0_4px_10px_-4px_var(--color-emerald-600)] flex-1 min-h-0 w-full overflow-y-auto scrollbar-hide flex flex-col items-center gap-0.5" aria-label={t('nav.menu')}>
         {groups.map((items, gi) => (
           <div key={gi} className="contents">
             {gi > 0 && divider}
@@ -417,7 +418,7 @@ function CollapsedRail({
                     to={item.route}
                     aria-label={item.label}
                     aria-current={active ? 'page' : undefined}
-                    className={`${RAIL_BTN} ${active ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/25' : RAIL_IDLE}`}
+                    className={`${RAIL_BTN} ${active ? 'glide-active bg-emerald-600 text-white shadow-md shadow-emerald-600/25' : RAIL_IDLE}`}
                   >
                     <item.icon weight={active ? 'fill' : 'regular'} className="size-4.5" />
                     {item.badgeCount > 0 ? (
@@ -508,6 +509,7 @@ export function Sidebar({ onLocationSelect, onOpenSearch }: SidebarProps) {
 
   return (
     <header
+      data-frosted-bar
       className={`sticky top-0 z-50 w-full text-ink dark:text-slate-100 flex flex-col transition-all duration-300
         max-md:bg-white/75 max-md:dark:bg-slate-950/70 max-md:backdrop-blur-xl max-md:border-b max-md:border-white/70 max-md:dark:border-white/5
         md:glass md:top-[calc(0.75rem+env(safe-area-inset-top,0px))] md:m-3 md:h-[calc(100dvh-1.5rem-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px))] md:shrink-0 md:rounded-2xl ${collapsed ? 'md:w-16' : 'md:w-64'}`}
@@ -576,7 +578,7 @@ export function Sidebar({ onLocationSelect, onOpenSearch }: SidebarProps) {
         ) : (
           <div className="hidden md:flex md:flex-col flex-1 min-h-0">
             {/* Scrollable region: search → profile → hero → nav. Footer stays pinned. */}
-            <div className="flex-1 min-h-0 overflow-y-auto emerald-scrollbar -mx-1 px-1">
+            <div className="glide flex-1 min-h-0 overflow-y-auto emerald-scrollbar -mx-1 px-1 [--chip:var(--color-emerald-500)] [--chip-radius:0.5rem] [--chip-shadow:0_4px_10px_-3px_var(--color-emerald-500)]">
               {/* SEARCH — opens the ⌘K command palette; the kbd hint makes it discoverable */}
               <button
                 onClick={onOpenSearch}

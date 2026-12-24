@@ -31,7 +31,7 @@ import { useNotificationPrefs } from '@features/notifications/notificationPrefs'
 import { TelegramSettings } from '@features/notifications/telegram/TelegramSettings';
 import { useBiometricEnabled, setBiometricEnabled } from '@features/auth/biometricSetting';
 import { Select } from '@shared/components/Select';
-import { LANGUAGES } from '@shared/i18n/translations';
+import { LanguagePicker } from '@shared/components/LanguagePicker';
 import { PageHeader } from '@shared/components/PageHeader';
 import { APP_NAME, SUPPORT_EMAIL } from '@shared/brand';
 import { canManageBilling } from '@features/billing/useBilling';
@@ -56,16 +56,13 @@ function Segmented<T extends string>({
   value,
   onChange,
   options,
-  wrapOnPhone = false,
 }: {
   value: T;
   onChange: (value: T) => void;
   options: { value: T; label: string }[];
-  /** Two per row on phones, so long labels (language names) show in full. */
-  wrapOnPhone?: boolean;
 }) {
   return (
-    <div className={`segmented w-full ${wrapOnPhone ? 'grid grid-cols-2 sm:flex' : 'flex'}`}>
+    <div className="segmented flex w-full">
       {options.map((o) => {
         const active = o.value === value;
         return (
@@ -136,7 +133,7 @@ function Toggle({ checked, onChange, disabled }: { checked: boolean; onChange: (
       onClick={() => onChange(!checked)}
       className={`relative w-9 h-5 rounded-full transition-colors shrink-0 disabled:opacity-40 ${checked ? 'bg-emerald-500' : 'bg-gray-300 dark:bg-gray-600'}`}
     >
-      <span className={`absolute top-0.5 left-0.5 size-4 rounded-full bg-white shadow-sm transition-transform ${checked ? 'translate-x-4' : ''}`} />
+      <span className={`absolute top-0.5 left-0.5 size-4 rounded-full bg-white shadow-sm transition-transform duration-300 ease-(--ease-spring) ${checked ? 'translate-x-4' : ''}`} />
     </button>
   );
 }
@@ -153,7 +150,7 @@ function ToggleRow({ label, checked, onChange, disabled }: { label: string; chec
 
 export default function SettingsPage() {
   const { theme, setTheme, resolvedTheme, comboKey, setComboKey } = useTheme();
-  const { language, setLanguage, timeFormat, setTimeFormat, defaultLocationId, setDefaultLocationId, t } =
+  const { timeFormat, setTimeFormat, defaultLocationId, setDefaultLocationId, t } =
     usePreferences();
   const { locations } = useShiftContext();
   const { user, logout } = useAuthContext();
@@ -274,12 +271,7 @@ export default function SettingsPage() {
         <h3 className="px-1 text-eyebrow text-ink-soft dark:text-slate-400">{t('settings.preferences')}</h3>
         <div className={`${cardClass} overflow-hidden divide-y divide-ink/5 dark:divide-white/6`}>
           <Setting label={t('settings.language')}>
-            <Segmented
-              value={language}
-              onChange={setLanguage}
-              options={LANGUAGES.map((l) => ({ value: l.code, label: l.label }))}
-              wrapOnPhone
-            />
+            <LanguagePicker />
           </Setting>
 
           <Setting label={t('settings.timeFormat')} hint={t('settings.timeFormat.hint')}>

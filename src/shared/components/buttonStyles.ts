@@ -9,8 +9,8 @@ export type Variant = 'primary' | 'danger' | 'secondary' | 'tonal' | 'ghost';
 export type Size = 'sm' | 'md' | 'lg' | 'xl';
 
 export const BASE =
-    'inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-all ' +
-    'active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none select-none';
+    'inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-all duration-200 ease-(--ease-spring) ' +
+    'active:scale-[0.97] active:duration-75 disabled:opacity-50 disabled:pointer-events-none select-none';
 
 /**
  * One line by default; `wrap` lets a long label (uk/sk at 320 px) break onto a

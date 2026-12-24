@@ -9,6 +9,7 @@ import { useShiftConfirmations } from './useShiftConfirmations';
 import { useShiftSwaps } from '../swaps/useShiftSwaps';
 import { useEntitlements, useUpgradeNudge } from '@features/billing/useBilling';
 import { personName } from '../swaps/types';
+import { DrawnCheck } from '@shared/motion/pieces';
 
 /**
  * --- UPCOMING SHIFTS (member) ---
@@ -89,7 +90,7 @@ export function UpcomingShifts({
             {upcoming.length === 0 ? (
                 <p className="px-1 py-2 text-meta text-ink-soft dark:text-slate-400">{t('confirm.none')}</p>
             ) : (
-                <ul className="max-h-96 space-y-1 overflow-y-auto overscroll-contain pr-0.5">
+                <ul className="motion-list relative max-h-96 space-y-1 overflow-y-auto overscroll-contain pr-0.5">
                     {upcoming.map((s) => {
                         const d = new Date(s.starts_at);
                         const done = confirmedIds.has(s.id);
@@ -107,7 +108,7 @@ export function UpcomingShifts({
                                             on ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-ink/25 dark:border-white/25'
                                         }`}
                                     >
-                                        {on && <CheckIcon weight="bold" className="size-3" />}
+                                        {on && <DrawnCheck className="size-3" />}
                                     </span>
                                 )}
                                 <span className="flex h-9 w-10 shrink-0 flex-col items-center justify-center rounded-lg bg-ink/5 dark:bg-white/6">

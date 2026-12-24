@@ -193,7 +193,7 @@ export function AvailabilityCard({ user }: { user: User }) {
             {entries.length === 0 ? (
                 !open && <p className="mt-2 px-1 text-meta text-ink-soft dark:text-slate-400">{t('avail.empty')}</p>
             ) : (
-                <ul className="mt-2.5 space-y-1">
+                <ul className="motion-list mt-2.5 space-y-1">
                     {entries.map((e) => {
                         const cant = e.kind === 'unavailable';
                         const win = availabilityWindow(e);

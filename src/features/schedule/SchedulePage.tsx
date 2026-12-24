@@ -288,7 +288,8 @@ export default function SchedulePage() {
     });
 
     const shifts = useMemo(() => scheduleQ.data ?? [], [scheduleQ.data]);
-    const restOn = ent.can('restRules');
+    // The warnings below are for whoever plans the rota: someone who only views it can't act on them.
+    const restOn = ent.can('restRules') && canManage;
     const teamView = canObserve && activeTab === 'team';
     // Labour-law warnings (12 h shifts, DPP / DPČ hours, overtime, rota notice) — the
     // same Business feature as the rest rules; warnings only (./labourRules.ts).

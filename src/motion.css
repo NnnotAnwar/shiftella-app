@@ -157,7 +157,7 @@
 
 /* <Rolling>: each digit is a strip of 0-9 behind a one-line window. The real
    text is in the page once (sr-only); this takes the width plain text would. */
-.roll-text::before { content: attr(data-text); white-space: pre-wrap; }
+.roll-text::before { content: attr(data-text); white-space: pre; }
 .roll-digit { position: relative; display: inline-block; clip-path: inset(0 -1px); }
 .roll-digit::before { content: "0"; visibility: hidden; }
 .roll-digit::after {

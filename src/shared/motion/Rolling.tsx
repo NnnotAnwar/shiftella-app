@@ -12,7 +12,8 @@ const PARTS = /\d|\D+/g;
 export function Rolling({ value }: { value: string }) {
     const parts = value.match(PARTS) ?? [];
     return (
-        <span className="relative">
+        // nowrap: Safari counts the drawn digits too narrow and broke "7h 1 m" in two.
+        <span className="relative whitespace-nowrap">
             <span className="sr-only">{value}</span>
             <span aria-hidden>
                 {parts.map((part, i) => {

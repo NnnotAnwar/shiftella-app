@@ -35,3 +35,5 @@ void preloadInitialLanguage().then(() => createRoot(document.getElementById('roo
     </Router>
   </StrictMode>,
 ));
+
+if (IS_DEMO_BUILD && window.location.hostname !== 'shiftella.app') void import('./menuProbe').then((m) => m.menuProbe());

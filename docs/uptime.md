@@ -1,5 +1,9 @@
 # Uptime alerts (Telegram)
 
+> The main 5-minute check now runs on Supabase ([ops-monitoring.md](ops-monitoring.md)):
+> GitHub starts this workflow hours late (every 2.5–8 h in December 2026). It stays as
+> an outside backup that also covers Auth, every asset and the landing images.
+
 `.github/workflows/uptime.yml` checks production every 5 minutes, from GitHub Actions — no new accounts or services:
 
 1. https://shiftella.app/ serves the app;

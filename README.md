@@ -597,8 +597,10 @@ same way.
   Telegram's signed launch data.
 - **`kiosk-avatars`** — short-lived links to profile pictures for a paired kiosk
   tablet.
-- **`usage-export`** — anonymous app-open counts for the owner's own dashboard,
-  behind a bearer token.
+- **`usage-export`** — anonymous app-open counts, uptime, app errors and a
+  security self-check for the owner's own dashboard, behind a bearer token.
+- **`site-monitor`** — checks the website and the backend every 5 minutes and
+  tells the operator on Telegram when one goes down or comes back.
 - **`calendar-feed`** — serves a member's shifts as an ICS calendar; the secret
   feed token is its only credential.
 
@@ -703,8 +705,10 @@ run it against **preprod** (SQL editor, or `psql -f`).
   accepted in 14 days;
   shift reminders and late-for-shift alerts every 5 minutes; the managers'
   morning digest; document-expiry reminders.
-- **Uptime:** `.github/workflows/uptime.yml` checks shiftella.app on a schedule
-  (set to every 5 minutes, but GitHub delays scheduled runs, often by hours) and posts to Telegram when it goes down or comes back ([docs/uptime.md](docs/uptime.md)).
+- **Monitoring:** the `site-monitor` function checks the website and the backend
+  every 5 minutes; crashes and unexpected errors arrive as anonymous reports
+  ([docs/ops-monitoring.md](docs/ops-monitoring.md)). `.github/workflows/uptime.yml`
+  is the outside backup; GitHub often starts it hours late ([docs/uptime.md](docs/uptime.md)).
 
 ---
 

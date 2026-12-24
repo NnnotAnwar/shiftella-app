@@ -14,6 +14,10 @@
 //   • `to` defaults to today (Europe/Prague), `from` to 30 days before `to`,
 //     clamped to today − 400 days (retention). Bad dates → 400 {"error"}.
 //   • GET only; Cache-Control: no-store.
+//
+// GET …/usage-export?view=health&days=30   (same bearer)
+//   → public.ops_health(): uptime, anonymous app errors, cron jobs and the
+//     security self-check (docs/ops-monitoring.md). days: 1–90, default 30.
 // =============================================================================
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
@@ -41,12 +45,24 @@ Deno.serve(async (req) => {
     const given = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
     if (secret.length < 32 || !given || !timingSafeEqual(given, secret)) return empty(401);
 
-    const range = parseRange(new URL(req.url).searchParams, new Date());
-    if ('error' in range) return json(400, { error: range.error });
-
+    const params = new URL(req.url).searchParams;
     const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
         auth: { persistSession: false },
     });
+
+    if (params.get('view') === 'health') {
+        const days = Number(params.get('days') ?? 30);
+        if (!Number.isInteger(days) || days < 1 || days > 90) return json(400, { error: 'days must be 1–90' });
+        const { data, error } = await admin.rpc('ops_health', { p_days: days });
+        if (error) {
+            console.error('usage-export health failed', error.message);
+            return json(500, { error: 'read failed' });
+        }
+        return json(200, data);
+    }
+
+    const range = parseRange(params, new Date());
+    if ('error' in range) return json(400, { error: range.error });
 
     const rows: RawRow[] = [];
     for (let offset = 0; ; offset += PAGE) {

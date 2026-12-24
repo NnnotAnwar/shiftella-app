@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter, HashRouter } from 'react-router-dom';
 import { IS_DEMO_BUILD } from '@shared/demoBuild';
 import { applyInitialHtmlLang, preloadInitialLanguage } from '@shared/preferences/PreferencesContext';
+import { installErrorReports } from '@shared/errors/errorReport';
 import App from './App.tsx';
 import '@fontsource-variable/inter';
 import './fonts.css';
@@ -16,6 +17,7 @@ import './App.css';
  * It mounts the React app into the HTML 'root' element.
  */
 
+installErrorReports();
 applyInitialHtmlLang();
 
 // The public demo (/demo/) routes in the hash, so a reload never needs a server fallback.

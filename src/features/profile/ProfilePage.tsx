@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { GearIcon, PencilSimpleIcon, CheckIcon, ClockUserIcon } from '@phosphor-icons/react';
 import { useAuthContext } from '@features/auth/AuthContext';
@@ -19,7 +19,9 @@ export default function ProfilePage() {
   const { userId } = useParams();
   const { user: currentUser } = useAuthContext();
   const t = useTranslation();
-  const [isEditing, setIsEditing] = useState(false);
+  // /profile?edit opens straight in the editor (Colleagues → "Add my contacts").
+  const [params] = useSearchParams();
+  const [isEditing, setIsEditing] = useState(() => params.has('edit'));
 
   const targetId = userId ?? currentUser?.id;
   const isSelf = !!currentUser && targetId === currentUser.id;

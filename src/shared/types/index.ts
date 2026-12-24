@@ -23,6 +23,8 @@ export const ProfileSchema = z.object({
   }),
   organization_id: z.string(), // The company this user belongs to
   username_changed_at: z.string().nullable().optional(), // last username change (7-day self-service limit)
+  phone: z.string().nullable().optional(), // contact phone, E.164; visible to the organization
+  telegram_username: z.string().nullable().optional(), // without @; not the bot link
   manager_id: z.string().nullable().optional(), // the manager this member reports to (rota scoping)
   // The member's organization role (custom roles, #124): its name/colour are
   // what people see; `role` above stays the LEVEL that drives the hierarchy.

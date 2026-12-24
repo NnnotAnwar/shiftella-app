@@ -4,6 +4,8 @@ import {
     ClockIcon,
     LockIcon,
     PaperPlaneTiltIcon,
+    PhoneIcon,
+    TelegramLogoIcon,
     HourglassMediumIcon,
     XCircleIcon,
 } from '@phosphor-icons/react';
@@ -29,6 +31,7 @@ export function ProfileEditor() {
         user, isStaff,
         username, setUsername, busyUser, userErr, userSaved, usernameLocked, nextAllowedStr, usernameDirty, saveUsername,
         firstName, setFirstName, lastName, setLastName, busyName, nameErr, nameSaved, nameDirty, saveName,
+        phone, setPhone, telegram, setTelegram, busyContacts, contactsErr, contactsSaved, contactsDirty, saveContacts,
         latestRequest, pending, showRequest,
         reqFirst, setReqFirst, reqLast, setReqLast, reqNote, setReqNote,
         busyReq, reqErr, submitRequest, cancelRequest, openRequest, closeRequest,
@@ -39,6 +42,72 @@ export function ProfileEditor() {
 
     return (
         <div className="space-y-4">
+            {/* CONTACTS — optional; the whole organization sees them */}
+            <form
+                onSubmit={(e) => {
+                    e.preventDefault();
+                    if (Capacitor.isNativePlatform()) {
+                        Keyboard.hide().catch(() => { /* keyboard already hidden */ });
+                    }
+                    void saveContacts(e);
+                }}
+                noValidate
+                className="space-y-2"
+            >
+                <h3 className="px-1 text-label text-gray-400">{t('profile.editor.contacts')}</h3>
+                <div className={`${cardClass} p-5 space-y-4`}>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <div>
+                            <label htmlFor="profile-phone" className="flex items-center gap-1.5 text-small-strong text-gray-600 dark:text-gray-300 mb-1.5">
+                                <PhoneIcon weight="bold" className="w-3.5 h-3.5 text-emerald-500" />
+                                {t('profile.field.phone')}
+                            </label>
+                            <Input
+                                id="profile-phone"
+                                type="tel"
+                                inputMode="tel"
+                                autoComplete="tel"
+                                value={phone}
+                                onChange={(e) => setPhone(e.target.value)}
+                                placeholder="+420 601 234 567"
+                                maxLength={32}
+                                invalid={contactsErr?.field === 'phone'}
+                            />
+                        </div>
+                        <div>
+                            <label htmlFor="profile-telegram" className="flex items-center gap-1.5 text-small-strong text-gray-600 dark:text-gray-300 mb-1.5">
+                                <TelegramLogoIcon weight="bold" className="w-3.5 h-3.5 text-emerald-500" />
+                                {t('profile.field.telegram')}
+                            </label>
+                            <Input
+                                id="profile-telegram"
+                                value={telegram}
+                                onChange={(e) => setTelegram(e.target.value)}
+                                placeholder="@username"
+                                autoCapitalize="none"
+                                autoCorrect="off"
+                                autoComplete="off"
+                                spellCheck={false}
+                                maxLength={64}
+                                invalid={contactsErr?.field === 'telegram'}
+                            />
+                        </div>
+                    </div>
+                    <p className="text-caption text-gray-400">{t('profile.editor.contactsHint')}</p>
+
+                    <FormError message={contactsErr?.message ?? null} />
+                    {contactsSaved && !contactsErr && !contactsDirty && (
+                        <p className="flex items-center gap-1.5 text-small-strong text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/20 rounded-xl px-3 py-2">
+                            <CheckCircleIcon weight="fill" className="w-4 h-4" /> {t('profile.editor.contactsUpdated')}
+                        </p>
+                    )}
+
+                    <Button type="submit" size="lg" fullWidth loading={busyContacts} disabled={!contactsDirty}>
+                        {busyContacts ? t('common.saving') : t('profile.editor.saveContacts')}
+                    </Button>
+                </div>
+            </form>
+
             {/* USERNAME */}
             <form
               onSubmit={(e) => {

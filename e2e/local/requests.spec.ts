@@ -25,4 +25,23 @@ test.describe('requests inbox (owner)', () => {
         await expect(page.getByText('Veronika Šťastná').first()).toBeVisible();
         await expect(page.getByText('Veronika Pokorná')).toHaveCount(0);
     });
+
+    // A declined name change used to stay in the list (the fake wrote a status the app rejects).
+    test('every request can be declined, and leaves the list', async ({ page }) => {
+        await signIn(page);
+        await page.goto('/requests');
+        const waiting = page.getByRole('listitem').filter({ has: page.getByRole('button', { name: t('requests.decline'), exact: true }) });
+        await expect(waiting.first()).toBeVisible();
+
+        for (let left = await waiting.count(); left > 0; left--) {
+            const card = waiting.first();
+            await card.getByRole('button', { name: t('requests.decline'), exact: true }).click();
+            await card.getByRole('textbox').fill('Not this time');
+            await card.getByRole('button', { name: t('requests.decline'), exact: true }).click();
+            await expect(waiting).toHaveCount(left - 1);
+        }
+
+        await page.getByRole('tab', { name: t('requests.history') }).or(page.getByRole('button', { name: t('requests.history') })).first().click();
+        await expect(page.getByRole('listitem').filter({ hasText: t('requests.typeName') }).filter({ hasText: 'Not this time' })).toHaveCount(1);
+    });
 });

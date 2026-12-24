@@ -412,6 +412,12 @@ verify_jwt = false
 enabled = true
 verify_jwt = false
 
+# Uptime checks every 5 minutes (pg_cron, service-role bearer checked inside) and
+# a public GET health check. docs/ops-monitoring.md
+[functions.site-monitor]
+enabled = true
+verify_jwt = false
+
 # Push + Telegram fan-out. Called by Database Webhooks (no user JWT), so the
 # gateway check is off — see the function header.
 [functions.send-push]

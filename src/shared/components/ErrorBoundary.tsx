@@ -1,6 +1,7 @@
 import { Component, type ReactNode, type ErrorInfo } from 'react';
 import { isLanguage, translate, type Language, type TranslationKey } from '@shared/i18n/translations';
 import { getUiLanguage } from '@shared/utils/date';
+import { reportUnexpected } from '@shared/errors/errorSink';
 
 /**
  * --- ERROR BOUNDARY ---
@@ -40,8 +41,8 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    // Surface for debugging / future error-reporting integration.
     console.error('Unhandled UI error:', error, info.componentStack);
+    reportUnexpected(error, 'render');
   }
 
   private handleReload = () => {

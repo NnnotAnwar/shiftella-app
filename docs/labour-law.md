@@ -142,7 +142,8 @@ moved from Business on 2026-12-15)
 the team rota warns while you plan. The rules are pure functions in
 `src/features/schedule/labourRules.ts` (tests next to it), loaded by
 `useLabourRules.ts` and shown by `SchedulePage` / `RosterGrid` /
-`ScheduledShiftEditor`. On Free nothing is shown.
+`ScheduledShiftEditor`. On Free nothing is shown. Only people who may change the
+rota (`rota.edit`) see them: not employees, not managers who only view it.
 
 Hours are **net** everywhere: 30 min break per started 6 h
 (`calculateNetHours`, SQL `_net_hours`), an all-day mark counts weekly hours / 5

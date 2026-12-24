@@ -306,18 +306,10 @@ function AdminPanel() {
                                 key={tab.id}
                                 onClick={() => setActiveTab(tab.id as TabType)}
                                 className={`relative flex items-center justify-center gap-1.5 flex-1 xl:flex-none px-3 rounded-[9px] text-meta font-semibold transition-all z-10 h-8 ${isActive
-                                        ? 'text-ink dark:text-white'
+                                        ? 'segment-active text-ink dark:text-white'
                                         : 'text-ink-soft hover:text-ink dark:text-slate-400 dark:hover:text-white'
                                     }`}
                             >
-                                {isActive && (
-                                    <motion.div
-                                        layoutId="admin-active-tab"
-                                        className="segment-active absolute inset-0 rounded-[9px]"
-                                        initial={false}
-                                        transition={{ type: 'spring', stiffness: 400, damping: 30 }}
-                                    />
-                                )}
                                 <tab.icon weight={isActive ? 'fill' : 'bold'} className={`size-4 relative z-10 ${isActive ? 'text-emerald-600 dark:text-emerald-300' : ''}`} />
                                 {/* Labels on phones too (three bare icons left newcomers guessing); only
                                     the Superadmin's fourth tab pushes them back to icon-only. */}

@@ -177,7 +177,7 @@ export function KioskDevicesPanel({ locationId, locations }: { locationId?: stri
             ) : list.length === 0 ? (
                 noLocations ? <NoLocationsHint variant="inline" /> : <p className="text-caption text-ink-soft dark:text-slate-400">{t('kiosk.noTablets')}</p>
             ) : (
-                <ul className="divide-y divide-ink/5 dark:divide-white/5">
+                <ul className="motion-list divide-y divide-ink/5 dark:divide-white/5">
                     {list.map((d) => {
                         const expired = !d.paired_at && (!d.code_expires_at || Date.parse(d.code_expires_at) < now);
                         return (

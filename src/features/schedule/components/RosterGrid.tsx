@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { XIcon, LightningIcon, EraserIcon, WarningIcon } from '@phosphor-icons/react';
 import type { ScheduledShift } from '@shared/types';
@@ -6,6 +6,7 @@ import { weekdayShortLabels, formatTime } from '@shared/utils/date';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
 import type { Availability } from '@features/availability/types';
 import { availabilityWindow } from '@features/availability/availabilityLogic';
+import { useRotaMotion } from './useRotaMotion';
 
 /** Compact 24h HH:MM for the dense grid cells — no AM/PM suffix to wrap
  *  (the calendar view and exports still honour the 12h/24h preference). */
@@ -128,6 +129,8 @@ export function RosterGrid({ monthKey, rows, shifts, code, canManage, onCellTap,
         };
     }, [fillMenu]);
 
+    const { live, wave } = useRotaMotion(monthKey, shifts);
+
     const [year, month] = monthKey.split('-').map(Number);
     const daysInMonth = new Date(year, month, 0).getDate();
     const todayKey = isoDate(new Date());
@@ -186,7 +189,7 @@ export function RosterGrid({ monthKey, rows, shifts, code, canManage, onCellTap,
             {/* One scroll container for both bands; each table is full-width with
                 table-fixed + equal (padded) column counts, so it fills the card
                 on desktop while both bands stay perfectly aligned. */}
-            <div className="overflow-x-auto emerald-scrollbar">
+            <div className={`overflow-x-auto emerald-scrollbar ${live ? 'rota-live' : ''} ${wave ? 'rota-wave' : ''}`}>
                 <div className="min-w-2xl">
                     {bands.map((days, bi) => (
                         <table key={bi} className={`w-full border-collapse text-center table-fixed ${bi > 0 ? 'border-t-4 border-gray-100 dark:border-gray-800' : ''}`}>
@@ -315,7 +318,7 @@ export function RosterGrid({ monthKey, rows, shifts, code, canManage, onCellTap,
                                                     </span>
                                                 </span>
                                             </td>
-                                            {days.map((d) => {
+                                            {days.map((d, di) => {
                                                 const items = memberDays?.get(d.key) ?? [];
                                                 const has = items.length > 0;
                                                 const allDay = has && items.every((s) => s.all_day || !!isLetter?.(s));
@@ -363,11 +366,11 @@ export function RosterGrid({ monthKey, rows, shifts, code, canManage, onCellTap,
                                                         )}
                                                         {has &&
                                                             (allDay ? (
-                                                                <span className={`inline-block w-5.5 h-5.5 rounded-lg bg-emerald-500 text-white text-caption font-bold leading-5.5 shadow-sm shadow-emerald-500/30 ${items.some((s) => !s.published) ? 'opacity-50 ring-1 ring-emerald-600 ring-dashed' : ''} ${rest.length > 0 ? 'ring-2! ring-rose-500!' : amber ? 'ring-2! ring-amber-400!' : ''}`}>
+                                                                <span style={{ '--c': di, '--r': ri } as CSSProperties} className={`rota-chip inline-block w-5.5 h-5.5 rounded-lg bg-emerald-500 text-white text-caption font-bold leading-5.5 shadow-sm shadow-emerald-500/30 ${items.some((s) => !s.published) ? 'opacity-50 ring-1 ring-emerald-600 ring-dashed' : ''} ${rest.length > 0 ? 'ring-2! ring-rose-500!' : amber ? 'ring-2! ring-amber-400!' : ''}`}>
                                                                     {code || '✓'}
                                                                 </span>
                                                             ) : (
-                                                                <span className={`inline-block rounded-md bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300 text-[9px] font-bold px-0.5 py-0.5 leading-[1.15] tabular-nums ${items.some((s) => !s.published) ? 'opacity-50' : ''} ${flag}`}>
+                                                                <span style={{ '--c': di, '--r': ri } as CSSProperties} className={`rota-chip inline-block rounded-md bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300 text-[9px] font-bold px-0.5 py-0.5 leading-[1.15] tabular-nums ${items.some((s) => !s.published) ? 'opacity-50' : ''} ${flag}`}>
                                                                     {hm(items[0].starts_at)}
                                                                     <br />
                                                                     {hm(items[0].ends_at)}
@@ -418,7 +421,7 @@ export function RosterGrid({ monthKey, rows, shifts, code, canManage, onCellTap,
                         <div className="fixed inset-0 z-90" onClick={() => setFillMenu(null)} />
                         <div
                             style={{ position: 'fixed', left: fillMenu.left, top: fillMenu.top }}
-                            className="glass glass-menu z-100 w-72 rounded-xl py-1"
+                            className="motion-popup glass glass-menu z-100 w-72 rounded-xl py-1"
                         >
                             <p className="px-3 pt-1.5 pb-1 text-micro text-gray-400 truncate">{fillMenu.name}</p>
                             {/* Choosing a pattern REPLACES the member's all-day fills here. */}

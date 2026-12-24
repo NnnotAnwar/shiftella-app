@@ -91,7 +91,7 @@ export function ShiftNoteCard() {
             </div>
 
             {notes.length > 0 && (
-                <ul className="mt-1.5 space-y-1">
+                <ul className="motion-list mt-1.5 space-y-1">
                     {notes.map((n) => (
                         <li key={n.id} className="flex items-start gap-2">
                             <div className="min-w-0 flex-1">

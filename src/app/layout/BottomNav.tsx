@@ -54,7 +54,7 @@ function MiniSegmented<T extends string>({
     options: { value: T; label: string }[];
 }) {
     return (
-        <div className="flex gap-1 rounded-xl bg-gray-100 dark:bg-gray-800 p-1">
+        <div className="segmented flex w-full">
             {options.map((o) => {
                 const active = o.value === value;
                 return (
@@ -62,9 +62,9 @@ function MiniSegmented<T extends string>({
                         key={o.value}
                         onClick={() => onChange(o.value)}
                         aria-pressed={active}
-                        className={`flex-1 px-2 py-1.5 rounded-lg text-small-strong transition-colors ${
+                        className={`flex-1 px-2 py-1.5 rounded-[9px] text-small-strong transition-colors ${
                             active
-                                ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm'
+                                ? 'segment-active text-ink dark:text-white'
                                 : 'text-gray-500 dark:text-gray-400'
                         }`}
                     >
@@ -257,7 +257,7 @@ export function BottomNav() {
                 className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-white/70 bg-white/75 backdrop-blur-xl dark:border-white/5 dark:bg-slate-950/75 pb-[env(safe-area-inset-bottom)]"
             >
                 {/* On narrow phones a tab is as wide as its label needs, so no word breaks. */}
-                <div className="flex items-stretch justify-around h-14">
+                <div className="glide flex items-stretch justify-around h-14 [--chip:color-mix(in_srgb,var(--color-emerald-500)_15%,transparent)] [--chip-radius:999px] [--chip-shadow:none]">
                     {items.map((item) => {
                         // While the sheet is open, the bar shows nothing as active
                         // (only "More" is lit) — fixes the double-highlight.
@@ -273,7 +273,7 @@ export function BottomNav() {
                                 }`}
                             >
                                 {/* Active capsule echoes the desktop sidebar's selected row. */}
-                                <span className={`flex h-7 w-12 items-center justify-center rounded-full transition-colors ${active ? 'bg-emerald-500/15' : ''}`}>
+                                <span className={`flex h-7 w-12 items-center justify-center rounded-full transition-colors ${active ? 'glide-active bg-emerald-500/15' : ''}`}>
                                     <item.icon weight={active ? 'fill' : 'regular'} className="size-5" />
                                 </span>
                                 <span className={`px-0.5 text-caption leading-tight whitespace-nowrap ${active ? 'font-semibold' : ''}`}>{item.shortLabel}</span>
@@ -292,7 +292,7 @@ export function BottomNav() {
                     >
                         {/* Icon + badge share a relative wrapper, so the badge pins to
                             the icon's corner instead of a fragile 50%-based offset. */}
-                        <span className={`relative flex h-7 w-12 items-center justify-center rounded-full transition-colors ${moreActive ? 'bg-emerald-500/15' : ''}`}>
+                        <span className={`relative flex h-7 w-12 items-center justify-center rounded-full transition-colors ${moreActive ? 'glide-active bg-emerald-500/15' : ''}`}>
                             <DotsThreeOutlineIcon weight={moreActive ? 'fill' : 'regular'} className="size-5" />
                             {!menuOpen && moreBadge > 0 && (
                                 // Starts just right of the icon's centre and sits above it, so it

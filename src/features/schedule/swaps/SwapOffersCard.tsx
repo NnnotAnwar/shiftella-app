@@ -53,7 +53,7 @@ export function SwapOffersCard({ user, locationName }: { user: User; locationNam
                 <ArrowsLeftRightIcon weight="bold" className="size-4 text-emerald-600 dark:text-emerald-300" />
                 <h2 className="text-card-title text-ink dark:text-white">{t('swap.title')}</h2>
             </header>
-            <ul className="space-y-1">
+            <ul className="motion-list space-y-1">
                 {mineTaken.map((s) =>
                     row(
                         s,

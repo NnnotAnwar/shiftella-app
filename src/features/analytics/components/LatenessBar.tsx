@@ -14,7 +14,7 @@ export function LatenessBar({ lateness }: { lateness: Lateness }) {
     if (!total) return null;
     return (
         <div>
-            <div className="flex h-3 gap-0.5 overflow-hidden rounded-full" role="img" aria-label={LATE_BUCKETS.map((b) => `${t(b.labelKey)}: ${lateness[b.key]}`).join(', ')}>
+            <div className="chart-row flex h-3 gap-0.5 overflow-hidden rounded-full" role="img" aria-label={LATE_BUCKETS.map((b) => `${t(b.labelKey)}: ${lateness[b.key]}`).join(', ')}>
                 {LATE_BUCKETS.filter((b) => lateness[b.key] > 0).map((b) => (
                     <span key={b.key} className={`${b.fill} h-full first:rounded-l-full last:rounded-r-full`} style={{ flexGrow: lateness[b.key], flexBasis: 0, minWidth: 4 }} />
                 ))}

@@ -142,7 +142,7 @@ export function DataTable<T>({
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-ink/5 dark:divide-white/5 text-ink dark:text-slate-100">
+        <tbody className="motion-list divide-y divide-ink/5 dark:divide-white/5 text-ink dark:text-slate-100">
           {showSkeleton
             ? Array.from({ length: 6 }).map((_, r) => (
                 <tr key={`skeleton-${r}`}>
@@ -254,7 +254,7 @@ function DataCards<T>({
   const footerCols = columns.filter((c) => c !== primary && c.footer !== undefined && c.footer !== null && c.footer !== '');
 
   return (
-    <div className="glass rounded-2xl overflow-hidden divide-y divide-ink/5 dark:divide-white/5 text-ink dark:text-slate-100">
+    <div className="motion-list glass rounded-2xl overflow-hidden divide-y divide-ink/5 dark:divide-white/5 text-ink dark:text-slate-100">
       {rows.map((row) => (
         <div
           key={rowKey(row)}

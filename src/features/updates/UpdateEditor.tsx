@@ -165,7 +165,7 @@ export function UpdateEditor({ post, onDone, onDelete }: { post?: AppUpdate; onD
                 <Input value={text.title} onChange={(e) => setText({ title: e.target.value })} placeholder={t('updates.fieldTitle')} aria-label={t('updates.fieldTitle')} className="px-3 py-2 font-semibold" />
                 <Input value={text.summary} onChange={(e) => setText({ summary: e.target.value })} placeholder={t('updates.fieldSummary')} aria-label={t('updates.fieldSummary')} className="px-3 py-2" />
 
-                <ol className="space-y-2">
+                <ol className="motion-list space-y-2">
                     {text.items.map((item, idx) => (
                         <li key={idx} className="flex items-start gap-1.5">
                             <Select size="sm" value={item.kind} onChange={(e) => setItem(idx, { kind: e.target.value as UpdateKind })} aria-label={t(KINDS.find((k) => k.kind === item.kind)!.labelKey)} className="w-28 shrink-0">
@@ -208,7 +208,7 @@ export function UpdateEditor({ post, onDone, onDelete }: { post?: AppUpdate; onD
                     className="mr-auto inline-flex items-center gap-2 rounded-lg py-1 text-meta font-semibold text-ink dark:text-white"
                 >
                     <span aria-hidden className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${published ? 'bg-emerald-500' : 'bg-gray-300 dark:bg-gray-600'}`}>
-                        <span className={`absolute top-0.5 left-0.5 size-4 rounded-full bg-white shadow-sm transition-transform ${published ? 'translate-x-4' : ''}`} />
+                        <span className={`absolute top-0.5 left-0.5 size-4 rounded-full bg-white shadow-sm transition-transform duration-300 ease-(--ease-spring) ${published ? 'translate-x-4' : ''}`} />
                     </span>
                     {t('updates.published')}
                 </button>

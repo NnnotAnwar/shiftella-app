@@ -39,6 +39,7 @@ import { Heatmap, HeatLegend } from './components/Heatmap';
 import { BarList } from './components/BarList';
 import { LatenessBar } from './components/LatenessBar';
 import { LATE_BUCKETS, fmtPeople } from './components/chartStyles';
+import { Rolling } from '@shared/motion/Rolling';
 
 /**
  * --- OWNER ANALYTICS ---
@@ -183,7 +184,7 @@ function StatTile({ icon: I, label, value, sub }: { icon: Icon; label: string; v
                 <I weight="bold" className="size-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden />
                 {label}
             </p>
-            <p className="mt-1.5 text-metric text-ink dark:text-white">{value}</p>
+            <p className="mt-1.5 text-metric text-ink dark:text-white">{typeof value === 'string' ? <Rolling value={value} /> : value}</p>
             {sub && <p className="mt-0.5 break-words text-caption text-ink-soft dark:text-slate-400">{sub}</p>}
         </div>
     );

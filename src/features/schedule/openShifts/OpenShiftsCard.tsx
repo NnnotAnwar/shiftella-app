@@ -203,7 +203,7 @@ export function OpenShiftsCard({ user, locations, canManage }: { user: User; loc
             {relevant.length === 0 ? (
                 <p className="mt-2 px-1 text-meta text-ink-soft dark:text-slate-400">{t('open.empty')}</p>
             ) : (
-                <ul className="mt-2.5 space-y-1">
+                <ul className="motion-list mt-2.5 space-y-1">
                     {relevant.map((o) => {
                         const d = new Date(o.starts_at);
                         const mine = o.claimed_by === user.id;

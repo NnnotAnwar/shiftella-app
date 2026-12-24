@@ -91,7 +91,7 @@ function ShiftNotesInner() {
                     }
                 />
             ) : (
-                <ul className="space-y-2">
+                <ul className="motion-list space-y-2">
                     {notes.map((n) => (
                         <li key={n.id} className="glass flex items-start gap-2.5 rounded-xl px-3 py-2.5">
                             <span

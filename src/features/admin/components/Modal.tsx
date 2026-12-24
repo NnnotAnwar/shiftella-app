@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion';
+import { motion, useDragControls, useIsPresent } from 'framer-motion';
 import { CreditCardIcon, XIcon, WarningIcon } from '@phosphor-icons/react';
 import { useState, useEffect, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -18,6 +18,8 @@ import { userError } from '@shared/utils/userError';
  * independently (so a tall form + the on-screen keyboard can't push the action
  * buttons off-screen), the background scroll is locked while open, Escape and
  * backdrop close it, focus is trapped inside, and it's announced as a dialog.
+ * On phones it is a bottom sheet that follows the finger: pull it down by its
+ * header and let go to close.
  *
  * Rendered into <body> through a portal: a frosted (`glass`) ancestor has a
  * backdrop-filter, which makes it the containing block for `position: fixed`
@@ -43,7 +45,10 @@ export function Modal({
     // Below `sm` the panel is a bottom sheet, so it slides up from the edge like a
     // native sheet; on larger screens it is a centred dialog that settles in.
     // Read once per open — a modal never switches between the two while showing.
-    const [motionProps] = useState(() => (isPhone() ? SHEET_MOTION : DIALOG_MOTION));
+    const [sheet] = useState(isPhone);
+    const drag = useDragControls();
+    // On its way out it takes no more taps: the page behind is live at once.
+    const present = useIsPresent();
 
     // Android hardware back closes the modal before navigating.
     useBackHandler(true, onClose);
@@ -106,9 +111,9 @@ export function Modal({
     }, [onClose]);
 
     return createPortal(
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div className={`fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 ${present ? '' : 'pointer-events-none'}`}>
             <motion.div
-                className="absolute inset-0 bg-slate-ink/35 backdrop-blur-sm"
+                className="absolute inset-0 bg-slate-ink/35 sm:backdrop-blur-sm"
                 onClick={onClose}
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
@@ -122,10 +127,22 @@ export function Modal({
                 aria-modal="true"
                 aria-label={title}
                 tabIndex={-1}
-                {...motionProps}
+                {...(sheet ? SHEET_MOTION : DIALOG_MOTION)}
+                drag={sheet ? 'y' : false}
+                dragControls={drag}
+                dragListener={false}
+                dragConstraints={{ top: 0, bottom: 0 }}
+                dragElastic={{ top: 0, bottom: 1 }}
+                onDragEnd={(_, info) => {
+                    if (info.offset.y > 120 || info.velocity.y > 600) onClose();
+                }}
                 className={`glass glass-menu relative w-full ${wide ? 'sm:max-w-2xl' : 'max-w-md'} max-h-[90dvh] flex flex-col rounded-t-2xl sm:rounded-2xl overflow-hidden outline-none`}
             >
-                <div className="flex items-start justify-between gap-4 px-4 py-3.5 border-b border-ink/5 dark:border-white/6 shrink-0">
+                <div
+                    onPointerDown={sheet ? (e) => drag.start(e) : undefined}
+                    className="relative flex items-start justify-between gap-4 px-4 py-3.5 border-b border-ink/5 dark:border-white/6 shrink-0 max-sm:touch-none"
+                >
+                    <span aria-hidden className="absolute left-1/2 top-1.5 h-1 w-9 -translate-x-1/2 rounded-full bg-ink/15 sm:hidden dark:bg-white/20" />
                     <div className="min-w-0">
                         <h2 className="text-card-title text-ink dark:text-white break-words text-pretty">{title}</h2>
                         {subtitle && (

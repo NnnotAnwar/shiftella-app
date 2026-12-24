@@ -1,0 +1,248 @@
+/*
+ * --- MOTION ---
+ * One set of curves and durations for everything that moves; the pieces are in
+ * src/shared/motion. Rules (docs/motion.md):
+ *   - only transform / translate / scale / opacity move; leaving is shorter than arriving;
+ *   - nothing blocks a tap and nothing loops, except loading and "you're on the clock";
+ *   - a value or a tick moves only when it changes on screen, never on load;
+ *   - sideways offsets stay within the page margin (12px): past it a phone
+ *     widens the page to fit.
+ * Reduced motion is handled at the end of index.css (and in the pieces that use
+ * element.animate).
+ */
+:root {
+  --ease-out-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+  /* A damped spring: 4% past, then still. */
+  --ease-spring: linear(
+    0, 0.059, 0.194, 0.359, 0.524, 0.672, 0.793, 0.886, 0.952, 0.996, 1.022, 1.035, 1.038, 1.036, 1.031, 1.025,
+    1.019, 1.013, 1.008, 1.005, 1.002, 1
+  );
+  --motion-quick: 160ms;
+  --motion-enter: 240ms;
+  --motion-move: 320ms;
+  --motion-draw: 640ms;
+}
+
+@keyframes rise-in { from { opacity: 0; transform: translateY(8px); } }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes pop { from { transform: scale(0.6); } }
+@keyframes popup-in { from { opacity: 0; transform: translateY(-6px) scale(0.96); } }
+@keyframes draw { from { stroke-dashoffset: var(--len, 1); } }
+@keyframes grow-x { from { transform: scaleX(0); } }
+@keyframes grow-y { from { transform: scaleY(0); } }
+@keyframes fill-in { from { transform: translateX(-100%); } }
+@keyframes swap-in { from { opacity: 0; transform: translateY(0.45em); } }
+@keyframes ring-out {
+  from { opacity: 0.6; transform: scale(0.9); }
+  to { opacity: 0; transform: scale(var(--ring-to, 2.1)); }
+}
+@keyframes refuse {
+  20% { translate: -5px 0; }
+  45% { translate: 4px 0; }
+  70% { translate: -3px 0; }
+  90% { translate: 1px 0; }
+}
+
+/* Rows are measured from their list. Without this the reference point changed
+ * while a block around them was moving (a transform becomes the offsetParent). */
+@layer base { .motion-list { position: relative; } }
+
+/* --- Segmented controls and navigation: the chip glides to the chosen option ---
+ * One element, placed with CSS anchor positioning, so no control needs a script.
+ * Browsers without it keep the chip drawn on the option itself. */
+@supports (anchor-scope: --segment) {
+  .segmented,
+  .glide {
+    position: relative;
+    isolation: isolate;
+    anchor-scope: --segment;
+  }
+  .segmented .segment-active,
+  .glide .glide-active {
+    anchor-name: --segment;
+    background: transparent;
+    box-shadow: none;
+  }
+  .segmented:has(.segment-active)::before,
+  .glide:has(.glide-active)::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    position-anchor: --segment;
+    top: anchor(top);
+    left: anchor(left);
+    width: anchor-size(width);
+    height: anchor-size(height);
+    border-radius: var(--chip-radius, 9px);
+    background: var(--chip, white);
+    box-shadow: var(--chip-shadow, 0 1px 2px rgb(27 26 46 / 0.08), 0 0 0 1px rgb(27 26 46 / 0.04));
+    pointer-events: none;
+    transition-property: left, top, width, height;
+    transition-duration: var(--motion-move);
+    transition-timing-function: var(--ease-sheet);
+  }
+  .dark .segmented:has(.segment-active)::before {
+    background: var(--chip, rgb(255 255 255 / 0.12));
+    box-shadow: var(--chip-shadow, inset 0 1px 0 rgb(255 255 255 / 0.08));
+  }
+}
+
+/* --- Small moments --- */
+.motion-pop { animation: pop var(--motion-move) var(--ease-spring) both; }
+@keyframes pop-soft { from { opacity: 0; transform: scale(0.92); } }
+.motion-pop-soft { animation: pop-soft var(--motion-move) var(--ease-spring) both; }
+.motion-swap { display: inline-block; animation: swap-in var(--motion-move) var(--ease-out-soft) backwards; }
+.motion-popup { transform-origin: top; animation: popup-in 200ms var(--ease-out-soft) backwards; }
+.motion-rise { animation: rise-in var(--motion-enter) var(--ease-out-soft) backwards; }
+.motion-refuse { animation: refuse 300ms ease-out; }
+
+/* <DrawnCheck>: the tick draws itself, a ring of accent spreads and fades. */
+.drawn-check[data-just] { animation: pop var(--motion-move) var(--ease-spring) both; }
+.drawn-check[data-just] path {
+  --len: 16;
+  stroke-dasharray: 16;
+  animation: draw 280ms var(--ease-out-soft) 80ms backwards;
+}
+
+/* A ring (or two) leaving an element once: a shift started, a tick given. */
+.ring-burst::before,
+.ring-burst::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 2px solid var(--color-emerald-500);
+  pointer-events: none;
+  animation: ring-out 760ms var(--ease-out-soft) both;
+}
+.ring-burst::after { animation-delay: 160ms; }
+
+/* A light crossing a card once (the shift card waking up). */
+@keyframes sheen { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+.sheen-once {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.sheen-once::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 20%, color-mix(in srgb, var(--color-emerald-400) 34%, transparent) 50%, transparent 80%);
+  transform: translateX(-100%);
+  animation: sheen 900ms var(--ease-sheet) 80ms;
+}
+
+/* Skeletons: a soft light passes over while the content loads. */
+@keyframes skeleton-sheen { from { transform: translateX(-100%); } 60%, to { transform: translateX(100%); } }
+.skeleton {
+  --skeleton-light: rgb(255 255 255 / 0.6);
+  position: relative;
+  overflow: hidden;
+}
+.dark .skeleton { --skeleton-light: rgb(255 255 255 / 0.07); }
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, var(--skeleton-light), transparent);
+  transform: translateX(-100%);
+  animation: skeleton-sheen 1.8s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+
+/* <Rolling>: each digit is a strip of 0-9 behind a one-line window. The real
+   text is in the page once (sr-only); this takes the width plain text would. */
+.roll-text::before { content: attr(data-text); white-space: pre-wrap; }
+.roll-digit { position: relative; display: inline-block; clip-path: inset(0 -1px); }
+.roll-digit::before { content: "0"; visibility: hidden; }
+.roll-digit::after {
+  content: "0\a 1\a 2\a 3\a 4\a 5\a 6\a 7\a 8\a 9";
+  position: absolute;
+  top: 0;
+  left: 0;
+  white-space: pre;
+  transform: translateY(calc(var(--d) * -10%));
+  transition: transform 420ms var(--ease-sheet) calc(var(--i) * 20ms);
+}
+
+/* <Meter>: a full-width bar pushed left by what's missing, so filling is a transform. */
+.meter-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  transform: translateX(calc(var(--fill) - 100%));
+  transition: transform 480ms var(--ease-sheet);
+  animation: fill-in var(--motion-draw) var(--ease-sheet) backwards;
+}
+
+/* --- Charts: drawn once as they appear (--i staggers) --- */
+.chart-bar {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: grow-y 460ms var(--ease-out-soft) backwards;
+  animation-delay: calc(min(var(--i, 0), 31) * 10ms);
+}
+.chart-row {
+  transform-origin: left;
+  animation: grow-x var(--motion-draw) var(--ease-sheet) backwards;
+  animation-delay: calc(min(var(--i, 0), 8) * 28ms);
+}
+.chart-line { --len: 1; stroke-dasharray: 1; animation: draw 900ms cubic-bezier(0.65, 0, 0.35, 1) backwards; }
+.chart-late { animation: fade-in var(--motion-move) var(--ease-out-soft) 640ms backwards; }
+.chart-cell { animation: fade-in 300ms var(--ease-out-soft) backwards; animation-delay: calc(var(--i, 0) * 12ms); }
+
+/* --- Rota ---
+ * A shift put in by a tap pops into its cell. @starting-style, not an animation:
+ * the grid turns data-live on a moment after it is drawn, and the shifts already
+ * there must not all pop then. */
+.rota-live .rota-chip {
+  transition: scale 260ms var(--ease-spring), opacity 140ms ease-out;
+  @starting-style { scale: 0.4; opacity: 0; }
+}
+/* Publishing: the drafts are stamped in a wave across the month. */
+@keyframes stamp {
+  0% { transform: scale(0.8); opacity: 0.5; }
+  55% { transform: scale(1.16); opacity: 1; }
+  100% { transform: none; }
+}
+.rota-wave .rota-chip {
+  animation: stamp 420ms var(--ease-out-soft) backwards;
+  animation-delay: calc(var(--c, 0) * 22ms + var(--r, 0) * 30ms);
+}
+
+/* --- Undo toast: a line shows how long Undo is still there --- */
+@keyframes drain { to { transform: scaleX(0); } }
+.toast-drain { transform-origin: left; animation: drain var(--drain, 5s) linear both; }
+
+/* --- The bell rings when something new arrives --- */
+@keyframes bell-ring {
+  0%, 100% { transform: rotate(0); }
+  15% { transform: rotate(14deg); }
+  35% { transform: rotate(-12deg); }
+  55% { transform: rotate(8deg); }
+  75% { transform: rotate(-4deg); }
+}
+.bell-ring { transform-origin: 50% 10%; animation: bell-ring 700ms ease-in-out; }
+
+/* --- Native disclosures (landing, docs) unfold --- */
+details { interpolate-size: allow-keywords; }
+details::details-content {
+  block-size: 0;
+  opacity: 0;
+  overflow: clip;
+  transition: block-size var(--motion-enter) var(--ease-sheet), opacity 140ms ease, content-visibility var(--motion-enter) allow-discrete;
+}
+details[open]::details-content {
+  block-size: auto;
+  opacity: 1;
+  transition: block-size var(--motion-move) var(--ease-sheet), opacity 200ms ease 60ms, content-visibility var(--motion-move) allow-discrete;
+}
+
+/* --- Theme change: the new look opens as a circle from the tap (themeReveal.ts) --- */
+::view-transition-old(root),
+::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition { pointer-events: none; }

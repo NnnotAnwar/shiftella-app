@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
 import { fmtHours } from '@features/shifts/shiftStats';
 import { niceCeil, type HoursBucket } from '../analyticsLogic';
@@ -46,7 +46,7 @@ export function HoursChart({ buckets, label }: { buckets: HoursBucket[]; label: 
     const labelEvery = Math.max(1, Math.ceil(n / Math.max(1, Math.floor(plotW / 44))));
     const hb = hover !== null ? buckets[hover] : null;
 
-    const bar = (x: number, v: number, cls: string, key: string) => {
+    const bar = (x: number, v: number, cls: string, key: string, i: number) => {
         const h = Math.max(0, y(0) - y(v));
         if (h <= 0) return null;
         const r = Math.min(2, barW / 2, h);
@@ -54,7 +54,8 @@ export function HoursChart({ buckets, label }: { buckets: HoursBucket[]; label: 
         return (
             <path
                 key={key}
-                className={cls}
+                className={`chart-bar ${cls}`}
+                style={{ '--i': i } as CSSProperties}
                 d={`M${x},${y(0)}V${y(v) + r}Q${x},${y(v)} ${x + r},${y(v)}H${x + barW - r}Q${x + barW},${y(v)} ${x + barW},${y(v) + r}V${y(0)}Z`}
             />
         );
@@ -76,8 +77,8 @@ export function HoursChart({ buckets, label }: { buckets: HoursBucket[]; label: 
                         const x0 = PAD.left + i * slot + (slot - (barW * 2 + gap)) / 2;
                         return (
                             <g key={b.key} opacity={hover === null || hover === i ? 1 : 0.45}>
-                                {bar(x0, b.planned, PLANNED_FILL, 'p')}
-                                {bar(x0 + barW + gap, b.worked, WORKED_FILL, 'w')}
+                                {bar(x0, b.planned, PLANNED_FILL, 'p', i)}
+                                {bar(x0 + barW + gap, b.worked, WORKED_FILL, 'w', i)}
                                 {i % labelEvery === 0 && (
                                     <text
                                         x={PAD.left + i * slot + slot / 2 > width - 18 ? width - 2 : PAD.left + i * slot + slot / 2}

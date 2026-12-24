@@ -60,7 +60,7 @@ export function CoverageDialog({
         <Modal title={t('coverage.title')} subtitle={locationName} onClose={onClose}>
             <div className="space-y-3">
                 <p className="text-meta text-ink-soft dark:text-slate-400">{t('coverage.hint')}</p>
-                <ul className="divide-y divide-ink/5 rounded-xl bg-white/55 ring-1 ring-ink/5 dark:divide-white/6 dark:bg-white/4 dark:ring-white/6">
+                <ul className="motion-list divide-y divide-ink/5 rounded-xl bg-white/55 ring-1 ring-ink/5 dark:divide-white/6 dark:bg-white/4 dark:ring-white/6">
                     {MON_FIRST.map((dow, i) => (
                         <li key={dow} className="flex items-center justify-between gap-3 px-3 py-1.5">
                             <span className="text-meta font-semibold capitalize text-ink dark:text-white">{weekdayLong(dow)}</span>

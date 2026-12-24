@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
 import { weekdayShortLabels } from '@shared/utils/date';
 import { heatBin, type HeatGrid } from '../analyticsLogic';
@@ -43,7 +43,7 @@ export function Heatmap({ grid, lang }: { grid: HeatGrid; lang: string }) {
                 {days.map((name, d) => (
                     <div key={d} className="contents">
                         <span className="flex items-center text-caption text-ink-soft dark:text-slate-400">{name}</span>
-                        {hours.map((h) => {
+                        {hours.map((h, i) => {
                             const v = grid.values[d][h];
                             const active = hover?.d === d && hover?.h === h;
                             return (
@@ -51,7 +51,8 @@ export function Heatmap({ grid, lang }: { grid: HeatGrid; lang: string }) {
                                     key={h}
                                     onPointerEnter={() => setHover({ d, h })}
                                     onPointerDown={() => setHover({ d, h })}
-                                    className={`h-5 rounded-[3px] ${binClass(heatBin(v, grid.max))} ${active ? 'ring-2 ring-ink/60 dark:ring-white/70' : ''}`}
+                                    style={{ '--i': i + d } as CSSProperties}
+                                    className={`chart-cell h-5 rounded-[3px] ${binClass(heatBin(v, grid.max))} ${active ? 'ring-2 ring-ink/60 dark:ring-white/70' : ''}`}
                                 />
                             );
                         })}

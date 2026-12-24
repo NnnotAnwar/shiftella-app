@@ -2,6 +2,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useState } from 'react';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import { Capacitor } from '@capacitor/core';
+import { revealTheme } from '@shared/motion/themeReveal';
 
 /**
  * --- THEME CONTEXT ---
@@ -177,13 +178,20 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
     const setTheme = useCallback((next: Theme) => {
         localStorage.setItem(STORAGE.theme, next);
-        setThemeState(next);
-    }, []);
+        const look = resolveTheme(next);
+        const apply = () => {
+            setThemeState(next);
+            setResolvedTheme(look);
+        };
+        if (look === resolvedTheme) apply();
+        else revealTheme(apply);
+    }, [resolvedTheme]);
 
     const setComboKey = useCallback((next: ComboKey) => {
         localStorage.setItem(STORAGE.combo, next);
-        setComboKeyState(next);
-    }, []);
+        if (next === comboKey) return;
+        revealTheme(() => setComboKeyState(next));
+    }, [comboKey]);
 
     // Resolve light/dark (incl. live system changes) and toggle the `.dark` class.
     useEffect(() => {

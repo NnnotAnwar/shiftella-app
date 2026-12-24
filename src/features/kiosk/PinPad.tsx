@@ -42,7 +42,7 @@ export function PinPad({ busy, onSubmit, onCancel }: { busy?: boolean; onSubmit:
                 {Array.from({ length: Math.max(4, pin.length) }, (_, i) => (
                     <span
                         key={i}
-                        className={`size-4 rounded-full ${i < pin.length ? 'bg-emerald-600 dark:bg-emerald-400' : 'bg-ink/15 dark:bg-white/15'}`}
+                        className={`size-4 rounded-full transition-colors ${i < pin.length ? 'motion-pop bg-emerald-600 dark:bg-emerald-400' : 'bg-ink/15 dark:bg-white/15'}`}
                     />
                 ))}
             </div>

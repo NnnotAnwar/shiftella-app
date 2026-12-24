@@ -64,6 +64,8 @@
     background: transparent;
     box-shadow: none;
   }
+  /* The label turns white as the chip gets there: before that it would be white on white. */
+  .glide .glide-active { transition: color 90ms linear 130ms; }
   .segmented:has(.segment-active)::before,
   .glide:has(.glide-active)::after {
     content: "";

@@ -4135,8 +4135,9 @@ export const INTL_LOCALE: Record<Language, string> = { en: 'en-GB', cs: 'cs-CZ',
 
 /** `short` is what the compact switcher shows — country-style, so Ukrainian reads "UA", not "UK" (United Kingdom). */
 export const LANGUAGES: { code: Language; label: string; short: string }[] = [
-    { code: 'en', label: 'English', short: 'EN' },
+    // Czech first: the home market.
     { code: 'cs', label: 'Čeština', short: 'CZ' },
+    { code: 'en', label: 'English', short: 'EN' },
     { code: 'sk', label: 'Slovenčina', short: 'SK' },
     { code: 'uk', label: 'Українська', short: 'UA' },
 ];

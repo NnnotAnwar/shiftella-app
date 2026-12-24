@@ -24,11 +24,9 @@ export function LanguageToggle() {
         else next.set('lang', code);
         if (next.toString() !== params.toString()) setParams(next, { replace: true, preventScrollReset: true });
     };
-    // Czech first — the home market.
-    const options = [...LANGUAGES.filter((l) => l.code === 'cs'), ...LANGUAGES.filter((l) => l.code !== 'cs')];
     return (
         <div role="group" aria-label={t('auth.language')} className="segmented ring-1 ring-inset ring-gray-200/60 backdrop-blur-md dark:ring-white/10">
-            {options.map((l) => {
+            {LANGUAGES.map((l) => {
                 const active = l.code === language;
                 return (
                     <button

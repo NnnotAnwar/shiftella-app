@@ -15,7 +15,7 @@ import { getFullInitials } from '@shared/utils/getInitials';
 import { AvatarPhoto } from '@shared/avatars/AvatarPhoto';
 import { useBackHandler } from '@shared/hooks/useBackHandler';
 import { useNavItems, NAV_SECTIONS, SECTION_LABEL_KEYS } from '../navigation';
-import { LANGUAGES } from '@shared/i18n/translations';
+import { LanguagePicker } from '@shared/components/LanguagePicker';
 import { NAV_PILL_CLASS, NAV_PILL_DOT } from '@features/billing/navPill';
 import { APP_NAME } from '@shared/brand';
 
@@ -48,16 +48,13 @@ function MiniSegmented<T extends string>({
     value,
     onChange,
     options,
-    wrapOnPhone = false,
 }: {
     value: T;
     onChange: (value: T) => void;
     options: { value: T; label: string }[];
-    /** Two per row on phones, so long labels (language names) show in full. */
-    wrapOnPhone?: boolean;
 }) {
     return (
-        <div className={`${wrapOnPhone ? 'grid grid-cols-2 sm:flex' : 'flex'} gap-1 rounded-xl bg-gray-100 dark:bg-gray-800 p-1`}>
+        <div className="flex gap-1 rounded-xl bg-gray-100 dark:bg-gray-800 p-1">
             {options.map((o) => {
                 const active = o.value === value;
                 return (
@@ -90,7 +87,7 @@ export function BottomNav() {
             ? `${user.first_name ?? ''} ${user.last_name ?? ''}`.trim()
             : user?.username ?? '';
 
-    const { language, setLanguage, t } = usePreferences();
+    const { t } = usePreferences();
     const navItems = useNavItems();
 
     // Primary bar destinations vs. those tucked into the "More" sheet — both
@@ -214,12 +211,7 @@ export function BottomNav() {
                                     </div>
                                     <div>
                                         <p className="text-small-strong text-gray-600 dark:text-gray-300 mb-1.5">{t('settings.language')}</p>
-                                        <MiniSegmented
-                                            value={language}
-                                            onChange={setLanguage}
-                                            options={LANGUAGES.map((l) => ({ value: l.code, label: l.label }))}
-                                            wrapOnPhone
-                                        />
+                                        <LanguagePicker />
                                     </div>
                                 </div>
                             </motion.div>
@@ -264,6 +256,7 @@ export function BottomNav() {
                 aria-label={t('nav.primary')}
                 className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-white/70 bg-white/75 backdrop-blur-xl dark:border-white/5 dark:bg-slate-950/75 pb-[env(safe-area-inset-bottom)]"
             >
+                {/* On narrow phones a tab is as wide as its label needs, so no word breaks. */}
                 <div className="flex items-stretch justify-around h-14">
                     {items.map((item) => {
                         // While the sheet is open, the bar shows nothing as active
@@ -275,7 +268,7 @@ export function BottomNav() {
                                 to={item.route}
                                 onClick={() => setMenuOpen(false)}
                                 aria-current={active ? 'page' : undefined}
-                                className={`flex flex-col items-center justify-center gap-0.5 flex-1 min-w-0 active:scale-95 transition-transform ${
+                                className={`flex flex-col items-center justify-center gap-0.5 flex-auto min-[400px]:flex-1 active:scale-95 transition-transform ${
                                     active ? 'text-emerald-600 dark:text-emerald-300' : 'text-ink-soft dark:text-slate-500'
                                 }`}
                             >
@@ -283,7 +276,7 @@ export function BottomNav() {
                                 <span className={`flex h-7 w-12 items-center justify-center rounded-full transition-colors ${active ? 'bg-emerald-500/15' : ''}`}>
                                     <item.icon weight={active ? 'fill' : 'regular'} className="size-5" />
                                 </span>
-                                <span className={`max-w-full px-0.5 text-center text-caption leading-tight break-words ${active ? 'font-semibold' : ''}`}>{item.shortLabel}</span>
+                                <span className={`px-0.5 text-caption leading-tight whitespace-nowrap ${active ? 'font-semibold' : ''}`}>{item.shortLabel}</span>
                             </Link>
                         );
                     })}
@@ -293,7 +286,7 @@ export function BottomNav() {
                         onClick={() => setMenuOpen((v) => !v)}
                         aria-expanded={menuOpen}
                         aria-label={t('nav.more')}
-                        className={`relative flex flex-col items-center justify-center gap-0.5 flex-1 min-w-0 active:scale-95 transition-transform ${
+                        className={`relative flex flex-col items-center justify-center gap-0.5 flex-auto min-[400px]:flex-1 active:scale-95 transition-transform ${
                             moreActive ? 'text-emerald-600 dark:text-emerald-300' : 'text-ink-soft dark:text-slate-500'
                         }`}
                     >

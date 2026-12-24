@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useRef, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { XIcon, LightningIcon, EraserIcon, WarningIcon } from '@phosphor-icons/react';
 import type { ScheduledShift } from '@shared/types';
@@ -129,7 +129,8 @@ export function RosterGrid({ monthKey, rows, shifts, code, canManage, onCellTap,
         };
     }, [fillMenu]);
 
-    const { live, wave } = useRotaMotion(monthKey, shifts);
+    const gridRef = useRef<HTMLDivElement>(null);
+    const { live, stamped } = useRotaMotion(monthKey, shifts, gridRef);
 
     const [year, month] = monthKey.split('-').map(Number);
     const daysInMonth = new Date(year, month, 0).getDate();
@@ -189,7 +190,7 @@ export function RosterGrid({ monthKey, rows, shifts, code, canManage, onCellTap,
             {/* One scroll container for both bands; each table is full-width with
                 table-fixed + equal (padded) column counts, so it fills the card
                 on desktop while both bands stay perfectly aligned. */}
-            <div className={`overflow-x-auto emerald-scrollbar ${live ? 'rota-live' : ''} ${wave ? 'rota-wave' : ''}`}>
+            <div ref={gridRef} className={`overflow-x-auto emerald-scrollbar ${live ? 'rota-live' : ''}`}>
                 <div className="min-w-2xl">
                     {bands.map((days, bi) => (
                         <table key={bi} className={`w-full border-collapse text-center table-fixed ${bi > 0 ? 'border-t-4 border-gray-100 dark:border-gray-800' : ''}`}>
@@ -366,11 +367,11 @@ export function RosterGrid({ monthKey, rows, shifts, code, canManage, onCellTap,
                                                         )}
                                                         {has &&
                                                             (allDay ? (
-                                                                <span style={{ '--c': di, '--r': ri } as CSSProperties} className={`rota-chip inline-block w-5.5 h-5.5 rounded-lg bg-emerald-500 text-white text-caption font-bold leading-5.5 shadow-sm shadow-emerald-500/30 ${items.some((s) => !s.published) ? 'opacity-50 ring-1 ring-emerald-600 ring-dashed' : ''} ${rest.length > 0 ? 'ring-2! ring-rose-500!' : amber ? 'ring-2! ring-amber-400!' : ''}`}>
+                                                                <span style={{ '--c': di, '--r': ri } as CSSProperties} className={`rota-chip ${items.some((s) => stamped.has(s.id)) ? 'rota-stamp' : ''} inline-block w-5.5 h-5.5 rounded-lg bg-emerald-500 text-white text-caption font-bold leading-5.5 shadow-sm shadow-emerald-500/30 ${items.some((s) => !s.published) ? 'opacity-50 ring-1 ring-emerald-600 ring-dashed' : ''} ${rest.length > 0 ? 'ring-2! ring-rose-500!' : amber ? 'ring-2! ring-amber-400!' : ''}`}>
                                                                     {code || '✓'}
                                                                 </span>
                                                             ) : (
-                                                                <span style={{ '--c': di, '--r': ri } as CSSProperties} className={`rota-chip inline-block rounded-md bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300 text-[9px] font-bold px-0.5 py-0.5 leading-[1.15] tabular-nums ${items.some((s) => !s.published) ? 'opacity-50' : ''} ${flag}`}>
+                                                                <span style={{ '--c': di, '--r': ri } as CSSProperties} className={`rota-chip ${items.some((s) => stamped.has(s.id)) ? 'rota-stamp' : ''} inline-block rounded-md bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300 text-[9px] font-bold px-0.5 py-0.5 leading-[1.15] tabular-nums ${items.some((s) => !s.published) ? 'opacity-50' : ''} ${flag}`}>
                                                                     {hm(items[0].starts_at)}
                                                                     <br />
                                                                     {hm(items[0].ends_at)}

@@ -211,7 +211,7 @@
   55% { transform: scale(1.16); opacity: 1; }
   100% { transform: none; }
 }
-.rota-wave .rota-chip {
+.rota-stamp {
   animation: stamp 420ms var(--ease-out-soft) backwards;
   animation-delay: calc(var(--c, 0) * 22ms + var(--r, 0) * 30ms);
 }

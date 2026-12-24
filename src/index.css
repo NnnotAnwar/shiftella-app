@@ -84,6 +84,29 @@
   min-height: calc(100dvh - env(safe-area-inset-bottom, 0px));
 }
 
+/* A soft light behind the app (AppShell). The stops follow a disc blurred by
+   120px, but as a gradient: iOS samples the colours behind fixed bars for the
+   strip around the clock, and it draws that sample on the processor. A real
+   blur(120px) there froze the whole home-screen app for seconds whenever the
+   phone menu opened. */
+@utility ambient-orb {
+  position: absolute;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--orb) 92%, transparent) 0%,
+    color-mix(in srgb, var(--orb) 90%, transparent) 10%,
+    color-mix(in srgb, var(--orb) 83%, transparent) 20%,
+    color-mix(in srgb, var(--orb) 71%, transparent) 30%,
+    color-mix(in srgb, var(--orb) 54%, transparent) 40%,
+    color-mix(in srgb, var(--orb) 37%, transparent) 50%,
+    color-mix(in srgb, var(--orb) 21%, transparent) 60%,
+    color-mix(in srgb, var(--orb) 10%, transparent) 70%,
+    color-mix(in srgb, var(--orb) 4%, transparent) 80%,
+    color-mix(in srgb, var(--orb) 1%, transparent) 90%,
+    transparent 100%
+  );
+}
+
 @utility glass {
   /* `relative` anchors the ::before edge, but only as a zero-specificity
      fallback — an explicit sticky / fixed / absolute on the same element must

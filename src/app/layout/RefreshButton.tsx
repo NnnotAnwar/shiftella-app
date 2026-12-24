@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { ArrowClockwiseIcon } from '@phosphor-icons/react';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
 import { toast } from '@shared/toast/toastStore';
+import { newVersionReady } from './newVersion';
 
 /**
  * --- REFRESH ---
@@ -10,6 +11,7 @@ import { toast } from '@shared/toast/toastStore';
  * phone that slept, a flaky connection or a page without a live channel can
  * still show stale data — this is the always-available way out. The icon
  * spins until the refetch settles (at least briefly, so the tap reads).
+ * If a newer version has been released meanwhile, it loads that instead.
  */
 export function RefreshButton({ variant = 'header' }: { variant?: 'header' | 'rail' }) {
     const t = useTranslation();
@@ -20,7 +22,8 @@ export function RefreshButton({ variant = 'header' }: { variant?: 'header' | 'ra
         if (busy) return;
         setBusy(true);
         try {
-            await Promise.all([qc.invalidateQueries(), new Promise((r) => setTimeout(r, 600))]);
+            const [newer] = await Promise.all([newVersionReady(), qc.invalidateQueries(), new Promise((r) => setTimeout(r, 600))]);
+            if (newer) window.location.reload();
         } catch {
             toast(t('common.refreshFailed'), 'error');
         } finally {

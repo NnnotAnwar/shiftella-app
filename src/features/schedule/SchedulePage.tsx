@@ -20,12 +20,13 @@ import { ConfirmDialog } from '@features/admin/components/Modal';
 import { timesheetService } from '@features/timesheets/timesheetService';
 import { formatTime } from '@shared/utils/date';
 import type { ScheduledShift, TimeOff } from '@shared/types';
-import { scheduleService } from './scheduleService';
+import { scheduleService, type PublishScope } from './scheduleService';
 import { shiftConfirmationService } from './confirmation/shiftConfirmationService';
 import { shiftConfirmationKeys } from './confirmation/shiftConfirmationKeys';
 import { UserProfileModal } from '@features/profile/components/UserProfileModal';
 import { ScheduledShiftEditor, type DayEditorResult, type EditorWarning } from './components/ScheduledShiftEditor';
 import { MonthCalendar } from './components/MonthCalendar';
+import { PublishBar } from './components/PublishBar';
 import { RosterGrid, type RosterRow, type RowSum } from './components/RosterGrid';
 import { useRotaCost } from './useRotaCost';
 import { formatMoney, formatPlannedHours, locKey, overtimePremium } from './rotaCost';
@@ -269,10 +270,11 @@ export default function SchedulePage() {
     });
 
     const publishM = useMutation({
-        mutationFn: () => scheduleService.publishMonth(monthStart.toISOString(), monthEnd.toISOString()),
-        onSuccess: () => {
+        // One location (the bar under its rota), or the whole month.
+        mutationFn: (only: (PublishScope & { name: string }) | undefined) => scheduleService.publishMonth(monthStart.toISOString(), monthEnd.toISOString(), only),
+        onSuccess: (_d, only) => {
             invalidate();
-            toast(t('schedule.publishedToast'), 'success');
+            toast(only ? t('schedule.publishedOneToast', { name: only.name }) : t('schedule.publishedToast'), 'success');
         },
         onError: (err) => toast(userError(err, t), 'error'),
     });
@@ -302,7 +304,12 @@ export default function SchedulePage() {
         [restWindow, shifts, restOn],
     );
     const restText = (i: RestIssue) => (i.kind === 'short-rest' ? t('rest.short', { h: i.hours }) : t('rest.streak', { n: i.day }));
-    const draftCount = useMemo(() => shifts.filter((s) => !s.published).length, [shifts]);
+    // All drafts, whatever the filters show: publishing sends every one of them.
+    const drafts = useMemo(() => {
+        const byLocation = new Map<string | null, number>();
+        for (const s of shifts) if (!s.published) byLocation.set(s.location_id ?? null, (byLocation.get(s.location_id ?? null) ?? 0) + 1);
+        return { byLocation, total: [...byLocation.values()].reduce((a, b) => a + b, 0) };
+    }, [shifts]);
 
     // "My team only" + free-text person filter narrow what the calendars show.
     const visibleShifts = useMemo(() => {
@@ -420,16 +427,17 @@ export default function SchedulePage() {
         const days = noticeShortfall(sh.starts_at, now, type, labour.konto) ?? (next ? noticeShortfall(next.starts_at, now, type, labour.konto) : null);
         return days === null ? undefined : t('labour.noticeEdit', { days: daysText(days), type: t(`contract.short.${type}`) });
     };
-    /** Publish the month's drafts — first a non-blocking warning when some start inside their notice period. */
-    const publish = () => {
-        const late = labour.on ? lateDrafts(shifts.filter((s) => !s.published), Date.now(), labour.ctx.contractOf, labour.konto) : [];
-        if (late.length === 0) return publishM.mutate();
+    /** Publish the month's drafts (or one location's) — first a non-blocking warning when some start inside their notice period. */
+    const publish = (only?: PublishScope & { name: string }) => {
+        const going = shifts.filter((s) => !s.published && (!only || (s.location_id ?? null) === only.locationId));
+        const late = labour.on ? lateDrafts(going, Date.now(), labour.ctx.contractOf, labour.konto) : [];
+        if (late.length === 0) return publishM.mutate(only);
         setConfirming({
             title: t('labour.publishTitle'),
             message: t('labour.publishLate', { count: late.reduce((sum, l) => sum + l.count, 0) }),
             detail: late.map((l) => t('labour.publishLine', { name: memberName(l.user_id), count: l.count, days: daysText(l.days) })).join(' · '),
             confirmLabel: t('labour.publishAnyway'),
-            run: () => publishM.mutateAsync().then(() => undefined),
+            run: () => publishM.mutateAsync(only).then(() => undefined),
         });
     };
 
@@ -926,9 +934,9 @@ export default function SchedulePage() {
                     </div>
                     {teamView && canManage && (
                         <div className="flex flex-wrap items-center gap-2">
-                            {draftCount > 0 && (
-                                <Button size="sm" icon={PaperPlaneTiltIcon} loading={publishM.isPending} onClick={publish}>
-                                    {t('schedule.publish', { count: draftCount })}
+                            {drafts.total > 0 && (
+                                <Button size="sm" icon={PaperPlaneTiltIcon} loading={publishM.isPending && !publishM.variables} disabled={publishM.isPending} onClick={() => publish()}>
+                                    {t(drafts.byLocation.size > 1 ? 'schedule.publishAll' : 'schedule.publish', { count: drafts.total })}
                                 </Button>
                             )}
                             {/* Copy / clear are icon-only on phones so the four actions fit one row
@@ -1087,7 +1095,7 @@ export default function SchedulePage() {
                         const key = sec.id ?? 'none';
                         const isOpen = !collapsed.has(key);
                         return (
-                            <section key={key} className={cardClass}>
+                            <section key={key} className={`${cardClass} supports-[overflow:clip]:overflow-clip`}>
                                 <div className="flex items-center">
                                     <button
                                         type="button"
@@ -1235,6 +1243,15 @@ export default function SchedulePage() {
                                             isConfirmed={(s) => orgConfirmed.has(s.id)}
                                         />
                                     ))}
+                                {canManage && (
+                                    <PublishBar
+                                        name={sec.name}
+                                        count={drafts.byLocation.get(sec.id) ?? 0}
+                                        loading={publishM.isPending && publishM.variables?.locationId === sec.id}
+                                        disabled={publishM.isPending}
+                                        onPublish={() => publish({ locationId: sec.id, name: sec.name })}
+                                    />
+                                )}
                             </section>
                         );
                     })}

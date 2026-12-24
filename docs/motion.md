@@ -22,6 +22,7 @@ One system: tokens and classes in `src/motion.css`, small pieces in `src/shared/
 - Motion answers an action or shows a change. Nothing loops for decoration.
 - Nothing enters from further than 12 px sideways: more makes the page wider than the phone.
 - Never put a transform on the page wrapper: the Start / End bar inside it is `position: fixed`.
+- A moment nobody can see is wasted: the publish wave waits until the grid is on screen.
 - Cascades step by 28 ms and stop after 8 items. Lists over 80 rows do not move.
 - Rows slide at full size, so touch targets keep their size.
 - No `backdrop-filter` on cards on phones. Sheets and menus are opaque there instead.

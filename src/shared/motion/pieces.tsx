@@ -30,13 +30,14 @@ export function MeterFill({ percent, className = 'bg-emerald-500' }: { percent: 
 }
 
 /** A panel that unfolds and folds back. Clipped only while it moves, so focus rings and menus inside stay whole. */
-export function Collapse({ open, children, className }: { open: boolean; children: ReactNode; className?: string }) {
+export function Collapse({ open, children, className, ...data }: { open: boolean; children: ReactNode; className?: string; [data: `data-${string}`]: boolean | string }) {
     const still = useReducedMotion();
     const [moving, setMoving] = useState(false);
     return (
         <AnimatePresence initial={false}>
             {open && (
                 <motion.div
+                    {...data}
                     initial={{ height: 0, opacity: 0 }}
                     animate={{ height: 'auto', opacity: 1, transition: { duration: still ? 0 : 0.3, ease: [0.32, 0.72, 0, 1] } }}
                     exit={{ height: 0, opacity: 0, transition: { duration: still ? 0 : 0.18, ease: [0.4, 0, 0.6, 1] } }}

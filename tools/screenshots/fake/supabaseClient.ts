@@ -739,6 +739,8 @@ const rpcs: Record<string, (args: Row) => unknown> = {
         const to = Date.parse(String(args.p_to));
         for (const s of db.scheduled_shifts) {
             const t = Date.parse(String(s.starts_at));
+            if (args.p_location_id && s.location_id !== args.p_location_id) continue;
+            if (args.p_unassigned && s.location_id) continue;
             if (!s.published && t >= from && t < to) Object.assign(s, { published: true, published_at: nowIso() });
         }
         return done(null);

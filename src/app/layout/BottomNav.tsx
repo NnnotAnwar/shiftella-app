@@ -115,7 +115,8 @@ export function BottomNav() {
 
     return (
         <>
-            {/* FULL-SCREEN "MORE" SHEET — slides in above the bar (never over it). */}
+            {/* FULL-SCREEN "MORE" SHEET — slides in above the bar (never over it). It has the page's own
+                canvas, not frost: nothing may show through it, blur or no blur. */}
             <AnimatePresence>
                 {menuOpen && (
                     <motion.div
@@ -123,7 +124,7 @@ export function BottomNav() {
                         initial="closed"
                         animate="open"
                         exit="closed"
-                        className="md:hidden fixed inset-x-0 top-0 z-60 bottom-[calc(3.5rem+env(safe-area-inset-bottom,0px))] flex flex-col bg-white/80 dark:bg-gray-900/80 backdrop-blur-2xl pt-[env(safe-area-inset-top,0px)]"
+                        className="md:hidden fixed inset-x-0 top-0 z-60 bottom-[calc(3.5rem+env(safe-area-inset-bottom,0px))] flex flex-col bg-linear-to-br from-(--grad-from) via-(--grad-via) to-(--grad-to) pt-[env(safe-area-inset-top,0px)]"
                     >
                         {/* Header — just "Menu", no logo */}
                         <div className="flex justify-between items-center px-5 h-14 shrink-0 border-b border-gray-200/70 dark:border-white/5">
@@ -254,6 +255,7 @@ export function BottomNav() {
             {/* BOTTOM BAR */}
             <nav
                 aria-label={t('nav.primary')}
+                data-frosted-bar
                 className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-white/70 bg-white/75 backdrop-blur-xl dark:border-white/5 dark:bg-slate-950/75 pb-[env(safe-area-inset-bottom)]"
             >
                 {/* On narrow phones a tab is as wide as its label needs, so no word breaks. */}

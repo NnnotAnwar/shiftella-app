@@ -248,3 +248,6 @@ details[open]::details-content {
 ::view-transition-old(root),
 ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 ::view-transition { pointer-events: none; }
+@media (width < 48rem) {
+  [data-theme-reveal] [data-frosted-bar] { background: var(--grad-from); transition: none; }
+}

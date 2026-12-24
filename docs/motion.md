@@ -25,5 +25,6 @@ One system: tokens and classes in `src/motion.css`, small pieces in `src/shared/
 - Cascades step by 28 ms and stop after 8 items. Lists over 80 rows do not move.
 - Rows slide at full size, so touch targets keep their size.
 - No `backdrop-filter` on cards on phones. Sheets and menus are opaque there instead.
+- While a new theme opens, browsers drop backdrop blur. A see-through bar that is fixed over the page needs `data-frosted-bar`; a full-screen sheet must be opaque.
 - Reduced motion: CSS is switched off globally in `index.css`. Code that calls `element.animate` must ask `canAnimate()` first.
 - An old browser without anchor positioning or `@starting-style` gets the same screen without the movement.

@@ -26,6 +26,7 @@ import {
     type KioskGreeting,
     type TodaySection,
 } from './kioskLogic';
+import { DrawnCheck } from '@shared/motion/pieces';
 
 type View =
     | { kind: 'grid' }
@@ -344,7 +345,7 @@ export function KioskPage() {
     if (view.kind === 'pin') {
         body = (
             // Low landscape screen (a phone on its side): name on the left, keypad on the right.
-            <div className="flex-1 flex flex-col items-center justify-center-safe gap-3 px-5 py-2 short:flex-row short:gap-10">
+            <div className="motion-rise flex-1 flex flex-col items-center justify-center-safe gap-3 px-5 py-2 short:flex-row short:gap-10">
                 <div className="flex w-full flex-col items-center gap-3 short:w-auto short:max-w-xs short:items-start">
                     <BackButton onClick={backToGrid} label={t('kiosk.back')} />
                     <h2 className="font-display text-3xl font-bold text-center break-words short:text-left">{view.member.name}</h2>
@@ -505,7 +506,13 @@ function Message({
 }) {
     return (
         <div className="flex-1 flex items-center-safe justify-center p-5">
-            <div role="status" aria-live="assertive" className={`w-full max-w-xl rounded-3xl p-8 sm:p-10 short:p-5 sm:short:p-6 text-center shadow-xl ${TONE[tone]}`}>
+            <div role="status" aria-live="assertive" className={`relative w-full max-w-xl overflow-hidden rounded-3xl p-8 sm:p-10 short:p-5 sm:short:p-6 text-center shadow-xl ${tone === 'error' ? 'motion-refuse' : 'motion-pop-soft'} ${TONE[tone]}`}>
+                {(tone === 'in' || tone === 'out') && (
+                    <span className="relative mx-auto mb-4 flex size-16 items-center justify-center rounded-full bg-white/20 short:mb-2 short:size-10">
+                        <span aria-hidden className="ring-burst absolute inset-0 rounded-full [--color-emerald-500:white]" />
+                        <DrawnCheck className="size-10 short:size-6" />
+                    </span>
+                )}
                 <p className="font-display text-3xl sm:text-4xl font-bold break-words">{title}</p>
                 <p className="mt-3 text-xl sm:text-2xl font-medium tabular-nums">{detail}</p>
                 <div className="mt-8 short:mt-4 flex flex-wrap justify-center gap-3">
@@ -519,6 +526,8 @@ function Message({
                         {closeLabel}
                     </button>
                 </div>
+                {/* It closes by itself: this line shows when. */}
+                <span aria-hidden className="toast-drain absolute inset-x-0 bottom-0 h-1 bg-white/40" style={{ '--drain': `${KIOSK_RESET_SECONDS}s` } as React.CSSProperties} />
             </div>
         </div>
     );

@@ -229,7 +229,7 @@ export function MemberDocuments({ member, className = '' }: { member: Member; cl
             ) : list.length === 0 ? (
                 !draft && <p className="px-3.5 pb-3 text-caption text-ink-soft dark:text-slate-400">{t(canUpload ? 'docs.emptyHint' : 'docs.empty')}</p>
             ) : (
-                <ul className="divide-y divide-ink/5 dark:divide-white/5 border-t border-ink/5 dark:border-white/5">
+                <ul className="motion-list divide-y divide-ink/5 dark:divide-white/5 border-t border-ink/5 dark:border-white/5">
                     {list.map((doc) => {
                         const isPdf = (doc.mime_type ?? '').includes('pdf');
                         const DocIcon = isPdf ? FilePdfIcon : FileImageIcon;

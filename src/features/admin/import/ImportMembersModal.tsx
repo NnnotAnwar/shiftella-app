@@ -33,6 +33,7 @@ import {
 import { MAX_IMPORT_ROWS, readSheetAt } from './readSheet';
 import { contractService } from '@features/leave/contractTypes';
 import { leaveKeys } from '@features/leave/useLeave';
+import { MeterFill } from '@shared/motion/pieces';
 
 /** Invitations one admin may send per 15 minutes (INVITE_LIMIT in supabase/functions/_shared/invite.ts). */
 const INVITES_PER_WINDOW = 60;
@@ -367,7 +368,7 @@ export function ImportMembersModal({ onClose, defaultOrgId }: { onClose: () => v
                 )}
                 {running && (
                     <div className="h-1 rounded-full bg-ink/5 dark:bg-white/10 overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={queued} aria-valuenow={processed}>
-                        <div className="h-full bg-emerald-500 transition-all" style={{ width: `${queued ? (processed / queued) * 100 : 0}%` }} />
+                        <MeterFill percent={queued ? (processed / queued) * 100 : 0} />
                     </div>
                 )}
 

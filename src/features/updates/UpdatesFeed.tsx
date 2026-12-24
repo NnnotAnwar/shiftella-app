@@ -96,7 +96,7 @@ export function UpdatesFeed({ editable = false }: { editable?: boolean }) {
                     </Button>
                 ))}
             {list.length === 0 && <p className="glass rounded-2xl px-4 py-3 text-meta text-ink-soft dark:text-slate-400">{t('updates.empty')}</p>}
-            <ol className="space-y-3">
+            <ol className="motion-list space-y-3">
                 {shown.map((p) => (
                     <li key={p.id}>
                         {editing === p.id ? (

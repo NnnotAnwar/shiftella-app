@@ -32,10 +32,10 @@ export function EmptyState({
     return (
         <div
             role="status"
-            className={`flex flex-col items-center text-center ${card ? 'glass rounded-2xl px-5 py-6' : 'px-3 py-4'} ${className}`}
+            className={`arrive flex flex-col items-center text-center ${card ? 'glass rounded-2xl px-5 py-6' : 'px-3 py-4'} ${className}`}
         >
             <div
-                className={`mb-2.5 flex items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 ${card ? 'size-11' : 'size-9'}`}
+                className={`motion-pop mb-2.5 flex items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 ${card ? 'size-11' : 'size-9'}`}
             >
                 <StateIcon weight="duotone" className={card ? 'size-6' : 'size-5'} aria-hidden />
             </div>

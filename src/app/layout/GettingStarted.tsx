@@ -9,6 +9,7 @@ import { DEMO_URL, openDemoInApp } from '@shared/demoBuild';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
 import { ADD_LOCATION_PATH } from '@features/locations/components/NoLocationsHint';
 import type { User } from '@shared/types';
+import { MeterFill } from '@shared/motion/pieces';
 
 /**
  * --- GETTING STARTED (new organization owners) ---
@@ -111,7 +112,7 @@ export function GettingStarted({ user, locationCount }: { user: User; locationCo
                 aria-valuenow={doneCount}
                 aria-label={t('start.title')}
             >
-                <div className="h-full rounded-full bg-emerald-500 transition-[width] duration-500" style={{ width: `${(doneCount / steps.length) * 100}%` }} />
+                <MeterFill percent={(doneCount / steps.length) * 100} />
             </div>
             <ol className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-4">
                 {steps.map(({ done, icon: StepIcon, label, hint, to }, i) => {

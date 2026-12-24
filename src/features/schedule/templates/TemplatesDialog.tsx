@@ -71,7 +71,7 @@ export function TemplatesDialog({ user, onClose }: { user: User; onClose: () => 
             <div className="space-y-3">
                 <p className="text-meta text-ink-soft dark:text-slate-400">{t('tpl.manageHint')}</p>
                 {drafts.length === 0 && <p className="text-meta text-ink-soft dark:text-slate-400">{t('tpl.empty')}</p>}
-                <ul className="space-y-1.5">
+                <ul className="motion-list space-y-1.5">
                     {drafts.map((d, i) => (
                         <li key={d.id ?? `new-${i}`} className="flex items-center gap-1.5">
                             <input

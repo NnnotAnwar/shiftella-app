@@ -57,7 +57,7 @@ export function HandoverCard() {
                     <span className="hidden sm:inline">{t('notes.read')}</span>
                 </Button>
             </div>
-            <ul className="mt-2 space-y-1.5">
+            <ul className="motion-list mt-2 space-y-1.5">
                 {shown.map((n) => (
                     <li key={n.id} className="min-w-0">
                         <p className="whitespace-pre-line break-words text-meta text-ink dark:text-white">{n.body}</p>

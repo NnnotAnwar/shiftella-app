@@ -53,6 +53,7 @@ import { RoleFilter, matchesRole } from '@features/roles/RoleFilter';
 import { Modal } from '@features/admin/components/Modal';
 import { KioskDevicesPanel } from '@features/kiosk/KioskDevicesPanel';
 import { useEntitlements, useUpgradeNudge } from '@features/billing/useBilling';
+import { Rolling } from '@shared/motion/Rolling';
 
 const EXPORT_FORMATS = [
     { fmt: 'pdf' as const, label: 'PDF', Icon: FilePdfIcon },
@@ -669,7 +670,7 @@ function TimesheetsInner() {
                         ].map((s) => (
                             <div key={s.label} className="glass p-3 rounded-2xl">
                                 <p className="text-micro text-gray-400 mb-1 truncate">{s.label}</p>
-                                <p className="text-metric text-emerald-600 dark:text-emerald-400">{s.value}</p>
+                                <p className="text-metric text-emerald-600 dark:text-emerald-400"><Rolling value={s.value} /></p>
                             </div>
                         ))}
                     </div>

@@ -322,7 +322,7 @@ export function TimeOffCard({
             )}
 
             {visible.length > 0 && (
-                <ul className="space-y-1.5">
+                <ul className="motion-list space-y-1.5">
                     {[...pending, ...decided].map((e) => (
                         <li key={e.id} className="flex items-center gap-2 text-small">
                             {/* Kind badge + name on the first line, dates · hours · note

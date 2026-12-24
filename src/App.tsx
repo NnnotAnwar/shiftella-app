@@ -57,6 +57,7 @@ function ToDemo() {
 // The signed-in shell (shift state, nav, header, notifications, command palette and
 // their icons) is lazy too, so the landing page, docs and sign-in don't download it.
 const SignedInShell = lazy(() => import('./app/layout/SignedInShell').then((m) => ({ default: m.SignedInShell })));
+import { ListMotion } from '@shared/motion/ListMotion';
 const LandingPage = lazy(() => import('./features/landing/LandingPage').then((m) => ({ default: m.LandingPage })));
 const HomePage = lazy(() => import('./app/layout/HomePage').then((m) => ({ default: m.HomePage })));
 const LoginPage = lazy(() => import('./features/auth/LoginPage').then((m) => ({ default: m.LoginPage })));
@@ -237,6 +238,7 @@ export default function App() {
                   <KioskBoot />
                   <AppLinkHandler />
                   <AppOpenTracker />
+                  <ListMotion />
                   <Suspense fallback={<PageLoader />}>
                     <Routes>
                       {/* PUBLIC: invite acceptance manages its own session (no guard). */}

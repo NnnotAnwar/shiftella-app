@@ -101,7 +101,7 @@ export function RequestsPage() {
                 toReview.length === 0 ? (
                     empty(t('requests.allCaughtUp'))
                 ) : (
-                    <ul className="space-y-2">
+                    <ul className="motion-list space-y-2">
                         {toReview.map((item) => (
                             <RequestCard
                                 key={item.key}
@@ -120,7 +120,7 @@ export function RequestsPage() {
                 history.length === 0 ? (
                     empty(t('requests.historyEmpty'))
                 ) : (
-                    <ul className="space-y-2">
+                    <ul className="motion-list space-y-2">
                         {history.map((item) => (
                             <RequestCard key={item.key} item={item} />
                         ))}
@@ -139,7 +139,7 @@ export function RequestsPage() {
                     {shownMine.length === 0 ? (
                         empty(t('requests.mineEmpty'), t('requests.mineEmptyHint'), TrayIcon)
                     ) : (
-                        <ul className="space-y-2">
+                        <ul className="motion-list space-y-2">
                             {shownMine.map((item) => (
                                 <RequestCard
                                     key={item.key}

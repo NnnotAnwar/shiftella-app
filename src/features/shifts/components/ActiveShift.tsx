@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { motion, useMotionValue, useTransform, animate } from 'framer-motion';
+import { motion, useMotionValue, useTransform, animate, useMotionValueEvent } from 'framer-motion';
 import { StopIcon, ArrowLeftIcon, CaretDoubleRightIcon } from '@phosphor-icons/react';
 import { LiveClockIcon } from '@shared/components/LiveClockIcon';
 import { useAuthContext } from '../../auth/AuthContext';
@@ -9,6 +9,8 @@ import { haptics } from '@shared/utils/haptics';
 import { useElapsed } from '@shared/hooks/useElapsed';
 import { formatTime } from '@shared/utils/date';
 import { LocationPickerPopover } from '@features/locations/components/LocationPickerPopover';
+import { Rolling } from '@shared/motion/Rolling';
+import { useJustStarted } from '@shared/motion/hooks';
 
 /**
  * --- ACTIVE SHIFT COMPONENT ---
@@ -30,6 +32,7 @@ export function ActiveShift({ onPickLocation }: { onPickLocation?: (locationId: 
 
     const elapsed = useElapsed(activeShift?.started_at);
 
+    const woke = useJustStarted(activeShift?.started_at);
     if (!user) return null;
 
     const durationLabel = elapsed
@@ -68,8 +71,9 @@ export function ActiveShift({ onPickLocation }: { onPickLocation?: (locationId: 
             {/* --- MOBILE STATUS --- */}
             <div className="mb-4 flex flex-col items-center md:hidden">
                 <div className="glass flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                    {woke && <span aria-hidden className="ring-burst absolute inset-0 rounded-full [--ring-to:1.35]" />}
                     <LiveClockIcon className="size-3.5" isActive={true} />
-                    {t('shifts.onShift')} · <span className="tabular-nums">{durationLabel}</span>
+                    {t('shifts.onShift')} · <span className="tabular-nums"><Rolling value={durationLabel} /></span>
                 </div>
                 <p className="mt-2 text-center font-display text-base font-bold tracking-[-0.01em] text-ink dark:text-white">{locationName}</p>
                 {previousLocation && (
@@ -82,6 +86,7 @@ export function ActiveShift({ onPickLocation }: { onPickLocation?: (locationId: 
 
             {/* --- DESKTOP CARD --- */}
             <div className="glass mb-3 hidden items-center justify-between gap-4 rounded-2xl p-3.5 [--glass-shadow:var(--shadow-glass-lg)] md:flex">
+                {woke && <span aria-hidden className="sheen-once" />}
                 <div className="flex min-w-0 items-center gap-3">
                     <button
                         ref={pickerAnchor}
@@ -91,7 +96,7 @@ export function ActiveShift({ onPickLocation }: { onPickLocation?: (locationId: 
                         title={t('location.change')}
                         className="shrink-0 rounded-xl transition-transform hover:scale-[1.05] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent"
                     >
-                        <ShiftClockGlow />
+                        <ShiftClockGlow burst={woke} />
                     </button>
                     <LocationPickerPopover
                         open={pickerOpen}
@@ -125,7 +130,7 @@ export function ActiveShift({ onPickLocation }: { onPickLocation?: (locationId: 
                             </span>
                             <span className="flex items-center gap-2 font-semibold tabular-nums text-ink dark:text-white">
                                 <Dot />
-                                {durationLabel}
+                                <Rolling value={durationLabel} />
                             </span>
                         </p>
                     </div>
@@ -160,15 +165,16 @@ function Dot() {
 /**
  * The signature: an accent clock tile with a slow breathing glow — "you're on
  * the clock". In the lilac scheme the 300→500 ramp reads as lavender→violet.
- * Static under reduced motion.
+ * Static under reduced motion. Rings leave it once when the shift starts.
  */
-function ShiftClockGlow() {
+function ShiftClockGlow({ burst }: { burst: boolean }) {
     return (
         <div className="relative shrink-0">
             <span
                 aria-hidden
                 className="absolute -inset-0.5 rounded-2xl bg-emerald-400/60 blur-lg animate-glow-breathe motion-reduce:animate-none"
             />
+            {burst && <span aria-hidden className="ring-burst absolute inset-0 rounded-xl" />}
             <div className="relative flex size-10 items-center justify-center rounded-xl bg-linear-to-br from-emerald-300 to-emerald-500 text-white shadow-md shadow-emerald-500/30 ring-1 ring-white/50">
                 <LiveClockIcon className="size-5" isActive={true} />
             </div>
@@ -252,6 +258,15 @@ function SwipeToEnd({
         }
     }, [busy, x]);
 
+    // Past the point where letting go ends the shift: the track deepens, the phone ticks.
+    const [armed, setArmed] = useState(false);
+    useMotionValueEvent(x, 'change', (v) => {
+        const past = maxX > 0 && v >= maxX * 0.85;
+        if (past === armed) return;
+        setArmed(past);
+        if (past && !busy) haptics.light();
+    });
+
     const labelOpacity = useTransform(x, [0, Math.max(1, maxX * 0.5)], [1, 0]);
     const fillWidth = useTransform(x, (v) => v + THUMB + PAD);
 
@@ -268,7 +283,7 @@ function SwipeToEnd({
     return (
         <div
             ref={trackRef}
-            className="relative h-12 select-none overflow-hidden rounded-xl bg-rose-500/10 dark:bg-rose-500/15"
+            className={`motion-rise relative h-12 select-none overflow-hidden rounded-xl transition-colors duration-150 ${armed ? 'bg-rose-500/30' : 'bg-rose-500/10 dark:bg-rose-500/15'}`}
         >
             {/* progress fill trailing the thumb */}
             <motion.div
@@ -297,7 +312,7 @@ function SwipeToEnd({
                     aria-label={label}
                     className="absolute bottom-1 left-1 top-1 flex cursor-grab touch-none items-center justify-center rounded-lg bg-linear-to-b from-rose-500 to-rose-600 text-white shadow-md shadow-rose-500/30 active:cursor-grabbing"
                 >
-                    <StopIcon weight="fill" className="size-5" />
+                    <StopIcon weight="fill" className={`size-5 transition-transform duration-200 ease-(--ease-spring) ${armed ? 'scale-125' : ''}`} />
                 </motion.div>
             )}
         </div>

@@ -26,6 +26,8 @@ export interface Toast {
     message: string;
     type: ToastType;
     action?: ToastAction;
+    /** How long it stays, ms: a toast with Undo shows the time running out. */
+    duration: number;
 }
 
 export interface ToastOptions {
@@ -63,10 +65,11 @@ export const toastStore = {
     },
     push(message: string, type: ToastType = 'error', opts: ToastOptions = {}) {
         const id = nextId++;
-        toasts = [...toasts, { id, message, type, action: opts.action }];
+        const duration = opts.duration ?? DEFAULT_DISMISS_MS;
+        toasts = [...toasts, { id, message, type, action: opts.action, duration }];
         if (opts.onExpire) expiries.set(id, opts.onExpire);
         emit();
-        const timer = setTimeout(() => toastStore.dismiss(id), opts.duration ?? DEFAULT_DISMISS_MS);
+        const timer = setTimeout(() => toastStore.dismiss(id), duration);
         timers.set(id, timer);
         return id;
     },

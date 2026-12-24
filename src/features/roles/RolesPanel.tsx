@@ -125,7 +125,7 @@ export function RolesPanel({
                     ))}
                 </div>
             ) : (
-                <ul className="glass divide-y divide-ink/6 overflow-hidden rounded-2xl dark:divide-white/6">
+                <ul className="motion-list glass divide-y divide-ink/6 overflow-hidden rounded-2xl dark:divide-white/6">
                     {roles.map((r) => (
                         <li key={r.id} className="flex items-center gap-1 pr-2">
                             {mayManage && (

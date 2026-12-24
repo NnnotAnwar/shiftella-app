@@ -65,6 +65,8 @@ import { HelpLink } from '@features/help/HelpLink';
 import { RotaReadChip } from './readLog/RotaReadChip';
 import { RotaAckBanner } from './readLog/RotaAckBanner';
 import { userError } from '@shared/utils/userError';
+import { Collapse } from '@shared/motion/pieces';
+import { useSlideOnChange } from '@shared/motion/hooks';
 
 /**
  * --- SCHEDULE PAGE (rota) ---
@@ -97,6 +99,8 @@ export default function SchedulePage() {
     const nudge = useUpgradeNudge();
 
     const [selectedMonth, setSelectedMonth] = useState(() => monthKeyOf(new Date()));
+    const monthRef = useRef<HTMLDivElement>(null);
+    useSlideOnChange(monthRef, selectedMonth);
     const [activeTab, setActiveTab] = useState<'mine' | 'team'>(canObserve ? 'team' : 'mine');
     // Filter the location calendars down to just the caller's team.
     const [teamOnly, setTeamOnly] = useState(false);
@@ -988,7 +992,7 @@ export default function SchedulePage() {
                     ))}
                 </div>
             ) : teamView ? (
-                <div className="space-y-3">
+                <div ref={monthRef} className="space-y-3">
                     {viewMode === 'grid' && canManage && ent.can('templates') && (
                         <TemplateBrush
                             templates={templateList}
@@ -1041,7 +1045,7 @@ export default function SchedulePage() {
                                 {t('labour.summary', { count: labourItems.length })}
                                 <CaretDownIcon weight="bold" className={`size-3 shrink-0 transition-transform ${labourOpen ? 'rotate-180' : ''}`} />
                             </button>
-                            {labourOpen && (
+                            <Collapse open={labourOpen}>
                                 <div className={`${cardClass} mt-1.5`}>
                                     <ul className="divide-y divide-ink/5 dark:divide-white/5">
                                         {labourGroups.map((g) => (
@@ -1061,7 +1065,7 @@ export default function SchedulePage() {
                                         <HelpLink article="rota-warnings" />
                                     </p>
                                 </div>
-                            )}
+                            </Collapse>
                         </div>
                     )}
                     {/* A fresh organization has nowhere to plan yet — say why, offer the fix. */}
@@ -1236,7 +1240,7 @@ export default function SchedulePage() {
                     })}
                 </div>
             ) : (
-                <div className="space-y-3">
+                <div ref={monthRef} className="space-y-3">
                     <section className={cardClass}>
                         <MonthCalendar
                             monthKey={selectedMonth}

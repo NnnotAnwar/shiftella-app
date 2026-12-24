@@ -206,7 +206,7 @@ export function RotaGrid({
     const w = WORDS[language];
     return (
         <div className="overflow-x-auto rounded-xl bg-white/70 ring-1 ring-ink/5 dark:bg-white/3 dark:ring-white/6">
-            <table aria-label={label} className="w-full min-w-80 table-fixed border-collapse text-center">
+            <table aria-label={label} className="w-full min-w-92 table-fixed border-collapse text-center">
                 <thead>
                     <tr>
                         <th scope="col" className="sticky left-0 z-10 w-24 border-b border-ink/5 bg-white/90 px-2 py-1 text-left backdrop-blur-sm dark:bg-slate-900/90 text-eyebrow text-ink-soft @md:w-36 dark:border-white/6 dark:text-slate-400">

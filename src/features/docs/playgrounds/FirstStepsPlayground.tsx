@@ -64,6 +64,8 @@ const PAGE_KEY: Record<Exclude<PageId, 'search'>, TranslationKey> = {
     settings: 'nav.settings',
     help: 'nav.help',
 };
+/** The real tab bar's short names (navigation.ts shortLabelKey): the full ones don't fit five across. */
+const BAR_KEY: Partial<Record<PageId, TranslationKey>> = { myHours: 'nav.myHoursShort', announcements: 'nav.announcementsShort' };
 const PAGE_ICON: Record<PageId, Icon> = {
     home: SquaresFourIcon,
     schedule: CalendarBlankIcon,
@@ -551,9 +553,9 @@ export default function FirstStepsPlayground() {
                                 </ul>
                             ) : null}
                             {/* The staff tab bar: Home, Schedule, My hours, Announcements, More */}
-                            <nav className="grid grid-cols-5 gap-0.5 rounded-2xl bg-white/70 p-1 ring-1 ring-ink/5 dark:bg-white/5 dark:ring-white/6">
+                            <nav className="flex gap-0.5 rounded-2xl bg-white/70 p-1 ring-1 ring-ink/5 dark:bg-white/5 dark:ring-white/6">
                                 {BAR.map((p) => (
-                                    <NavItem key={p} icon={PAGE_ICON[p]} label={t(PAGE_KEY[p as Exclude<PageId, 'search'>])} on={page === p} onClick={() => openPage(p)} />
+                                    <NavItem key={p} icon={PAGE_ICON[p]} label={t(PAGE_KEY[p as Exclude<PageId, 'search'>])} short={BAR_KEY[p] && t(BAR_KEY[p])} on={page === p} onClick={() => openPage(p)} />
                                 ))}
                                 <NavItem icon={DotsThreeOutlineIcon} label={t('nav.more')} on={page === 'more' || MORE.includes(page as PageId)} onClick={() => openPage('more')} />
                             </nav>
@@ -583,7 +585,7 @@ export default function FirstStepsPlayground() {
     );
 }
 
-function NavItem({ icon: I, label, on, onClick, row }: { icon: Icon; label: ReactNode; on: boolean; onClick: () => void; row?: boolean }) {
+function NavItem({ icon: I, label, short, on, onClick, row }: { icon: Icon; label: ReactNode; short?: string; on: boolean; onClick: () => void; row?: boolean }) {
     return (
         <button
             type="button"
@@ -591,14 +593,14 @@ function NavItem({ icon: I, label, on, onClick, row }: { icon: Icon; label: Reac
             aria-label={typeof label === 'string' ? label : undefined}
             title={typeof label === 'string' ? label : undefined}
             onClick={onClick}
-            className={`${row ? 'flex h-9 w-full items-center gap-2 px-2.5 text-left text-meta' : 'flex min-h-11 min-w-0 flex-col items-center justify-center gap-0.5 px-0.5 py-1 text-micro'} rounded-lg font-semibold transition-colors ${FOCUS} ${
+            className={`${row ? 'flex h-9 w-full items-center gap-2 px-2.5 text-left text-meta' : 'flex min-h-11 flex-auto flex-col items-center justify-center gap-0.5 px-0.5 py-1 text-caption @sm:flex-1'} rounded-lg font-semibold transition-colors ${FOCUS} ${
                 on ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300' : 'text-ink-soft hover:bg-ink/5 hover:text-ink dark:text-slate-400 dark:hover:bg-white/8 dark:hover:text-white'
             }`}
         >
             <I weight={on ? 'fill' : 'bold'} aria-hidden="true" className="size-4.5 shrink-0" />
-            {/* Tab bar: icons only on the narrowest frames (the outcome names the page); labels hyphenate, never cut. */}
-            <span aria-hidden="true" className={row ? 'min-w-0 break-words' : 'hidden w-full text-center leading-tight hyphens-auto @sm:block'}>
-                {label}
+            {/* Tab bar: on narrow frames a button is as wide as its label needs, so no word breaks. */}
+            <span aria-hidden="true" className={row ? 'min-w-0 break-words' : 'whitespace-nowrap'}>
+                {short ?? label}
             </span>
         </button>
     );

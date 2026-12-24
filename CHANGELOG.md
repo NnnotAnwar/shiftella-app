@@ -4,6 +4,15 @@ What changed in Shiftella for its users, newest first. The same notes, in Czech,
 
 <!-- Generated from the published What’s new posts (npx jiti tools/update-changelog.ts) — do not edit by hand. -->
 
+## 1.17.9 — 2026-12-24
+
+**The menu on iPhone no longer freezes.** A fix for Shiftella added to the iPhone Home Screen.
+
+### Fixed
+
+- With Shiftella added to your iPhone’s Home Screen, the More menu opens right away. Before, the screen could freeze for a few seconds after the tap.
+- The time worked on your current shift stays on one line.
+
 ## 1.17.8 — 2026-12-24
 
 **Publish each location’s rota on its own.** The button is now right under the rota, and the whole app moves more smoothly.

@@ -4,6 +4,19 @@ What changed in Shiftella for its users, newest first. The same notes, in Czech,
 
 <!-- Generated from the published What’s new posts (npx jiti tools/update-changelog.ts) — do not edit by hand. -->
 
+## 1.17.10 — 2026-12-28
+
+**Colleagues’ phone and Telegram.** Add your phone number and Telegram to your profile, so colleagues can reach you easily.
+
+### New
+
+- Your profile has a new Contacts section: phone number and Telegram username. It is optional, and everyone in your organization can see it.
+- Employees have a Colleagues page in the menu. One tap calls a colleague or opens a Telegram chat.
+
+### Improved
+
+- Managers see the same contacts in a person’s profile on the Team page.
+
 ## 1.17.9 — 2026-12-24
 
 **The menu on iPhone no longer freezes.** A fix for Shiftella added to the iPhone Home Screen.

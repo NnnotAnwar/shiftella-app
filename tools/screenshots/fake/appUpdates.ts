@@ -5,6 +5,87 @@
 export const DEMO_APP_UPDATES = [
     {
         "id": "00000000-0000-4000-8000-000000000001",
+        "version": "1.17.10",
+        "released_on": "2026-12-28",
+        "codename": null,
+        "published": true,
+        "texts": {
+            "cs": {
+                "title": "Telefon a Telegram kolegů",
+                "summary": "Do profilu si můžete přidat telefon a Telegram, aby se vám kolegové mohli snadno ozvat.",
+                "items": [
+                    {
+                        "kind": "new",
+                        "text": "V profilu je nová část Kontakty: telefon a uživatelské jméno na Telegramu. Je nepovinná a uvidí ji všichni ve vaší organizaci."
+                    },
+                    {
+                        "kind": "new",
+                        "text": "Zaměstnanci mají v menu stránku Kolegové. Jedním klepnutím kolegovi zavoláte nebo napíšete na Telegram."
+                    },
+                    {
+                        "kind": "improved",
+                        "text": "Vedoucí vidí stejné kontakty v profilu člověka na stránce Tým."
+                    }
+                ]
+            },
+            "en": {
+                "title": "Colleagues’ phone and Telegram",
+                "summary": "Add your phone number and Telegram to your profile, so colleagues can reach you easily.",
+                "items": [
+                    {
+                        "kind": "new",
+                        "text": "Your profile has a new Contacts section: phone number and Telegram username. It is optional, and everyone in your organization can see it."
+                    },
+                    {
+                        "kind": "new",
+                        "text": "Employees have a Colleagues page in the menu. One tap calls a colleague or opens a Telegram chat."
+                    },
+                    {
+                        "kind": "improved",
+                        "text": "Managers see the same contacts in a person’s profile on the Team page."
+                    }
+                ]
+            },
+            "sk": {
+                "title": "Telefón a Telegram kolegov",
+                "summary": "Do profilu si môžete pridať telefón a Telegram, aby sa vám kolegovia mohli ľahko ozvať.",
+                "items": [
+                    {
+                        "kind": "new",
+                        "text": "V profile je nová časť Kontakty: telefón a používateľské meno na Telegrame. Je nepovinná a uvidia ju všetci vo vašej organizácii."
+                    },
+                    {
+                        "kind": "new",
+                        "text": "Zamestnanci majú v menu stránku Kolegovia. Jedným ťuknutím kolegovi zavoláte alebo napíšete na Telegram."
+                    },
+                    {
+                        "kind": "improved",
+                        "text": "Vedúci vidia rovnaké kontakty v profile človeka na stránke Tím."
+                    }
+                ]
+            },
+            "uk": {
+                "title": "Телефон і Telegram колег",
+                "summary": "Додайте до профілю телефон і Telegram, щоб колеги могли легко з вами зв’язатися.",
+                "items": [
+                    {
+                        "kind": "new",
+                        "text": "У профілі з’явився розділ «Контакти»: номер телефону та ім’я користувача в Telegram. Він необов’язковий, його бачать усі у вашій організації."
+                    },
+                    {
+                        "kind": "new",
+                        "text": "Працівники мають у меню сторінку «Колеги». Одним дотиком можна зателефонувати колезі або написати в Telegram."
+                    },
+                    {
+                        "kind": "improved",
+                        "text": "Керівники бачать ті самі контакти у профілі людини на сторінці «Команда»."
+                    }
+                ]
+            }
+        }
+    },
+    {
+        "id": "00000000-0000-4000-8000-000000000002",
         "version": "1.17.9",
         "released_on": "2026-12-24",
         "codename": null,
@@ -69,7 +150,7 @@ export const DEMO_APP_UPDATES = [
         }
     },
     {
-        "id": "00000000-0000-4000-8000-000000000002",
+        "id": "00000000-0000-4000-8000-000000000003",
         "version": "1.17.8",
         "released_on": "2026-12-24",
         "codename": null,
@@ -198,7 +279,7 @@ export const DEMO_APP_UPDATES = [
         }
     },
     {
-        "id": "00000000-0000-4000-8000-000000000003",
+        "id": "00000000-0000-4000-8000-000000000004",
         "version": "1.17.7",
         "released_on": "2026-12-24",
         "codename": null,
@@ -263,7 +344,7 @@ export const DEMO_APP_UPDATES = [
         }
     },
     {
-        "id": "00000000-0000-4000-8000-000000000004",
+        "id": "00000000-0000-4000-8000-000000000005",
         "version": "1.17.6",
         "released_on": "2026-12-23",
         "codename": null,
@@ -328,7 +409,7 @@ export const DEMO_APP_UPDATES = [
         }
     },
     {
-        "id": "00000000-0000-4000-8000-000000000005",
+        "id": "00000000-0000-4000-8000-000000000006",
         "version": "1.17.5",
         "released_on": "2026-12-22",
         "codename": null,
@@ -521,7 +602,7 @@ export const DEMO_APP_UPDATES = [
         }
     },
     {
-        "id": "00000000-0000-4000-8000-000000000006",
+        "id": "00000000-0000-4000-8000-000000000007",
         "version": "1.17.4",
         "released_on": "2026-12-22",
         "codename": null,
@@ -602,7 +683,7 @@ export const DEMO_APP_UPDATES = [
         }
     },
     {
-        "id": "00000000-0000-4000-8000-000000000007",
+        "id": "00000000-0000-4000-8000-000000000008",
         "version": "1.17.3",
         "released_on": "2026-12-21",
         "codename": null,
@@ -661,151 +742,6 @@ export const DEMO_APP_UPDATES = [
                     {
                         "kind": "improved",
                         "text": "Прев'ю посилання на shiftella.app (наприклад, у Telegram чи WhatsApp) показує нове зображення: графік змін за чеським Трудовим кодексом."
-                    }
-                ]
-            }
-        }
-    },
-    {
-        "id": "00000000-0000-4000-8000-000000000008",
-        "version": "1.17.2",
-        "released_on": "2026-12-20",
-        "codename": null,
-        "published": true,
-        "texts": {
-            "cs": {
-                "title": "Návody, ve kterých si vše vyzkoušíte",
-                "summary": "Nová dokumentace s ukázkami na zkoušku, rychlejší web a úplný export vašich dat.",
-                "items": [
-                    {
-                        "kind": "new",
-                        "text": "Dokumentace na shiftella.app/docs: návody ke všem funkcím aplikace, nástroje a průvodce, česky, anglicky, slovensky a ukrajinsky."
-                    },
-                    {
-                        "kind": "new",
-                        "text": "V každém návodu si funkci rovnou vyzkoušíte na ukázkových datech, nic se neukládá. U každého návodu je také vidět, ve kterém tarifu funkce je."
-                    },
-                    {
-                        "kind": "new",
-                        "text": "Bezplatné nástroje: kalkulačka DPP, svátky a fond pracovní doby a šablona rozpisu směn pro Excel."
-                    },
-                    {
-                        "kind": "improved",
-                        "text": "Nová úvodní stránka shiftella.app."
-                    },
-                    {
-                        "kind": "improved",
-                        "text": "Web se načítá rychleji, hlavně v telefonu na mobilních datech."
-                    },
-                    {
-                        "kind": "improved",
-                        "text": "Exportovat moje data (Nastavení) teď na webu stáhne opravdu vše, co o vás evidujeme, včetně žádostí, dokumentů, sazeb, zůstatků volna a propojení s Telegramem."
-                    },
-                    {
-                        "kind": "fixed",
-                        "text": "Tip v nastavení Telegramu uváděl příkazy, které bot nezná. Teď ukazuje /shifts, /today a /hours."
-                    }
-                ]
-            },
-            "en": {
-                "title": "How-tos you can try out",
-                "summary": "New documentation with hands-on examples, a faster website and a complete export of your data.",
-                "items": [
-                    {
-                        "kind": "new",
-                        "text": "Documentation at shiftella.app/docs: how-tos for every feature, tools and guides, in Czech, English, Slovak and Ukrainian."
-                    },
-                    {
-                        "kind": "new",
-                        "text": "In every how-to you can try the feature on sample data; nothing is saved. Each how-to also shows which plans include the feature."
-                    },
-                    {
-                        "kind": "new",
-                        "text": "Free tools: a DPP calculator, public holidays and working-time fund, and a rota template for Excel."
-                    },
-                    {
-                        "kind": "improved",
-                        "text": "A new home page at shiftella.app."
-                    },
-                    {
-                        "kind": "improved",
-                        "text": "The website loads faster, especially on a phone with mobile data."
-                    },
-                    {
-                        "kind": "improved",
-                        "text": "Export my data (Settings) on the web now downloads everything we hold about you, including requests, documents, pay rates, leave balances and your Telegram link."
-                    },
-                    {
-                        "kind": "fixed",
-                        "text": "The tip in the Telegram settings named commands the bot doesn't know. It now shows /shifts, /today and /hours."
-                    }
-                ]
-            },
-            "sk": {
-                "title": "Návody, v ktorých si všetko vyskúšate",
-                "summary": "Nová dokumentácia s ukážkami na vyskúšanie, rýchlejší web a úplný export vašich údajov.",
-                "items": [
-                    {
-                        "kind": "new",
-                        "text": "Dokumentácia na shiftella.app/docs: návody ku všetkým funkciám aplikácie, nástroje a sprievodcovia, česky, anglicky, slovensky a ukrajinsky."
-                    },
-                    {
-                        "kind": "new",
-                        "text": "V každom návode si funkciu hneď vyskúšate na ukážkových údajoch, nič sa neukladá. Pri každom návode je tiež vidieť, v ktorom tarife funkcia je."
-                    },
-                    {
-                        "kind": "new",
-                        "text": "Bezplatné nástroje: kalkulačka DPP, sviatky a fond pracovného času a šablóna rozpisu zmien pre Excel."
-                    },
-                    {
-                        "kind": "improved",
-                        "text": "Nová úvodná stránka shiftella.app."
-                    },
-                    {
-                        "kind": "improved",
-                        "text": "Web sa načítava rýchlejšie, hlavne v telefóne na mobilných dátach."
-                    },
-                    {
-                        "kind": "improved",
-                        "text": "Exportovať moje údaje (Nastavenia) teraz na webe stiahne naozaj všetko, čo o vás evidujeme, vrátane žiadostí, dokumentov, sadzieb, zostatkov voľna a prepojenia s Telegramom."
-                    },
-                    {
-                        "kind": "fixed",
-                        "text": "Tip v nastaveniach Telegramu uvádzal príkazy, ktoré bot nepozná. Teraz ukazuje /shifts, /today a /hours."
-                    }
-                ]
-            },
-            "uk": {
-                "title": "Інструкції, де все можна спробувати",
-                "summary": "Нова документація з прикладами, які можна спробувати, швидший сайт і повний експорт ваших даних.",
-                "items": [
-                    {
-                        "kind": "new",
-                        "text": "Документація на shiftella.app/docs: інструкції до всіх функцій застосунку, інструменти й посібники чеською, англійською, словацькою та українською."
-                    },
-                    {
-                        "kind": "new",
-                        "text": "У кожній інструкції функцію можна одразу спробувати на прикладі, нічого не зберігається. Також видно, у яких тарифах є ця функція."
-                    },
-                    {
-                        "kind": "new",
-                        "text": "Безкоштовні інструменти: калькулятор DPP, свята й фонд робочого часу та шаблон графіка змін для Excel."
-                    },
-                    {
-                        "kind": "improved",
-                        "text": "Нова головна сторінка shiftella.app."
-                    },
-                    {
-                        "kind": "improved",
-                        "text": "Сайт завантажується швидше, особливо в телефоні з мобільним інтернетом."
-                    },
-                    {
-                        "kind": "improved",
-                        "text": "Експортувати мої дані (Налаштування) у веб-версії тепер завантажує все, що ми про вас зберігаємо, зокрема запити, документи, ставки, залишки відпусток і прив'язку Telegram."
-                    },
-                    {
-                        "kind": "fixed",
-                        "text": "Підказка в налаштуваннях Telegram називала команди, яких бот не знає. Тепер там /shifts, /today і /hours."
                     }
                 ]
             }

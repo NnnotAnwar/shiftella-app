@@ -87,10 +87,10 @@ const DPA_PROCESSOR: Record<LegalLang, string> = {
 };
 
 const PRIVACY_UPDATED: Record<LegalLang, string> = {
-    cs: 'Účinné od 24. prosince 2026',
-    en: 'Effective from 24 December 2026',
-    sk: 'Účinné od 24. decembra 2026',
-    uk: 'Діє з 24 грудня 2026 року',
+    cs: 'Účinné od 28. prosince 2026',
+    en: 'Effective from 28 December 2026',
+    sk: 'Účinné od 28. decembra 2026',
+    uk: 'Діє з 28 грудня 2026 року',
 };
 
 // --- Shared by the Privacy Policy and the DPA -------------------------------

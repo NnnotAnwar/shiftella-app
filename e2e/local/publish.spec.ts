@@ -6,6 +6,14 @@ test.describe('publishing the rota', () => {
     test('one location is published from the bar under its rota; the others stay drafts', async ({ page }) => {
         await signIn(page);
         await page.goto('/schedule');
+        // The coming week is always published, so late in a month only the next one has drafts.
+        const now = new Date();
+        const next = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+        const short = (d: Date) => d.toLocaleDateString('en', { month: 'short' });
+        await page.getByRole('button', { name: `${short(now)} ${now.getFullYear()}`, exact: true }).click();
+        if (next.getFullYear() !== now.getFullYear()) await page.getByRole('button', { name: t('picker.nextYear') }).click();
+        await page.getByRole('button', { name: short(next), exact: true }).click();
+        await expect(page.getByRole('button', { name: `${short(next)} ${next.getFullYear()}`, exact: true })).toBeVisible();
         const all = page.getByRole('button', { name: new RegExp(t('schedule.publishAll').replace(/\s*\(.*/, '')) });
         await expect(all).toBeVisible();
         const before = await count(await all.textContent());

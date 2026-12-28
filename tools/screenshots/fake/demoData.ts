@@ -460,6 +460,20 @@ export function buildDemoData(): Tables {
             role: baseRole(plan.user),
         });
     }
+    // The public demo runs on the visitor's clock, so before opening time nobody's shift
+    // has started: Ondřej is always on shift, whatever the hour.
+    if (!shifts.some((x) => x.user_id === P.ondrej && x.ended_at === null)) {
+        shifts.push({
+            id: id(7, ++sn),
+            user_id: P.ondrej,
+            location_id: PLANS.find((p) => p.user === P.ondrej)!.loc,
+            previous_location_id: null,
+            organization_id: ORG,
+            started_at: new Date(now.getTime() - 47 * 60000).toISOString(),
+            ended_at: null,
+            role: baseRole(P.ondrej),
+        });
+    }
 
     // --- Shift notes & handover ------------------------------------------------------------
     // Last night's closers left handovers at Malá Strana + Karlín (unread, so Home shows the

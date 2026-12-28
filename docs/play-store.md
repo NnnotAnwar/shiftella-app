@@ -133,6 +133,7 @@ sharing; Telegram is sent only when the user links it (user-initiated, exempt).
 | --- | --- | --- | --- |
 | Personal info → Name | Yes | No | App functionality, Account management |
 | Personal info → Email address | Yes | No | App functionality, Account management, Developer communications (service emails) |
+| Personal info → Phone number (optional contact in the profile) | Yes | Yes | App functionality |
 | Personal info → User IDs | Yes | No | App functionality, Account management |
 | Financial info → Other financial info (hourly rate, pay data) | Yes | Yes | App functionality |
 | Health and fitness → Health info (sick-day type absences, health certificates) | Yes | Yes | App functionality |
@@ -140,12 +141,15 @@ sharing; Telegram is sent only when the user links it (user-initiated, exempt).
 | Photos and videos → Photos (document photos) | Yes | Yes | App functionality |
 | Files and docs | Yes | Yes | App functionality |
 | App info and performance → Diagnostics (app version and browser info sent with in-app feedback) | Yes | Yes | App functionality |
+| App info and performance → Crash logs (anonymous error reports: error text, place in the code, page, platform, versions; no account or device ID) | Yes | No | App functionality, Analytics |
 | Device or other IDs (push token) | Yes | Yes | App functionality |
 | App activity → App interactions (app opens: day, platform, app and system version, country, signed in or not; a device is recognised only within one day by a salted hash) | Yes | No | Analytics |
 | Location, contacts, calendar, web history, audio, other app activity, purchase history | **No** | | |
 
 The app-open count (`log_app_open`, from v1.16) is the one row added after the first
 submission: update the Data safety form in Play Console with the release that ships it.
+The crash logs row came with 1.17.7 and the phone number row with 1.17.10: add both to the
+form in Play Console with the first Android build after 1.17.6.
 
 None of it is used for advertising or sold. Processing is not ephemeral (it is
 stored until deleted). Keep this table in step with the Privacy Policy

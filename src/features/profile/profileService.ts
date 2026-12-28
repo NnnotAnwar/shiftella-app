@@ -1,8 +1,10 @@
+import { z } from 'zod';
+import { inActiveOrg } from '@shared/api/orgScope';
 import { supabase } from '@shared/api/supabaseClient';
-import { ProfileSchema, type ProfileDetail } from '@shared/types';
+import { ProfileSchema, type Profile, type ProfileDetail } from '@shared/types';
 
 const PROFILE_SELECT =
-  'id, username, first_name, last_name, email, organization_id, username_changed_at, role(name, is_admin, rank), org_role_id, org_role:org_roles!profiles_org_role_id_fkey(id, name, color, base_role, preset_key, sort), organization:organizations!profiles_organization_id_fkey(name)';
+  'id, username, first_name, last_name, email, organization_id, username_changed_at, phone, telegram_username, role(name, is_admin, rank), org_role_id, org_role:org_roles!profiles_org_role_id_fkey(id, name, color, base_role, preset_key, sort), organization:organizations!profiles_organization_id_fkey(name)';
 
 function mapProfileRow(data: Record<string, unknown>): ProfileDetail {
   const validated = ProfileSchema.parse({
@@ -32,5 +34,18 @@ export const profileService = {
     if (!data) return null;
 
     return mapProfileRow(data as Record<string, unknown>);
+  },
+
+  /** Everyone in the organization, by name (RLS: your own org; the platform Superadmin isn't staff). */
+  async getColleagues(): Promise<Profile[]> {
+    const query = supabase
+      .from('profiles')
+      .select(PROFILE_SELECT)
+      .order('first_name', { ascending: true })
+      .order('username', { ascending: true });
+    const { data, error } = await inActiveOrg(query);
+
+    if (error) throw error;
+    return z.array(ProfileSchema).parse(data ?? []).filter((p) => p.role.name !== 'Superadmin');
   },
 };

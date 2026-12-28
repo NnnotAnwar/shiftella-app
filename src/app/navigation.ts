@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import {
+    AddressBookIcon,
     SquaresFourIcon,
     ChartBarIcon,
     CalendarBlankIcon,
@@ -97,6 +98,8 @@ export const NAV_ITEMS: readonly NavItemDef[] = [
     { id: 'overview', labelKey: 'nav.myHours', shortLabelKey: 'nav.myHoursShort', icon: ChartBarIcon, route: '/overview', section: 'work', mobileSlot: { staff: 3 } },
     { id: 'announcements', labelKey: 'nav.announcements', shortLabelKey: 'nav.announcementsShort', icon: MegaphoneIcon, route: '/announcements', section: 'work', mobileSlot: { staff: 4 }, badge: 'unreadAnnouncements' },
     { id: 'requests', labelKey: 'nav.requests', icon: UserCircleGearIcon, route: '/requests', section: 'work', badge: 'pendingRequests' },
+    // Contacts for everyone without the Team page, where the same details live in each member's card.
+    { id: 'colleagues', labelKey: 'nav.colleagues', icon: AddressBookIcon, route: '/colleagues', section: 'work', visible: (c) => !c.team },
     { id: 'timesheets', labelKey: 'nav.timesheets', icon: ClockUserIcon, route: '/timesheets', section: 'manage', visible: (c) => c.timesheets, mobileSlot: { manager: 3 } },
     { id: 'notes', labelKey: 'nav.shiftNotes', icon: NotePencilIcon, route: '/notes', section: 'manage', visible: (c) => c.timesheets },
     { id: 'admin', labelKey: 'nav.team', icon: ShieldCheckIcon, route: '/admin', section: 'manage', visible: (c) => c.team, mobileSlot: { manager: 4 } },

@@ -297,8 +297,8 @@ and the right people get a reminder 30, 7 and 0 days ahead.
 - **Import a team** from Excel or CSV in one go.
 - **Profile pictures** — everyone starts with a hand-drawn face; pick another one
   or upload a photo (private storage). Shown on the live board and the kiosk.
-- **Getting started checklist** for a new owner (locations, people, first rota),
-  with a link to the browser demo; it can be hidden for the session or for good.
+- **Guided setup** for a new owner, done right on Home (first location, invitations,
+  next week's rota, publishing), with a link to the browser demo; it can be hidden for the session or for good.
 - **Employee documents** — contracts, DPP / DPČ, health and food-handling cards,
   BOZP training: files in a private storage bucket, visible only to the person
   and those allowed to manage them, with reminders 30, 7 and 0 days before

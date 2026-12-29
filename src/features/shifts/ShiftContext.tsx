@@ -25,6 +25,8 @@ interface ShiftContextType {
     allActiveShifts: ShiftWithProfile[];
     userShifts: Shift[];
     locations: Location[];
+    /** False until the locations were read once: an empty list means "none" only when this is true. */
+    locationsReady: boolean;
     isLoading: boolean;
     isStarting: boolean;
     isEnding: boolean;
@@ -91,6 +93,7 @@ export function ShiftProvider({ children }: { children: React.ReactNode }) {
         allActiveShifts: board.data ?? [],
         userShifts: history.data ?? [],
         locations: locations.data ?? [],
+        locationsReady: locations.data !== undefined,
         // First-load spinner only: React Query's isLoading is false on background refetches.
         isLoading: activeShift.isLoading || board.isLoading || locations.isLoading || history.isLoading,
         isStarting: mutations.startShift.isPending,

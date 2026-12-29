@@ -1,4 +1,5 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { liveLocationId } from '@features/locations/liveLocation';
 import { dropdownSide, DROPDOWN_SIDE_CLASS } from '@shared/utils/dropdownSide';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -99,7 +100,18 @@ export default function SchedulePage() {
     const ent = useEntitlements();
     const nudge = useUpgradeNudge();
 
-    const [selectedMonth, setSelectedMonth] = useState(() => monthKeyOf(new Date()));
+    // `?month=2027-01` (from the setup card on Home) opens that month; dropped once used.
+    const [params, setParams] = useSearchParams();
+    const [selectedMonth, setSelectedMonth] = useState(() => {
+        const month = params.get('month') ?? '';
+        return /^\d{4}-(0[1-9]|1[0-2])$/.test(month) ? month : monthKeyOf(new Date());
+    });
+    useEffect(() => {
+        if (!params.has('month')) return;
+        const next = new URLSearchParams(params);
+        next.delete('month');
+        setParams(next, { replace: true });
+    }, [params, setParams]);
     const monthRef = useRef<HTMLDivElement>(null);
     useSlideOnChange(monthRef, selectedMonth);
     const [activeTab, setActiveTab] = useState<'mine' | 'team'>(canObserve ? 'team' : 'mine');

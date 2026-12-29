@@ -5,6 +5,87 @@
 export const DEMO_APP_UPDATES = [
     {
         "id": "00000000-0000-4000-8000-000000000001",
+        "version": "1.17.11",
+        "released_on": "2026-12-29",
+        "codename": null,
+        "published": true,
+        "texts": {
+            "cs": {
+                "title": "Shiftella je na Google Play",
+                "summary": "Aplikaci pro Android si teď stáhnete z obchodu a web se na telefonu lépe ovládá.",
+                "items": [
+                    {
+                        "kind": "new",
+                        "text": "Shiftella pro Android je na Google Play v Česku a na Slovensku. Odkaz najdete na webu a v nápovědě; na iPhonu web místo něj ukáže, jak si Shiftellu přidat na plochu."
+                    },
+                    {
+                        "kind": "improved",
+                        "text": "Web má na telefonu jedno přehledné menu: všechny odkazy, jazyk i vzhled na jednom místě."
+                    },
+                    {
+                        "kind": "fixed",
+                        "text": "Přes horní lištu webu už neprosvítá text stránky."
+                    }
+                ]
+            },
+            "en": {
+                "title": "Shiftella is on Google Play",
+                "summary": "Get the Android app from the store, and find your way around the website more easily on a phone.",
+                "items": [
+                    {
+                        "kind": "new",
+                        "text": "Shiftella for Android is on Google Play in Czechia and Slovakia. The link is on the website and in the help; on an iPhone the website shows how to add Shiftella to the Home Screen instead."
+                    },
+                    {
+                        "kind": "improved",
+                        "text": "On a phone the website has one clear menu: every link, the language and the look in one place."
+                    },
+                    {
+                        "kind": "fixed",
+                        "text": "The page no longer shows through the website’s top bar."
+                    }
+                ]
+            },
+            "sk": {
+                "title": "Shiftella je na Google Play",
+                "summary": "Aplikáciu pre Android si teraz stiahnete z obchodu a web sa na telefóne lepšie ovláda.",
+                "items": [
+                    {
+                        "kind": "new",
+                        "text": "Shiftella pre Android je na Google Play v Česku a na Slovensku. Odkaz nájdete na webe a v pomocníkovi; na iPhone web namiesto neho ukáže, ako si Shiftellu pridať na plochu."
+                    },
+                    {
+                        "kind": "improved",
+                        "text": "Web má na telefóne jedno prehľadné menu: všetky odkazy, jazyk aj vzhľad na jednom mieste."
+                    },
+                    {
+                        "kind": "fixed",
+                        "text": "Cez hornú lištu webu už nepresvitá text stránky."
+                    }
+                ]
+            },
+            "uk": {
+                "title": "Shiftella тепер у Google Play",
+                "summary": "Застосунок для Android можна встановити з магазину, а сайтом зручніше користуватися з телефону.",
+                "items": [
+                    {
+                        "kind": "new",
+                        "text": "Shiftella для Android доступна в Google Play у Чехії та Словаччині. Посилання є на сайті й у довідці; на iPhone сайт натомість покаже, як додати Shiftella на початковий екран."
+                    },
+                    {
+                        "kind": "improved",
+                        "text": "На телефоні сайт має одне зрозуміле меню: усі посилання, мова й вигляд в одному місці."
+                    },
+                    {
+                        "kind": "fixed",
+                        "text": "Текст сторінки більше не просвічує крізь верхню панель сайту."
+                    }
+                ]
+            }
+        }
+    },
+    {
+        "id": "00000000-0000-4000-8000-000000000002",
         "version": "1.17.10",
         "released_on": "2026-12-28",
         "codename": null,
@@ -85,7 +166,7 @@ export const DEMO_APP_UPDATES = [
         }
     },
     {
-        "id": "00000000-0000-4000-8000-000000000002",
+        "id": "00000000-0000-4000-8000-000000000003",
         "version": "1.17.9",
         "released_on": "2026-12-24",
         "codename": null,
@@ -150,7 +231,7 @@ export const DEMO_APP_UPDATES = [
         }
     },
     {
-        "id": "00000000-0000-4000-8000-000000000003",
+        "id": "00000000-0000-4000-8000-000000000004",
         "version": "1.17.8",
         "released_on": "2026-12-24",
         "codename": null,
@@ -279,7 +360,7 @@ export const DEMO_APP_UPDATES = [
         }
     },
     {
-        "id": "00000000-0000-4000-8000-000000000004",
+        "id": "00000000-0000-4000-8000-000000000005",
         "version": "1.17.7",
         "released_on": "2026-12-24",
         "codename": null,
@@ -344,7 +425,7 @@ export const DEMO_APP_UPDATES = [
         }
     },
     {
-        "id": "00000000-0000-4000-8000-000000000005",
+        "id": "00000000-0000-4000-8000-000000000006",
         "version": "1.17.6",
         "released_on": "2026-12-23",
         "codename": null,
@@ -409,7 +490,7 @@ export const DEMO_APP_UPDATES = [
         }
     },
     {
-        "id": "00000000-0000-4000-8000-000000000006",
+        "id": "00000000-0000-4000-8000-000000000007",
         "version": "1.17.5",
         "released_on": "2026-12-22",
         "codename": null,
@@ -602,7 +683,7 @@ export const DEMO_APP_UPDATES = [
         }
     },
     {
-        "id": "00000000-0000-4000-8000-000000000007",
+        "id": "00000000-0000-4000-8000-000000000008",
         "version": "1.17.4",
         "released_on": "2026-12-22",
         "codename": null,
@@ -677,71 +758,6 @@ export const DEMO_APP_UPDATES = [
                     {
                         "kind": "improved",
                         "text": "Політика конфіденційності, умови та договір про обробку даних мають на сайті перемикач CZ/EN/SK/UA і власну назву у вкладці браузера."
-                    }
-                ]
-            }
-        }
-    },
-    {
-        "id": "00000000-0000-4000-8000-000000000008",
-        "version": "1.17.3",
-        "released_on": "2026-12-21",
-        "codename": null,
-        "published": true,
-        "texts": {
-            "cs": {
-                "title": "Srovnání čitelná i v telefonu",
-                "summary": "Drobné opravy dokumentace a náhledu odkazu.",
-                "items": [
-                    {
-                        "kind": "fixed",
-                        "text": "Srovnávací tabulky v návodech se v telefonu zobrazí jako karty, takže už nic neujíždí do strany."
-                    },
-                    {
-                        "kind": "improved",
-                        "text": "Náhled odkazu na shiftella.app (např. v Telegramu nebo WhatsAppu) ukazuje nový obrázek: Rozpis směn podle zákoníku práce."
-                    }
-                ]
-            },
-            "en": {
-                "title": "Comparisons that read well on a phone",
-                "summary": "Small fixes to the documentation and the link preview.",
-                "items": [
-                    {
-                        "kind": "fixed",
-                        "text": "Comparison tables in the how-tos show as cards on a phone, so nothing slides off to the side any more."
-                    },
-                    {
-                        "kind": "improved",
-                        "text": "The link preview for shiftella.app (for example in Telegram or WhatsApp) shows a new picture: a rota that follows Czech labour law."
-                    }
-                ]
-            },
-            "sk": {
-                "title": "Porovnania čitateľné aj v telefóne",
-                "summary": "Drobné opravy dokumentácie a náhľadu odkazu.",
-                "items": [
-                    {
-                        "kind": "fixed",
-                        "text": "Porovnávacie tabuľky v návodoch sa v telefóne zobrazia ako karty, takže už nič neuteká do strany."
-                    },
-                    {
-                        "kind": "improved",
-                        "text": "Náhľad odkazu na shiftella.app (napr. v Telegrame alebo WhatsAppe) ukazuje nový obrázok: rozpis zmien podľa českého zákonníka práce."
-                    }
-                ]
-            },
-            "uk": {
-                "title": "Порівняння, зручні й у телефоні",
-                "summary": "Дрібні виправлення документації та прев'ю посилання.",
-                "items": [
-                    {
-                        "kind": "fixed",
-                        "text": "Порівняльні таблиці в інструкціях у телефоні показуються картками, тож більше нічого не з'їжджає вбік."
-                    },
-                    {
-                        "kind": "improved",
-                        "text": "Прев'ю посилання на shiftella.app (наприклад, у Telegram чи WhatsApp) показує нове зображення: графік змін за чеським Трудовим кодексом."
                     }
                 ]
             }

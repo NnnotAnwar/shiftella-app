@@ -49,6 +49,7 @@ export interface HelpText {
 export type HelpArticleId =
     | 'first-steps'
     | 'owner-setup'
+    | 'install-app'
     | 'rota-plan'
     | 'rota-templates'
     | 'rota-publish'
@@ -92,5 +93,7 @@ export interface HelpArticle {
     route?: string;
     /** Label of that screen (a nav key), for the "Go to …" link. */
     routeLabel?: TranslationKey;
+    /** Show the Google Play button under the steps (web only). */
+    googlePlay?: true;
     content: Record<Language, HelpText>;
 }

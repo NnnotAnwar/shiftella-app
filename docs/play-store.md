@@ -114,7 +114,8 @@ management. Contact email: `support@shiftella.app`; website `https://shiftella.a
 
 **Review account (owner):** on prod, create a separate owner account (e.g. a
 `+review` alias of the support mailbox) with its own organization and fill it
-with demo data from the setup card on Home. The free beta unlocks every feature.
+with demo data (`seed_demo_data`, run as that account; the setup card on Home only
+opens the browser demo). The free beta unlocks every feature.
 Enter its email and password directly in Play Console. Do not reuse a real
 person's account.
 
@@ -146,10 +147,9 @@ sharing; Telegram is sent only when the user links it (user-initiated, exempt).
 | App activity → App interactions (app opens: day, platform, app and system version, country, signed in or not; a device is recognised only within one day by a salted hash) | Yes | No | Analytics |
 | Location, contacts, calendar, web history, audio, other app activity, purchase history | **No** | | |
 
-The app-open count (`log_app_open`, from v1.16) is the one row added after the first
-submission: update the Data safety form in Play Console with the release that ships it.
-The crash logs row came with 1.17.7 and the phone number row with 1.17.10: add both to the
-form in Play Console with the first Android build after 1.17.6.
+The form in Play Console matches this table since 2026-12-28 (phone number, crash logs and
+app interactions were added then). A new row here goes into the form together with the first
+Android build that ships it.
 
 None of it is used for advertising or sold. Processing is not ephemeral (it is
 stored until deleted). Keep this table in step with the Privacy Policy
@@ -170,3 +170,9 @@ keep billing web-only (the Android app shows no purchase path) or add Play Billi
    before production access (plan and invite texts: the "Shiftella — closed test" doc).
 3. Apply for production in Play Console, then release (countries: Czechia, Slovakia
    to start).
+
+**Live since 2026-12-28** with 1.17.10 in Czechia and Slovakia: <https://play.google.com/store/apps/details?id=com.shiftella.app>
+(`GOOGLE_PLAY_URL` in `src/shared/brand.ts`; linked from the landing page, /docs, Help
+and the static Czech pages). A new version goes to Production the same way as to the
+closed test. When countries are added, update the "Czechia and Slovakia" wording in the
+landing FAQ and the `install-app` help article.

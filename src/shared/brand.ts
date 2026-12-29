@@ -14,3 +14,6 @@ export const SUPPORT_EMAIL = 'support@shiftella.app';
 
 /** The in-app help centre's contact address (/help footer) — the same mailbox. */
 export const HELP_EMAIL = SUPPORT_EMAIL;
+
+/** The Android app's public page on Google Play (live in Czechia and Slovakia since 1.17.10). */
+export const GOOGLE_PLAY_URL = 'https://play.google.com/store/apps/details?id=com.shiftella.app';

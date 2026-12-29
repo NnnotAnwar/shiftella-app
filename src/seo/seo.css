@@ -58,6 +58,14 @@ body {
   @apply focus-ring px-2.5 py-1.5 text-[13px] font-medium leading-snug text-ink-soft transition-colors hover:text-ink aria-[current=page]:text-ink;
 }
 
+.seo-menu-link {
+  @apply flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-ink hover:bg-ink/4 active:bg-ink/6 aria-[current=page]:bg-emerald-500/10 aria-[current=page]:text-emerald-800;
+}
+.seo-menu[open] .seo-menu-open,
+.seo-menu:not([open]) .seo-menu-close {
+  display: none;
+}
+
 .seo-card {
   @apply glass rounded-3xl p-5 sm:p-6;
 }

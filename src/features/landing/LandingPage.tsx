@@ -32,7 +32,7 @@ import { usePreferences } from '@shared/preferences/PreferencesContext';
 import { useDocumentMeta } from '@shared/hooks/useDocumentMeta';
 import { buttonClass } from '@shared/components/buttonStyles';
 import { APP_NAME, GOOGLE_PLAY_URL, SUPPORT_EMAIL } from '@shared/brand';
-import { GooglePlayLink } from '@shared/components/GooglePlayLink';
+import { GetAppLink } from '@shared/components/GetAppLink';
 import { TRIAL_DAYS } from '@features/billing/plans';
 import { useFreeBeta } from '@features/billing/useBilling';
 import { LANDING, fill, withFreeBeta, type AudienceIcon, type FeatureIcon, type LandingCopy } from './landingContent';
@@ -123,7 +123,7 @@ function Hero({ c }: { c: LandingCopy }) {
                         </li>
                     ))}
                 </ul>
-                <GooglePlayLink size="sm" className="mt-4" />
+                <GetAppLink size="sm" className="mt-4" />
             </div>
 
             <div className="landing-rise relative mx-auto w-full max-w-2xl pb-6 [--rise-delay:120ms] lg:max-w-none">
@@ -389,7 +389,7 @@ function Faq({ c }: { c: LandingCopy }) {
                             <CaretDownIcon weight="bold" aria-hidden="true" className="size-4 shrink-0 text-ink-soft transition-transform group-open:rotate-180 dark:text-slate-400" />
                         </summary>
                         <p className="-mt-1 px-5 pb-4 text-meta text-ink-soft dark:text-slate-400">{fill(item.a, { days: TRIAL_DAYS })}</p>
-                        {item.googlePlay && <GooglePlayLink size="sm" className="mx-5 mb-4" />}
+                        {item.getApp && <GetAppLink size="sm" className="mx-5 mb-4" onComputer />}
                     </details>
                 ))}
             </div>

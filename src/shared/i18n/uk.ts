@@ -1673,6 +1673,7 @@ export const uk: PartialDictionary = {
     'help.allArticles': 'Усі статті довідки',
     'help.tip': 'Порада',
     'app.googlePlay': 'Завантажити з Google Play',
+    'app.addToHome': 'Додати Shiftella на екран',
     'help.contactTitle': 'Не знайшли відповіді?',
     'help.contactHint': 'Напишіть нам — зазвичай відповідаємо протягом доби.',
     'help.contactButton': 'Написати в підтримку',

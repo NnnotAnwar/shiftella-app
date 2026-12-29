@@ -60,7 +60,7 @@ export const startArticles: HelpArticle[] = [
     {
         id: 'install-app',
         topic: 'start',
-        googlePlay: true,
+        getApp: true,
         content: {
             en: {
                 title: 'Install Shiftella on your phone',

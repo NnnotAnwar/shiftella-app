@@ -86,7 +86,7 @@ export interface LandingCopy {
             minSeats: string;
         };
     };
-    faq: { eyebrow: string; title: string; /** googlePlay = the store button under the answer. */ items: { q: string; a: string; googlePlay?: true }[] };
+    faq: { eyebrow: string; title: string; /** getApp = the "get the app" button under the answer. */ items: { q: string; a: string; getApp?: true }[] };
     final: { title: string; sub: string; cta: string };
     /** Free beta: replaces the trial wording on the sign-up buttons and the final call. */
     beta: { cta: string; finalSub: string; trust: string; metaDescription: string };
@@ -240,7 +240,7 @@ const cs: LandingCopy = {
             { q: 'Hlídá Shiftella limity DPP a DPČ?', a: 'Ano, upozorní na ně. U každého člověka nastavíte typ smlouvy (HPP, DPP nebo DPČ). Od tarifu Team vás rozpis upozorní, když se DPP blíží 300 hodinám za rok nebo DPČ přesáhne v průměru 20 hodin týdně; hlídá i přesčasy a lhůty pro zveřejnění rozpisu. Dovolenou na dohody spočítá z odpracovaných hodin. Shiftella jen upozorní, nic nezakáže — rozhodnutí je vždy na vás.' },
             { q: 'Dá se zabránit zápisu docházky z domova?', a: 'Ano. Pobočka může přijímat příchody jen z Wi-Fi podniku a vybraným lidem můžete povolit výjimku. Na sdíleném zařízení u vchodu se lidé zapisují svým PINem. Obojí je v tarifu Team.' },
             { q: 'Můžu předplatné kdykoli zrušit?', a: 'Ano, bez závazků. Zrušíte ho v aplikaci; platí do konce zaplaceného období a pak přejdete na Free.' },
-            { q: 'Je i mobilní aplikace?', a: 'Ano. Pro Android je na Google Play (v Česku a na Slovensku) a posílá push notifikace. Na iPhonu otevřete shiftella.app v Safari a přidejte si ji na plochu; upozornění tam zatím chodí přes Telegram. Na počítači běží v prohlížeči.', googlePlay: true },
+            { q: 'Je i mobilní aplikace?', a: 'Ano. Pro Android je na Google Play (v Česku a na Slovensku) a posílá push notifikace. Na iPhonu otevřete shiftella.app v Safari a přidejte si ji na plochu; upozornění tam zatím chodí přes Telegram. Na počítači běží v prohlížeči.', getApp: true },
             { q: 'V jakých jazycích aplikace je?', a: 'V češtině, slovenštině, ukrajinštině a angličtině. Jazyk si každý přepne sám, takže v jednom týmu můžete mít různé jazyky.' },
         ],
     },
@@ -418,7 +418,7 @@ const en: LandingCopy = {
             { q: 'Does Shiftella track DPP and DPČ limits?', a: 'It warns you about them. You set each person’s contract type (HPP, DPP or DPČ). From Team up, the rota warns when a DPP nears 300 hours a year or a DPČ goes over 20 hours a week on average, and it also watches overtime and the notice for publishing the rota. Vacation on agreements is worked out from hours worked. Shiftella only warns and never blocks — the decision is always yours.' },
             { q: 'Can I stop people clocking in from home?', a: 'Yes. A location can accept clock-ins only from the venue’s Wi-Fi, with exceptions for the people you choose. On a shared device by the door, people clock in with their own PIN. Both are on the Team plan.' },
             { q: 'Can I cancel any time?', a: 'Yes, with no commitment. Cancel in the app; your plan runs to the end of the paid period, then you move to Free.' },
-            { q: 'Is there a mobile app?', a: 'Yes. The Android app is on Google Play (in Czechia and Slovakia) and sends push notifications. On an iPhone, open shiftella.app in Safari and add it to the Home Screen; notifications come through Telegram there for now. On a computer it runs in the browser.', googlePlay: true },
+            { q: 'Is there a mobile app?', a: 'Yes. The Android app is on Google Play (in Czechia and Slovakia) and sends push notifications. On an iPhone, open shiftella.app in Safari and add it to the Home Screen; notifications come through Telegram there for now. On a computer it runs in the browser.', getApp: true },
             { q: 'Which languages are supported?', a: 'Czech, Slovak, Ukrainian and English. Everyone picks their own, so one team can mix languages.' },
         ],
     },
@@ -597,7 +597,7 @@ const sk: LandingCopy = {
             { q: 'Stráži Shiftella limity DPP a DPČ?', a: 'Áno, upozorní na ne. Pri každom človeku nastavíte typ zmluvy (HPP, DPP alebo DPČ). Od tarifu Team vás rozpis upozorní, keď sa DPP blíži k 300 hodinám za rok alebo DPČ prekročí v priemere 20 hodín týždenne; stráži aj nadčasy a lehoty na zverejnenie rozpisu. Dovolenku na dohody vypočíta z odpracovaných hodín. Shiftella len upozorní, nič nezakáže — rozhodnutie je vždy na vás.' },
             { q: 'Dá sa zabrániť zápisu dochádzky z domu?', a: 'Áno. Pobočka môže prijímať príchody len z Wi-Fi prevádzky a vybraným ľuďom môžete povoliť výnimku. Na zdieľanom zariadení pri vchode sa ľudia zapisujú svojím PINom. Oboje je v tarife Team.' },
             { q: 'Môžem predplatné kedykoľvek zrušiť?', a: 'Áno, bez záväzkov. Zrušíte ho v aplikácii; platí do konca zaplateného obdobia a potom prejdete na Free.' },
-            { q: 'Je aj mobilná aplikácia?', a: 'Áno. Pre Android je na Google Play (v Česku a na Slovensku) a posiela push notifikácie. Na iPhone otvorte shiftella.app v Safari a pridajte si ju na plochu; upozornenia tam zatiaľ chodia cez Telegram. Na počítači beží v prehliadači.', googlePlay: true },
+            { q: 'Je aj mobilná aplikácia?', a: 'Áno. Pre Android je na Google Play (v Česku a na Slovensku) a posiela push notifikácie. Na iPhone otvorte shiftella.app v Safari a pridajte si ju na plochu; upozornenia tam zatiaľ chodia cez Telegram. Na počítači beží v prehliadači.', getApp: true },
             { q: 'V akých jazykoch je aplikácia?', a: 'V slovenčine, češtine, ukrajinčine a angličtine. Jazyk si každý prepne sám, takže v jednom tíme môžete mať rôzne jazyky.' },
         ],
     },
@@ -775,7 +775,7 @@ const uk: LandingCopy = {
             { q: 'Чи стежить Shiftella за лімітами DPP і DPČ?', a: 'Так, вона про них попереджає. Для кожного ви задаєте тип договору (HPP, DPP або DPČ). Починаючи з тарифу Team, графік попередить, коли DPP наближається до 300 годин на рік або DPČ у середньому перевищує 20 годин на тиждень; він також стежить за понаднормовими й строками оприлюднення графіка. Відпустку за угодами рахує з відпрацьованих годин. Shiftella лише попереджає й нічого не забороняє — рішення завжди за вами.' },
             { q: 'Чи можна заборонити відмічатися з дому?', a: 'Так. Філія може приймати відмітки приходу лише з Wi-Fi закладу, з винятками для вибраних людей. На спільному пристрої біля входу люди відмічаються власним PIN-кодом. Обидві функції — на тарифі Team.' },
             { q: 'Чи можна скасувати підписку будь-коли?', a: 'Так, без зобов’язань. Скасуйте її в застосунку: вона діє до кінця оплаченого періоду, а потім ви перейдете на Free.' },
-            { q: 'Чи є мобільний застосунок?', a: 'Так. Застосунок для Android є в Google Play (у Чехії та Словаччині) і надсилає push-сповіщення. На iPhone відкрийте shiftella.app у Safari і додайте на початковий екран; сповіщення там поки надходять через Telegram. На комп’ютері працює в браузері.', googlePlay: true },
+            { q: 'Чи є мобільний застосунок?', a: 'Так. Застосунок для Android є в Google Play (у Чехії та Словаччині) і надсилає push-сповіщення. На iPhone відкрийте shiftella.app у Safari і додайте на початковий екран; сповіщення там поки надходять через Telegram. На комп’ютері працює в браузері.', getApp: true },
             { q: 'Якими мовами доступний застосунок?', a: 'Українською, чеською, словацькою та англійською. Кожен обирає мову сам, тож в одній команді можуть бути різні мови.' },
         ],
     },

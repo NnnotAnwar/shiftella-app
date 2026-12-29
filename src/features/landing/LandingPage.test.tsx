@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { Capacitor } from '@capacitor/core';
@@ -91,12 +91,38 @@ describe('LandingPage', () => {
         expect(screen.getByRole('link', { name: new RegExp(LANDING.cs.hero.demoBadge) })).toHaveAttribute('href', '/demo/index.html');
     });
 
-    it('links the Android app on Google Play in the hero, the FAQ and the footer', () => {
-        setLanguage('cs');
-        renderLanding();
-        const links = screen.getAllByRole('link', { name: /Google Play/, hidden: true });
-        expect(links).toHaveLength(3);
-        for (const l of links) expect(l).toHaveAttribute('href', GOOGLE_PLAY_URL);
+    describe('the app link follows the device', () => {
+        const as = (userAgent: string) => vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(userAgent);
+        const play = () => screen.queryAllByRole('link', { name: 'Stáhnout na Google Play', hidden: true });
+        const steps = () => screen.queryAllByRole('link', { name: 'Přidat Shiftellu na plochu', hidden: true });
+        afterEach(() => vi.restoreAllMocks());
+
+        it('Android: Google Play in the hero and the FAQ', () => {
+            as('Mozilla/5.0 (Linux; Android 16; Pixel 9) Chrome/142.0 Mobile');
+            setLanguage('cs');
+            renderLanding();
+            expect(play()).toHaveLength(2);
+            for (const l of play()) expect(l).toHaveAttribute('href', GOOGLE_PLAY_URL);
+            expect(steps()).toHaveLength(0);
+        });
+
+        it('iPhone: the Home Screen steps instead', () => {
+            as('Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) Safari/604.1');
+            setLanguage('cs');
+            renderLanding();
+            expect(play()).toHaveLength(0);
+            expect(steps()).toHaveLength(2);
+            for (const l of steps()) expect(l).toHaveAttribute('href', '/docs/install-app');
+        });
+
+        it('computer: only in the FAQ; the footer link is there on every device', () => {
+            as('Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/142.0');
+            setLanguage('cs');
+            renderLanding();
+            expect(play()).toHaveLength(1);
+            expect(steps()).toHaveLength(0);
+            expect(screen.getByRole('link', { name: 'Google Play (Android)' })).toHaveAttribute('href', GOOGLE_PLAY_URL);
+        });
     });
 
     it('never renders in the native apps', () => {

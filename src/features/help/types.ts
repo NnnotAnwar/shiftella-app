@@ -93,7 +93,7 @@ export interface HelpArticle {
     route?: string;
     /** Label of that screen (a nav key), for the "Go to …" link. */
     routeLabel?: TranslationKey;
-    /** Show the Google Play button under the steps (web only). */
-    googlePlay?: true;
+    /** Show the Google Play button under the steps (web only, not on an iPhone). */
+    getApp?: true;
     content: Record<Language, HelpText>;
 }

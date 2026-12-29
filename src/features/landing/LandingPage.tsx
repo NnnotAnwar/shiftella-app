@@ -43,6 +43,8 @@ import { Brand } from './Brand';
 import { SiteHeader } from './SiteHeader';
 import { DEMO_KIOSK_URL, DEMO_PATH } from '@shared/demoBuild';
 import { businessLine } from '@shared/business';
+// Petra's picture in the demo and on the screenshots above (preset f05, tools/screenshots/fake/demoData.ts).
+import petraFace from '@shared/avatars/faces/f05.svg';
 
 /**
  * --- LANDING PAGE ---
@@ -259,8 +261,8 @@ function Law({ c }: { c: LandingCopy }) {
                     <figure data-reveal className="glass rounded-2xl p-4 [--glass-shadow:var(--shadow-glass-lg)] sm:p-5">
                         <figcaption className="text-eyebrow text-ink-soft dark:text-slate-400">{l.example.note}</figcaption>
                         <div className="mt-3 flex items-center gap-2.5">
-                            <span aria-hidden="true" className="flex size-8 items-center justify-center rounded-full bg-linear-to-b from-emerald-400 to-emerald-600 font-display text-sm font-bold text-white">
-                                {l.example.person.charAt(0)}
+                            <span className="size-9 shrink-0 overflow-hidden rounded-full ring-2 ring-emerald-500/30">
+                                <img src={petraFace} alt="" width={36} height={36} loading="lazy" className="size-full object-cover" />
                             </span>
                             <p className="text-body-strong text-ink dark:text-white">{l.example.person}</p>
                         </div>

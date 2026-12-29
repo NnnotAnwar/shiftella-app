@@ -145,7 +145,8 @@ describe('DocsPage', () => {
     it('the DPP calculator reacts to input', () => {
         setLanguage('en');
         renderAt('/docs/dpp-calculator');
-        fireEvent.change(screen.getByLabelText(DOCS.en.dpp.worked), { target: { value: '295' } });
+        // 299 h: over the limit on any day of the year, 31 December included (the plan runs to the year's end).
+        fireEvent.change(screen.getByLabelText(DOCS.en.dpp.worked), { target: { value: '299' } });
         fireEvent.change(screen.getByLabelText(DOCS.en.dpp.perWeek), { target: { value: '10' } });
         expect(screen.getByText(/goes .* over the 300-hour limit/)).toBeInTheDocument();
     });

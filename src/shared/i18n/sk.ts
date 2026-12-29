@@ -1673,6 +1673,7 @@ export const sk: PartialDictionary = {
     'help.goTo': 'Prejsť na {page}',
     'help.allArticles': 'Všetky návody',
     'help.tip': 'Tip',
+    'app.googlePlay': 'Stiahnuť na Google Play',
     'help.contactTitle': 'Nenašli ste odpoveď?',
     'help.contactHint': 'Napíšte nám — zvyčajne odpovieme do druhého dňa.',
     'help.contactButton': 'Napísať podpore',

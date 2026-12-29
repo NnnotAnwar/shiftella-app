@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { Capacitor } from '@capacitor/core';
 import { translations, type Language, type TranslationKey } from '@shared/i18n/translations';
 import { usePreferences } from '@shared/preferences/PreferencesContext';
+import { GOOGLE_PLAY_URL } from '@shared/brand';
 import { LANDING } from './landingContent';
 import { LandingPage } from './LandingPage';
 
@@ -88,6 +89,14 @@ describe('LandingPage', () => {
         expect(screen.getAllByRole('link', { name: 'Zákoník práce' })[0]).toHaveAttribute('href', '#law');
         expect(screen.getByRole('link', { name: 'Smazání účtu' })).toHaveAttribute('href', '/delete-account');
         expect(screen.getByRole('link', { name: new RegExp(LANDING.cs.hero.demoBadge) })).toHaveAttribute('href', '/demo/index.html');
+    });
+
+    it('links the Android app on Google Play in the hero, the FAQ and the footer', () => {
+        setLanguage('cs');
+        renderLanding();
+        const links = screen.getAllByRole('link', { name: /Google Play/, hidden: true });
+        expect(links).toHaveLength(3);
+        for (const l of links) expect(l).toHaveAttribute('href', GOOGLE_PLAY_URL);
     });
 
     it('never renders in the native apps', () => {

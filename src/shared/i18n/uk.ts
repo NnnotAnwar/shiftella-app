@@ -1672,6 +1672,7 @@ export const uk: PartialDictionary = {
     'help.goTo': 'Перейти: {page}',
     'help.allArticles': 'Усі статті довідки',
     'help.tip': 'Порада',
+    'app.googlePlay': 'Завантажити з Google Play',
     'help.contactTitle': 'Не знайшли відповіді?',
     'help.contactHint': 'Напишіть нам — зазвичай відповідаємо протягом доби.',
     'help.contactButton': 'Написати в підтримку',

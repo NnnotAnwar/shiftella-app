@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { PRICES } from '@features/billing/plans';
+import { GOOGLE_PLAY_URL } from '@shared/brand';
 
 /** Static SEO files must stay in step with the app (index.html can't import plans.ts). */
 const root = resolve(__dirname, '../../..');
@@ -18,6 +19,10 @@ describe('SEO files', () => {
         expect(price('Free')).toBe(0);
         expect(price('Team')).toBe(PRICES.team.month.czk);
         expect(price('Business')).toBe(PRICES.business.month.czk);
+    });
+
+    it('static files link the same Google Play page as the app', () => {
+        for (const f of ['index.html', 'src/seo/partials/cta.html', 'src/seo/partials/footer.html']) expect(read(f)).toContain(`"${GOOGLE_PLAY_URL}"`);
     });
 
     it('index.html has Open Graph + Twitter tags pointing at the OG image', () => {

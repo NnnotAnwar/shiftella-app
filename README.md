@@ -6,7 +6,7 @@
 
 **Shift planning, clock-in and timesheets for small teams — on the web, Android and iPhone.**
 
-[shiftella.app](https://shiftella.app) · [Live demo](https://shiftella.app/demo/index.html) · [Docs](https://shiftella.app/docs) · [What's new](https://shiftella.app/updates) · [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md) · [Deploy docs](deploy/hetzner/README.md) · [Billing docs](docs/billing.md)
+[shiftella.app](https://shiftella.app) · [Live demo](https://shiftella.app/demo/index.html) · [Google Play](https://play.google.com/store/apps/details?id=com.shiftella.app) · [Docs](https://shiftella.app/docs) · [What's new](https://shiftella.app/updates) · [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md) · [Deploy docs](deploy/hetzner/README.md) · [Billing docs](docs/billing.md)
 
 [![CI](https://github.com/NnnotAnwar/shiftella-app/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/NnnotAnwar/shiftella-app/actions/workflows/ci.yml)
 [![Deploy](https://github.com/NnnotAnwar/shiftella-app/actions/workflows/deploy-hetzner.yml/badge.svg)](https://github.com/NnnotAnwar/shiftella-app/actions/workflows/deploy-hetzner.yml)

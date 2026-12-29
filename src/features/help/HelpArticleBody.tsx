@@ -2,6 +2,7 @@ import { Fragment } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ArrowRightIcon, LightbulbIcon } from '@phosphor-icons/react';
 import { usePreferences } from '@shared/preferences/PreferencesContext';
+import { GooglePlayLink } from '@shared/components/GooglePlayLink';
 import { asLabel, splitLabels } from './helpLogic';
 import type { HelpArticle } from './types';
 
@@ -62,6 +63,7 @@ export function HelpArticleBody({ article, forYou, onNavigate }: { article: Help
                     </span>
                 </p>
             )}
+            {article.googlePlay && <GooglePlayLink size="sm" />}
             {showGoTo && (
                 <Link
                     to={article.route!}

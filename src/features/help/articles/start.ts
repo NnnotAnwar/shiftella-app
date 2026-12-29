@@ -58,6 +58,61 @@ export const startArticles: HelpArticle[] = [
         },
     },
     {
+        id: 'install-app',
+        topic: 'start',
+        getApp: true,
+        content: {
+            en: {
+                title: 'Install Shiftella on your phone',
+                summary: 'On Android from Google Play, on an iPhone from Safari.',
+                steps: [
+                    'Android: install Shiftella from Google Play. It is available in Czechia and Slovakia.',
+                    'iPhone: open shiftella.app in Safari, tap the Share button and choose “Add to Home Screen”. It then opens like any other app.',
+                    'Sign in with the same email or username and password as on the web. Everything you had there is in the app.',
+                    'Android asks whether Shiftella may send notifications — allow them and you will hear about a new rota or a decided request right away.',
+                ],
+                tip: 'On an iPhone there are no push notifications yet. Link {{settings.telegram.title}} in {{nav.settings}} and they come there.',
+                keywords: 'install download mobile app android iphone ios google play store home screen phone',
+            },
+            cs: {
+                title: 'Aplikace v telefonu',
+                summary: 'Na Androidu z Google Play, na iPhonu ze Safari.',
+                steps: [
+                    'Android: nainstalujte si Shiftellu z Google Play. Dostupná je v Česku a na Slovensku.',
+                    'iPhone: otevřete shiftella.app v Safari, klepněte na tlačítko Sdílet a zvolte „Přidat na plochu“. Pak se otevírá jako každá jiná aplikace.',
+                    'Přihlaste se stejným e-mailem nebo uživatelským jménem a heslem jako na webu. Všechno, co máte tam, najdete i v aplikaci.',
+                    'Android se zeptá, jestli smí Shiftella posílat upozornění. Povolte je a o novém rozpisu nebo vyřízené žádosti se dozvíte hned.',
+                ],
+                tip: 'Na iPhonu push upozornění zatím nejsou. V sekci {{nav.settings}} propojte {{settings.telegram.title}} a budou vám chodit tam.',
+                keywords: 'instalace nainstalovat stahnout mobilni aplikace android iphone ios google play obchod plocha telefon mobil',
+            },
+            sk: {
+                title: 'Aplikácia v telefóne',
+                summary: 'Na Androide z Google Play, na iPhone zo Safari.',
+                steps: [
+                    'Android: nainštalujte si Shiftellu z Google Play. Dostupná je v Česku a na Slovensku.',
+                    'iPhone: otvorte shiftella.app v Safari, ťuknite na tlačidlo Zdieľať a zvoľte „Pridať na plochu“. Potom sa otvára ako každá iná aplikácia.',
+                    'Prihláste sa rovnakým e-mailom alebo používateľským menom a heslom ako na webe. Všetko, čo máte tam, nájdete aj v aplikácii.',
+                    'Android sa opýta, či smie Shiftella posielať upozornenia. Povoľte ich a o novom rozpise alebo vybavenej žiadosti sa dozviete hneď.',
+                ],
+                tip: 'Na iPhone push upozornenia zatiaľ nie sú. V sekcii {{nav.settings}} prepojte {{settings.telegram.title}} a budú vám chodiť tam.',
+                keywords: 'instalacia nainstalovat stiahnut mobilna aplikacia android iphone ios google play obchod plocha telefon mobil',
+            },
+            uk: {
+                title: 'Застосунок на телефоні',
+                summary: 'На Android — з Google Play, на iPhone — із Safari.',
+                steps: [
+                    'Android: встановіть Shiftella з Google Play. Застосунок доступний у Чехії та Словаччині.',
+                    'iPhone: відкрийте shiftella.app у Safari, натисніть кнопку «Поширити» і виберіть «Додати на початковий екран». Далі він відкривається як будь-який інший застосунок.',
+                    'Увійдіть із тим самим e-mail або ім’ям користувача й паролем, що й на сайті. Усе, що є там, буде і в застосунку.',
+                    'Android запитає, чи може Shiftella надсилати сповіщення. Дозвольте — і ви одразу дізнаєтеся про новий графік чи рішення щодо запиту.',
+                ],
+                tip: 'На iPhone push-сповіщень поки немає. У розділі {{nav.settings}} під’єднайте {{settings.telegram.title}} — і вони надходитимуть туди.',
+                keywords: 'встановити завантажити мобільний застосунок android iphone ios google play магазин екран телефон',
+            },
+        },
+    },
+    {
         id: 'owner-setup',
         topic: 'start',
         audience: 'owner',

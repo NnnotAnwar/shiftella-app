@@ -31,7 +31,8 @@ import {
 import { usePreferences } from '@shared/preferences/PreferencesContext';
 import { useDocumentMeta } from '@shared/hooks/useDocumentMeta';
 import { buttonClass } from '@shared/components/buttonStyles';
-import { APP_NAME, SUPPORT_EMAIL } from '@shared/brand';
+import { APP_NAME, GOOGLE_PLAY_URL, SUPPORT_EMAIL } from '@shared/brand';
+import { GetAppLink } from '@shared/components/GetAppLink';
 import { TRIAL_DAYS } from '@features/billing/plans';
 import { useFreeBeta } from '@features/billing/useBilling';
 import { LANDING, fill, withFreeBeta, type AudienceIcon, type FeatureIcon, type LandingCopy } from './landingContent';
@@ -42,6 +43,8 @@ import { Brand } from './Brand';
 import { SiteHeader } from './SiteHeader';
 import { DEMO_KIOSK_URL, DEMO_PATH } from '@shared/demoBuild';
 import { businessLine } from '@shared/business';
+// Petra's picture in the demo and on the screenshots above (preset f05, tools/screenshots/fake/demoData.ts).
+import petraFace from '@shared/avatars/faces/f05.svg';
 
 /**
  * --- LANDING PAGE ---
@@ -122,6 +125,7 @@ function Hero({ c }: { c: LandingCopy }) {
                         </li>
                     ))}
                 </ul>
+                <GetAppLink size="sm" className="mt-4" />
             </div>
 
             <div className="landing-rise relative mx-auto w-full max-w-2xl pb-6 [--rise-delay:120ms] lg:max-w-none">
@@ -257,8 +261,8 @@ function Law({ c }: { c: LandingCopy }) {
                     <figure data-reveal className="glass rounded-2xl p-4 [--glass-shadow:var(--shadow-glass-lg)] sm:p-5">
                         <figcaption className="text-eyebrow text-ink-soft dark:text-slate-400">{l.example.note}</figcaption>
                         <div className="mt-3 flex items-center gap-2.5">
-                            <span aria-hidden="true" className="flex size-8 items-center justify-center rounded-full bg-linear-to-b from-emerald-400 to-emerald-600 font-display text-sm font-bold text-white">
-                                {l.example.person.charAt(0)}
+                            <span className="size-9 shrink-0 overflow-hidden rounded-full ring-2 ring-emerald-500/30">
+                                <img src={petraFace} alt="" width={36} height={36} loading="lazy" className="size-full object-cover" />
                             </span>
                             <p className="text-body-strong text-ink dark:text-white">{l.example.person}</p>
                         </div>
@@ -387,6 +391,7 @@ function Faq({ c }: { c: LandingCopy }) {
                             <CaretDownIcon weight="bold" aria-hidden="true" className="size-4 shrink-0 text-ink-soft transition-transform group-open:rotate-180 dark:text-slate-400" />
                         </summary>
                         <p className="-mt-1 px-5 pb-4 text-meta text-ink-soft dark:text-slate-400">{fill(item.a, { days: TRIAL_DAYS })}</p>
+                        {item.getApp && <GetAppLink size="sm" className="mx-5 mb-4" onComputer />}
                     </details>
                 ))}
             </div>
@@ -430,6 +435,7 @@ function Footer({ c, operator }: { c: LandingCopy; operator: string | null }) {
                 { label: c.nav.law, href: '#law' },
                 { label: c.nav.pricing, href: '#pricing' },
                 { label: f.demo, href: DEMO_PATH },
+                { label: 'Google Play (Android)', href: GOOGLE_PLAY_URL },
                 { label: t('nav.updates'), to: '/updates' },
             ],
         },

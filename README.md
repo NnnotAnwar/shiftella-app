@@ -6,11 +6,11 @@
 
 **Shift planning, clock-in and timesheets for small teams — on the web, Android and iPhone.**
 
-[shiftella.app](https://shiftella.app) · [Live demo](https://shiftella.app/demo/index.html) · [Docs](https://shiftella.app/docs) · [What's new](https://shiftella.app/updates) · [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md) · [Deploy docs](deploy/hetzner/README.md) · [Billing docs](docs/billing.md)
+[shiftella.app](https://shiftella.app) · [Live demo](https://shiftella.app/demo/index.html) · [Google Play](https://play.google.com/store/apps/details?id=com.shiftella.app) · [Docs](https://shiftella.app/docs) · [What's new](https://shiftella.app/updates) · [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md) · [Deploy docs](deploy/hetzner/README.md) · [Billing docs](docs/billing.md)
 
 [![CI](https://github.com/NnnotAnwar/shiftella-app/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/NnnotAnwar/shiftella-app/actions/workflows/ci.yml)
 [![Deploy](https://github.com/NnnotAnwar/shiftella-app/actions/workflows/deploy-hetzner.yml/badge.svg)](https://github.com/NnnotAnwar/shiftella-app/actions/workflows/deploy-hetzner.yml)
-![Version](https://img.shields.io/badge/version-1.17.10%20Chomutov-4f46e5)
+![Version](https://img.shields.io/badge/version-1.17.11%20Chomutov-4f46e5)
 ![React](https://img.shields.io/badge/React-19-149eca?logo=react&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178c6?logo=typescript&logoColor=white)
 ![Supabase](https://img.shields.io/badge/Supabase-Postgres%20%2B%20RLS-3ecf8e?logo=supabase&logoColor=white)

@@ -4,6 +4,22 @@ What changed in Shiftella for its users, newest first. The same notes, in Czech,
 
 <!-- Generated from the published What’s new posts (npx jiti tools/update-changelog.ts) — do not edit by hand. -->
 
+## 1.17.11 — 2026-12-29
+
+**Shiftella is on Google Play.** Get the Android app from the store, and find your way around the website more easily on a phone.
+
+### New
+
+- Shiftella for Android is on Google Play in Czechia and Slovakia. The link is on the website and in the help; on an iPhone the website shows how to add Shiftella to the Home Screen instead.
+
+### Improved
+
+- On a phone the website has one clear menu: every link, the language and the look in one place.
+
+### Fixed
+
+- The page no longer shows through the website’s top bar.
+
 ## 1.17.10 — 2026-12-28
 
 **Colleagues’ phone and Telegram.** Add your phone number and Telegram to your profile, so colleagues can reach you easily.

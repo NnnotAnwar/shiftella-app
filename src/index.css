@@ -183,6 +183,37 @@
 }
 
 /*
+ * The public site's sticky header: the page must not show through it, nor in the
+ * gaps around the floating bar. A backing in the canvas colour, solid down to the
+ * bar's lower edge, then a short fade so text does not end in a hard line.
+ */
+@utility site-header {
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 -0.75rem;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(to bottom, var(--grad-from) calc(100% - 0.75rem), transparent);
+
+    /* At the very top nothing is behind the bar, and the backing would show as a
+       band over the page's soft light: it fades in with the first 48 px of
+       scrolling. A browser without scroll timelines keeps it on. */
+    @media (prefers-reduced-motion: no-preference) {
+      @supports (animation-timeline: scroll()) {
+        animation: site-header-backing linear both;
+        animation-timeline: scroll(root);
+        animation-range: 0 48px;
+      }
+    }
+  }
+}
+@keyframes site-header-backing {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/*
  * Segmented control: a recessed track (`segmented`) holding pill options; the
  * chosen one lifts out as a small white chip (`segment-active`). Shared by the
  * Schedule tabs, Admin tabs and Settings so every switcher looks the same.

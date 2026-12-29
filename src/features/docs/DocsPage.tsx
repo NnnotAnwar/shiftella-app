@@ -17,6 +17,7 @@ import {
 } from '@phosphor-icons/react';
 import { APP_NAME } from '@shared/brand';
 import { buttonClass } from '@shared/components/buttonStyles';
+import { GetAppLink } from '@shared/components/GetAppLink';
 import { SearchInput } from '@shared/components/SearchInput';
 import { demoUrlAt, openDemoInApp } from '@shared/demoBuild';
 import { useDocumentMeta } from '@shared/hooks/useDocumentMeta';
@@ -620,6 +621,7 @@ function ArticlePage({ item, c }: { item: Extract<DocsItem, { kind: 'article' }>
                             </span>
                         </p>
                     )}
+                    {item.article.getApp && <GetAppLink className="mt-4 max-sm:w-full" onComputer androidOnly />}
                 </div>
 
                 {/* TRY IT — just this feature, rebuilt from the app's logic with sample data (playgrounds/). */}

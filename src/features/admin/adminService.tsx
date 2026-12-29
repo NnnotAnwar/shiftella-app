@@ -133,9 +133,11 @@ export const adminService = {
     // LOCATIONS
     // ----------------------------------------------------------------
 
-    async createLocation(values: { organization_id: string; name: string; code?: string | null }): Promise<void> {
-        const { error } = await supabase.from('locations').insert(values);
+    /** Returns the new location's id. */
+    async createLocation(values: { organization_id: string; name: string; code?: string | null }): Promise<string> {
+        const { data, error } = await supabase.from('locations').insert(values).select('id').single();
         if (error) throw error;
+        return (data as { id: string }).id;
     },
 
     async updateLocation(id: string, values: { name: string; organization_id?: string; code?: string | null }): Promise<void> {

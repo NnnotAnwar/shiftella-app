@@ -22,6 +22,7 @@ import { useTranslation } from '@shared/preferences/PreferencesContext';
 import { EmptyState } from '@shared/components/EmptyState';
 import { DashboardHeader } from './DashboardHeader';
 import { GettingStarted } from './GettingStarted';
+import { useSetup } from '@features/onboarding/useSetup';
 import { DemoDataBanner } from '@features/demo/DemoDataBanner';
 import { usePullToRefresh } from '@shared/hooks/usePullToRefresh';
 import { shiftKeys } from '@features/shifts/shiftKeys';
@@ -37,7 +38,9 @@ import { formatTime } from '@shared/utils/date';
 
 export function HomePage() {
   // Get data from the AppShell parent context.
-  const { user, activeShift, allActiveShifts, locations, selectedLocationId, handleLocationSelect } = useOutletContext<AppOutletContext>();
+  const { user, activeShift, allActiveShifts, locations, locationsReady, selectedLocationId, handleLocationSelect } = useOutletContext<AppOutletContext>();
+  // New owners are walked through the setup here (demo locations don't count as theirs).
+  const setup = useSetup(user, locationsReady ? locations.filter((l) => !l.archived_at && !l.demo_batch).length : null);
 
   // Which worker's profile modal is open (from tapping an active-shift card).
   const [profileUserId, setProfileUserId] = useState<string | null>(null);
@@ -61,7 +64,10 @@ export function HomePage() {
   const activeLocations = locations.filter((l) => !l.archived_at || l.id === activeShift?.location_id);
   // A brand-new organization has nowhere to clock in yet: instead of a Start
   // button and an empty location picker (a dead end), say why and offer the fix.
-  const noLocations = activeLocations.length === 0 && !activeShift;
+  // Only once the list has been read: while it loads, "none yet" flashed at everyone.
+  const noLocations = locationsReady && activeLocations.length === 0 && !activeShift;
+  // Mid-setup the next step is the one thing to do: no Start bar or empty board competing with it.
+  const settingUp = setup.working && !activeShift;
   // A Superadmin looking at someone else's organization never clocks in there
   // by accident; a shift they're already on still shows (and can be ended).
   const canClockIn = user.organization_id === homeOrgId(user) || !!activeShift;
@@ -138,19 +144,20 @@ export function HomePage() {
       {/* Owner with demo data on: say so + one-tap remove. */}
       <DemoDataBanner user={user} />
 
-      {/* New owners: a four-step setup checklist until the org is up (demo locations don't count). */}
-      <GettingStarted user={user} locationCount={activeLocations.filter((l) => !l.demo_batch).length} />
+      {/* New owners: four setup steps, done right here, until the org is up. */}
+      <GettingStarted user={user} setup={setup} location={activeLocations.find((l) => !l.demo_batch)} />
 
       <AnnouncementBanner />
 
       {/* 2. SHIFT CARD — live (ActiveShift) or idle (CheckIn); they share one slot,
           so starting a shift reads as the same card waking up. */}
       {noLocations ? (
-        <NoLocationsHint className="mb-3" />
+        // The setup card above already asks for the first location.
+        !setup.active && <NoLocationsHint className="mb-3" />
       ) : (
         <>
           <ActiveShift onPickLocation={handleLocationSelect} />
-          {canClockIn && <CheckIn onPickLocation={handleLocationSelect} />}
+          {canClockIn && !settingUp && <CheckIn onPickLocation={handleLocationSelect} />}
         </>
       )}
 
@@ -168,7 +175,7 @@ export function HomePage() {
       <NextShiftCard />
 
       {/* 4. MOBILE LOCATION PICKER */}
-      {!noLocations && canClockIn && (
+      {!noLocations && canClockIn && !settingUp && (
       <div className="md:hidden mb-6">
         <MobileLocationField
           locations={activeLocations}
@@ -183,7 +190,7 @@ export function HomePage() {
       {/* grid-cols-1 = minmax(0,1fr): without it a long name/role row widens the
           implicit track past the screen and the whole page slides sideways on phones. */}
       <div className={`grid grid-cols-1 gap-3 pb-[calc(1rem+env(safe-area-inset-bottom))] md:pb-0 ${board.length > 1 ? 'xl:grid-cols-2' : ''}`}>
-        {noLocations ? null : board.length === 0 ? (
+        {noLocations || (settingUp && board.length === 0) ? null : board.length === 0 ? (
           <EmptyState icon={CoffeeIcon} title={t('home.noActivity')} hint={canClockIn ? t('home.noActivityHint') : undefined} />
         ) : (
           board.map(({ location, colleagues, userCard }) => (

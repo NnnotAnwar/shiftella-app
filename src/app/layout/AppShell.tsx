@@ -44,6 +44,8 @@ export interface AppOutletContext {
   activeShift: Shift | null;
   allActiveShifts: Shift[];
   locations: Location[];
+  /** False until the locations were read once. */
+  locationsReady: boolean;
   selectedLocationId: string | null;
   setSelectedLocationId: (id: string | null) => void;
   handleLocationSelect: (locationId: string | null) => void;
@@ -54,7 +56,7 @@ export interface AppOutletContext {
 
 export function AppShell() {
   const { user, isAuthChecking, isLoading: isAuthLoading } = useAuthContext();
-  const { activeShift, allActiveShifts, locations, selectedLocationId, setSelectedLocationId, handleChangeLocation, isChangingLocation } = useShiftContext();
+  const { activeShift, allActiveShifts, locations, locationsReady, selectedLocationId, setSelectedLocationId, handleChangeLocation, isChangingLocation } = useShiftContext();
   const t = useTranslation();
 
   // index.html carries the landing page's marketing <title> for search engines;
@@ -160,7 +162,7 @@ export function AppShell() {
 
   // 2. CONTEXT: Data passed down to sub-pages (Home, Overview).
   const contextValue: AppOutletContext = {
-    user, activeShift, allActiveShifts, locations,
+    user, activeShift, allActiveShifts, locations, locationsReady,
     selectedLocationId, setSelectedLocationId, handleLocationSelect,
     isLocationPopupOpen, setIsLocationPopupOpen, pendingLocation,
   };

@@ -118,7 +118,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
     // Locations -----------------------------------------------------
     const createLocation = useCallback(
         (values: { organization_id: string; name: string; code?: string | null }) =>
-            run(() => adminService.createLocation(values)),
+            run(async () => void (await adminService.createLocation(values))),
         [run],
     );
     const updateLocation = useCallback(

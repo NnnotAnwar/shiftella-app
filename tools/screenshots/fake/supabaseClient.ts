@@ -1492,6 +1492,27 @@ const functionsImpl: Record<string, (body: Row) => unknown> = {
         }
         const link = `${String(body.redirect_to ?? '/accept-invite')}?token_hash=${token}&type=invite`;
         fake.outbox.push({ to: String(body.email), kind: 'invite', link });
+        // A brand-new organization (demo-org 'empty'): like the real trigger, the invited
+        // person has a profile at once, so shifts can be planned before they join.
+        if (readStorage(() => localStorage, 'demo-org') === 'empty') {
+            const owner = db.profiles.find((p) => p.id === meId());
+            const role = db.org_roles.find((r) => r.id === body.org_role_id);
+            db.profiles.push({
+                ...owner,
+                id: uuid(),
+                email: String(body.email),
+                username: String(body.email).split('@')[0],
+                first_name: body.first_name ?? null,
+                last_name: body.last_name ?? null,
+                role: String(body.role ?? 'Employee'),
+                org_role_id: role?.id ?? null,
+                manager_id: null,
+                avatar_path: null,
+                phone: null,
+                telegram_username: null,
+            });
+            persist();
+        }
         return { ok: true };
     },
 };

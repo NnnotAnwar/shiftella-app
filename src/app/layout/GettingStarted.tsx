@@ -1,173 +1,171 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
-import { CheckIcon, MapPinIcon, PaperPlaneTiltIcon, CalendarPlusIcon, MegaphoneSimpleIcon, FlaskIcon, XIcon, type Icon } from '@phosphor-icons/react';
-import { supabase } from '@shared/api/supabaseClient';
-import { can, isSuperAdmin } from '@shared/auth/permissions';
+import { useEffect, useRef, useState } from 'react';
+import { MapPinIcon, PaperPlaneTiltIcon, CalendarPlusIcon, MegaphoneSimpleIcon, FlaskIcon, XIcon, type Icon } from '@phosphor-icons/react';
 import { buttonClass } from '@shared/components/buttonStyles';
+import { Button } from '@shared/components/Button';
 import { DEMO_URL, openDemoInApp } from '@shared/demoBuild';
 import { useTranslation } from '@shared/preferences/PreferencesContext';
-import { ADD_LOCATION_PATH } from '@features/locations/components/NoLocationsHint';
-import type { User } from '@shared/types';
-import { MeterFill } from '@shared/motion/pieces';
+import { DrawnCheck, MeterFill } from '@shared/motion/pieces';
+import type { TranslationKey } from '@shared/i18n/translations';
+import type { Location, User } from '@shared/types';
+import type { Setup } from '@features/onboarding/useSetup';
+import { SETUP_STEPS, type SetupStep } from '@features/onboarding/setupSteps';
+import { LocationStep } from '@features/onboarding/LocationStep';
+import { InviteStep } from '@features/onboarding/InviteStep';
+import { WeekStep } from '@features/onboarding/WeekStep';
+import { PublishStep } from '@features/onboarding/PublishStep';
 
 /**
  * --- GETTING STARTED (new organization owners) ---
- * After sign-up the owner lands on an empty Home. Four steps get a team
- * going: a location, people, a first planned week, and publishing it (only
- * then do employees see their shifts and get notified). Each ticks itself off
- * from real data and says in one line what to do; the next open step is
- * highlighted. The card disappears once all are done (or when hidden).
- * Rows tagged as old demo data (see features/demo) never tick a step off. To
- * look around first, the owner opens the in-browser demo (/demo/) in a new tab —
- * their own organization is never touched.
+ * After sign-up the owner lands on an empty Home. Four steps get a team going:
+ * a location, people, a first planned week, and publishing it (only then do
+ * employees see their shifts and get notified). Each one is done right in this
+ * card: links to the admin pages lost people before the first step was done.
+ * Progress is counted from real data (useSetup), so work done on other pages
+ * ticks a step off too. To look around first, the owner opens the in-browser demo
+ * (/demo/) in a new tab — their own organization is never touched.
  */
 
-// × hides the card until the tab/app is closed (sessionStorage); with "Don't show
-// again" ticked it stays gone on this device (localStorage — also the old × key).
-const hiddenKey = (uid: string) => `getting-started:hidden:${uid}`;
-const readHidden = (uid: string) => {
-    try {
-        return localStorage.getItem(hiddenKey(uid)) === '1' || sessionStorage.getItem(hiddenKey(uid)) === '1';
-    } catch {
-        return false;
-    }
+const STEP: Record<SetupStep, { icon: Icon; label: TranslationKey; lead: TranslationKey }> = {
+    location: { icon: MapPinIcon, label: 'start.location', lead: 'start.locationHint' },
+    invite: { icon: PaperPlaneTiltIcon, label: 'start.invite', lead: 'setup.inviteLead' },
+    plan: { icon: CalendarPlusIcon, label: 'start.plan', lead: 'setup.planLead' },
+    publish: { icon: MegaphoneSimpleIcon, label: 'start.publish', lead: 'start.publishHint' },
 };
 
-/** The in-browser demo build; the native app has no /demo/ of its own, so it opens the site's. */
-async function countOf(table: 'profiles' | 'scheduled_shifts', orgId: string, publishedOnly = false) {
-    let q = supabase.from(table).select('id', { count: 'exact', head: true }).eq('organization_id', orgId).is('demo_batch', null);
-    if (publishedOnly) q = q.eq('published', true);
-    const { count, error } = await q;
-    if (error) throw error;
-    return count ?? 0;
-}
-
-export function GettingStarted({ user, locationCount }: { user: User; locationCount: number }) {
+export function GettingStarted({ user, setup, location }: { user: User; setup: Setup; location?: Location }) {
     const t = useTranslation();
-    const [hidden, setHidden] = useState(() => readHidden(user.id));
     const [forever, setForever] = useState(false);
-    const eligible = can(user, 'locations.manage') && !isSuperAdmin(user) && !hidden;
+    const { done, current, finished, visible } = setup;
+    const showing = !visible ? null : finished ? 'finished' : current;
 
-    const counts = useQuery({
-        queryKey: ['getting-started', user.organization_id],
-        enabled: eligible,
-        // Always re-count when Home mounts: the owner comes back right after
-        // inviting someone / planning / publishing on another page, and a cached
-        // count left that step unticked for up to a minute. (Three head-only
-        // counts; the cached numbers still show while they refresh.)
-        staleTime: 0,
-        queryFn: async () => {
-            const [people, shifts, published] = await Promise.all([
-                countOf('profiles', user.organization_id),
-                countOf('scheduled_shifts', user.organization_id),
-                countOf('scheduled_shifts', user.organization_id, true),
-            ]);
-            return { people, shifts, published };
-        },
-    });
-    if (!eligible || !counts.data) return null;
+    // The button that finished a step is gone with it: the next step's heading takes the focus.
+    const heading = useRef<HTMLHeadingElement>(null);
+    const before = useRef(showing);
+    useEffect(() => {
+        if (before.current && showing && before.current !== showing) heading.current?.focus();
+        before.current = showing;
+    }, [showing]);
 
-    const steps: { done: boolean; icon: Icon; label: string; hint: string; to: string }[] = [
-        { done: locationCount > 0, icon: MapPinIcon, label: t('start.location'), hint: t('start.locationHint'), to: ADD_LOCATION_PATH },
-        { done: counts.data.people > 1, icon: PaperPlaneTiltIcon, label: t('start.invite'), hint: t('start.inviteHint'), to: '/admin' },
-        { done: counts.data.shifts > 0, icon: CalendarPlusIcon, label: t('start.plan'), hint: t('start.planHint'), to: '/schedule' },
-        { done: counts.data.published > 0, icon: MegaphoneSimpleIcon, label: t('start.publish'), hint: t('start.publishHint'), to: '/schedule' },
-    ];
-    if (steps.every((s) => s.done)) return null;
-    const doneCount = steps.filter((s) => s.done).length;
-    // The first open step is the one to do now.
-    const nextIndex = steps.findIndex((s) => !s.done);
-
-    const hide = () => {
-        setHidden(true);
-        try {
-            (forever ? localStorage : sessionStorage).setItem(hiddenKey(user.id), '1');
-        } catch {
-            /* storage unavailable — hidden for this session only */
-        }
-    };
+    if (!showing) return null;
+    const doneCount = SETUP_STEPS.filter((s) => done[s]).length;
 
     return (
-        <section className="glass mb-4 rounded-2xl p-3 sm:p-4">
-            <header className="mb-2 flex items-start justify-between gap-2 px-1">
-                <div>
-                    <h2 className="text-card-title text-ink dark:text-white">{t('start.title')}</h2>
-                    <p className="text-caption text-ink-soft dark:text-slate-400">{t('start.sub', { done: doneCount, total: steps.length })}</p>
+        <section className="glass mb-4 rounded-2xl p-4" aria-label={t('start.title')}>
+            <header className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                    <p className="text-card-title text-ink dark:text-white">{t('start.title')}</p>
+                    {!finished && (
+                        <p className="text-caption text-ink-soft dark:text-slate-400">{t('start.sub', { done: doneCount, total: SETUP_STEPS.length })}</p>
+                    )}
                 </div>
                 <button
                     type="button"
-                    onClick={hide}
-                    aria-label={t('start.hide')}
-                    className="-mr-1 rounded-lg p-1.5 text-ink-soft transition-colors hover:bg-ink/5 hover:text-ink dark:text-slate-400 dark:hover:bg-white/8"
+                    onClick={() => (finished ? setup.dismissFinished() : setup.hide(forever))}
+                    aria-label={t(finished ? 'setup.close' : 'start.hide')}
+                    className="-mt-1 -mr-1.5 flex size-9 shrink-0 items-center justify-center rounded-lg text-ink-soft transition-colors hover:bg-ink/5 hover:text-ink dark:text-slate-400 dark:hover:bg-white/8"
                 >
                     <XIcon weight="bold" className="size-4" />
                 </button>
             </header>
             <div
-                className="mx-1 mb-2.5 h-1 overflow-hidden rounded-full bg-ink/6 dark:bg-white/8"
+                className="mt-2 h-1 overflow-hidden rounded-full bg-ink/6 dark:bg-white/8"
                 role="progressbar"
                 aria-valuemin={0}
-                aria-valuemax={steps.length}
+                aria-valuemax={SETUP_STEPS.length}
                 aria-valuenow={doneCount}
                 aria-label={t('start.title')}
             >
-                <MeterFill percent={(doneCount / steps.length) * 100} />
+                <MeterFill percent={(doneCount / SETUP_STEPS.length) * 100} />
             </div>
-            <ol className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-4">
-                {steps.map(({ done, icon: StepIcon, label, hint, to }, i) => {
-                    const isNext = i === nextIndex;
-                    return (
-                        <li key={label}>
-                            <Link
-                                to={to}
-                                aria-current={isNext ? 'step' : undefined}
-                                className={`flex h-full min-h-11 items-start gap-2.5 rounded-xl px-2.5 py-2 ring-1 transition-colors ${
-                                    done
-                                        ? 'bg-emerald-500/8 ring-emerald-500/20'
-                                        : isNext
-                                          ? 'bg-white/80 ring-emerald-500/40 hover:bg-white dark:bg-white/8 dark:ring-emerald-400/40 dark:hover:bg-white/12'
-                                          : 'bg-white/55 ring-ink/5 hover:bg-white/80 dark:bg-white/4 dark:ring-white/6 dark:hover:bg-white/8'
-                                }`}
-                            >
-                                <span
-                                    className={`mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg ${
-                                        done ? 'bg-emerald-600 text-white' : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+
+            <div className="mt-3 gap-6 md:grid md:grid-cols-[13rem_minmax(0,1fr)]">
+                {/* The way there. Phones show the four icons only: the step itself carries its title. */}
+                <ol className="mb-3 grid grid-cols-4 gap-1.5 md:mb-0 md:grid-cols-1 md:content-start">
+                    {SETUP_STEPS.map((s) => {
+                        const { icon: StepIcon, label } = STEP[s];
+                        const now = !finished && s === current;
+                        return (
+                            <li key={s}>
+                                <button
+                                    type="button"
+                                    // Done, or nothing to work with yet (everything needs a place first).
+                                    disabled={finished || done[s] || (s !== 'location' && !done.location) || (s === 'publish' && !done.plan)}
+                                    aria-current={now ? 'step' : undefined}
+                                    aria-label={t(label)}
+                                    onClick={() => setup.pick(s)}
+                                    className={`flex h-10 w-full items-center justify-center gap-2 rounded-xl px-2 text-left text-meta font-semibold ring-1 transition-colors md:justify-start ${
+                                        now
+                                            ? 'bg-white text-ink ring-emerald-500/50 dark:bg-white/10 dark:text-white dark:ring-emerald-400/50'
+                                            : done[s]
+                                              ? 'bg-emerald-500/10 text-emerald-700 ring-emerald-500/20 dark:text-emerald-300'
+                                              : 'text-ink-soft ring-ink/6 enabled:hover:bg-white/70 dark:text-slate-400 dark:ring-white/8 dark:enabled:hover:bg-white/8'
                                     }`}
                                 >
-                                    {done ? <CheckIcon weight="bold" className="size-3.5" /> : <StepIcon weight="bold" className="size-3.5" />}
-                                </span>
-                                <span className="min-w-0">
-                                    <span
-                                        className={`block text-meta font-semibold ${
-                                            done ? 'text-emerald-700 line-through decoration-emerald-600/40 dark:text-emerald-300' : 'text-ink dark:text-white'
-                                        }`}
-                                    >
-                                        {label}
-                                    </span>
-                                    {!done && <span className="block text-caption text-ink-soft dark:text-slate-400">{hint}</span>}
-                                </span>
-                            </Link>
-                        </li>
-                    );
-                })}
-            </ol>
-            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-t border-ink/6 px-1 pt-2.5 dark:border-white/8">
-                <p className="min-w-0 text-caption text-ink-soft dark:text-slate-400">{t('demo.tryHint')}</p>
-                <a href={DEMO_URL} target="_blank" rel="noopener" onClick={openDemoInApp} className={`${buttonClass({ variant: 'tonal', size: 'sm' })} shrink-0`}>
-                    <FlaskIcon weight="bold" aria-hidden="true" className="size-4" />
-                    {t('demo.try')}
-                </a>
+                                    {done[s] ? <DrawnCheck className="size-4" /> : <StepIcon weight="bold" aria-hidden className="size-4 shrink-0" />}
+                                    <span className="max-md:hidden">{t(label)}</span>
+                                </button>
+                            </li>
+                        );
+                    })}
+                </ol>
+
+                <div key={showing} className="motion-rise min-w-0">
+                    {finished ? (
+                        <>
+                            <h2 ref={heading} tabIndex={-1} className="text-card-title text-ink outline-none dark:text-white">{t('setup.doneTitle')}</h2>
+                            <p className="mt-0.5 mb-3 max-w-xl text-meta text-ink-soft dark:text-slate-400">{t(done.invite ? 'setup.doneBody' : 'setup.doneAlone')}</p>
+                            {done.invite ? (
+                                <Button variant="secondary" onClick={setup.dismissFinished}>{t('setup.close')}</Button>
+                            ) : (
+                                <Button
+                                    icon={PaperPlaneTiltIcon}
+                                    onClick={() => {
+                                        setup.pick('invite');
+                                        setup.dismissFinished();
+                                    }}
+                                >
+                                    {t('setup.inviteNow')}
+                                </Button>
+                            )}
+                        </>
+                    ) : (
+                        current && (
+                            <>
+                                <p className="text-caption text-ink-soft dark:text-slate-400">{t('setup.step', { n: SETUP_STEPS.indexOf(current) + 1, total: SETUP_STEPS.length })}</p>
+                                <h2 ref={heading} tabIndex={-1} className="text-card-title text-ink outline-none dark:text-white">{t(STEP[current].label)}</h2>
+                                <p className="mt-0.5 mb-3 max-w-xl text-meta text-pretty text-ink-soft dark:text-slate-400">{t(STEP[current].lead)}</p>
+                                <div className="max-w-xl">
+                                    {current === 'location' && <LocationStep user={user} onDone={setup.advance} />}
+                                    {current === 'invite' && <InviteStep user={user} onDone={setup.advance} onSkip={setup.skipInvite} />}
+                                    {current === 'plan' && location && <WeekStep user={user} location={location} onDone={setup.advance} />}
+                                    {current === 'publish' && (
+                                        <PublishStep
+                                            user={user}
+                                            onDone={async () => {
+                                                setup.finish();
+                                                await setup.advance();
+                                            }}
+                                        />
+                                    )}
+                                </div>
+                            </>
+                        )
+                    )}
+                </div>
             </div>
-            <label className="mt-2 inline-flex cursor-pointer select-none items-center gap-1.5 px-1 text-caption text-ink-soft dark:text-slate-400">
-                <input
-                    type="checkbox"
-                    checked={forever}
-                    onChange={(e) => setForever(e.target.checked)}
-                    className="size-3.5 rounded accent-emerald-600"
-                />
-                {t('start.dontShowAgain')}
-            </label>
+
+            {!finished && (
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-ink/6 pt-3 dark:border-white/8">
+                    <a href={DEMO_URL} target="_blank" rel="noopener" onClick={openDemoInApp} title={t('demo.tryHint')} className={buttonClass({ variant: 'ghost', size: 'sm' })}>
+                        <FlaskIcon weight="bold" aria-hidden="true" className="size-4" />
+                        {t('demo.try')}
+                    </a>
+                    <label className="inline-flex cursor-pointer select-none items-center gap-1.5 py-1 text-caption text-ink-soft dark:text-slate-400">
+                        <input type="checkbox" checked={forever} onChange={(e) => setForever(e.target.checked)} className="size-3.5 rounded accent-emerald-600" />
+                        {t('start.dontShowAgain')}
+                    </label>
+                </div>
+            )}
         </section>
     );
 }

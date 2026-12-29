@@ -107,7 +107,7 @@ export function SiteHeader({ c, page, onBack }: { c: LandingCopy; page: Page; on
                 <div aria-hidden="true" data-testid="site-menu-backdrop" onClick={close} className="fixed inset-0 z-20 touch-none bg-ink/25 transition-opacity duration-200 xl:hidden dark:bg-black/50 starting:opacity-0" />
             )}
             <header
-                className="sticky top-0 z-30 pt-[calc(0.5rem+env(safe-area-inset-top,0px))] sm:pt-3"
+                className="site-header sticky top-0 z-30 pt-[calc(0.5rem+env(safe-area-inset-top,0px))] sm:pt-3"
                 onKeyDown={(e) => {
                     if (e.key !== 'Escape' || !open) return;
                     close();
@@ -115,7 +115,7 @@ export function SiteHeader({ c, page, onBack }: { c: LandingCopy; page: Page; on
                 }}
             >
                 <div className="relative mx-auto w-full max-w-6xl px-4 sm:px-6">
-                    <div className={`glass flex h-13 items-center rounded-2xl pr-2 [--glass-bg:rgb(255_255_255/0.72)] ${onBack ? 'gap-1 pl-1.5 sm:gap-2' : 'gap-2 pl-3'}`}>
+                    <div className={`glass glass-menu flex h-13 items-center rounded-2xl pr-2 [--glass-shadow:var(--shadow-glass)]! ${onBack ? 'gap-1 pl-1.5 sm:gap-2' : 'gap-2 pl-3'}`}>
                         {onBack && (
                             <button
                                 type="button"

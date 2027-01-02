@@ -5,6 +5,87 @@
 export const DEMO_APP_UPDATES = [
     {
         "id": "00000000-0000-4000-8000-000000000001",
+        "version": "1.17.12",
+        "released_on": "2027-01-02",
+        "codename": null,
+        "published": true,
+        "texts": {
+            "cs": {
+                "title": "Nový tým rozjedete přímo na Nástěnce",
+                "summary": "Kdo si založí organizaci, má první rozpis hotový ve čtyřech krocích na jednom místě.",
+                "items": [
+                    {
+                        "kind": "new",
+                        "text": "Průvodce pro nové majitele je celý na Nástěnce: pojmenujete místo a nastavíte otevírací dobu, pozvete kolegy, klepnutím na dny naplánujete příští týden a rozpis zveřejníte."
+                    },
+                    {
+                        "kind": "new",
+                        "text": "Směny můžete kolegům naplánovat hned, ještě než přijmou pozvánku. Pozvat je můžete i později."
+                    },
+                    {
+                        "kind": "improved",
+                        "text": "Návod „Nastavení organizace“ v nápovědě popisuje nový postup."
+                    }
+                ]
+            },
+            "en": {
+                "title": "Get a new team going right on the Dashboard",
+                "summary": "When you create an organization, your first rota takes four steps, all in one place.",
+                "items": [
+                    {
+                        "kind": "new",
+                        "text": "The guide for new owners is now all on the Dashboard: name your location and set its opening hours, invite colleagues, tap the days to plan next week, and publish the rota."
+                    },
+                    {
+                        "kind": "new",
+                        "text": "You can plan your colleagues’ shifts right away, before they accept the invitation. You can also invite them later."
+                    },
+                    {
+                        "kind": "improved",
+                        "text": "The help article “Set up your organization” describes the new steps."
+                    }
+                ]
+            },
+            "sk": {
+                "title": "Nový tím rozbehnete priamo na Nástenke",
+                "summary": "Kto si založí organizáciu, má prvý rozpis hotový v štyroch krokoch na jednom mieste.",
+                "items": [
+                    {
+                        "kind": "new",
+                        "text": "Sprievodca pre nových majiteľov je celý na Nástenke: pomenujete miesto a nastavíte otváracie hodiny, pozvete kolegov, ťuknutím na dni naplánujete budúci týždeň a rozpis zverejníte."
+                    },
+                    {
+                        "kind": "new",
+                        "text": "Zmeny môžete kolegom naplánovať hneď, ešte než prijmú pozvánku. Pozvať ich môžete aj neskôr."
+                    },
+                    {
+                        "kind": "improved",
+                        "text": "Návod „Nastavenie organizácie“ v pomocníkovi opisuje nový postup."
+                    }
+                ]
+            },
+            "uk": {
+                "title": "Нова команда — просто з Панелі",
+                "summary": "Після створення організації перший графік готовий за чотири кроки в одному місці.",
+                "items": [
+                    {
+                        "kind": "new",
+                        "text": "Помічник для нових власників тепер повністю на Панелі: назвіть локацію й задайте години роботи, запросіть колег, торкніться днів, щоб спланувати наступний тиждень, і опублікуйте графік."
+                    },
+                    {
+                        "kind": "new",
+                        "text": "Зміни колегам можна запланувати одразу, ще до того, як вони приймуть запрошення. Запросити їх можна й пізніше."
+                    },
+                    {
+                        "kind": "improved",
+                        "text": "Стаття «Налаштування організації» в довідці описує нові кроки."
+                    }
+                ]
+            }
+        }
+    },
+    {
+        "id": "00000000-0000-4000-8000-000000000002",
         "version": "1.17.11",
         "released_on": "2026-12-29",
         "codename": null,
@@ -85,7 +166,7 @@ export const DEMO_APP_UPDATES = [
         }
     },
     {
-        "id": "00000000-0000-4000-8000-000000000002",
+        "id": "00000000-0000-4000-8000-000000000003",
         "version": "1.17.10",
         "released_on": "2026-12-28",
         "codename": null,
@@ -166,7 +247,7 @@ export const DEMO_APP_UPDATES = [
         }
     },
     {
-        "id": "00000000-0000-4000-8000-000000000003",
+        "id": "00000000-0000-4000-8000-000000000004",
         "version": "1.17.9",
         "released_on": "2026-12-24",
         "codename": null,
@@ -231,7 +312,7 @@ export const DEMO_APP_UPDATES = [
         }
     },
     {
-        "id": "00000000-0000-4000-8000-000000000004",
+        "id": "00000000-0000-4000-8000-000000000005",
         "version": "1.17.8",
         "released_on": "2026-12-24",
         "codename": null,
@@ -360,7 +441,7 @@ export const DEMO_APP_UPDATES = [
         }
     },
     {
-        "id": "00000000-0000-4000-8000-000000000005",
+        "id": "00000000-0000-4000-8000-000000000006",
         "version": "1.17.7",
         "released_on": "2026-12-24",
         "codename": null,
@@ -425,7 +506,7 @@ export const DEMO_APP_UPDATES = [
         }
     },
     {
-        "id": "00000000-0000-4000-8000-000000000006",
+        "id": "00000000-0000-4000-8000-000000000007",
         "version": "1.17.6",
         "released_on": "2026-12-23",
         "codename": null,
@@ -490,7 +571,7 @@ export const DEMO_APP_UPDATES = [
         }
     },
     {
-        "id": "00000000-0000-4000-8000-000000000007",
+        "id": "00000000-0000-4000-8000-000000000008",
         "version": "1.17.5",
         "released_on": "2026-12-22",
         "codename": null,
@@ -677,87 +758,6 @@ export const DEMO_APP_UPDATES = [
                     {
                         "kind": "fixed",
                         "text": "Запрошення з Android-застосунку працюють, години роботи правильні в дні переведення годинника, а копіювання місяця пропускає архівні заклади."
-                    }
-                ]
-            }
-        }
-    },
-    {
-        "id": "00000000-0000-4000-8000-000000000008",
-        "version": "1.17.4",
-        "released_on": "2026-12-22",
-        "codename": null,
-        "published": true,
-        "texts": {
-            "cs": {
-                "title": "Každý jazyk na vlastní adrese",
-                "summary": "Shiftellu teď vyhledávače lépe najdou a odkaz pošlete rovnou ve správném jazyce.",
-                "items": [
-                    {
-                        "kind": "fixed",
-                        "text": "Vyhledávače vidí úvodní stránku česky. Google si ji dřív uložil v angličtině, takže ji české hledání skoro nenacházelo."
-                    },
-                    {
-                        "kind": "new",
-                        "text": "Každý jazyk má vlastní adresu (např. shiftella.app/?lang=uk). Platí to i pro návody, takže kolegovi pošlete odkaz rovnou v jazyce, který čte."
-                    },
-                    {
-                        "kind": "improved",
-                        "text": "Zásady ochrany osobních údajů, podmínky a smlouva o zpracování mají na webu přepínač CZ/EN/SK/UA a v záložce prohlížeče svůj název."
-                    }
-                ]
-            },
-            "en": {
-                "title": "Every language at its own address",
-                "summary": "Search engines find Shiftella more easily, and you can share a link in the right language.",
-                "items": [
-                    {
-                        "kind": "fixed",
-                        "text": "Search engines now see the home page in Czech. Google had stored it in English, so Czech searches hardly found it."
-                    },
-                    {
-                        "kind": "new",
-                        "text": "Every language has its own address (for example shiftella.app/?lang=uk). This works for the how-tos too, so you can send a colleague a link in the language they read."
-                    },
-                    {
-                        "kind": "improved",
-                        "text": "On the web, the privacy policy, terms and data processing agreement have a CZ/EN/SK/UA switch and their own name in the browser tab."
-                    }
-                ]
-            },
-            "sk": {
-                "title": "Každý jazyk na vlastnej adrese",
-                "summary": "Vyhľadávače Shiftellu nájdu ľahšie a odkaz pošlete rovno v správnom jazyku.",
-                "items": [
-                    {
-                        "kind": "fixed",
-                        "text": "Vyhľadávače vidia úvodnú stránku po česky. Google si ju predtým uložil v angličtine, takže ju české vyhľadávanie takmer nenachádzalo."
-                    },
-                    {
-                        "kind": "new",
-                        "text": "Každý jazyk má vlastnú adresu (napr. shiftella.app/?lang=sk). Platí to aj pre návody, takže kolegovi pošlete odkaz rovno v jazyku, ktorý číta."
-                    },
-                    {
-                        "kind": "improved",
-                        "text": "Zásady ochrany osobných údajov, podmienky a zmluva o spracúvaní majú na webe prepínač CZ/EN/SK/UA a v karte prehliadača svoj názov."
-                    }
-                ]
-            },
-            "uk": {
-                "title": "Кожна мова — за власною адресою",
-                "summary": "Пошукові системи легше знаходять Shiftella, а посилання можна надіслати одразу потрібною мовою.",
-                "items": [
-                    {
-                        "kind": "fixed",
-                        "text": "Пошукові системи тепер бачать головну сторінку чеською. Раніше Google зберіг її англійською, тож за чеськими запитами її майже не знаходили."
-                    },
-                    {
-                        "kind": "new",
-                        "text": "Кожна мова має власну адресу (наприклад, shiftella.app/?lang=uk). Це працює й для інструкцій, тож посилання можна надіслати одразу зрозумілою для колеги мовою."
-                    },
-                    {
-                        "kind": "improved",
-                        "text": "Політика конфіденційності, умови та договір про обробку даних мають на сайті перемикач CZ/EN/SK/UA і власну назву у вкладці браузера."
                     }
                 ]
             }

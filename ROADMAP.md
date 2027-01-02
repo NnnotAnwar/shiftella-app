@@ -4,7 +4,7 @@ Living plan for **Shiftella**. Direction, not commitments — dates and scope
 change. Concrete work is tracked as **GitHub Issues** grouped into **Milestones**;
 this file is the high-level story, plus a large **idea backlog** to draw from.
 
-_Last updated: December 29, 2026 · current version 1.17.11 “Chomutov”._
+_Last updated: January 2, 2027 · current version 1.17.12 “Chomutov”._
 
 ---
 
@@ -14,7 +14,7 @@ _Nothing yet._
 
 ## ✅ Shipped (recent highlights)
 
-- **v1.17 “Chomutov”** (1.17.0 – 1.17.11) — **faces and a smarter Telegram bot**:
+- **v1.17 “Chomutov”** (1.17.0 – 1.17.12) — **faces and a smarter Telegram bot**:
   - **Profile pictures** — everyone gets a hand-drawn face (“Notionists” by
     Zoish, CC0) instead of initials; tap your picture in the profile to pick one
     of 23 faces or upload a photo (cropped to 256 px, private storage). Shown on
@@ -72,6 +72,8 @@ _Nothing yet._
     organization, and a Colleagues page for people without the Team page.
   - 1.17.11: the Android app is public on Google Play (Czechia and Slovakia); the
     site links it by device and has one menu on phones with a solid header.
+  - 1.17.12: a new owner sets up the organization right on Home: first location
+    and its hours, invitations, next week's shifts and publishing, step by step.
 - **v1.16 “Hradec”** (1.16.0 – 1.16.4) — **Czech labour law and new plans**:
   - **Czech labour law — warns, never blocks** (docs/labour-law.md):
     - **Contract types** HPP / DPP / DPČ per person (Team → edit member, or the

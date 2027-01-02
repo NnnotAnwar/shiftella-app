@@ -10,7 +10,7 @@
 
 [![CI](https://github.com/NnnotAnwar/shiftella-app/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/NnnotAnwar/shiftella-app/actions/workflows/ci.yml)
 [![Deploy](https://github.com/NnnotAnwar/shiftella-app/actions/workflows/deploy-hetzner.yml/badge.svg)](https://github.com/NnnotAnwar/shiftella-app/actions/workflows/deploy-hetzner.yml)
-![Version](https://img.shields.io/badge/version-1.17.11%20Chomutov-4f46e5)
+![Version](https://img.shields.io/badge/version-1.17.12%20Chomutov-4f46e5)
 ![React](https://img.shields.io/badge/React-19-149eca?logo=react&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178c6?logo=typescript&logoColor=white)
 ![Supabase](https://img.shields.io/badge/Supabase-Postgres%20%2B%20RLS-3ecf8e?logo=supabase&logoColor=white)
@@ -295,10 +295,14 @@ and the right people get a reminder 30, 7 and 0 days ahead.
   `/accept-invite` page in the email's language. An unaccepted invitation can be
   sent again with one tap and lapses after 14 days.
 - **Import a team** from Excel or CSV in one go.
+- **Contacts** — an optional phone number and Telegram username in the profile,
+  visible to the whole organization; people without the Team page get a
+  Colleagues page.
 - **Profile pictures** — everyone starts with a hand-drawn face; pick another one
   or upload a photo (private storage). Shown on the live board and the kiosk.
-- **Guided setup** for a new owner, done right on Home (first location, invitations,
-  next week's rota, publishing), with a link to the browser demo; it can be hidden for the session or for good.
+- **Guided setup** for a new owner, done right on Home: first location, invitations,
+  next week's rota and publishing, with a link to the browser demo. It can be hidden
+  for the session or for good.
 - **Employee documents** — contracts, DPP / DPČ, health and food-handling cards,
   BOZP training: files in a private storage bucket, visible only to the person
   and those allowed to manage them, with reminders 30, 7 and 0 days before
@@ -528,16 +532,22 @@ src/
 │  ├─ availability/# "can't work" days
 │  ├─ wages/       # hourly rates (admin-only) + pay estimate
 │  ├─ notifications/# in-app bell + push registration + preferences
+│  ├─ onboarding/  # guided setup for a new owner, shown on Home
 │  ├─ profile/     # profile editing
+│  ├─ colleagues/  # phone + Telegram of the whole organization
+│  ├─ kiosk/       # shared-tablet clock-in with a PIN
+│  ├─ telegram/    # Telegram Mini App (/tg)
+│  ├─ docs/        # public /docs hub with playgrounds
+│  ├─ updates/     # What's new
 │  ├─ settings/    # appearance, language, time format, notifications, calendar
 │  ├─ help/        # help centre articles
 │  ├─ feedback/    # send feedback + the owner's inbox
 │  ├─ landing/     # public landing page
 │  ├─ legal/       # terms, privacy, DPA, account deletion (4 languages)
 │  └─ demo/        # browser-demo bar + legacy demo rows
+└─ shared/         # api client, types (zod), i18n, UI components, hooks, utils
 tools/screenshots/ # fake Supabase: screenshots, E2E and the public demo
 e2e/               # Playwright: local (fake backend) + remote (preprod) suites
-└─ shared/         # api client, types (zod), i18n, UI components, hooks, utils
 supabase/
 ├─ migrations/     # SQL schema, RLS policies, triggers, cron
 ├─ functions/      # Edge Functions (Deno)
@@ -587,7 +597,7 @@ same way.
   called hourly by pg_cron; each email at most once per organization.
 - **`send-push`** — sends FCM (HTTP v1) pushes and Telegram messages from
   Database Webhooks (`shift_audit_log`, `name_change_requests`,
-  `announcements`), localized per recipient (EN/CS) and honouring per-user
+  `announcements`), localized per recipient (EN/CS/SK/UK) and honouring per-user
   preferences. Schedule and time-off
   notifications flow through the `shift_audit_log` webhook (rows are written by
   SECURITY DEFINER triggers / the publish RPC).

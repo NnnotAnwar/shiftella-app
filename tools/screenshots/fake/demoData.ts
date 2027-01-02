@@ -111,7 +111,8 @@ function superadminScenario(): boolean {
  * Demo-data scenario (features/demo): `localStorage['demo-org']` = 'fresh' (a new
  * owner: only they and nothing planned count, so Home shows the setup checklist
  * with "Try it with demo data") | 'on' (the org holds demo data: everyone else,
- * the rota and two locations are tagged → the demo banner + the checklist).
+ * the rota and two locations are tagged → the demo banner + the checklist) |
+ * 'empty' (straight after sign-up: Petra alone, no location, nothing planned).
  */
 function demoOrgScenario(): string | null {
     try {
@@ -727,6 +728,18 @@ export function buildDemoData(): Tables {
             organizations[0].demo_batch = batch;
             for (const l of locations) if (l.id !== L.mala) l.demo_batch = batch;
         }
+    }
+
+    if (demoOrg === 'empty') {
+        profiles.splice(0, profiles.length, ...profiles.filter((p) => p.id === P.petra));
+        // Everything that hangs on a location or on the people who are gone.
+        const emptied: Row[][] = [
+            locations, location_roster, time_off, scheduled_shifts, shifts, shift_swaps, member_requests_view, name_change_requests,
+            announcements, announcement_reads, shift_notes, open_shifts, coverage_requirements, location_settings, location_networks,
+            location_network_exemptions, kiosk_devices, availability, member_wages, member_documents, member_leave, demo_worked_hours,
+            shift_confirmations, rota_acknowledgements, rota_changes, shift_audit_log,
+        ];
+        for (const rows of emptied) rows.length = 0;
     }
 
     return {

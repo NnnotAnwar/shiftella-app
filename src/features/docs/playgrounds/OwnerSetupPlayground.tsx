@@ -10,8 +10,9 @@ import { PEOPLE, TextField, WideAction, fill, fullName, type PersonId } from './
 
 /**
  * --- PLAYGROUND: set up your organization (article owner-setup) ---
- * The Dashboard's "Set up your organization" card (GettingStarted.tsx, same
- * labels and the same four rules) above four small blocks that do each step:
+ * The Dashboard's "Set up your organization" steps (GettingStarted.tsx, same
+ * labels and the same four rules; the app shows one step at a time, with its
+ * form in the card) above four small blocks that do each step:
  *   • location — at least one location;
  *   • invite   — more than one person in the organization (the owner is the
  *                first; an invited person counts from the moment the invite goes

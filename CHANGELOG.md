@@ -4,6 +4,19 @@ What changed in Shiftella for its users, newest first. The same notes, in Czech,
 
 <!-- Generated from the published What’s new posts (npx jiti tools/update-changelog.ts) — do not edit by hand. -->
 
+## 1.17.12 — 2027-01-02
+
+**Get a new team going right on the Dashboard.** When you create an organization, your first rota takes four steps, all in one place.
+
+### New
+
+- The guide for new owners is now all on the Dashboard: name your location and set its opening hours, invite colleagues, tap the days to plan next week, and publish the rota.
+- You can plan your colleagues’ shifts right away, before they accept the invitation. You can also invite them later.
+
+### Improved
+
+- The help article “Set up your organization” describes the new steps.
+
 ## 1.17.11 — 2026-12-29
 
 **Shiftella is on Google Play.** Get the Android app from the store, and find your way around the website more easily on a phone.
